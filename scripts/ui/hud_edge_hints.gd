@@ -95,24 +95,28 @@ static func hidden_share(center: Vector2, radius: float, view: Rect2, blockers: 
 
 # Walks from the hidden centre toward the middle of the screen to the first
 # spot clear of every HUD box and the screen edge.
+# A cramped phone view may leave no spot that far from every box; the hint
+# then settles for the diamond's own clearance (TIGHT_MARGIN).
+const TIGHT_MARGIN := 18.0
 static func hint_spot(center: Vector2, view: Rect2, blockers: Array[Rect2]) -> Vector2:
 	var middle := view.get_center()
-	var room := view.grow(-MARGIN)
 	var distance := center.distance_to(middle)
 	var step := 6.0
-	var travelled := 0.0
-	while travelled <= distance:
-		var point := center.move_toward(middle, travelled)
-		travelled += step
-		if not room.has_point(point):
-			continue
-		var clear := true
-		for rect in blockers:
-			if rect.grow(MARGIN).has_point(point):
-				clear = false
-				break
-		if clear:
-			return point
+	for margin in [MARGIN, TIGHT_MARGIN]:
+		var room := view.grow(-float(margin))
+		var travelled := 0.0
+		while travelled <= distance:
+			var point := center.move_toward(middle, travelled)
+			travelled += step
+			if not room.has_point(point):
+				continue
+			var clear := true
+			for rect in blockers:
+				if rect.grow(float(margin)).has_point(point):
+					clear = false
+					break
+			if clear:
+				return point
 	return Vector2.INF
 
 func _draw() -> void:

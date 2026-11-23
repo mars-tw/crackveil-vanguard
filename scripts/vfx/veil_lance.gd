@@ -193,11 +193,11 @@ const STAMP_SMALL_SIZE := 28
 # Words under a HUD box, the banner or another plate are lost; a word over a
 # member only hides part of that body, so bodies weigh a quarter as much.
 const STAMP_BODY_WEIGHT := 0.25
-static func least_covered_base(base: Vector2, box: Vector2, xf: Transform2D, taken: Array, room: Rect2, bodies: Array = []) -> Vector2:
+static func least_covered_base(base: Vector2, box: Vector2, xf: Transform2D, taken: Array, room: Rect2, bodies: Array = [], only_here: bool = false) -> Vector2:
 	var best := base
 	var best_cover := INF
-	var steps: Array = STAMP_STEPS + STAMP_LOW_STEPS
-	for side in STAMP_SIDES:
+	var steps: Array = [0.0] if only_here else STAMP_STEPS + STAMP_LOW_STEPS
+	for side in ([0.0] if only_here else STAMP_SIDES):
 		for step in steps:
 			var offset := Vector2(float(side) * (box.x * 0.6 + 24.0), float(step))
 			var screen: Rect2 = xf * Rect2(base + offset + Vector2(-6, -box.y), box + Vector2(12, 8))
@@ -242,7 +242,55 @@ func clear_stamp_base(base: Vector2, box: Vector2) -> Vector2:
 	taken.append(xf * verdict_box())
 	var view := get_viewport().get_visible_rect().size
 	var unit := view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x)
-	return least_covered_base(base, box, xf, taken, Rect2(Vector2.ZERO, view).grow(-8.0 * unit), CLARITY.body_screen_rects(self))
+	var room := Rect2(Vector2.ZERO, view).grow(-8.0 * unit)
+	var bodies := CLARITY.body_screen_rects(self)
+	# the spot found last time, while it stays clear (the word does not hop)
+	if _stamp_offset.is_finite():
+		var kept := least_covered_base(base + _stamp_offset, box, xf, taken, room, bodies, true)
+		if last_cover <= 0.0:
+			return kept
+	var chosen := least_covered_base(base, box, xf, taken, room, bodies)
+	if last_cover > 0.0:
+		# a target by the screen edge under the HUD: the clear spot on screen
+		# nearest to it, from a coarse grid
+		var found := screen_grid_base(base, box, xf, taken, room, bodies)
+		if last_cover <= 0.0:
+			chosen = found
+	_stamp_offset = chosen - base if last_cover <= 0.0 else Vector2.INF
+	return chosen
+
+# R51: the word's last clear offset from its home spot (local units).
+var _stamp_offset := Vector2.INF
+const STAMP_GRID := 36.0
+func screen_grid_base(base: Vector2, box: Vector2, xf: Transform2D, taken: Array, room: Rect2, bodies: Array) -> Vector2:
+	var size: Vector2 = xf.basis_xform(box + Vector2(12, 8)).abs()
+	var home: Rect2 = xf * Rect2(base + Vector2(-6, -box.y), box + Vector2(12, 8))
+	var best := base
+	var best_distance := INF
+	var y := room.position.y
+	while y + size.y <= room.end.y:
+		var x := room.position.x
+		while x + size.x <= room.end.x:
+			var screen := Rect2(Vector2(x, y), size)
+			var distance := screen.position.distance_squared_to(home.position)
+			if distance < best_distance:
+				var clear := true
+				for area in taken:
+					if screen.intersects(area):
+						clear = false
+						break
+				if clear:
+					for body in bodies:
+						if screen.intersects(body):
+							clear = false
+							break
+				if clear:
+					best_distance = distance
+					best = base + xf.affine_inverse().basis_xform(screen.position - home.position)
+			x += STAMP_GRID * maxf(1.0, room.size.x / 1280.0)
+		y += STAMP_GRID * maxf(1.0, room.size.x / 1280.0)
+	last_cover = 0.0 if best_distance < INF else last_cover
+	return best
 
 # The 「隊長護住…／…被影槍刺中」 box drawn after the strike, in local units;
 # R51: raised past a member's body above the target.
