@@ -561,6 +561,17 @@ func show_toast(message: String, kind: String = "general", urgent: bool = false)
 	battle_notice_requested.emit(message,kind,urgent)
 
 
+# R51: a ground verdict (seal wave, tide, bloom, core, glyphs, wall, lance,
+# pylons) also goes to the battle report (戰報) without a toast, so the last
+# result can still be read after its plate on the ground fades.
+var last_battle_verdict := ""
+func record_battle_verdict(message: String) -> void:
+	if message == "":
+		return
+	last_battle_verdict = message
+	battle_notice_requested.emit(message, "verdict", false)
+
+
 func request_captain_ability_hit_flash() -> void:
 	captain_ability_hit_flash_requested.emit()
 
@@ -1978,6 +1989,10 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 	if run_mode == "endless":
 		endless_rule(1)
 		enriched["endless_rotation"] = ENDLESS_ROTATION.summary(endless_order, get_endless_wave(), endless_count_baseline, ENDLESS_ROTATION.read_counts(self))
+		# R51: the wave reached and the endless part of the kills (the number
+		# endless_best keeps), for the result's 到達第 N 波 and 關卡段／無盡段 lines.
+		enriched["endless_wave"] = get_endless_wave()
+		enriched["endless_kills"] = maxi(0, kills - endless_start_kills)
 	if is_instance_valid(squad_manager):
 		# recruited_once contains only real party heroes, including the initial
 		# three and fallen recruits. Constructs never enter this dictionary.
@@ -2011,6 +2026,8 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 	if relay_node != null: enriched["seal_state"]["vine_clean"] = vine_snares_clean
 	# R47: the forge's gear cores, carried to the result like the other stage rules.
 	if relay_node != null: enriched["seal_state"].merge({"forge_cores": forge_cores_cast, "forge_set": forge_cores_set, "forge_far": forge_cores_far, "forge_hits": forge_core_hits, "forge_lagged": forge_core_lagged, "forge_near": forge_cores_set - forge_cores_far, "forge_drops": forge_core_drops, "forge_overloads": forge_core_overloads, "forge_boss_delays": forge_boss_delays}, true)
+	# R51: seal waves resolved and answered, for the endless result's 關卡段 line.
+	if relay_node != null and is_instance_valid(relay_node.pressure): enriched["seal_state"].merge({"waves": int(relay_node.pressure.waves_resolved), "waves_ok": int(relay_node.pressure.waves_answered)}, true)
 	enriched["starting_build_text"] = starting_build_text()
 	enriched["starting_build"] = {"team":active_starting_team,"node":active_starting_node,"benefits":starting_benefits.duplicate(true),"run_id":starting_run_id,"valid_settlements":MetaProgress.starting_settlements.size(),"vouchers":MetaProgress.starting_vouchers}
 	if AchievementProgress != null and AchievementProgress.has_method("get_run_unlocked_definitions"):

@@ -23,6 +23,18 @@ var completed := false
 var reward_saved := false
 var retry_timer := 0.0
 var lesson_until := -1.0
+# R51: when the first-seal lesson started (game time) and how much of the
+# warning was left at that moment, for the lesson probe and its test.
+var lesson_started_at := -1.0
+var lesson_warning_left := -1.0
+# R51: the lesson stays up this long, through the strike and its verdict.
+const LESSON_SECONDS := 6.0
+# R51: the first-ever seal wave starts its warning this much before the seal
+# opens, so the lesson appears with WARNING + LESSON_LEAD left to read it.
+# The strike still lands when it always did (open time + WARNING).
+const LESSON_LEAD := 2.0
+# R51: resolved seal waves already sent to the battle report (戰報).
+var reported_waves := 0
 var history: Array[Dictionary] = []
 var pressure: Node2D
 var wrong_timer := 0.0
@@ -233,24 +245,52 @@ static func marker_hits_text(pixel_rect: Rect2, text_areas: Array[Rect2]) -> boo
 # after the held formation's name, while a wave the squad answers is running.
 # Empty otherwise. (A second-line version did not fit the phone layout even at
 # the 10 px floor, and ▶ is missing from the game font.)
+# R51: the lesson starts with the first wave's warning (see advance) and stays
+# LESSON_SECONDS whatever else the top bar shows; this is also the fallback
+# start for a pressure begun elsewhere (QA fixtures), as in R49.
 func first_seal_lesson() -> String:
-	if not is_open() or completed or not is_instance_valid(pressure) or not pressure.started:
+	if completed or not is_instance_valid(pressure) or not pressure.started:
+		return ""
+	if not is_open() and lesson_until < 0.0:
 		return ""
 	if not MetaProgress.seal_lesson_seen:
-		lesson_until = GameManager.elapsed_time + 5.0
-		MetaProgress.seal_lesson_seen = true
-		MetaProgress.save_progress()
+		_start_lesson(maxf(0.0, pressure.warning_seconds - pressure.clock) if pressure.phase == "warning" else 0.0)
 	if GameManager.elapsed_time >= lesson_until:
 		return ""
 	return lesson_text(pressure.kind, GameManager.active_starting_node)
 
+func lesson_active() -> bool:
+	return not completed and lesson_until > 0.0 and GameManager.elapsed_time < lesson_until
+
+# Started before the pressure begins: its warning notice reaches the top bar
+# inside begin(), and the bar must already show the lesson on that frame.
+func _start_lesson(warning_left: float) -> void:
+	lesson_started_at = GameManager.elapsed_time
+	lesson_until = GameManager.elapsed_time + LESSON_SECONDS
+	lesson_warning_left = warning_left
+	MetaProgress.seal_lesson_seen = true
+	MetaProgress.save_progress()
+
+# The HUD may already have drawn its bar this frame; the lesson shows on the
+# frame it starts.
+func _refresh_hud_bar() -> void:
+	var hud: Node = GameManager.arena.get_node_or_null("HUD") if is_instance_valid(GameManager.arena) else null
+	if hud != null and hud.has_method("_update_tactical_hint"):
+		hud._update_tactical_hint()
+
+# R51: plain words with this build's real heals. "封得快／封得慢" is the fast
+# and slow seal; picking a formation the wave does not accept gets the captain
+# the 8 HP backlash and resets the seal ("扣血重來").
 static func lesson_text(kind: String, build: String) -> String:
 	var catalog: GDScript = load("res://scripts/services/starting_build_catalog.gd")
 	var fast: String = catalog.PRIMARY[kind]
 	var slow: String = catalog.SECONDARY[kind]
-	return "%s快封補%d，%s慢封補%d，錯陣反噬歸零" % [
-		NAMES[ORDER.find(fast)], catalog.applied_seal_heal(build, kind, fast),
-		NAMES[ORDER.find(slow)], catalog.applied_seal_heal(build, kind, slow)]
+	return "%s封得快%s，%s封得慢%s，選錯扣血重來" % [
+		NAMES[ORDER.find(fast)], heal_words(catalog.applied_seal_heal(build, kind, fast)),
+		NAMES[ORDER.find(slow)], heal_words(catalog.applied_seal_heal(build, kind, slow))]
+
+static func heal_words(heal: int) -> String:
+	return "回%d血" % heal if heal > 0 else "不回血"
 
 func compare_line() -> String:
 	if completed or not is_instance_valid(pressure) or not pressure.started or not is_instance_valid(GameManager.squad_manager):
@@ -482,9 +522,20 @@ func advance(delta: float) -> void:
 		return
 	settled = 0
 	synergy_active = false
+	_report_wave_results()
 	if not is_open():
 		hold = 0
+		# R51: the first-ever seal wave warns LESSON_LEAD early, with the lesson.
+		if not MetaProgress.seal_lesson_seen and not pressure.started and GameManager.elapsed_time >= OPEN_TIMES[mini(step,2)] - LESSON_LEAD:
+			var lead_warning: float = OPEN_TIMES[mini(step,2)] + pressure.WARNING - GameManager.elapsed_time
+			_start_lesson(lead_warning)
+			pressure.begin(lead_warning)
+			_refresh_hud_bar()
 		return
+	if not pressure.started and not MetaProgress.seal_lesson_seen:
+		_start_lesson(pressure.WARNING)
+		pressure.begin()
+		_refresh_hud_bar()
 	pressure.begin()
 	var correct: bool = GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,squad.get_formation_id())
 	var was_synergy := synergy_active_last
@@ -518,7 +569,7 @@ func advance(delta: float) -> void:
 		return
 	if captain.global_position.distance_to(anchor) > CAPTAIN_RADIUS or settled < 2:
 		# Dodge, then regroup: a short return window preserves banked hold.
-		if pressure.clock > pressure.WARNING + pressure.ACTIVE + 1.1:
+		if pressure.clock > pressure.warning_seconds + pressure.ACTIVE + 1.1:
 			hold = 0
 		return
 	var gained: float=maxf(0.0, delta) * GameManager.STARTING_BUILD.seal_rate(GameManager.active_starting_node, pressure.kind, squad.get_formation_id())
@@ -699,6 +750,16 @@ static func slide_off_hud(box: Rect2, hud: Array[Rect2], view_x: float) -> float
 		shift += left if fits_left and (absf(left) <= absf(right) or not fits_right) else right
 	return shift
 
+# R51: every resolved seal wave also goes to the battle report, so the last
+# verdict can be looked up after its ground plate fades.
+func _report_wave_results() -> void:
+	if not is_instance_valid(pressure) or pressure.waves_resolved <= reported_waves:
+		return
+	reported_waves = pressure.waves_resolved
+	if pressure.last_result.is_empty():
+		return
+	GameManager.record_battle_verdict("第 %d 道攻勢：%s" % [mini(step + 1, 3), result_text(pressure.last_result)])
+
 func result_text(result: Dictionary) -> String:
 	var name: String = NAMES[maxi(0,ORDER.find(str(result.formation)))]
 	var members: int = int(result.members)
@@ -736,7 +797,19 @@ func hint() -> String:
 func probe() -> Dictionary:
 	var screen := get_viewport().get_canvas_transform() * anchor
 	var captain_screen: Vector2 = get_viewport().get_canvas_transform() * GameManager.player.global_position if is_instance_valid(GameManager.player) else Vector2.ZERO
-	return {"step": step,"pressure":pressure.kind,"phase":pressure.phase,"cycles":pressure.cycles,"wrong":wrong_penalties,"required":required_formation(),"marker":marker_text(),"open":is_open(), "completed": completed, "hold": hold, "settled": settled, "distance": GameManager.player.global_position.distance_to(anchor) if is_instance_valid(GameManager.player) else -1.0, "anchor_x": screen.x, "anchor_y": screen.y, "captain_x":captain_screen.x, "captain_y":captain_screen.y, "saved": reward_saved}
+	return {"step": step,"pressure":pressure.kind,"phase":pressure.phase,"cycles":pressure.cycles,"wrong":wrong_penalties,"required":required_formation(),"marker":marker_text(),"open":is_open(), "completed": completed, "hold": hold, "settled": settled, "distance": GameManager.player.global_position.distance_to(anchor) if is_instance_valid(GameManager.player) else -1.0, "anchor_x": screen.x, "anchor_y": screen.y, "captain_x":captain_screen.x, "captain_y":captain_screen.y, "saved": reward_saved, "lesson": lesson_probe(), "ground_template": _template_probe()}
+
+# R51: the first-seal lesson's window and the warning left when it appeared,
+# and the formation ground template, for the review capture.
+func lesson_probe() -> Dictionary:
+	var warning_left: float = maxf(0.0, pressure.warning_seconds - pressure.clock) if is_instance_valid(pressure) and pressure.started and pressure.phase == "warning" else -1.0
+	return {"active": lesson_active(), "started_at": lesson_started_at, "until": lesson_until, "warning_left_at_start": lesson_warning_left, "warning_left": warning_left, "phase": pressure.phase if is_instance_valid(pressure) else "", "verdict": GameManager.last_battle_verdict}
+
+func _template_probe() -> Dictionary:
+	var squad: Node = GameManager.squad_manager
+	if not is_instance_valid(squad) or not is_instance_valid(squad.get("ground_template")):
+		return {}
+	return squad.ground_template.probe()
 
 # Flip world-space readouts below the seal when the seal sits under the top HUD.
 func _label_below(point: Vector2) -> bool:

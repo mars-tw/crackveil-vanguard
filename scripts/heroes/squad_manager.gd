@@ -286,8 +286,22 @@ func start_squad() -> Node:
 			continue
 		_spawn_member(hero_data, index == 0)
 	recompute_bonds()
+	_ensure_ground_template()
 
 	return leader
+
+
+# R51: the formation's shape drawn on the ground under the squad
+# (formation_ground_template.gd): V, circle or spread dots, morphing on a switch.
+const GROUND_TEMPLATE := preload("res://scripts/heroes/formation_ground_template.gd")
+var ground_template: Node2D = null
+
+func _ensure_ground_template() -> void:
+	if is_instance_valid(ground_template):
+		return
+	ground_template = GROUND_TEMPLATE.new()
+	add_child(ground_template)
+	ground_template.setup(self)
 
 
 func clear_squad() -> void:

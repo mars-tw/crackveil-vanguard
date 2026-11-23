@@ -192,6 +192,7 @@ func _finish(ok: bool) -> void:
 		GameManager.exclude_campaign_hazard(self, &"moon_blooms_cut")
 		EntityFactory.spawn_death_burst(global_position, SAFE, 2.6, "gold_rain")
 		GameManager.request_combat_impact(4.0, 0.03)
+		GameManager.record_battle_verdict(verdict_text(true, 0))
 		return
 	reason = fail_reason(ever_near, low_energy(GameManager.player))
 	for enemy in get_tree().get_nodes_in_group("enemies"):
@@ -213,6 +214,7 @@ func _finish(ok: bool) -> void:
 		if hero is Node2D and hero.get("is_alive") != false and hero.has_method("apply_movement_slow"):
 			hero.apply_movement_slow(ROOT_SECONDS, ROOT_SLOW)
 	GameManager.moon_bloom_heals += healed
+	GameManager.record_battle_verdict(verdict_text(false, sprouted))
 	EntityFactory.spawn_death_burst(global_position, HAZARD, 3.2, "burst")
 
 # A closed bud of six petals; it swells and pales toward the bloom.

@@ -2493,19 +2493,27 @@ func _update_tactical_hint() -> void:
 		var stage_instruction := _tide_or("")
 		var seal_notice := toast_current_text.contains("｜預警・") and toast_current_text.contains("快封")
 		var progress_line := 0
-		if stage_instruction != "":
+		# R51: the first-seal lesson keeps the first line for its whole window. A
+		# stage action (潮紋, 花蕾, 齒核) or an urgent notice merged into the phone
+		# bar takes the second line instead of replacing the lesson.
+		var lesson: String = relay.first_seal_lesson() if is_instance_valid(relay) and not relay.completed else ""
+		if lesson != "":
+			var second: String = relay.pressure.status_text()
+			if stage_instruction != "":
+				second = stage_instruction
+			elif has_urgent_toast() and not seal_notice and merges_urgent_notice(view, MOBILE_TUNING.use_mobile_ui(view), true):
+				second = toast_current_text.strip_edges()
+			seal_notice_in_bar = seal_notice
+			tactical_hint.text = "%s\n%s" % [lesson, second]
+			progress_line = 1
+		elif stage_instruction != "":
 			# The time-limited stage action wins over the seal formations. Keep the
 			# ordinary warning in the journal and let its display timer expire.
 			if seal_notice:
 				seal_notice_in_bar = true
 				tactical_hint.text = "%s｜封隙 %d/3\n%s" % [formation, relay.step if is_instance_valid(relay) else 3, stage_instruction]
 		elif is_instance_valid(relay) and not relay.completed and (not has_urgent_toast() or seal_notice):
-			var lesson: String = relay.first_seal_lesson()
-			if lesson != "":
-				seal_notice_in_bar = seal_notice
-				tactical_hint.text = "%s\n%s" % [lesson, relay.pressure.status_text()]
-				progress_line = 1
-			elif compact:
+			if compact:
 				var comparison: String = relay.compare_line()
 				if comparison != "":
 					seal_notice_in_bar = seal_notice
@@ -2515,7 +2523,7 @@ func _update_tactical_hint() -> void:
 		# settled/required count alongside the current task, clear of the field.
 		if compact and is_instance_valid(relay) and not relay.completed:
 			var lines := tactical_hint.text.split("\n")
-			if has_urgent_toast() and not seal_notice:
+			if lesson == "" and has_urgent_toast() and not seal_notice:
 				progress_line = lines.size() - 1 # Keep every line of the notice intact.
 			lines[progress_line] += "｜" + str(relay.marker_text())
 			tactical_hint.text = "\n".join(lines)

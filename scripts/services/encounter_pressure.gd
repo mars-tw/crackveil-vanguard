@@ -27,6 +27,14 @@ var enabled := true
 var cycle_protected := 0
 var last_result: Dictionary = {}
 var result_age := 99.0
+# R51: this cycle's warning length. The first-ever seal wave starts its
+# warning early (see formation_relay LESSON_LEAD) so the lesson can be read;
+# its strike still lands at the usual time. Every later warning is WARNING.
+var warning_seconds := WARNING
+# R51: attack waves resolved across every seal of the run and how many met an
+# accepted formation at the strike, for the endless result's campaign line.
+var waves_resolved := 0
+var waves_answered := 0
 const ZONE_FILL_WARNING := 0.03
 const ZONE_FILL_ACTIVE := 0.07
 const ZONE_EDGE_WIDTH := 2.2
@@ -43,6 +51,7 @@ func configure(point: Vector2, index: int) -> void:
 	cycles = 0
 	started = false
 	phase = "waiting"
+	warning_seconds = WARNING
 	targets.clear()
 	hit_registry.clear()
 	# A new seal starts without the previous seal's verdict.
@@ -63,12 +72,12 @@ func configure(point: Vector2, index: int) -> void:
 		add_child(tag_layer)
 	queue_redraw()
 
-func begin() -> void:
+func begin(first_warning: float = WARNING) -> void:
 	if started:
 		return
 	started = true
 	_spawn_threats()
-	_lock_warning()
+	_lock_warning(first_warning)
 
 func _spawn_threats() -> void:
 	var spawner := GameManager.arena.get_node_or_null("EnemySpawner") if is_instance_valid(GameManager.arena) else null
@@ -84,8 +93,9 @@ func _spawn_threats() -> void:
 			enemy.set_meta("seal_guard",true)
 			enemies.append(weakref(enemy))
 
-func _lock_warning() -> void:
+func _lock_warning(seconds: float = WARNING) -> void:
 	phase = "warning"
+	warning_seconds = maxf(WARNING, seconds)
 	hit_registry.clear()
 	cycle_protected = 0
 	targets.clear()
@@ -125,7 +135,7 @@ func advance(delta: float) -> void:
 		return
 	clock += maxf(0,delta)
 	result_age += maxf(0,delta)
-	if phase == "warning" and clock >= WARNING:
+	if phase == "warning" and clock >= warning_seconds:
 		phase = "active"
 		impacts += 1
 		events.append({"phase":"active","kind":kind,"time":GameManager.elapsed_time,"cycle":cycles + 1})
@@ -140,7 +150,7 @@ func advance(delta: float) -> void:
 					hits += 1
 					if protected:
 						cycle_protected += 1
-		if clock >= WARNING + ACTIVE:
+		if clock >= warning_seconds + ACTIVE:
 			phase = "recovery"
 			cycles += 1
 			if not hit_registry.has(GameManager.player.get_instance_id()):
@@ -152,8 +162,11 @@ func advance(delta: float) -> void:
 			var formation: String = GameManager.squad_manager.get_formation_id()
 			last_result = {"kind":kind,"members":alive,"hit":hit_registry.size(),"protected":cycle_protected,"reduced":cycle_protected*10,"formation":formation,"correct":GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,kind,formation)}
 			result_age = 0.0
+			waves_resolved += 1
+			if bool(last_result.correct):
+				waves_answered += 1
 			events.append({"phase":"recovery","kind":kind,"time":GameManager.elapsed_time,"cycle":cycles})
-	if clock >= WARNING + ACTIVE + RECOVERY:
+	if clock >= warning_seconds + ACTIVE + RECOVERY:
 		clock = 0
 		_lock_warning()
 
@@ -171,7 +184,7 @@ func contains_danger(point: Vector2) -> bool:
 func status_text() -> String:
 	if not started:
 		return str(NAMES[kind])
-	return "%s・%s" % [NAMES[kind],"預警 %.1f 秒" % maxf(0,WARNING-clock) if phase == "warning" else "攻勢生效" if phase == "active" else "攻勢間隙"]
+	return "%s・%s" % [NAMES[kind],"預警 %.1f 秒" % maxf(0,warning_seconds-clock) if phase == "warning" else "攻勢生效" if phase == "active" else "攻勢間隙"]
 
 # Cracked stone edge: deterministic zig-zag so the frame reads as a rift
 # fissure, not a debug rectangle. Geometry matches contains_danger exactly.
@@ -465,7 +478,7 @@ func _draw() -> void:
 			draw_polyline(ring,Color("101b30",0.9),9,true)
 			draw_polyline(ring,Color(color,maxf(edge_alpha,0.9)),4.0,true)
 			if phase == "warning":
-				var left := clampf(1.0 - clock / WARNING, 0.0, 1.0)
+				var left := clampf(1.0 - clock / warning_seconds, 0.0, 1.0)
 				draw_arc(target, 58.0, -PI * 0.5, -PI * 0.5 + TAU * left, 40, Color("101b30",0.9), 8.0, true)
 				draw_arc(target, 58.0, -PI * 0.5, -PI * 0.5 + TAU * left, 40, Color("ffe6a6"), 4.0, true)
 			if is_inside_tree():

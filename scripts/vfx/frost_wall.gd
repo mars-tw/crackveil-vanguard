@@ -133,6 +133,7 @@ func _finish() -> void:
 	if hits == 0:
 		GameManager.frost_walls_clean += 1
 		GameManager.exclude_campaign_hazard(self, &"frost_walls_clean")
+	GameManager.record_battle_verdict("全員穿過霜牆" if hits == 0 else "霜牆凍住 %d 人" % hits)
 
 # R36: the wall reads as ice in the scene, not a HUD strip: a frost haze
 # streams ahead of it in its travel direction, the wall has a lit top face and

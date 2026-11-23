@@ -427,7 +427,9 @@ func _update_selection() -> void:
 		else:
 			detail_description.text += "\n無盡遠征已解鎖"
 		if not best.is_empty():
-			detail_description.text += "\n無盡最高 %d 波／%d 擊殺" % [int(best.get("wave", 0)), int(best.get("kills", 0))]
+			# R51: endless_best keeps the endless part of the kills; the result
+			# screen labels the same number 無盡段.
+			detail_description.text += "\n無盡最高 %d 波／%d 擊殺（無盡段）" % [int(best.get("wave", 0)), int(best.get("kills", 0))]
 	else:
 		detail_description.text += "\n擊敗此關守關者，解鎖對應無盡地圖。"
 	start_button.disabled = selected.is_empty() or starting

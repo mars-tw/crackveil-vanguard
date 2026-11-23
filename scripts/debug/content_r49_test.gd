@@ -18,8 +18,9 @@ func _initialize() -> void:
 		return
 	var rules: GDScript = load("res://scripts/services/starting_build_catalog.gd")
 	var relay_type: GDScript = load("res://scripts/services/formation_relay.gd")
-	check(relay_type.lesson_text("front", "") == "楔形快封補8，圓陣慢封補16，錯陣反噬歸零", "default first-wave comparison")
-	check(relay_type.lesson_text("pincer", "spec_prepare") == "圓陣快封補0，散兵慢封補0，錯陣反噬歸零", "prepare forfeits both heals")
+	# R51: plain wording (封得快／回 8 血／選錯扣血重來), same heals 8 / 16 / 0.
+	check(relay_type.lesson_text("front", "") == "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來", "default first-wave comparison")
+	check(relay_type.lesson_text("pincer", "spec_prepare") == "圓陣封得快不回血，散兵封得慢不回血，選錯扣血重來", "prepare forfeits both heals")
 	check(rules.seal_time_source("spec_collect", "pincer", "scatter") == "專精-3秒", "collect shows actual change from base duration")
 	check(rules.seal_time_source("spec_escort", "front", "ring") == "專精-2秒", "escort shows actual change from base duration")
 	check(rules.seal_time_source("spec_escort", "front", "wedge").is_empty(), "unmodified answer has no modifier")
@@ -41,7 +42,7 @@ func _initialize() -> void:
 	paused = false
 	relay.advance(0.01)
 	hud._update_tactical_hint()
-	check(str(hud.tactical_hint.text).contains("慢封補16") and meta.seal_lesson_seen, "tutorial appears through the real HUD")
+	check(str(hud.tactical_hint.text).contains("圓陣封得慢回16血") and meta.seal_lesson_seen, "tutorial appears through the real HUD")
 	meta.load_progress()
 	check(meta.seal_lesson_seen, "seen state survives reload")
 	game.elapsed_time = 20.0
