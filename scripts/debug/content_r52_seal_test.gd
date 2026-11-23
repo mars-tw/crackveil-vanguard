@@ -8,12 +8,13 @@ extends SceneTree
 #      With the captain and two members on, 封隙 x/3 steps forward within the
 #      seal seconds plus two warning/strike windows (the seal fills only
 #      between attacks, and the bar and plate say so).
-#   2. First-seal lesson (new save): for its 6 s the captain loses no HP, no
-#      enemy comes within LESSON_CLEAR_RADIUS of the captain or the seal, the
-#      guards arrive when it ends and the strike WARNING seconds later; the
-#      bar keeps 封隙 x/3 and names the formation button where it is, and a
-#      frame pulses on that button. A save that has seen the lesson keeps the
-#      R51 timing (guards at open, strike at open + WARNING): no other change.
+#   2. First-seal lesson (new save): for its 6 s the captain loses no HP (the
+#      strike lands inside it) and no enemy, the seal guards included, comes
+#      within LESSON_CLEAR_RADIUS of the captain or the seal; the wave keeps
+#      its R51 timing (guards at open, strike at open + WARNING) so every later
+#      wave is unchanged; the bar keeps 封隙 x/3 and names the formation button
+#      where it is, and a frame pulses on that button. A save that has seen the
+#      lesson gets no shield and the same timing.
 #   3. Wording: one set of words (封隙／回血／秒) in the player strings; the
 #      reviewed jargon is gone; every new string is in the CJK subset.
 # Run (isolated save; the lesson runs start from a new save):
@@ -392,8 +393,10 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 	check(hp_start > 0.0 and hp_min >= hp_start, "%s captain loses no HP during the lesson (%.0f → %.0f)" % [label, hp_start, hp_min])
 	check(injected > 0, "%s enemies were pushed onto the captain to test the lesson" % label)
 	check(crowded_frames == 0, "%s no enemy within %d px of the captain or seal during the lesson (nearest %.0f)" % [label, int(RELAY.LESSON_CLEAR_RADIUS), nearest])
-	check(guards_at >= relay.lesson_until - 0.05, "%s seal guards arrive when the lesson ends (%.2f, lesson until %.2f)" % [label, guards_at, relay.lesson_until])
-	check(absf(strike - (started + RELAY.LESSON_SECONDS + PRESSURE.WARNING)) <= 0.05, "%s first strike lands WARNING after the lesson (%.2f)" % [label, strike])
+	# The wave keeps its timing: guards at open, strike at open + WARNING, both
+	# inside the lesson, where the guards stay out and the captain is not hurt.
+	check(absf(guards_at - open_time) <= 0.05 and guards_at < relay.lesson_until, "%s seal guards arrive at open time, inside the lesson (%.2f)" % [label, guards_at])
+	check(absf(strike - (open_time + PRESSURE.WARNING)) <= 0.05 and strike < relay.lesson_until, "%s first strike at open + warning, inside the lesson (%.2f)" % [label, strike])
 	check(bar_progress, "%s 封隙 x/3 stays on the bar through the lesson" % label)
 	var first_line: String = str(bar_first[0]).get_slice("\n", 0) if not bar_first.is_empty() else ""
 	var words := "點右下陣形鈕換陣" if phone else "按 Q 或點"

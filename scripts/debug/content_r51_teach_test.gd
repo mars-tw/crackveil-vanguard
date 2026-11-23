@@ -4,9 +4,8 @@ extends SceneTree
 # the ground.
 #   1. First-seal lesson: shown from the first warning, at least 4 s without a
 #      break, with at least 3 s of warning left; a tide takes the second line,
-#      never the lesson's; plain words with the build's real heals. R52: the
-#      guards arrive when the lesson ends and the strike WARNING seconds later
-#      (R51 kept open time and open + WARNING, inside the lesson).
+#      never the lesson's; plain words with the build's real heals; the first
+#      strike lands when it always did.
 #   2. Endless result: wave reached, kills split into 關卡段／無盡段, the seal
 #      line labelled 關卡段 and counted like the endless rules, and the world
 #      map record showing the same number with the same label; old saves load.
@@ -206,10 +205,7 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 			at_notice["line1"] = str(hud.tactical_hint.text).get_slice("\n", 0)
 			at_notice["lesson"] = relay.lesson_line()
 	gm.toast_requested.connect(on_notice)
-	# R52: the strike moved from open + WARNING to the lesson end + WARNING;
-	# the run keeps the same 4.5 s after it so the wave verdict is reported.
-	var strike_due: float = open_time - RELAY.LESSON_LEAD + RELAY.LESSON_SECONDS + PRESSURE.WARNING
-	while frames < 3000 and gm.elapsed_time < strike_due + 4.5:
+	while frames < 3000 and gm.elapsed_time < open_time + 6.5:
 		await process_frame
 		frames += 1
 		if gm.waiting_for_shop:
@@ -274,11 +270,8 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 	check(not broken, "%s lesson line never replaced while active (%s)" % [label, row.get("broken_by", "")])
 	check(tide_injected and tide_line_seen and not tide_replaced, "%s a tide during the lesson takes the second line" % label)
 	check(str(row.get("bar_at_first_frame", "")).contains("預警"), "%s the warning countdown is on the bar when the lesson appears" % label)
-	# R52 (rule change, plan A2): the lesson gets its 6 s in peace. The guards
-	# arrive when it ends and the strike lands WARNING seconds after that.
-	var lesson_end: float = float(row.get("pressure_started_at", -1.0)) + RELAY.LESSON_SECONDS
-	check(absf(strike - (lesson_end + PRESSURE.WARNING)) <= 0.05, "%s first strike lands WARNING after the lesson (%.2f)" % [label, strike])
-	check(absf(float(row.get("guards_spawned_at", -1.0)) - lesson_end) <= 0.05, "%s seal guards spawn when the lesson ends (%s)" % [label, row.get("guards_spawned_at", -1)])
+	check(absf(strike - (open_time + PRESSURE.WARNING)) <= 0.05, "%s first strike still lands at open + warning (%.2f)" % [label, strike])
+	check(absf(float(row.get("guards_spawned_at", -1.0)) - open_time) <= 0.05, "%s seal guards still spawn when the seal opens (%s)" % [label, row.get("guards_spawned_at", -1)])
 	check(meta.seal_lesson_seen, "%s lesson is saved as seen" % label)
 	# The seal wave's verdict reached the battle report without a toast.
 	var journal: Node = hud.battle_journal

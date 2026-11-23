@@ -27,9 +27,9 @@ var settled := 0
 var on_seal := 0
 var captain_on := false
 const SEAL_NEED := 3
-# R52: during the first-seal lesson no enemy comes this close to the captain
-# or the seal, the captain takes no damage, the seal guards wait for the
-# lesson to end and the wave strikes WARNING seconds after that.
+# R52: during the first-seal lesson no enemy (the seal guards included) comes
+# this close to the captain or the seal and the captain takes no damage. The
+# wave itself keeps its R51 timing, so every later wave runs as before.
 const LESSON_CLEAR_RADIUS := 170.0
 # Set when the lesson starts with its own early warning (the real first wave).
 var lesson_safe := false
@@ -44,10 +44,10 @@ var lesson_warning_left := -1.0
 # R51: the lesson stays up this long, through the strike and its verdict.
 const LESSON_SECONDS := 6.0
 # R51: the first-ever seal wave starts its warning this much before the seal
-# opens, so the lesson appears early enough to read it.
-# R52: the guards now arrive when the lesson ends and the strike lands WARNING
-# seconds later (R51 kept open time and open time + WARNING, inside the lesson,
-# and the captain was mobbed while reading). Only this first-ever wave moves.
+# opens, so the lesson appears with WARNING + LESSON_LEAD left to read it.
+# Only the zone, countdown and lesson come early: the guards still spawn and
+# the strike still lands when they always did (open time, open time + WARNING).
+# R52: while the lesson is up the captain is safe (lesson_shield_active).
 const LESSON_LEAD := 2.0
 # R51: resolved seal waves already sent to the battle report (戰報).
 var reported_waves := 0
@@ -365,8 +365,9 @@ static func button_side(center: Vector2, view: Vector2) -> String:
 	return ("左" if center.x < view.x * 0.5 else "右") + ("上" if center.y < view.y * 0.5 else "下")
 
 # R52: the first-ever seal wave keeps the captain safe while the lesson is up:
-# no damage (hero.gd asks this) and no enemy within LESSON_CLEAR_RADIUS of the
-# captain or the seal. Only that wave of a new save; nothing else changes.
+# no damage (hero.gd asks this), no backlash, and no enemy (guards included)
+# within LESSON_CLEAR_RADIUS of the captain or the seal. Only the 6 s of that
+# wave on a new save; the wave's timing and every other wave are unchanged.
 func lesson_shield_active() -> bool:
 	return lesson_safe and lesson_active() and GameManager.run_mode == "campaign"
 
@@ -690,9 +691,8 @@ func advance(delta: float) -> void:
 	if not is_open():
 		hold = 0
 		# R51: the first-ever seal wave warns LESSON_LEAD early, with the lesson.
-		# R52: its strike lands WARNING seconds after the lesson ends.
 		if not MetaProgress.seal_lesson_seen and not pressure.started and GameManager.elapsed_time >= OPEN_TIMES[mini(step,2)] - LESSON_LEAD:
-			var lead_warning: float = LESSON_SECONDS + pressure.WARNING
+			var lead_warning: float = OPEN_TIMES[mini(step,2)] + pressure.WARNING - GameManager.elapsed_time
 			_start_lesson(lead_warning)
 			lesson_safe = true
 			pressure.begin(lead_warning, false)
@@ -705,9 +705,13 @@ func advance(delta: float) -> void:
 		pressure.begin()
 		_refresh_hud_bar()
 	pressure.begin()
-	# R52: the lesson wave's guards arrive when the lesson ends (R51: at open time).
-	if not lesson_active():
+	# The early lesson warning's guards arrive now, at the usual open time
+	# (R52: kept LESSON_CLEAR_RADIUS away from the captain and the seal from
+	# the frame they arrive).
+	if pressure.threats_pending:
 		pressure.spawn_pending_threats()
+		if lesson_shield_active():
+			_keep_lesson_clear(captain)
 	var correct: bool = GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,squad.get_formation_id())
 	var was_synergy := synergy_active_last
 	synergy_active = correct and pressure.started and pressure.phase in ["warning","active"]
@@ -1347,7 +1351,8 @@ func _draw_seal_count() -> void:
 	# R52: part of the seal's ground decal, under the units (on a phone the
 	# squad stands all around the seal and a plate above them hid bodies); the
 	# top bar and the 第N道 marker carry the same number above everything.
-	Enemy.reserve_label_area(xf * box, self)
+	# Being ground, it claims no label space: verdicts and plates above the
+	# units keep their body-free spots and may pass over it.
 	CLARITY.rec_rect(self, box, "seal")
 	var full := on_seal >= SEAL_NEED
 	var ink := Color("bdf5a8") if full else Color("ffdcac")
