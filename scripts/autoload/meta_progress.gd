@@ -1,9 +1,10 @@
 extends Node
 
 func starting_choice_progress_text() -> String:
+	# R52: plain words (was 第二次免費選擇 1/4 次結算): how many more runs.
 	if starting_second_granted:
-		return "四次目標已完成・免費 %d 次可用" % starting_vouchers if starting_vouchers>0 else "第二次免費選擇已使用"
-	return "第二次免費選擇 %d/4 次結算" % mini(4,starting_settlements.size())
+		return "已打完 4 局・免費解鎖 %d 次可用" % starting_vouchers if starting_vouchers>0 else "免費解鎖已用完"
+	return "再打完 %d 局送 1 次免費解鎖" % maxi(0,4-starting_settlements.size())
 
 signal progress_changed
 
@@ -43,7 +44,7 @@ const TRACKS: Array[Dictionary] = [
 const UNLOCKS: Array[Dictionary] = [
 	{
 		"id": "contract_slot",
-		"name": "契約槽 +1",
+		"name": "第 4 張契約",
 		"description": "開局契約候選從 3 張提升到 4 張。",
 		"required_lifetime_shards": 60
 	},

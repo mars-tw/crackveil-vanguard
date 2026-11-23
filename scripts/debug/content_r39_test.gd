@@ -49,7 +49,8 @@ func _initialize() -> void:
 	var hud_src := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 	_check(hud_src.contains("tactical_hint.text = \"%s｜封隙 %d/3%s\\n%s\" % [formation, relay.step, catch_up_tag, _tide_or(relay.next_action())]"), "the top bar's first line is formation, seals and catch-up only")
 	var pressure: GDScript = load("res://scripts/services/encounter_pressure.gd")
-	_check(pressure.pace_detail("front", "wedge") == "6秒 補8" and pressure.pace_detail("front", "ring") == "9秒 補16", "the ground tags carry each answer's seal time and heal")
+	# R52: 回 like the lesson 回血 (was 補); same seconds and heals.
+	_check(pressure.pace_detail("front", "wedge") == "6秒 回8" and pressure.pace_detail("front", "ring") == "9秒 回16", "the ground tags carry each answer's seal time and heal")
 	# Contribution parts never split: the page wraps between whole parts.
 	var cjk: FontFile = load("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 	var parts := PackedStringArray(["迴響歌者 回復減傷 1285", "潮汐魔導 封隙 29 秒", "裂弧斥候 承傷 391"])

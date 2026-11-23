@@ -117,16 +117,18 @@ func _test_seal_toast() -> void:
 		var toast: String = relay.seal_toast_text(step)
 		_check(toast.begins_with("封隙 %d/3｜" % step), "seal toast keeps the progress prefix")
 		_check(toast.contains("第 %d 道" % (step + 1)), "seal toast names the next seal")
-		_check(not toast.contains("整補") and not toast.contains("反擊"), "seal toast no longer repeats the world banner reward")
+		# R52: the banner heal word is 回血 (was 整補).
+		_check(not toast.contains("回血") and not toast.contains("反擊"), "seal toast no longer repeats the world banner reward")
 		_check(toast.contains("5 秒"), "seal toast keeps the default bonus duration")
-		_check(relay.seal_text(step).contains("整補 +8"), "world banner still carries the reward")
+		_check(relay.seal_text(step).contains("回血 +8"), "world banner still carries the reward")
 	var wrong := {"formation":"wedge","members":7,"hit":7,"protected":0,"reduced":0,"correct":false}
 	var correct_hit := {"formation":"scatter","members":9,"hit":9,"protected":0,"reduced":0,"correct":true}
 	var clean := {"formation":"scatter","members":9,"hit":0,"protected":0,"reduced":0,"correct":true}
 	_check(relay_script.verdict_color(correct_hit) != relay_script.verdict_color(wrong), "correct formation with hits is not drawn in the wrong-formation red")
 	_check(relay_script.verdict_color(clean) != relay_script.verdict_color(correct_hit), "clean dodge keeps its own green")
-	_check(relay.consequence_text(correct_hit).contains("封合照算") and relay.consequence_text(correct_hit).contains("落點"), "correct-with-hits verdict explains the seal still counts and to dodge")
-	_check(relay.consequence_text(clean) == "陣形正確・站進封隙累積封合", "clean verdict keeps the seal instruction")
+	# R52: 封隙 replaces 封合 (one word for the seal).
+	_check(relay.consequence_text(correct_hit).contains("封隙照算") and relay.consequence_text(correct_hit).contains("落點"), "correct-with-hits verdict explains the seal still counts and to dodge")
+	_check(relay.consequence_text(clean) == "陣形正確・站進封隙累積進度", "clean verdict keeps the seal instruction")
 	relay.free()
 	var enemy_source := FileAccess.get_file_as_string("res://scripts/enemies/enemy.gd")
 	_check(enemy_source.contains("special_label.z_index = ELITE_LABEL_Z") and enemy_source.contains("special_label.z_as_relative = false"), "elite plates draw above seal frames and auras")

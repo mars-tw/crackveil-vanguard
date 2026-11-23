@@ -9,7 +9,7 @@ func _initialize() -> void:
 	_check(catalog.seal_seconds("", "front", "wedge") == 6 and catalog.seal_seconds("", "front", "ring") == 9, "seal times are the real 6 s hold over the seal rate (fast 6 s, slow 9 s)")
 	_check(catalog.seal_seconds("spec_escort", "front", "ring") == 7, "the escort ring seal shows the real 7 s (6 / 0.85, rounded)")
 	var pressure_script: GDScript = load("res://scripts/services/encounter_pressure.gd")
-	_check(load("res://scripts/services/formation_relay.gd").compare_text("front") == "楔形快6秒整補8／圓陣慢9秒整補16", "both seal times are compared (top bar since R19)")
+	_check(load("res://scripts/services/formation_relay.gd").compare_text("front") == "楔形快6秒回8血／圓陣慢9秒回16血", "both seal times are compared (top bar since R19; R52: 回血)")
 	var pressure_src := FileAccess.get_file_as_string("res://scripts/services/encounter_pressure.gd")
 	_check(pressure_src.contains("tag_layer.draw_rect(tag, Color(\"08121f\", 0.92), true)") and pressure_src.contains("const PACE_TAG_Z := 97") and pressure_src.contains("tag_layer.z_as_relative = false"), "fast/slow ground tags have a solid backing and distinct colours")
 	var relay_src := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")

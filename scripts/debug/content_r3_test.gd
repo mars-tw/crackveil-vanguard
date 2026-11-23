@@ -329,7 +329,8 @@ func _effect_test(id: String) -> bool:
 			relay.hold=relay.HOLD_SECONDS-0.1
 			relay.advance(0.2)
 			check(relay.step==1 and captain.current_hp==hp and relay.counter_timer==10,"prepare did not exchange immediate heal for counter time")
-			check(toasts[-1].contains("10 秒") and not toasts[-1].contains("整補"),"first seal toast promises unearned healing/wrong counter duration")
+			# R52: the heal word is 回血 (was 整補); 「不回血」 is the honest prepare line.
+			check(toasts[-1].contains("10 秒") and not toasts[-1].replace("不回血", "").contains("回血"),"first seal toast promises unearned healing/wrong counter duration")
 			relay.step=2
 			relay.pressure.configure(relay.anchor,2)
 			relay.pressure.started=true
@@ -342,7 +343,7 @@ func _effect_test(id: String) -> bool:
 			relay.hold=relay.HOLD_SECONDS-0.1
 			relay.advance(0.2)
 			check(relay.completed and captain.current_hp==hp and relay.counter_timer==10,"third seal prepare rule differs from first")
-			check(toasts[-1].contains("10 秒") and not toasts[-1].contains("整補"),"third seal toast promises unearned healing/wrong counter duration")
+			check(toasts[-1].contains("10 秒") and not toasts[-1].replace("不回血", "").contains("回血"),"third seal toast promises unearned healing/wrong counter duration")
 	GameManager.active_starting_node=id
 	GameManager.critical_strikes_enabled=true
 	return true

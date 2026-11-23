@@ -982,8 +982,20 @@ func _update_flash() -> void:
 		visual.modulate = Color.WHITE
 
 
+func _first_lesson_shield() -> bool:
+	var director: Node = GameManager.tactical_director
+	if not is_instance_valid(director):
+		return false
+	var relay: Node = director.get("relay")
+	return is_instance_valid(relay) and relay.has_method("lesson_shield_active") and bool(relay.lesson_shield_active())
+
+
 func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO, force_heavy_reaction: bool = false) -> bool:
 	if invulnerability_timer > 0.0 or current_hp <= 0.0 or not is_alive:
+		return false
+	# R52: the captain is not hurt while the first-seal lesson is up (6 s, the
+	# first seal wave of a new save only; see formation_relay.lesson_shield_active).
+	if is_leader and _first_lesson_shield():
 		return false
 	_end_draw_cut_step("hurt")
 

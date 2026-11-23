@@ -26,13 +26,14 @@ func _test_slow_seal_heal() -> void:
 	_check(catalog.seal_heal("front", "ring") == 16.0, "the slow seal heals twice as much")
 	var relay_script: GDScript = load("res://scripts/services/formation_relay.gd")
 	var relay: Node2D = relay_script.new()
-	_check(relay.seal_text(2) == "封合 2/3・整補 +8・反擊 +20% 5 秒", "the default banner is unchanged")
-	_check(relay.seal_text(1, 10, 16) == "封合 1/3・整補 +16・反擊 +20% 10 秒", "a slow seal banner shows +16 and 10 s")
+	# R52: 封隙 and 回血 replace 封合 and 整補; the numbers are unchanged.
+	_check(relay.seal_text(2) == "封隙 2/3・回血 +8・反擊 +20% 5 秒", "the default banner is unchanged")
+	_check(relay.seal_text(1, 10, 16) == "封隙 1/3・回血 +16・反擊 +20% 10 秒", "a slow seal banner shows +16 and 10 s")
 	relay.free()
 	var src := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")
 	_check(src.contains("squad.heal_members(float(last_seal_heal))") and src.contains("healing_forgone+=minf(last_seal_heal,"), "the real heal and the prepare node's forgone heal use the same amount")
 	var pressure_script: GDScript = load("res://scripts/services/encounter_pressure.gd")
-	_check(load("res://scripts/services/formation_relay.gd").compare_text("front").contains("慢9秒整補16"), "the slow seal's larger heal is named (top bar since R19)")
+	_check(load("res://scripts/services/formation_relay.gd").compare_text("front").contains("慢9秒回16血"), "the slow seal's larger heal is named (top bar since R19)")
 
 func _test_visible_pace() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")

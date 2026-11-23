@@ -50,7 +50,7 @@ func _initialize() -> void:
 	_check(FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd").contains("version_label.visible = not preparation.root.visible"), "the menu version string hides under the preparation page")
 	var font: FontFile = load("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 	var missing := ""
-	for s in ["燒", badges, "圓陣正確・無人中招", "無人中招・圓陣無法封合", "熔火環爆 3 次・全員躲過 1 次・被燒 4 人次", "下次：倒在第 1 道・封隙 0/3，攻勢間隙帶兩名隊友站進封隙"]:
+	for s in ["燒", badges, "圓陣正確・無人中招", "無人中招・圓陣不能封隙", "熔火環爆 3 次・全員躲過 1 次・被燒 4 人次", "下次：倒在第 1 道・封隙 0/3，攻勢間隙帶兩名隊友站進封隙"]:
 		for i in range(str(s).length()):
 			var c: int = str(s).unicode_at(i)
 			if c > 0x7f and not font.has_char(c):

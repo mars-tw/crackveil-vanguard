@@ -186,12 +186,13 @@ func _act() -> void:
 
 func _progress_hint() -> String:
 	var free_text: String
+	# R52 (A line): plain words (was 第二次免費 0/4・契約槽+1差60 殘響).
 	if not MetaProgress.starting_second_granted:
-		free_text="第二次免費 %d/4" % mini(4,MetaProgress.starting_settlements.size())
+		free_text="再打 %d 局送免費" % maxi(0,4-MetaProgress.starting_settlements.size())
 	elif MetaProgress.starting_vouchers>0:
-		free_text="免費選擇 %d 張可用" % MetaProgress.starting_vouchers
+		free_text="免費 %d 次可用" % MetaProgress.starting_vouchers
 	else:
-		free_text="第二次免費已使用"
+		free_text="免費已用完"
 	var goal: Dictionary=MetaProgress.get_next_progress_goal()
 	if goal.get("kind","")=="complete":return free_text+"・局外強化已滿級"
 	return free_text+"・%s差%d 殘響" % [str(goal.get("name","下一強化")).replace(" ",""),goal.get("remaining",0)]

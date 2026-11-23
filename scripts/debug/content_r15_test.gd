@@ -94,8 +94,9 @@ func _test_choice_and_result() -> void:
 	await process_frame
 	result.gain_label.text = "實際破盾增傷 57 HP
 攻勢中對陣 100%・錯陣反噬 0 次
-封合：快封 3・慢封 0"
-	result.progress_label.text = "第二次免費選擇 1/4 次結算"
+封隙：快封 3・慢封 0"
+	# R52: the real lines now read 封隙 and 再打完 N 局 (same widths as before).
+	result.progress_label.text = "再打完 3 局送 1 次免費解鎖"
 	result._apply_responsive_layout()
 	_check(result._text_height(result.gain_label, result.gain_label.size.x) <= result.gain_label.size.y + 1.0 and result.gain_label.get_rect().end.y <= result.progress_label.get_rect().position.y + 0.5, "a three-line gain block fits its box and pushes the progress line down")
 	result.queue_free()

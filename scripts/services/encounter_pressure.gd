@@ -271,13 +271,15 @@ var pace_tags: Array = []
 const TAG_WIDTH := 80.0
 const TAG_HEIGHT := 50.0
 const DETAIL_SIZE := 19
-# R39: "6秒 補8" under the 楔快／圓慢 tag: this build's seal time and heal.
+# R39: "6秒 回8" (R52: was 補8) under the 楔快／圓慢 tag: this build's seal time and heal.
 # R40: wider and larger so the numbers read at phone size; the two tags sit
 # slightly outward from their badges so the wider plates never touch.
 static func pace_detail(kind_value: String, id: String) -> String:
 	var catalog: GDScript = load("res://scripts/services/starting_build_catalog.gd")
 	var node: String = str(GameManager.active_starting_node) if is_instance_valid(GameManager) else ""
-	return "%d秒 補%d" % [int(catalog.seal_seconds(node, kind_value, id)), catalog.applied_seal_heal(node, kind_value, id)]
+	# R52: 回 like the lesson's 回血 (was 補); 不回 for the prepare build.
+	var heal: int = catalog.applied_seal_heal(node, kind_value, id)
+	return "%d秒 %s" % [int(catalog.seal_seconds(node, kind_value, id)), ("回%d" % heal) if heal > 0 else "不回"]
 func _draw_pace_tags() -> void:
 	CLARITY.begin_covers(tag_layer)
 	for mark in answer_marks:
@@ -449,7 +451,7 @@ func _draw_answer(center: Vector2) -> void:
 	if _under_equipment_bar(Rect2(center - Vector2.ONE * BADGE_SIZE * 0.5, Vector2.ONE * BADGE_SIZE)):
 		return
 	# R44: nor under a HUD button or panel (楔形, 旋斬, 連斬): a half-covered
-	# "圓慢 9秒 補16" reads as 補1, so the badge waits for a clear spot.
+	# "圓慢 9秒 回16" reads as 回1, so the badge waits for a clear spot.
 	if _answer_hits_hud(center, accepted.size()):
 		return
 	var current: String = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""

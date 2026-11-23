@@ -504,7 +504,7 @@ func _defeat_advice(seal: Dictionary) -> String:
 	if seal.is_empty():return ""
 	var names:={"wedge":"楔形","ring":"圓陣","scatter":"散兵"}
 	var step:=int(seal.get("step",0))
-	if bool(seal.get("completed",false)):return "下次：三道已封，趁封合後的反擊增傷集火守門者"
+	if bool(seal.get("completed",false)):return "下次：三道已封，趁封隙後的反擊增傷集火守門者"
 	var need:=str(names.get(str(seal.get("required","")),""))
 	var held:=str(names.get(str(seal.get("formation","")),""))
 	# R23: only call the formation wrong when the one held at defeat really was;
@@ -528,7 +528,7 @@ static func formation_read_line(seal: Dictionary) -> String:
 	var fast := int(seal.get("fast_seals", 0))
 	var slow := int(seal.get("slow_seals", 0))
 	if fast + slow > 0:
-		line += "\n封合：快封 %d・慢封 %d" % [fast, slow]
+		line += "\n封隙：快封 %d・慢封 %d" % [fast, slow]
 		# R20: how long the members fought with the formation synergy bonus.
 		line += "・隊員協同 %d 秒" % roundi(float(seal.get("matched_seconds", 0.0)))
 		# R21: and how much damage the synergy actually added.
@@ -716,7 +716,7 @@ static func catch_up_line(seal: Dictionary) -> String:
 	var added := float(seal.get("catch_up_damage", 0.0))
 	if peak < 1.05 or added < 1.0:
 		return ""
-	return "隊員追擊最高 ×%.1f・多打 %d HP" % [peak, roundi(added)]
+	return "隊員傷害加成最高 ×%.1f・多打 %d HP" % [peak, roundi(added)]
 
 func _measured_gain(node: Dictionary,measured: Dictionary) -> String:
 	if node.is_empty():return "未裝起始節點・本局無節點增益"
@@ -725,8 +725,8 @@ func _measured_gain(node: Dictionary,measured: Dictionary) -> String:
 	if key!="":
 		var amount: float=float(measured.get(key,0))
 		if amount<=0:return "%s：本局未觸發額外增益" % node.name
-		return {"crew_singer":"療唱施放 %d 次","bond_harmony":"護圈額外回復 %d HP","bond_rail":"機動命中 %d 次","bond_relay":"延後範圍爆炸 %d 次","spec_shield":"實際破盾增傷 %d HP","spec_escort":"圓陣正面實際封合 %.1f 秒","spec_step":"借步實際移動 %.1f 秒","spec_prepare":"延長反擊命中 %d 次"}[node.id] % amount
-	if node.id=="spec_collect":return "散兵拾取 +35%%（選散兵時生效）\n替代封合 %.1f 秒" % float(measured.get("alternative_hold",0))
+		return {"crew_singer":"療唱施放 %d 次","bond_harmony":"護圈額外回復 %d HP","bond_rail":"機動命中 %d 次","bond_relay":"延後範圍爆炸 %d 次","spec_shield":"實際破盾增傷 %d HP","spec_escort":"圓陣實際封正面封隙 %.1f 秒","spec_step":"借步實際移動 %.1f 秒","spec_prepare":"延長反擊命中 %d 次"}[node.id] % amount
+	if node.id=="spec_collect":return "散兵拾取 +35%%（選散兵時生效）\n散兵實際封包抄封隙 %.1f 秒" % float(measured.get("alternative_hold",0))
 	if node.id=="bond_construct":return "裂傀壽命 +40% 已生效・編隊上限 8 人"
 	if node.id=="bond_reserve":return "候補提前 1 級可招募・同系不重複"
 	if node.id in ["crew_guard","crew_scout","crew_gunner","crew_shepherd"]:

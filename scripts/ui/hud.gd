@@ -2474,6 +2474,7 @@ func _update_tactical_hint() -> void:
 	tactical_hint.visible = GameManager.game_running and not get_tree().paused and is_instance_valid(GameManager.tactical_director)
 	seal_notice_in_bar = false
 	if not tactical_hint.visible:
+		_point_formation_button(false)
 		return
 	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
 	var compact := BATTLE_LAYOUT.compact_battle(view)
@@ -2493,7 +2494,8 @@ func _update_tactical_hint() -> void:
 		# tags beside the answer badges, so the top bar stops reading as a rule sheet.
 		# R27: the squad catch-up names itself while it is lifting the members.
 		var catch_up := float(GameManager.current_catch_up())
-		var catch_up_tag := ("｜隊員追擊 ×%.1f" % catch_up) if catch_up >= 1.05 else ""
+		# R52: says what it does (members' damage) instead of 隊員追擊.
+		var catch_up_tag := ("｜隊員傷害 ×%.1f" % catch_up) if catch_up >= 1.05 else ""
 		tactical_hint.text = "%s｜封隙 %d/3%s\n%s" % [formation, relay.step, catch_up_tag, _tide_or(relay.next_action())]
 	else:
 		tactical_hint.text = "%s｜封隙 3/3\n%s" % [formation, _tide_or(GameManager.tactical_director.current_hint())]
@@ -2515,6 +2517,7 @@ func _update_tactical_hint() -> void:
 		# stage action (潮紋, 花蕾, 齒核) or an urgent notice merged into the phone
 		# bar takes the second line instead of replacing the lesson.
 		var lesson: String = relay.first_seal_lesson() if is_instance_valid(relay) and not relay.completed else ""
+		_point_formation_button(lesson != "")
 		if lesson != "":
 			var second: String = relay.pressure.status_text()
 			if stage_instruction != "":
@@ -2522,7 +2525,9 @@ func _update_tactical_hint() -> void:
 			elif has_urgent_toast() and not seal_notice and merges_urgent_notice(view, MOBILE_TUNING.use_mobile_ui(view), true):
 				second = toast_current_text.strip_edges()
 			seal_notice_in_bar = seal_notice
-			tactical_hint.text = "%s\n%s" % [lesson, second]
+			# R52: the seal count stays on the bar through the lesson (R51 hid
+			# it); the people count is on the seal itself for these 6 s.
+			tactical_hint.text = "%s\n%s｜封隙 %d/3" % [lesson, second, relay.step]
 			progress_line = 1
 		elif stage_instruction != "":
 			# The time-limited stage action wins over the seal formations. Keep the
@@ -2543,7 +2548,9 @@ func _update_tactical_hint() -> void:
 					tactical_hint.text = "%s\n%s" % [heading, comparison]
 		# The compact HUD replaces the world marker. Keep its seal number and
 		# settled/required count alongside the current task, clear of the field.
-		if compact and is_instance_valid(relay) and not relay.completed:
+		# R52: not during the 6 s lesson: its second line already ends with
+		# 封隙 x/3 and the count is on the seal; both did not fit at 12 px.
+		if compact and is_instance_valid(relay) and not relay.completed and lesson == "":
 			var lines := tactical_hint.text.split("\n")
 			if lesson == "" and has_urgent_toast() and not seal_notice:
 				progress_line = lines.size() - 1 # Keep every line of the notice intact.
@@ -2575,6 +2582,44 @@ func _update_tactical_hint() -> void:
 	for line in tactical_hint.text.split("\n"):
 		widest = maxf(widest, tactical_hint.get_theme_font("font").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size).x)
 	mission_fit = {"size": hint_size, "widest": widest, "room": hint_room}
+
+
+# R52: while the first-seal lesson is up, a pulsing gold frame sits on the
+# formation button the lesson line names (點右下陣形鈕換陣), wherever the
+# layout puts it. It never takes input and is gone when the lesson ends.
+var lesson_pointer: Panel
+var lesson_pointer_time := 0.0
+
+func _point_formation_button(active: bool) -> void:
+	var show := active and is_instance_valid(formation_button) and formation_button.is_visible_in_tree() and not get_tree().paused
+	if not show:
+		if is_instance_valid(lesson_pointer):
+			lesson_pointer.visible = false
+		return
+	if not is_instance_valid(lesson_pointer):
+		lesson_pointer = Panel.new()
+		lesson_pointer.name = "LessonFormationPointer"
+		lesson_pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var frame := StyleBoxFlat.new()
+		frame.bg_color = Color(1.0, 0.85, 0.42, 0.10)
+		frame.border_color = Color("ffd98a")
+		frame.set_border_width_all(3)
+		frame.set_corner_radius_all(8)
+		lesson_pointer.add_theme_stylebox_override("panel", frame)
+		root.add_child(lesson_pointer)
+	lesson_pointer_time += get_process_delta_time()
+	# Both are children of the HUD root, so the button's own rect is in the same space.
+	var rect := formation_button.get_rect().grow(6.0)
+	lesson_pointer.position = rect.position
+	lesson_pointer.size = rect.size
+	lesson_pointer.modulate.a = 0.55 + 0.45 * absf(sin(lesson_pointer_time * 4.0))
+	lesson_pointer.visible = true
+	root.move_child(lesson_pointer, root.get_child_count() - 1)
+
+func lesson_pointer_probe() -> Dictionary:
+	if not is_instance_valid(lesson_pointer) or not lesson_pointer.visible:
+		return {"visible": false}
+	return {"visible": true, "rect": lesson_pointer.get_global_rect(), "button": formation_button.get_global_rect()}
 
 
 # R44: every visible HUD button and panel is reserved as a label area each

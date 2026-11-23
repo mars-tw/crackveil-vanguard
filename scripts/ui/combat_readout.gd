@@ -125,7 +125,7 @@ func _refresh() -> void:
 	if guard_cycle_active:
 		headline.text = "%s・攻防 %d/2 輪" % [_guard_name(guard),mini(2,guard.tactical_recoveries)]
 		meter.value = float(guard.get("hp"))/maxf(1.0,float(guard.get("max_hp")))
-		detail.text = "護甲已破・反擊" if guard.tactical_recoveries>=2 else "預警出招・閃開刻線" if guard.current_animation_name==&"attack" else "躲避後・等待下一輪"
+		detail.text = "護甲已破・反擊" if guard.tactical_recoveries>=2 else "要出招了・躲出紅框" if guard.current_animation_name==&"attack" else "躲避後・等待下一輪"
 	elif boss != null:
 		var stage: Dictionary=GameManager.STAGE_CATALOG.get_stage(GameManager.selected_stage_id)
 		headline.text = str(stage.get("boss_name","守關者"))
@@ -138,7 +138,7 @@ func _refresh() -> void:
 	elif guard != null:
 		headline.text = "%s・攻防 %d/2 輪" % [_guard_name(guard),mini(2,guard.tactical_recoveries)]
 		meter.value = float(guard.get("hp"))/maxf(1.0,float(guard.get("max_hp")))
-		detail.text = "護甲已破・反擊" if guard.tactical_recoveries>=2 else "預警出招・閃開刻線" if guard.current_animation_name==&"attack" else "躲避後・等待下一輪"
+		detail.text = "護甲已破・反擊" if guard.tactical_recoveries>=2 else "要出招了・躲出紅框" if guard.current_animation_name==&"attack" else "躲避後・等待下一輪"
 	elif GameManager.combo_count >= 3:
 		headline.text = "%d 連斬" % GameManager.combo_count
 		meter.value = clampf(1.0 - (GameManager.elapsed_time - GameManager.combo_last_kill_time) / GameManager.COMBO_WINDOW, 0.0, 1.0)

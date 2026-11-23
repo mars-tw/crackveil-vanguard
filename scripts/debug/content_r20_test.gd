@@ -14,12 +14,13 @@ func _initialize() -> void:
 	_check(relay_src.contains("return \"%s・陣形正確・隊員增傷 +80%%\" % pressure.status_text()") and relay_src.contains("・陣形正確・%s・隊員 +80%%\""), "the top bar says the members' bonus while it is on")
 	var result_script: GDScript = load("res://scripts/ui/r4_result_screen.gd")
 	var line: String = result_script.formation_read_line({"pressure_seconds": 60.0, "matched_seconds": 52.4, "wrong": 1, "fast_seals": 3, "slow_seals": 0})
-	_check(line == "攻勢中對陣 87%・錯陣反噬 1 次\n封合：快封 3・慢封 0・隊員協同 52 秒", "the result reports how long the members fought with synergy")
+	# R52: 封隙 replaces 封合 on the result line.
+	_check(line == "攻勢中對陣 87%・錯陣反噬 1 次\n封隙：快封 3・慢封 0・隊員協同 52 秒", "the result reports how long the members fought with synergy")
 	var catalog: GDScript = load("res://scripts/services/starting_build_catalog.gd")
 	var gunner: Dictionary = catalog.node("crew_gunner")
 	var escort: Dictionary = catalog.node("spec_escort")
 	var step: Dictionary = catalog.node("spec_step")
-	_check(str(gunner.get("cost_text", "")) == "隊長回能 100%→75%" and str(escort.get("cost_text", "")) == "移速 100%→88%；圓陣正面封合 6→7 秒" and str(step.get("cost_text", "")) == "換陣冷卻 4→7 秒", "build costs read as before → after values")
+	_check(str(gunner.get("cost_text", "")) == "隊長回能 100%→75%" and str(escort.get("cost_text", "")) == "移速 100%→88%；圓陣封正面封隙 6→7 秒" and str(step.get("cost_text", "")) == "換陣冷卻 4→7 秒", "build costs read as before → after values")
 	var signed := 0
 	for row in catalog.NODES:
 		for key in ["benefit", "cost_text"]:

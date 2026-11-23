@@ -18,7 +18,19 @@ const GUIDE_ARROW := preload("res://assets/ui/r10_vector/guide_arrow.svg")
 var anchor := Vector2.ZERO
 var step := 0
 var hold := 0.0
+# R52: members standing in their formation spot while the captain is on the
+# seal's centre. With the captain away nobody counts (R51 counted members in
+# formation anywhere on the map, so the bar read 到位 7 人 far from the seal).
 var settled := 0
+# R52: people on the seal: the captain on its centre plus the members above.
+# SEAL_NEED of them (the captain and two members) fill the seal.
+var on_seal := 0
+var captain_on := false
+const SEAL_NEED := 3
+# R52: during the first-seal lesson no enemy comes this close to the captain
+# or the seal, the captain takes no damage, the seal guards wait for the
+# lesson to end and the wave strikes WARNING seconds after that.
+const LESSON_CLEAR_RADIUS := 170.0
 var completed := false
 var reward_saved := false
 var retry_timer := 0.0
@@ -30,9 +42,10 @@ var lesson_warning_left := -1.0
 # R51: the lesson stays up this long, through the strike and its verdict.
 const LESSON_SECONDS := 6.0
 # R51: the first-ever seal wave starts its warning this much before the seal
-# opens, so the lesson appears with WARNING + LESSON_LEAD left to read it.
-# Only the zone, countdown and lesson come early: the guards still spawn and
-# the strike still lands when they always did (open time, open time + WARNING).
+# opens, so the lesson appears early enough to read it.
+# R52: the guards now arrive when the lesson ends and the strike lands WARNING
+# seconds later (R51 kept open time and open time + WARNING, inside the lesson,
+# and the captain was mobbed while reading). Only this first-ever wave moves.
 const LESSON_LEAD := 2.0
 # R51: resolved seal waves already sent to the battle report (戰報).
 var reported_waves := 0
@@ -138,6 +151,11 @@ func formation_link_alpha() -> float:
 func seal_ground_fill_alpha() -> float:
 	return 0.20
 
+func counts_on_seal(member: Node) -> bool:
+	if member == GameManager.player:
+		return captain_on
+	return last_settled_members.has(member)
+
 func member_zone_state(member_position: Vector2) -> String:
 	var local := member_position - anchor
 	return "inside" if absf(local.x) + absf(local.y) <= CAPTAIN_RADIUS else "outside"
@@ -190,30 +208,54 @@ static func verdict_color(result: Dictionary) -> Color:
 	return VERDICT_AMBER
 
 func consequence_text(result: Dictionary) -> String:
+	# R52: one word for the seal (封隙), no 封合.
 	if bool(result.get("correct",false)):
 		if int(result.get("hit",0)) > 0 and int(result.get("protected",0)) == 0:
-			return "陣形正確・封合照算・走位躲開落點"
-		return "陣形正確・站進封隙累積封合"
+			return "陣形正確・封隙照算・走位躲開落點"
+		return "陣形正確・站進封隙累積進度"
 	# The wave was lost to the wrong formation, but the squad may already have
 	# switched; never tell the player to switch to what they already hold.
 	var current: String = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
 	if current != "" and accepted_formations().has(current):
-		return "已換%s・站進封隙重新封合" % NAMES[ORDER.find(current)]
-	return "%s才能封合・%s" % [accepted_text(),switch_hint()]
+		return "已換%s・站進封隙重新累積" % NAMES[ORDER.find(current)]
+	return "%s才能封隙・%s" % [accepted_text(),switch_hint()]
 
 func is_open() -> bool:
 	return not completed and GameManager.elapsed_time >= OPEN_TIMES[mini(step,2)]
 
+# R52: 封隙上 counts what the ground shows: the captain on the seal's centre
+# and the members lit in their spots around it (see on_seal).
 func marker_text() -> String:
-	return "第 %d 道・%s" % [mini(step+1,3), "封合" if completed else "反噬" if wrong_timer > 0 else "到位 %d 人・需 2" % settled]
+	return "第 %d 道・%s" % [mini(step+1,3), "完成" if completed else "反噬" if wrong_timer > 0 else "封隙上 %d 人・需 %d" % [on_seal, SEAL_NEED]]
+
+# R52: real seconds still to stand for the held formation (the seal only fills
+# between attacks, so this is standing time, not wall time).
+func seal_seconds_left() -> int:
+	var held: String = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
+	var kind: String = pressure.kind if is_instance_valid(pressure) else "front"
+	var rate: float = GameManager.STARTING_BUILD.seal_rate(GameManager.active_starting_node, kind, held)
+	return ceili(maxf(0.0, HOLD_SECONDS - hold) / rate) if rate > 0.0 else 0
+
+func seal_counting() -> bool:
+	return captain_on and settled >= SEAL_NEED - 1
+
+# R52: where to stand, how many, how long, for the bar's second line between
+# attacks. The seconds count only between attacks; the bar says so.
+func seal_task_text() -> String:
+	var gap := "攻勢間隙・" if is_instance_valid(pressure) and pressure.started and pressure.phase == "recovery" else ""
+	if not captain_on:
+		return "%s隊長走進封隙中心，站滿 %d 秒" % [gap, seal_seconds_left()]
+	if settled < SEAL_NEED - 1:
+		return "%s隊員還差 %d 人站好・站滿 %d 秒" % [gap, SEAL_NEED - 1 - settled, seal_seconds_left()]
+	return "%s封隙中・再站 %d 秒" % [gap, seal_seconds_left()]
 
 func next_action() -> String:
 	if not is_open():
-		return "陣記穩定中・%d 秒" % ceili(OPEN_TIMES[mini(step,2)]-GameManager.elapsed_time)
+		return "封隙 %d 秒後開啟" % ceili(OPEN_TIMES[mini(step,2)]-GameManager.elapsed_time)
 	if wrong_timer > 0:
 		var current: String=GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
 		if is_instance_valid(pressure) and GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,current):
-			return "錯陣反噬・進度歸零・已換%s，重新封合" % NAMES[maxi(0,ORDER.find(current))]
+			return "錯陣反噬・進度歸零・已換%s，重新站進封隙" % NAMES[maxi(0,ORDER.find(current))]
 		return "錯陣反噬・進度歸零・%s・%s" % [accepted_text(),switch_hint()]
 	if is_instance_valid(pressure) and pressure.started and pressure.phase in ["warning","active"]:
 		var needed:=required_formation()
@@ -234,13 +276,17 @@ func next_action() -> String:
 		# R16: the fast/slow tag stays visible while the seal fills.
 		var held: String = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
 		var tag := ("・慢封" if is_instance_valid(pressure) and GameManager.STARTING_BUILD.is_secondary(pressure.kind, held) else "・快封")
-		return "到位 %d 人・需 2・封合 %d%%%s" % [settled,int(hold/HOLD_SECONDS*100),tag]
+		# R52: seconds still to stand instead of a percentage; off the seal the
+		# banked seconds wait a moment for the squad to step back on.
+		if seal_counting():
+			return "封隙中・再站 %d 秒%s" % [seal_seconds_left(), tag]
+		return "回到封隙・再站 %d 秒%s" % [seal_seconds_left(), tag]
 	if counter_timer>0:
-		var label: String="放棄治療・反擊增傷" if GameManager.active_starting_node=="spec_prepare" else "對陣反擊增傷"
+		var label: String="不回血・反擊增傷" if GameManager.active_starting_node=="spec_prepare" else "對陣反擊增傷"
 		return "%s +20%%・剩 %d 秒" % [label,ceili(counter_timer)]
 	if is_instance_valid(pressure) and pressure.started and is_instance_valid(GameManager.squad_manager) and not GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,GameManager.squad_manager.get_formation_id()):
 		return "%s・%s・%s" % [pressure.status_text(),accepted_text(),switch_hint()]
-	return pressure.status_text()
+	return seal_task_text()
 
 # R51: does the marker's line (layout units) cross a text area (pixels)? The
 # last 40 px at the seal end are left out: that end sits on the seal or the
@@ -273,7 +319,7 @@ static func marker_hits_text(pixel_rect: Rect2, text_areas: Array[Rect2]) -> boo
 			return true
 	return false
 
-# R18: "楔形快6秒整補8／圓陣慢9秒整補16" for the top bar's first line, right
+# R18: "楔形快6秒回8血／圓陣慢9秒回16血" (R52: was 整補) for the top bar's first line, right
 # after the held formation's name, while a wave the squad answers is running.
 # Empty otherwise. (A second-line version did not fit the phone layout even at
 # the 10 px floor, and ▶ is missing from the game font.)
@@ -289,10 +335,50 @@ func first_seal_lesson() -> String:
 		_start_lesson(maxf(0.0, pressure.warning_seconds - pressure.clock) if pressure.phase == "warning" else 0.0)
 	if GameManager.elapsed_time >= lesson_until:
 		return ""
-	return lesson_text(pressure.kind, GameManager.active_starting_node)
+	return lesson_line()
+
+# R52: the lesson line as the bar shows it, with where to switch; no side effects.
+func lesson_line() -> String:
+	var kind: String = pressure.kind if is_instance_valid(pressure) else "front"
+	return lesson_text(kind, GameManager.active_starting_node, lesson_switch_words())
 
 func lesson_active() -> bool:
 	return not completed and lesson_until > 0.0 and GameManager.elapsed_time < lesson_until
+
+# R52: the lesson names the formation button where it really is: bottom right
+# on a phone held sideways, elsewhere on other layouts; Q on a keyboard.
+func lesson_switch_words() -> String:
+	var side := "右下"
+	var button: Control = null
+	if is_instance_valid(marker_label) and marker_label.get_parent() != null:
+		button = marker_label.get_parent().get_node_or_null("FormationButton") as Control
+	if is_instance_valid(button) and button.is_visible_in_tree() and is_inside_tree():
+		var view := MobileTuning.ui_layout_size(get_viewport_rect().size)
+		side = button_side(button.get_global_rect().get_center(), view)
+	if MobileTuning.has_confirmed_touch():
+		return "點%s陣形鈕換陣" % side
+	return "按 Q 或點%s陣形鈕換陣" % side
+
+static func button_side(center: Vector2, view: Vector2) -> String:
+	return ("左" if center.x < view.x * 0.5 else "右") + ("上" if center.y < view.y * 0.5 else "下")
+
+# R52: the first-ever seal wave keeps the captain safe while the lesson is up:
+# no damage (hero.gd asks this) and no enemy within LESSON_CLEAR_RADIUS of the
+# captain or the seal. Only that wave of a new save; nothing else changes.
+func lesson_shield_active() -> bool:
+	return lesson_active() and GameManager.run_mode == "campaign"
+
+func _keep_lesson_clear(captain: Node2D) -> void:
+	var centres: Array[Vector2] = [captain.global_position, anchor]
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not (enemy is Node2D) or not is_instance_valid(enemy) or enemy.get("is_active") == false:
+			continue
+		var body := enemy as Node2D
+		for centre in centres:
+			var offset: Vector2 = body.global_position - centre
+			if offset.length() < LESSON_CLEAR_RADIUS:
+				var away: Vector2 = offset.normalized() if offset.length() > 0.5 else Vector2.RIGHT.rotated(float(body.get_instance_id() % 628) / 100.0)
+				body.global_position = centre + away * LESSON_CLEAR_RADIUS
 
 # Started before the pressure begins: its warning notice reaches the top bar
 # inside begin(), and the bar must already show the lesson on that frame.
@@ -311,15 +397,17 @@ func _refresh_hud_bar() -> void:
 		hud._update_tactical_hint()
 
 # R51: plain words with this build's real heals. "封得快／封得慢" is the fast
-# and slow seal; picking a formation the wave does not accept gets the captain
-# the 8 HP backlash and resets the seal ("扣血重來").
-static func lesson_text(kind: String, build: String) -> String:
+# and slow seal.
+# R52: 「選錯扣血重來」 is gone (it read as if one of the two answers was wrong);
+# the line ends with where to switch (lesson_switch_words) instead.
+static func lesson_text(kind: String, build: String, switch_words: String = "") -> String:
 	var catalog: GDScript = load("res://scripts/services/starting_build_catalog.gd")
 	var fast: String = catalog.PRIMARY[kind]
 	var slow: String = catalog.SECONDARY[kind]
-	return "%s封得快%s，%s封得慢%s，選錯扣血重來" % [
+	var line := "%s封得快%s，%s封得慢%s" % [
 		NAMES[ORDER.find(fast)], heal_words(catalog.applied_seal_heal(build, kind, fast)),
 		NAMES[ORDER.find(slow)], heal_words(catalog.applied_seal_heal(build, kind, slow))]
+	return line + ("，" + switch_words if switch_words != "" else "")
 
 static func heal_words(heal: int) -> String:
 	return "回%d血" % heal if heal > 0 else "不回血"
@@ -342,7 +430,8 @@ static func compare_text(kind: String) -> String:
 		var build := GameManager.active_starting_node if is_instance_valid(GameManager) else ""
 		var heal: int = catalog.applied_seal_heal(build, kind, id)
 		var source: String = catalog.seal_time_source(build, kind, id)
-		parts.append("%s%s%d秒整補%d%s" % [NAMES[ORDER.find(id)], "慢" if slow else "快", seconds, heal, source])
+		# R52: 回血 like the lesson (was 整補), 不回血 for the prepare build.
+		parts.append("%s%s%d秒%s%s" % [NAMES[ORDER.find(id)], "慢" if slow else "快", seconds, heal_words(heal), source])
 	return "／".join(parts)
 
 func _update_label() -> void:
@@ -492,6 +581,10 @@ func _process(delta: float) -> void:
 		_tick_feedback(delta)
 		return
 	advance(delta)
+	# R52: the marker was laid out before this frame's count; its number
+	# follows the count of this very frame, like the plate on the seal.
+	if is_instance_valid(marker_label) and marker_label.visible:
+		marker_label.text = marker_text()
 	queue_redraw()
 	if is_instance_valid(text_layer):
 		text_layer.queue_redraw()
@@ -530,11 +623,11 @@ var switch_card_text := ""
 var switch_card_time := 99.0
 static func switch_card_for(kind: String, formation: String) -> String:
 	var pressure_name: String = {"front":"重盾正推","pincer":"兩翼包抄","artillery":"遠射落點"}.get(kind, "")
-	var effect: String = {"wedge":"輸出 +15%・可封合","ring":"隊長身邊隊員每擊受傷 14→4・可封合","scatter":"移速 +8%・散開躲落點・可封合"}.get(formation, "可封合")
+	var effect: String = {"wedge":"輸出 +15%・可封隙","ring":"隊長身邊隊員每擊受傷 14→4・可封隙","scatter":"移速 +8%・散開躲落點・可封隙"}.get(formation, "可封隙")
 	if kind == "front" and formation == "ring":
-		effect = "全隊受傷 -10%・可封合"
+		effect = "全隊受傷 -10%・可封隙"
 	if kind == "pincer" and formation == "scatter":
-		effect = "移速 +8%・可封合"
+		effect = "移速 +8%・可封隙"
 	# R15: the secondary answer states its trade: slower seal, longer counter.
 	var catalog: GDScript = load("res://scripts/services/starting_build_catalog.gd")
 	var build: String = GameManager.active_starting_node if is_instance_valid(GameManager) else ""
@@ -542,10 +635,28 @@ static func switch_card_for(kind: String, formation: String) -> String:
 		var source: String = catalog.seal_time_source(build, kind, formation)
 		var seconds: int = catalog.seal_seconds(build, kind, formation)
 		var counter: int = int(catalog.counter_seconds(build, kind, formation))
-		effect = effect.replace("可封合", "慢封 %d 秒%s・反擊 %d 秒" % [seconds, source, counter])
+		effect = effect.replace("可封隙", "慢封 %d 秒%s・反擊 %d 秒" % [seconds, source, counter])
 	elif catalog.PRIMARY.get(kind, "") == formation:
-		effect = effect.replace("可封合", "快封 %d 秒" % catalog.seal_seconds("", kind, formation))
+		effect = effect.replace("可封隙", "快封 %d 秒" % catalog.seal_seconds("", kind, formation))
 	return "%s → %s：%s" % [NAMES[maxi(0, ORDER.find(formation))], pressure_name, effect]
+
+# R52: who stands on the seal this frame. The captain counts on the seal's
+# centre (CAPTAIN_RADIUS); a member counts while the captain is there and it
+# stands in its formation spot (FOLLOWER_TOLERANCE), which is then the ring of
+# spots drawn around the seal. Counted whatever the formation, so the number
+# matches the ground; only the accepted formation fills the seal.
+func _count_on_seal(squad: Node, captain: Node2D) -> void:
+	var members: Array = []
+	captain_on = captain.global_position.distance_to(anchor) <= CAPTAIN_RADIUS
+	if captain_on:
+		for member in squad.get_members():
+			if not is_instance_valid(member) or member == captain or not member.is_alive:
+				continue
+			if member.global_position.distance_to(squad.get_formation_world_position(member.formation_index)) <= FOLLOWER_TOLERANCE:
+				members.append(member)
+	settled = members.size()
+	last_settled_members = members
+	on_seal = (1 if captain_on else 0) + settled
 
 func advance(delta: float) -> void:
 	_tick_feedback(delta)
@@ -564,26 +675,34 @@ func advance(delta: float) -> void:
 	var captain: Node2D = GameManager.player
 	if not is_instance_valid(squad) or not is_instance_valid(captain) or not captain.is_alive:
 		hold = 0.0
+		settled = 0
+		on_seal = 0
+		captain_on = false
 		return
 	settled = 0
 	synergy_active = false
+	_count_on_seal(squad, captain)
 	_report_wave_results()
+	if lesson_shield_active():
+		_keep_lesson_clear(captain)
 	if not is_open():
 		hold = 0
 		# R51: the first-ever seal wave warns LESSON_LEAD early, with the lesson.
+		# R52: its strike lands WARNING seconds after the lesson ends.
 		if not MetaProgress.seal_lesson_seen and not pressure.started and GameManager.elapsed_time >= OPEN_TIMES[mini(step,2)] - LESSON_LEAD:
-			var lead_warning: float = OPEN_TIMES[mini(step,2)] + pressure.WARNING - GameManager.elapsed_time
+			var lead_warning: float = LESSON_SECONDS + pressure.WARNING
 			_start_lesson(lead_warning)
 			pressure.begin(lead_warning, false)
 			_refresh_hud_bar()
 		return
 	if not pressure.started and not MetaProgress.seal_lesson_seen:
-		_start_lesson(pressure.WARNING)
-		pressure.begin()
+		_start_lesson(LESSON_SECONDS + pressure.WARNING)
+		pressure.begin(LESSON_SECONDS + pressure.WARNING, false)
 		_refresh_hud_bar()
 	pressure.begin()
-	# The early lesson warning's guards arrive now, at the usual open time.
-	pressure.spawn_pending_threats()
+	# R52: the lesson wave's guards arrive when the lesson ends (R51: at open time).
+	if not lesson_active():
+		pressure.spawn_pending_threats()
 	var correct: bool = GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,squad.get_formation_id())
 	var was_synergy := synergy_active_last
 	synergy_active = correct and pressure.started and pressure.phase in ["warning","active"]
@@ -594,20 +713,12 @@ func advance(delta: float) -> void:
 		pressure_seconds += maxf(0.0, delta)
 		if correct:
 			matched_seconds += maxf(0.0, delta)
-	if not correct and captain.global_position.distance_to(anchor) <= CAPTAIN_RADIUS and wrong_timer <= 0:
+	# R52: no backlash while the first-seal lesson is still being read.
+	if not correct and captain.global_position.distance_to(anchor) <= CAPTAIN_RADIUS and wrong_timer <= 0 and not lesson_active():
 		wrong_timer = 2.5
 		wrong_penalties += 1
 		captain.take_damage(8.0,anchor+Vector2(1,0))
 		GameManager.show_toast("錯陣反噬：進度歸零・%s・%s" % [accepted_text(), switch_hint()], "battle", true)
-	var settled_members: Array = []
-	last_settled_members = settled_members
-	if correct:
-		for member in squad.get_members():
-			if not is_instance_valid(member) or member == captain or not member.is_alive:
-				continue
-			if member.global_position.distance_to(squad.get_formation_world_position(member.formation_index)) <= FOLLOWER_TOLERANCE:
-				settled += 1
-				settled_members.append(member)
 	if not correct or captain.global_position.distance_to(anchor) > 160:
 		hold = 0.0
 		return
@@ -622,7 +733,7 @@ func advance(delta: float) -> void:
 	var gained: float=maxf(0.0, delta) * GameManager.STARTING_BUILD.seal_rate(GameManager.active_starting_node, pressure.kind, squad.get_formation_id())
 	hold += gained
 	# R33: each member's own seconds on the seal, for the result's key contributions.
-	for member in settled_members:
+	for member in last_settled_members:
 		if member.get("hero_id") != null:
 			var row: Dictionary = GameManager.contribution_row(str(member.get("hero_id")))
 			row["seal"] = float(row.get("seal", 0.0)) + maxf(0.0, delta)
@@ -669,7 +780,7 @@ func advance(delta: float) -> void:
 		reward_saved = reward >= 0
 		retry_timer = 2.0
 		var record := "首次封隙殘響 +4。" if reward > 0 else "本關封隙已收藏。" if reward == 0 else "紀錄尚未存好，稍後重試。"
-		GameManager.show_toast(("三陣封隙完成！放棄治療・反擊 +20%，10 秒；" if GameManager.active_starting_node=="spec_prepare" else "三陣封隙完成！全隊整補；") + record, "battle", true)
+		GameManager.show_toast(("三陣封隙完成！不回血・反擊 +20%，10 秒；" if GameManager.active_starting_node=="spec_prepare" else "三陣封隙完成！全隊回血；") + record, "battle", true)
 	else:
 		anchor += Vector2(0, -170) if step == 1 else Vector2(-210, 0)
 		pressure.configure(anchor,step)
@@ -682,15 +793,18 @@ func advance(delta: float) -> void:
 var last_seal_counter := 5
 func seal_toast_text(step: int, counter: int = -1) -> String:
 	var seconds := counter if counter > 0 else (10 if GameManager.active_starting_node=="spec_prepare" else 5)
-	return "封隙 %d/3｜第 %d 道已開啟・加成 %d 秒" % [step, step + 1, seconds]
+	# R52: the next seal opens at its own time (OPEN_TIMES), not right away.
+	var wait := ceili(OPEN_TIMES[mini(step, 2)] - GameManager.elapsed_time)
+	var next := ("第 %d 道已開啟" % (step + 1)) if wait <= 0 else ("第 %d 道 %d 秒後開啟" % [step + 1, wait])
+	return "封隙 %d/3｜%s・加成 %d 秒" % [step, next, seconds]
 
 var last_seal_heal := 8
 # R19: the seal flash takes the fast (gold) or slow (cyan) colour of its answer.
 var seal_flash_slow := false
 func seal_text(count: int, counter: int = -1, heal: int = 8) -> String:
 	if GameManager.active_starting_node=="spec_prepare":
-		return "封合 %d/3・放棄治療・反擊 +20%% %d 秒" % [count, counter if counter > 0 else 10]
-	return "封合 %d/3・整補 +%d・反擊 +20%% %d 秒" % [count, heal, counter if counter > 0 else 5]
+		return "封隙 %d/3・不回血・反擊 +20%% %d 秒" % [count, counter if counter > 0 else 10]
+	return "封隙 %d/3・回血 +%d・反擊 +20%% %d 秒" % [count, heal, counter if counter > 0 else 5]
 
 # R10 (Claude): verdict lines sit between the top HUD band and the bottom
 # equipment/notice band, so a seal near the screen edge never hides them.
@@ -732,7 +846,7 @@ func _keep_on_screen(local_at: Vector2, width: float) -> Vector2:
 	return xf.affine_inverse() * clamp_screen_point(xf * local_at, view, width * xf.x.length(), unit)
 
 # R44: both verdict lines (drawn centred on at.x + 140) slide sideways off any
-# HUD button or panel, so 「楔形正確・封合照算…」 never runs under the stage name.
+# HUD button or panel, so 「楔形正確・封隙照算…」 never runs under the stage name.
 # R45: the seal's own ring counts too. When the verdict is pushed down onto
 # its seal by the top band, it slides off the ring instead of hiding 第N道.
 func _verdict_off_hud(local_at: Vector2, box_width: float) -> Vector2:
@@ -839,7 +953,7 @@ func result_text(result: Dictionary) -> String:
 	if int(result.protected) > 0:
 		return "%s護住 %d 人・減傷 %d" % [name,int(result.protected),int(result.reduced)]
 	if hit == 0:
-		return "%s正確・無人中招" % name if bool(result.correct) else "無人中招・%s無法封合" % name
+		return "%s正確・無人中招" % name if bool(result.correct) else "無人中招・%s不能封隙" % name
 	return "%s正確・%d/%d 人中招" % [name,hit,members] if bool(result.correct) else "錯陣・%d/%d 人中招" % [hit,members]
 
 # Vector badge of a formation (assets/ui/r8_vector); size is the badge radius.
@@ -869,7 +983,7 @@ func hint() -> String:
 func probe() -> Dictionary:
 	var screen := get_viewport().get_canvas_transform() * anchor
 	var captain_screen: Vector2 = get_viewport().get_canvas_transform() * GameManager.player.global_position if is_instance_valid(GameManager.player) else Vector2.ZERO
-	return {"step": step,"pressure":pressure.kind,"phase":pressure.phase,"cycles":pressure.cycles,"wrong":wrong_penalties,"required":required_formation(),"marker":marker_text(),"open":is_open(), "completed": completed, "hold": hold, "settled": settled, "distance": GameManager.player.global_position.distance_to(anchor) if is_instance_valid(GameManager.player) else -1.0, "anchor_x": screen.x, "anchor_y": screen.y, "captain_x":captain_screen.x, "captain_y":captain_screen.y, "saved": reward_saved, "lesson": lesson_probe(), "ground_template": _template_probe()}
+	return {"step": step,"pressure":pressure.kind,"phase":pressure.phase,"cycles":pressure.cycles,"wrong":wrong_penalties,"required":required_formation(),"marker":marker_text(),"open":is_open(), "completed": completed, "hold": hold, "settled": settled, "on_seal": on_seal, "captain_on": captain_on, "seal_plate": seal_plate_text() if is_open() else "", "distance": GameManager.player.global_position.distance_to(anchor) if is_instance_valid(GameManager.player) else -1.0, "anchor_x": screen.x, "anchor_y": screen.y, "captain_x":captain_screen.x, "captain_y":captain_screen.y, "saved": reward_saved, "lesson": lesson_probe(), "ground_template": _template_probe()}
 
 # R51: the first-seal lesson's window and the warning left when it appeared,
 # and the formation ground template, for the review capture.
@@ -1146,8 +1260,63 @@ func _draw_text_layer() -> void:
 		_draw_verdict()
 		_draw_switch_card()
 		_draw_pointer_marks()
+		_draw_seal_count()
 	# Drawn last so the next seal's marker never covers the success line.
 	_draw_seal_flash()
+
+# R52: the count on the seal itself, the same number as the top bar: three
+# pips (the captain and two members, SEAL_NEED), the people on the seal and
+# the standing seconds. The seconds only run between attacks.
+func seal_plate_text() -> String:
+	var held: String = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
+	var kind: String = pressure.kind if is_instance_valid(pressure) else "front"
+	if not GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node, kind, held):
+		return "%d 人・要換陣" % on_seal
+	if seal_counting() and is_instance_valid(pressure) and pressure.started and pressure.phase in ["warning", "active"]:
+		return "%d 人・攻勢後計時" % on_seal
+	if hold > 0.0:
+		return "%d 人・再站 %d 秒" % [on_seal, seal_seconds_left()]
+	return "%d 人・站滿 %d 秒" % [on_seal, seal_seconds_left()]
+
+const SEAL_PLATE_SIZE := 15
+var seal_plate_bounds := Rect2()
+
+func _draw_seal_count() -> void:
+	seal_plate_bounds = Rect2()
+	if not is_open() or not is_inside_tree():
+		return
+	var text := seal_plate_text()
+	var text_width: float = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE).x
+	var size := Vector2(3.0 * 12.0 + text_width + 22.0, 28.0)
+	var edge := CAPTAIN_RADIUS
+	var options: Array[Vector2] = [anchor + Vector2(edge + 12.0, -size.y * 0.5), anchor + Vector2(-edge - 12.0 - size.x, -size.y * 0.5), anchor + Vector2(-size.x * 0.5, edge + 20.0), anchor + Vector2(-size.x * 0.5, -edge - 22.0 - size.y)]
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var screen := Rect2(Vector2.ZERO, get_viewport_rect().size)
+	var bodies := CLARITY.body_screen_rects(self)
+	var hud := Enemy.hud_areas()
+	# Words already placed this frame (the verdict, the 第N道 marker, plates).
+	var words := Enemy.active_label_areas()
+	var box := Rect2(options[0], size)
+	for option in options:
+		var tried := Rect2(option, size)
+		var on_screen: Rect2 = xf * tried
+		if screen.encloses(on_screen) and not CLARITY.hits_bodies(on_screen, bodies) and not covers_hud(on_screen, hud) and not marker_hits_text(on_screen, words):
+			box = tried
+			break
+	seal_plate_bounds = xf * box
+	_reserve_for_plates(box)
+	CLARITY.rec_rect(text_layer, box, "text")
+	var full := on_seal >= SEAL_NEED
+	var ink := Color("bdf5a8") if full else Color("ffdcac")
+	text_layer.draw_rect(box, Color(0.03, 0.05, 0.09, 0.86), true)
+	text_layer.draw_rect(box, Color(ink, 0.9), false, 1.5, true)
+	for i in range(SEAL_NEED):
+		var pip := box.position + Vector2(12.0 + float(i) * 12.0, size.y * 0.5)
+		if i < on_seal:
+			text_layer.draw_circle(pip, 4.5, ink)
+		else:
+			text_layer.draw_arc(pip, 4.0, 0.0, TAU, 14, Color(ink, 0.7), 1.5, true)
+	text_layer.draw_string(FONT, box.position + Vector2(3.0 * 12.0 + 12.0, 20.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE, ink)
 
 func _draw_switch_card() -> void:
 	if switch_card_time >= SWITCH_CARD_SECONDS or switch_card_text == "" or not is_instance_valid(GameManager.player):
@@ -1378,7 +1547,8 @@ func _draw() -> void:
 			if not is_instance_valid(member) or not member.is_alive:
 				continue
 			var foot: Vector2 = member.global_position + Vector2(0, 14)
-			if member_zone_state(member.global_position) == "inside":
+			# R52: the lit foot ring marks exactly who the count includes.
+			if counts_on_seal(member):
 				guide_area = _grow_area(guide_area, Rect2(foot - Vector2(13, 13), Vector2(26, 26)))
 				draw_circle(foot, 13.0, Color(stage_edge, 0.20 * guide_strength))
 				draw_arc(foot, 13.0, 0, TAU, 24, Color(stage_edge, 0.9 * guide_strength), 2.0, true)

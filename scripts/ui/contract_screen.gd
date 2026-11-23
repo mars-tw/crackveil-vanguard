@@ -368,7 +368,7 @@ func _refresh_meta_panel() -> void:
 	var progress: Dictionary = MetaProgress.get_progress_summary()
 	var unlocks: Array[String] = []
 	if bool(progress.get("contract_slot_unlocked", false)):
-		unlocks.append("契約槽+1")
+		unlocks.append("第4張契約")
 	if bool(progress.get("opening_choice_unlocked", false)):
 		unlocks.append("起始選擇+1")
 	var unlock_text := "解鎖 " + ("、".join(unlocks) if not unlocks.is_empty() else "未解鎖")

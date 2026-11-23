@@ -54,9 +54,9 @@ func _test_formation_wording() -> void:
 	# R15 rule update: every pressure accepts a primary and a secondary answer.
 	_check(assault.accepted_text()=="可用：圓陣／散兵","pincer names both usable formations")
 	var wrong: String=assault.consequence_text({"correct":false})
-	_check(wrong.contains("可用：圓陣／散兵") and wrong.contains("才能封合"),"wrong verdict names the usable formations")
+	_check(wrong.contains("可用：圓陣／散兵") and wrong.contains("才能封隙"),"wrong verdict names the usable formations (R52: 封隙)")
 	_check(wrong.contains("按 Q") or wrong.contains("點陣形鈕"),"wrong verdict names the switch input")
-	_check(assault.consequence_text({"correct":true}).contains("封合"),"correct verdict states the seal consequence")
+	_check(assault.consequence_text({"correct":true}).contains("封隙"),"correct verdict states the seal consequence (R52: 封隙)")
 	_free(assault)
 	var pressure: Node2D=load("res://scripts/services/encounter_pressure.gd").new()
 	pressure.started=true
@@ -74,9 +74,9 @@ func _test_formation_wording() -> void:
 
 func _test_seal_feedback() -> void:
 	var relay:=_relay("front","")
-	_check(relay.seal_text(2)=="封合 2/3・整補 +8・反擊 +20% 5 秒","seal text reports the existing +8 heal and 5 s counter")
+	_check(relay.seal_text(2)=="封隙 2/3・回血 +8・反擊 +20% 5 秒","seal text reports the existing +8 heal and 5 s counter")
 	gm().active_starting_node="spec_prepare"
-	_check(relay.seal_text(1)=="封合 1/3・放棄治療・反擊 +20% 10 秒","prepare seal text reports forgone heal and 10 s counter")
+	_check(relay.seal_text(1)=="封隙 1/3・不回血・反擊 +20% 10 秒","prepare seal text reports forgone heal and 10 s counter")
 	gm().active_starting_node=""
 	_check(relay.seal_flash_time>=relay.SEAL_FLASH_SECONDS,"seal flash idle until a real seal")
 	_free(relay)

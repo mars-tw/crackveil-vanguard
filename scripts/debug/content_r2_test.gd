@@ -221,7 +221,8 @@ func _combo_test() -> void:
 	check(GameManager.combo_status_text().contains("50") and not GameManager.combo_status_text().contains("25 連斬"),"stale combo threshold")
 	GameManager.combo_count=881
 	GameManager.last_combo_milestone_count=100
-	check(GameManager.combo_status_text().contains("斷連") and not GameManager.combo_status_text().contains("25"),"881 combo has stale condition")
+	# R52: plain words (was 本段已用完・斷連後重啟); still says it restarts on a break.
+	check(GameManager.combo_status_text().contains("斷了再重算") and not GameManager.combo_status_text().contains("25"),"881 combo has stale condition")
 	GameManager.elapsed_time+=GameManager.COMBO_WINDOW+1
 	GameManager._tick_combo_break()
 	check(GameManager.combo_count==0 and GameManager.combo_status_text().contains("25"),"break did not reset milestones")
