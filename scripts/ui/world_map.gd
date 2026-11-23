@@ -8,6 +8,7 @@ const FALLBACK_MAP_PATH := "res://assets/art/r34/map_moon.png"
 const INK := Color("101b30")
 const GOLD := Color("e8c87e")
 const TEXT := Color("eef2ff")
+const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
 
 class RouteCanvas extends Control:
 	var points: Array[Vector2] = []
@@ -140,7 +141,10 @@ func _build_ui() -> void:
 		button.clip_contents = true
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.set_meta("stage_id", str(stages[index].get("id", "")))
-		button.tooltip_text = "%s\n守關者：%s\n難度 %s" % [str(stages[index].get("name", "")), str(stages[index].get("boss_name", "")), str(stages[index].get("difficulty", 1))]
+		# R51: no hover hint. The card already shows name, boss and difficulty
+		# (the details panel repeats them), and on a phone the browser leaves
+		# its emulated pointer on the tapped card, so the hint stayed over the
+		# details panel after every touch.
 		button.pressed.connect(_on_stage_pressed.bind(str(stages[index].get("id", ""))))
 		_build_node_content(button, stages[index], index)
 		graph.add_child(button)
@@ -266,9 +270,10 @@ func _apply_layout() -> void:
 	header.position = Vector2(margin, margin)
 	header.size = Vector2(layout_size.x - margin * 2, header_height)
 	title.position = Vector2.ZERO
-	title.size = Vector2(header.size.x * 0.65, 36)
+	# R51: the 34 px title is 50 px tall; the subtitle starts below it.
+	title.size = Vector2(header.size.x * 0.65, 38 if compact else 50)
 	title.add_theme_font_size_override("font_size", 25 if compact else 34)
-	subtitle.position = Vector2(0, 37 if compact else 43)
+	subtitle.position = Vector2(0, 38 if compact else 50)
 	subtitle.visible = not compact_landscape
 	subtitle.size = Vector2(header.size.x, 19)
 	subtitle.add_theme_font_size_override("font_size", 12 if compact else 15)
@@ -290,6 +295,10 @@ func _apply_layout() -> void:
 	detail_description.add_theme_font_size_override("font_size", 13 if compact else 16)
 	detail_status.add_theme_font_size_override("font_size", 11 if compact else 14)
 	_update_selection()
+	# R51: the footer was sized while its buttons still held the wider
+	# opening texts and fonts, so on a 320 px phone it kept a 355 px width
+	# until the first tap and 「無盡」 sat off the screen. Size it again now.
+	footer.size = Vector2(layout_size.x - margin * 2, footer_height)
 	var panel_width := layout_size.x - margin * 2
 	var panel_margins := detail_panel.get_theme_stylebox("panel").get_minimum_size()
 	var font := detail_description.get_theme_font("font")
@@ -384,6 +393,9 @@ func _layout_node_content(button: Button, box: Vector2) -> void:
 	difficulty.position = boss_label.position + Vector2(0, 20)
 	difficulty.size = Vector2(name_label.size.x, 16)
 	difficulty.add_theme_font_size_override("font_size", 10 if compact else 12)
+	# R51: a short card has no room for the difficulty line, which was drawn
+	# cut by the card edge; the details panel below states it.
+	difficulty.visible = difficulty.position.y + difficulty.get_theme_font("font").get_height(10 if compact else 12) <= box.y - 2.0
 
 
 func _update_selection() -> void:
@@ -433,8 +445,9 @@ func _update_selection() -> void:
 	start_button.disabled = selected.is_empty() or starting
 	route.selected = selected_index
 	route.queue_redraw()
+	# R51: the open chapter is lit, not drawn as a disabled (locked) button.
 	for index in range(chapter_buttons.size()):
-		chapter_buttons[index].disabled = index == chapter_index
+		TAB_STYLE.apply(chapter_buttons[index], index == chapter_index)
 	call_deferred("_publish_probe")
 
 

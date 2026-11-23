@@ -33,6 +33,7 @@ var side_content: VBoxContainer
 var achievements_grid: GridContainer
 var achievement_dialog: AcceptDialog
 var version_label: Label
+const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
 var meta_buttons: Dictionary = {}
 var volume_row: HBoxContainer
 var volume_label: Label
@@ -506,8 +507,13 @@ func _build_achievements_panel() -> void:
 		button.text = "遠征任務" if id == "expeditions" else "成就收藏"
 		button.custom_minimum_size.y = 48
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.disabled = journal_section == id
-		button.pressed.connect(func(): journal_section = id; _show_panel("achievements"))
+		# R51: the open section is lit; it was disabled, which read as locked.
+		TAB_STYLE.apply(button, journal_section == id)
+		button.pressed.connect(func():
+			if journal_section == id:
+				return
+			journal_section = id
+			_show_panel("achievements"))
 		navigation.add_child(button)
 	if journal_section == "expeditions":
 		var board := preload("res://scripts/ui/expedition_board.gd").new()
@@ -763,6 +769,7 @@ func _open_build_preparation() -> void:
 		preparation.root.visibility_changed.connect(func():version_label.visible=not preparation.root.visible)
 	preparation.open()
 	version_label.visible = not preparation.root.visible
+	_refresh_version_visibility()
 
 
 func _on_close_panel_pressed() -> void:
@@ -773,6 +780,7 @@ func _close_side_panel() -> void:
 	side_panel.visible = false
 	if panel_backdrop != null:
 		panel_backdrop.visible = false
+	_refresh_version_visibility()
 	call_deferred("_publish_settled_reachability_probe")
 
 
@@ -1072,6 +1080,7 @@ func _apply_responsive_layout() -> void:
 	seed_input.add_theme_font_size_override("font_size", 14)
 	seed_start_button.add_theme_font_size_override("font_size", 14)
 	MOBILE_TUNING.apply_control_tree(root, viewport_size)
+	_fit_scaled_texts(viewport_size, margin)
 	# Container sizing follows the actual touch font metrics. Reset inherited
 	# font growth here so a sixth action cannot widen or push down the menu.
 	menu_box.add_theme_constant_override("separation", int(button_gap))
@@ -1116,6 +1125,87 @@ func _apply_responsive_layout() -> void:
 	# Font/minimum notifications are deferred by containers. Apply the measured
 	# width after those notifications so a previous orientation cannot persist.
 	menu_box.set_deferred("size", Vector2(menu_width, menu_block_height))
+
+
+# R51: phone scaling (up to x1.96) made texts wider than their place: the
+# version string ran off the right edge (and over an open page's frame), the
+# page title ran under 關閉 at 320 px, and button rows (遠征任務／成就收藏,
+# 上一關／下一關) and the achievement grid widened the page past the screen.
+# Each keeps the scaled size when it fits and only shrinks to its own width.
+func _fit_scaled_texts(viewport_size: Vector2, margin: float) -> void:
+	_fit_font(version_label, viewport_size.x - margin * 2.0)
+	var version_height := version_label.get_theme_font("font").get_height(version_label.get_theme_font_size("font_size"))
+	version_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	version_label.offset_left = -(viewport_size.x - margin)
+	version_label.offset_right = -margin
+	version_label.offset_bottom = -6.0
+	version_label.offset_top = -6.0 - ceilf(version_height)
+	var title_width := side_panel.size.x - (154.0 if MOBILE_TUNING.use_mobile_ui(viewport_size) else 132.0)
+	_fit_font(side_title, title_width - 4.0)
+	side_title.size.x = title_width
+	if side_content != null:
+		var width := side_content.custom_minimum_size.x
+		for node in side_content.find_children("*", "Button", true, false):
+			var button := node as Button
+			var row := button.get_parent()
+			# Wrapping buttons (upgrades, entries) already fit by wrapping.
+			if row is GridContainer or button.autowrap_mode != TextServer.AUTOWRAP_OFF:
+				continue
+			var room := width
+			if row is HBoxContainer:
+				var count := 0
+				for child in row.get_children():
+					if child is Control and (child as Control).visible:
+						count += 1
+				var gap := float(row.get_theme_constant("separation"))
+				room = (width - gap * float(maxi(0, count - 1))) / float(maxi(1, count))
+			var style := button.get_theme_stylebox("normal")
+			_fit_font(button, room - (style.get_minimum_size().x if style != null else 0.0) - 4.0)
+			button.custom_minimum_size.x = minf(button.custom_minimum_size.x, room)
+		if achievements_grid != null and is_instance_valid(achievements_grid):
+			var columns := maxi(1, achievements_grid.columns)
+			var grid_gap := float(achievements_grid.get_theme_constant("h_separation"))
+			var badge_width := floorf((width - grid_gap * float(columns - 1)) / float(columns))
+			for child in achievements_grid.get_children():
+				if child is Button:
+					(child as Button).custom_minimum_size.x = minf((child as Button).custom_minimum_size.x, badge_width)
+		# The page was sized before these fits; size it again so a page that
+		# was wider (another section, a larger font) shrinks back.
+		if side_scroll != null:
+			side_scroll.size.x = side_panel.size.x - (48.0 if MOBILE_TUNING.use_mobile_ui(viewport_size) else 56.0)
+	_refresh_version_visibility()
+
+
+func _fit_font(control: Control, width: float) -> void:
+	var font := control.get_theme_font("font")
+	var size := control.get_theme_font_size("font_size")
+	var start := size
+	while size > 10 and _widest_line(control, font, size) > width:
+		size -= 1
+	if size != start:
+		control.add_theme_font_size_override("font_size", size)
+		# Keep the phone scaling's own record of the size it applied, so the
+		# next layout scales from the original size instead of this one.
+		var applied := MOBILE_TUNING.META_FONT_APPLIED_PREFIX + "font_size"
+		if control.has_meta(applied):
+			control.set_meta(applied, size)
+
+
+func _widest_line(control: Control, font: Font, size: int) -> float:
+	var widest := 0.0
+	for line in str(control.get("text")).split("\n"):
+		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	return widest
+
+
+# The version string is hidden while a page or the preparation covers it.
+func _refresh_version_visibility() -> void:
+	if version_label == null:
+		return
+	var preparation := get_node_or_null("BuildPreparation")
+	var prepared: bool = preparation != null and preparation.root.visible
+	var covered: bool = side_panel != null and side_panel.visible and side_panel.get_global_rect().intersects(version_label.get_global_rect())
+	version_label.visible = not prepared and not covered
 
 
 func _publish_settled_reachability_probe() -> void:

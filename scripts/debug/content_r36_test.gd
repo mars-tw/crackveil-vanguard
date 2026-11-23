@@ -25,7 +25,8 @@ func _initialize() -> void:
 	var style: StyleBoxFlat = readout.panel.get_theme_stylebox("panel") as StyleBoxFlat
 	_check(style != null and style.content_margin_top >= 10.0 and style.content_margin_top + style.content_margin_bottom <= 14.0, "the guard readout keeps the frame top and leaves room for its detail line")
 	readout.queue_free()
-	_check(FileAccess.get_file_as_string("res://scripts/ui/r4_build_preparation.gd").contains("_place(rule_label,24,35,"), "the preparation subtitle starts clear of the corner ornament")
+	# R51: x=24 still touched the seal at 1366x600; the subtitle now starts at the title-safe inset + 8.
+	_check(FileAccess.get_file_as_string("res://scripts/ui/r4_build_preparation.gd").contains("var rule_x:=ORNAMENT.title_safe_left()+8.0") and FileAccess.get_file_as_string("res://scripts/ui/r4_build_preparation.gd").contains("_place(rule_label,rule_x,rule_y,"), "the preparation subtitle starts clear of the corner ornament")
 	# The result's first page is lighter; tallies live under 紀錄.
 	var result_src := FileAccess.get_file_as_string("res://scripts/ui/r4_result_screen.gd")
 	_check(not result_src.contains("if catch_line != \"\":gain_label.text") and result_src.contains("result.insert(0,\"戰況統計\\n\"+\"\\n\".join(tally))"), "catch-up and hazard tallies move to the 紀錄 page")
