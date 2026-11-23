@@ -83,6 +83,65 @@ func audit(text_roots: Array, view: Vector2, context: String, occluder_roots: Ar
 			if _overlap(rects[a], rects[b]):
 				issues.append("%s %s crosses %s %s/%s" % [context, a.name, b.name, _box(rects[a]), _box(rects[b])])
 
+# R52 C line: every visible button under the roots can be seen whole. Outside
+# a scroll area it lies inside the viewport and every clipping parent and no
+# opaque control drawn later covers it; inside one it is no taller than the
+# scroll area, so scrolling brings it whole into view.
+var buttons := 0
+
+func exposure(roots: Array, view: Vector2, context: String, occluder_roots: Array = []) -> void:
+	var order := {}
+	var counter := [0]
+	var all_roots: Array = roots.duplicate()
+	for extra in occluder_roots:
+		if not all_roots.has(extra):
+			all_roots.append(extra)
+	for root in all_roots:
+		_walk(root, _layer_of(root), order, counter)
+	var occluders: Array[Control] = []
+	for node in order.keys():
+		var control := node as Control
+		if control != null and control.is_visible_in_tree() and _is_opaque(control):
+			occluders.append(control)
+	var screen := Rect2(Vector2.ZERO, view)
+	for root in roots:
+		var found: Array = (root as Node).find_children("*", "Button", true, false)
+		if root is Button:
+			found.append(root)
+		for node in found:
+			var button := node as Button
+			if button == null or not button.is_visible_in_tree():
+				continue
+			buttons += 1
+			var rect := button.get_global_rect()
+			var tag := "%s %s %s" % [context, button.name, _short(button.text)]
+			var scroll := _scroll_of(button)
+			if scroll != null:
+				if rect.size.y > scroll.get_global_rect().size.y + SLACK:
+					issues.append(tag + " button is taller than its scroll area")
+				continue
+			if not screen.grow(SLACK).encloses(rect):
+				issues.append("%s button leaves the viewport %s" % [tag, _box(rect)])
+			var parent := button.get_parent()
+			while parent != null and parent is Control:
+				if (parent as Control).clip_contents and not (parent as Control).get_global_rect().grow(SLACK).encloses(rect):
+					issues.append("%s button is cut by %s" % [tag, parent.name])
+					break
+				parent = parent.get_parent()
+			for other in occluders:
+				if other == button or other.is_ancestor_of(button) or button.is_ancestor_of(other):
+					continue
+				if _drawn_after(other, button, order) and _overlap(rect, other.get_global_rect()):
+					issues.append("%s button is under %s %s" % [tag, other.name, _box(other.get_global_rect())])
+
+static func _scroll_of(control: Control) -> ScrollContainer:
+	var parent := control.get_parent()
+	while parent != null:
+		if parent is ScrollContainer:
+			return parent as ScrollContainer
+		parent = parent.get_parent()
+	return null
+
 func _walk(node: Node, layer: int, order: Dictionary, counter: Array) -> void:
 	if node is CanvasLayer:
 		layer = (node as CanvasLayer).layer

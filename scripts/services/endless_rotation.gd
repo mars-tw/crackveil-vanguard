@@ -197,19 +197,36 @@ static func tip(rows: Array, last_rule: String, next_rule: String, final_wave: i
 		return "下次打完第 %d 波會換成「%s」，%s" % [first_wave(segment_of(final_wave) + 1) - 1, rule_name(next_rule), how_line(next_rule)]
 	return str(TIPS.get(last_rule, ""))
 
+# The rule a run's advice is about: the one missed (see missed_rule), else
+# the rule handled most often. Empty when no rule was cast.
+static func focus_rule(data: Dictionary) -> Dictionary:
+	var rows: Array = data.get("rules", [])
+	var focus := missed_rule(rows, str(data.get("last_rule", "")))
+	if focus.is_empty():
+		# Everything was handled. Show the rule the squad handled most often.
+		for row in rows:
+			if int(row.get("cast", 0)) > int(focus.get("cast", 0)):
+				focus = row
+	return focus if POOL.has(str(focus.get("rule", ""))) and int(focus.get("cast", 0)) > 0 else {}
+
 # Keep one actual rule per stage. Forecast rules never count as encounters.
+# R52: the record also keeps the run's handled total, so the map's line uses
+# the result's own count and words (handled/total). Records saved before R52
+# have no "handled" and keep their earlier sentence.
 static func practice_record(data: Dictionary) -> Dictionary:
 	var total := int(data.cast)
 	if total == 0:
 		return {"total": 0}
-	var rows: Array = data.rules
-	var focus := missed_rule(rows, str(data.last_rule))
-	if focus.is_empty():
-		# Everything was handled. Show the rule the squad handled most often.
-		for row in rows:
-			if int(row.cast) > int(focus.get("cast", 0)):
-				focus = row
-	return {"total": total, "rule": focus.rule, "cast": focus.cast, "ok": focus.ok}
+	var focus := focus_rule(data)
+	return {"total": total, "handled": clampi(int(data.get("handled", 0)), 0, total), "rule": focus.rule, "cast": focus.cast, "ok": focus.ok}
+
+# R52: a saved total is used only when it agrees with the focus rule's count.
+static func _handled_total(record: Dictionary, cast: int, ok: int) -> int:
+	if not record.get("handled") is int:
+		return -1
+	var handled := int(record.handled)
+	var total := int(record.total)
+	return handled if handled >= ok and handled <= total and total - handled >= cast - ok else -1
 
 static func practice_text(record: Variant) -> String:
 	if not record is Dictionary or not record.get("total") is int:
@@ -223,6 +240,13 @@ static func practice_text(record: Variant) -> String:
 	var ok := int(record.ok)
 	if cast <= 0 or cast > int(record.total) or ok < 0 or ok > cast:
 		return ""
+	var handled := _handled_total(record, cast, ok)
+	if handled >= 0:
+		# R52: the same count and words as the result's 無盡段 line.
+		var lead := "上次無盡處理成功 %d/%d 次，" % [handled, record.total]
+		if ok < cast:
+			return lead + "其中處理了 %d/%d 次%s。%s。" % [ok, cast, rule_name(rule), TIPS[rule]]
+		return lead + "%d 招全數處理，包含 %d 次%s。下次也記得%s。" % [record.total, ok, rule_name(rule), HOW[rule]]
 	if ok < cast:
 		return "上次無盡處理了 %d/%d 次%s。%s。" % [ok, cast, rule_name(rule), TIPS[rule]]
 	return "上次無盡 %d 招全數處理，包含 %d 次%s。下次也記得%s。" % [record.total, ok, rule_name(rule), HOW[rule]]
@@ -233,4 +257,20 @@ static func summary_lines(data: Dictionary) -> String:
 		return ""
 	var rows: Array = data.get("rules", [])
 	# R51: 無盡段 pairs with the result's 關卡段 seal line (same 處理成功 count).
-	return "無盡段：遇到 %d 種規則・處理成功 %d/%d 次\n%s" % [rows.size(), int(data.get("handled", 0)), int(data.get("cast", 0)), str(data.get("tip", ""))]
+	# R52: line two names the same rule and count the world map keeps.
+	return "無盡段：遇到 %d 種規則・處理成功 %d/%d 次\n%s" % [rows.size(), int(data.get("handled", 0)), int(data.get("cast", 0)), result_clause(data)]
+
+# R52: the result's second endless line, worded like the map's record: a
+# missed rule reads 「其中處理了 x/y 次<規則>。<下次怎麼做>」; when every cast
+# was handled it says so and keeps the forecast for the next rule.
+static func result_clause(data: Dictionary) -> String:
+	var focus := focus_rule(data)
+	if focus.is_empty():
+		return str(data.get("tip", ""))
+	var rule := str(focus.rule)
+	var cast := int(focus.cast)
+	var ok := clampi(int(focus.get("ok", 0)), 0, cast)
+	if ok < cast:
+		return "其中處理了 %d/%d 次%s。%s" % [ok, cast, rule_name(rule), TIPS[rule]]
+	var tip_text := str(data.get("tip", ""))
+	return "%d 招全數處理。%s" % [int(data.get("cast", 0)), tip_text] if tip_text != "" else "%d 招全數處理" % int(data.get("cast", 0))

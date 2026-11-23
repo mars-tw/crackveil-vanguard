@@ -64,6 +64,9 @@ func _ready() -> void:
 		game_over_screen.restart_requested.connect(_on_restart_requested)
 	if game_over_screen.has_signal("main_menu_requested"):
 		game_over_screen.main_menu_requested.connect(_on_main_menu_requested)
+	# R52: an endless result's 回世界地圖 opens the map with its practice advice.
+	if game_over_screen.has_signal("world_map_requested"):
+		game_over_screen.world_map_requested.connect(Callable(GameManager, "return_to_world_map"))
 	if rift_shop_screen.has_signal("purchase_selected"):
 		rift_shop_screen.purchase_selected.connect(Callable(GameManager, "apply_shop_purchase"))
 	if stage_victory_screen.has_signal("continue_requested"):

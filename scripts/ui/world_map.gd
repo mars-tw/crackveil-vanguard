@@ -9,6 +9,8 @@ const INK := Color("101b30")
 const GOLD := Color("e8c87e")
 const TEXT := Color("eef2ff")
 const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
+const PROGRESS_PLATE := Color(0.025, 0.045, 0.085, 0.92)
+const PROGRESS_PAD := 8.0
 
 class RouteCanvas extends Control:
 	var points: Array[Vector2] = []
@@ -103,6 +105,20 @@ func _build_ui() -> void:
 	title = _label("世界地圖", 32, TEXT)
 	subtitle = _label("選擇戰場，挑戰六位守關者", 14, Color("c7d3e8"))
 	progress = _label("", 14, GOLD)
+	progress.name = "ClearProgress"
+	# R52: the gold count sat straight on the bright map art (low contrast, read
+	# as cut off); it now has its own dark plate, sized to the words.
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = PROGRESS_PLATE
+	plate.border_color = Color(GOLD, 0.7)
+	plate.set_border_width_all(1)
+	plate.set_corner_radius_all(6)
+	plate.content_margin_left = PROGRESS_PAD
+	plate.content_margin_right = PROGRESS_PAD
+	plate.content_margin_top = 2
+	plate.content_margin_bottom = 2
+	progress.add_theme_stylebox_override("normal", plate)
+	progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header.add_child(title)
 	header.add_child(subtitle)
 	header.add_child(progress)
@@ -295,6 +311,14 @@ func _apply_layout() -> void:
 	detail_description.add_theme_font_size_override("font_size", 13 if compact else 16)
 	detail_status.add_theme_font_size_override("font_size", 11 if compact else 14)
 	_update_selection()
+	# R52: the clear count's plate fits its words (set by _update_selection)
+	# and sits right-aligned at the top of the header.
+	var progress_font := progress.get_theme_font("font")
+	var progress_size := progress.get_theme_font_size("font_size")
+	var progress_w := progress_font.get_string_size(progress.text, HORIZONTAL_ALIGNMENT_LEFT, -1, progress_size).x + PROGRESS_PAD * 2.0 + 6.0
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	progress.size = Vector2(progress_w, progress_font.get_height(progress_size) + 8.0)
+	progress.position = Vector2(header.size.x - progress_w, 6)
 	# R51: the footer was sized while its buttons still held the wider
 	# opening texts and fonts, so on a 320 px phone it kept a 355 px width
 	# until the first tap and 「無盡」 sat off the screen. Size it again now.
