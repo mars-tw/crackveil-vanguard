@@ -1336,6 +1336,9 @@ func _draw_seal_count() -> void:
 			cover += on_screen.intersection(area.grow(4.0)).get_area()
 		for body in bodies:
 			cover += on_screen.intersection(body).get_area()
+		# Nor across the 第N道 marker's line to this seal (laid out this frame).
+		if marker_link.size() == 2 and segment_hits_rect(marker_link[0], marker_link[1].move_toward(marker_link[0], 40.0), on_screen.grow(2.0)):
+			cover += on_screen.get_area()
 		if cover < least:
 			least = cover
 			box = tried
