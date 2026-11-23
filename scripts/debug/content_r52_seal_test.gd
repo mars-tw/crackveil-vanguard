@@ -275,6 +275,7 @@ func _count_run(size: Vector2i, phone: bool) -> Dictionary:
 	var counting_frames := 0
 	var plate_seconds := false
 	var bar_seconds := false
+	var plate_drawn := false
 	var samples: Array = []
 	var limit: float = gm.elapsed_time + 20.0
 	while gm.elapsed_time < limit and relay.step == 0:
@@ -289,6 +290,7 @@ func _count_run(size: Vector2i, phone: bool) -> Dictionary:
 			entered = gm.elapsed_time
 		if relay.seal_counting():
 			counting_frames += 1
+			plate_drawn = plate_drawn or relay.seal_plate_bounds.has_area()
 			if not _shown_count_matches(ctx, phone):
 				mismatches += 1
 			if relay.hold > 0.0 and relay.pressure.phase == "recovery":
@@ -302,6 +304,7 @@ func _count_run(size: Vector2i, phone: bool) -> Dictionary:
 	check(stepped > 0.0 and stepped - entered <= bound + 0.1, "%s 封隙 1/3 within %.1f s of standing on it (%.2f s)" % [label, bound, stepped - entered])
 	check(mismatches == 0, "%s bar/marker and plate always show the live count (%d mismatched frames)" % [label, mismatches])
 	check(plate_seconds and bar_seconds, "%s the plate and the bar count the standing seconds down" % label)
+	check(plate_drawn, "%s the count plate is drawn beside the seal" % label)
 	await _step(ctx)
 	hud._update_tactical_hint()
 	check(str(hud.tactical_hint.text).contains("封隙 1/3"), "%s top bar shows 封隙 1/3" % label)

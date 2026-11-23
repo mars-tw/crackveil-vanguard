@@ -1283,30 +1283,63 @@ func seal_plate_text() -> String:
 		return "%d 人・再站 %d 秒" % [on_seal, seal_seconds_left()]
 	return "%d 人・站滿 %d 秒" % [on_seal, seal_seconds_left()]
 
-const SEAL_PLATE_SIZE := 15
+# Same text size as the verdict lines, so it reads on a phone too.
+const SEAL_PLATE_SIZE := 20
+const SEAL_PIP_STEP := 16.0
 var seal_plate_bounds := Rect2()
+
+# Screen rects of the wave's answer badges, caption and pace tags (drawn by
+# the pressure on its tag layer from these records).
+func _answer_mark_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if not is_instance_valid(pressure) or not pressure.is_inside_tree():
+		return rects
+	var xf := get_viewport().get_canvas_transform() * pressure.get_global_transform()
+	for mark in pressure.answer_marks:
+		if str(mark[0]) == "texture":
+			rects.append(xf * (mark[2] as Rect2))
+		elif str(mark[0]) == "caption":
+			rects.append(xf * (mark[1] as Rect2))
+	for row in pressure.pace_tags:
+		rects.append(xf * (row[0] as Rect2))
+	return rects
 
 func _draw_seal_count() -> void:
 	seal_plate_bounds = Rect2()
-	if not is_open() or not is_inside_tree():
+	# A seal off screen or under the controls is shown by the edge pointer and
+	# the marker or top bar, which carry the same count.
+	if not is_open() or not is_inside_tree() or pointer_needed():
 		return
 	var text := seal_plate_text()
 	var text_width: float = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE).x
-	var size := Vector2(3.0 * 12.0 + text_width + 22.0, 28.0)
+	var size := Vector2(float(SEAL_NEED) * SEAL_PIP_STEP + text_width + 22.0, 34.0)
 	var edge := CAPTAIN_RADIUS
 	var options: Array[Vector2] = [anchor + Vector2(edge + 12.0, -size.y * 0.5), anchor + Vector2(-edge - 12.0 - size.x, -size.y * 0.5), anchor + Vector2(-size.x * 0.5, edge + 20.0), anchor + Vector2(-size.x * 0.5, -edge - 22.0 - size.y)]
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
 	var screen := Rect2(Vector2.ZERO, get_viewport_rect().size)
 	var bodies := CLARITY.body_screen_rects(self)
 	var hud := Enemy.hud_areas()
-	# Words already placed this frame (the verdict, the 第N道 marker, plates).
+	# Words already placed this frame (the verdict, the 第N道 marker, plates),
+	# and the wave's answer badges and 楔快／圓慢 tags beside the seal.
 	var words := Enemy.active_label_areas()
+	words.append_array(_answer_mark_rects())
+	# The first side with nothing under it; else the side covering least.
 	var box := Rect2(options[0], size)
+	var least := INF
 	for option in options:
 		var tried := Rect2(option, size)
 		var on_screen: Rect2 = xf * tried
-		if screen.encloses(on_screen) and not CLARITY.hits_bodies(on_screen, bodies) and not covers_hud(on_screen, hud) and not marker_hits_text(on_screen, words):
+		var cover := on_screen.get_area() - on_screen.intersection(screen).get_area()
+		for area in hud:
+			cover += on_screen.intersection(area.grow(6.0)).get_area()
+		for area in words:
+			cover += on_screen.intersection(area.grow(4.0)).get_area()
+		for body in bodies:
+			cover += on_screen.intersection(body).get_area()
+		if cover < least:
+			least = cover
 			box = tried
+		if cover <= 0.0:
 			break
 	seal_plate_bounds = xf * box
 	_reserve_for_plates(box)
@@ -1316,12 +1349,12 @@ func _draw_seal_count() -> void:
 	text_layer.draw_rect(box, Color(0.03, 0.05, 0.09, 0.86), true)
 	text_layer.draw_rect(box, Color(ink, 0.9), false, 1.5, true)
 	for i in range(SEAL_NEED):
-		var pip := box.position + Vector2(12.0 + float(i) * 12.0, size.y * 0.5)
+		var pip := box.position + Vector2(14.0 + float(i) * SEAL_PIP_STEP, size.y * 0.5)
 		if i < on_seal:
-			text_layer.draw_circle(pip, 4.5, ink)
+			text_layer.draw_circle(pip, 6.0, ink)
 		else:
-			text_layer.draw_arc(pip, 4.0, 0.0, TAU, 14, Color(ink, 0.7), 1.5, true)
-	text_layer.draw_string(FONT, box.position + Vector2(3.0 * 12.0 + 12.0, 20.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE, ink)
+			text_layer.draw_arc(pip, 5.5, 0.0, TAU, 16, Color(ink, 0.75), 2.0, true)
+	text_layer.draw_string(FONT, box.position + Vector2(float(SEAL_NEED) * SEAL_PIP_STEP + 14.0, 24.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE, ink)
 
 func _draw_switch_card() -> void:
 	if switch_card_time >= SWITCH_CARD_SECONDS or switch_card_text == "" or not is_instance_valid(GameManager.player):
