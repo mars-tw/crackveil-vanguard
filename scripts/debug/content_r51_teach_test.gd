@@ -206,7 +206,10 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 			at_notice["line1"] = str(hud.tactical_hint.text).get_slice("\n", 0)
 			at_notice["lesson"] = relay.lesson_line()
 	gm.toast_requested.connect(on_notice)
-	while frames < 3000 and gm.elapsed_time < open_time + 6.5:
+	# R52: the strike moved from open + WARNING to the lesson end + WARNING;
+	# the run keeps the same 4.5 s after it so the wave verdict is reported.
+	var strike_due: float = open_time - RELAY.LESSON_LEAD + RELAY.LESSON_SECONDS + PRESSURE.WARNING
+	while frames < 3000 and gm.elapsed_time < strike_due + 4.5:
 		await process_frame
 		frames += 1
 		if gm.waiting_for_shop:

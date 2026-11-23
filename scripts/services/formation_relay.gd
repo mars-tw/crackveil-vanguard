@@ -31,6 +31,8 @@ const SEAL_NEED := 3
 # or the seal, the captain takes no damage, the seal guards wait for the
 # lesson to end and the wave strikes WARNING seconds after that.
 const LESSON_CLEAR_RADIUS := 170.0
+# Set when the lesson starts with its own early warning (the real first wave).
+var lesson_safe := false
 var completed := false
 var reward_saved := false
 var retry_timer := 0.0
@@ -366,7 +368,7 @@ static func button_side(center: Vector2, view: Vector2) -> String:
 # no damage (hero.gd asks this) and no enemy within LESSON_CLEAR_RADIUS of the
 # captain or the seal. Only that wave of a new save; nothing else changes.
 func lesson_shield_active() -> bool:
-	return lesson_active() and GameManager.run_mode == "campaign"
+	return lesson_safe and lesson_active() and GameManager.run_mode == "campaign"
 
 func _keep_lesson_clear(captain: Node2D) -> void:
 	var centres: Array[Vector2] = [captain.global_position, anchor]
@@ -692,12 +694,15 @@ func advance(delta: float) -> void:
 		if not MetaProgress.seal_lesson_seen and not pressure.started and GameManager.elapsed_time >= OPEN_TIMES[mini(step,2)] - LESSON_LEAD:
 			var lead_warning: float = LESSON_SECONDS + pressure.WARNING
 			_start_lesson(lead_warning)
+			lesson_safe = true
 			pressure.begin(lead_warning, false)
 			_refresh_hud_bar()
 		return
+	# A jump past the lead window (QA fixtures set the clock directly) keeps the
+	# R51 fallback: the lesson shows with the usual wave and no lesson safety.
 	if not pressure.started and not MetaProgress.seal_lesson_seen:
-		_start_lesson(LESSON_SECONDS + pressure.WARNING)
-		pressure.begin(LESSON_SECONDS + pressure.WARNING, false)
+		_start_lesson(pressure.WARNING)
+		pressure.begin()
 		_refresh_hud_bar()
 	pressure.begin()
 	# R52: the lesson wave's guards arrive when the lesson ends (R51: at open time).
@@ -714,7 +719,7 @@ func advance(delta: float) -> void:
 		if correct:
 			matched_seconds += maxf(0.0, delta)
 	# R52: no backlash while the first-seal lesson is still being read.
-	if not correct and captain.global_position.distance_to(anchor) <= CAPTAIN_RADIUS and wrong_timer <= 0 and not lesson_active():
+	if not correct and captain.global_position.distance_to(anchor) <= CAPTAIN_RADIUS and wrong_timer <= 0 and not lesson_shield_active():
 		wrong_timer = 2.5
 		wrong_penalties += 1
 		captain.take_damage(8.0,anchor+Vector2(1,0))
