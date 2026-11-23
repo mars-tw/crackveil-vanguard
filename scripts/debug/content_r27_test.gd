@@ -22,8 +22,10 @@ func _initialize() -> void:
 	_check(gm_src.contains("catch_up_damage += amount * (1.0 - 1.0 / catch_up)") and gm_src.contains("\"catch_up_peak\": catch_up_peak, \"catch_up_damage\": catch_up_damage,"), "the catch-up damage is measured on real member hits and carried to the result")
 	var result_src := FileAccess.get_file_as_string("res://scripts/ui/r4_result_screen.gd")
 	_check(result_src.contains("rows.sort_custom(func(a, b): return float(a.get(\"damage\", 0.0)) > float(b.get(\"damage\", 0.0)))"), "the output tab lists heroes by damage dealt")
-	_check(result_src.contains("while gain_font>10 and gain_label.text!=\"\" and 58+summary_h+_gain_height(left_w)+progress_room>size.y-226:"), "the portrait gain lines shrink to fit instead of running under the tabs")
-	_check(result_src.contains("while 56.0+summary_h+gain_h+2.0+progress_line_h>column_bottom and (gain_font>10 or summary_font>11):") and result_src.contains("_place(progress_label,20,gain_y+gain_h+2,left_w-8,progress_line_h)"), "the landscape left column shrinks gain then summary until the progress line fits above the footer")
+	# R51: the shrink loops moved into _fit_column; the gold lines stop at 11 px
+	# (was 10) and whole lines move to 紀錄 instead of going smaller.
+	_check(result_src.contains("var tab_cap:=minf(size.y-226,size.y-108-4-record_room-50)") and result_src.contains("_fit_column(left_w,left_w,tab_cap-58.0,0.0,size.y-300)") and result_src.contains("if gain_font>GOLD_MIN_FONT:gain_font-=1") and int(load("res://scripts/ui/r4_result_screen.gd").GOLD_MIN_FONT) >= 11, "the portrait gain lines shrink to fit instead of running under the tabs")
+	_check(result_src.contains("_fit_column(left_w,left_w-8,column_bottom-56.0,2.0,INF,24.0)") and result_src.contains("elif summary_font>SUMMARY_MIN_FONT:summary_font-=1") and result_src.contains("_place(progress_label,20,gain_y+gain_h+2,left_w-8,maxf(18.0,progress_line_h))"), "the landscape left column shrinks gain then summary until the progress line fits above the footer")
 	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.79.0-content-r50", "project version is 0.79.0-content-r50")
 	if failures.is_empty():
 		print("R27_REGRESSION status=PASS checks=%d" % checks)

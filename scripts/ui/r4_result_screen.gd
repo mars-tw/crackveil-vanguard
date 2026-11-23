@@ -8,6 +8,11 @@ const CATALOG:=preload("res://scripts/services/starting_build_catalog.gd")
 const PROBE:=preload("res://scripts/services/qa_bridge.gd")
 const SUPPORT_MODEL:=preload("res://scripts/services/support_report_model.gd")
 const ANIMATION:=preload("res://scripts/animation/true_animation_library.gd")
+const TAB_STYLE:=preload("res://scripts/ui/tab_style.gd")
+# R51: the gold detail lines never go below 11 px and the summary below 12 px;
+# what still does not fit on the first page moves whole to a 紀錄 card.
+const GOLD_MIN_FONT:=11
+const SUMMARY_MIN_FONT:=12
 var victory:=false
 var root: Control
 var panel: Panel
@@ -123,10 +128,12 @@ func _button(id: String,text: String) -> Button:
 	button.text=text
 	button.custom_minimum_size=Vector2(44,44)
 	button.add_theme_font_size_override("font_size",14)
+	# R51: a disabled pager (only one page) is dimmed, not drawn like an active one.
+	button.add_theme_color_override("font_disabled_color",Color("6f8494"))
 	for state in ["normal","hover","focus","pressed","disabled"]:
 		var style:=StyleBoxFlat.new()
-		style.bg_color=Color("1a3144")
-		style.border_color=Color("ffdc82") if state in ["focus","pressed"] else Color("77cdda")
+		style.bg_color=Color("101c29") if state=="disabled" else Color("1a3144")
+		style.border_color=Color("ffdc82") if state in ["focus","pressed"] else Color("3c5160") if state=="disabled" else Color("77cdda")
 		style.set_border_width_all(1)
 		style.set_corner_radius_all(6)
 		style.content_margin_left=6;style.content_margin_right=6
@@ -174,7 +181,7 @@ func _per_page() -> int:
 
 # R38: set by the landscape layout when the progress line moved to 紀錄.
 var progress_in_records:=false
-func _records() -> Array[String]:
+func _records(include_details: bool=true) -> Array[String]:
 	var data:=displayed_summary
 	var echo: Dictionary=data.get("echo_progress",MetaProgress.get_progress_summary())
 	var goal: Dictionary=echo.get("next_goal",MetaProgress.get_next_progress_goal())
@@ -200,6 +207,9 @@ func _records() -> Array[String]:
 	for achievement in data.get("achievement_unlocks",[]):result.append("本局新解鎖\n"+str(achievement.get("name","")))
 	# R38: the setup progress line when it had no room on the first page.
 	if progress_in_records:result.insert(0,"整備進度\n"+progress_label.text)
+	# R51: gold lines with no room on the first page, whole and in order.
+	var details:=detail_cards() if include_details else ([] as Array[String])
+	for index in range(details.size()-1,-1,-1):result.insert(0,details[index])
 	# R36: the squad catch-up and every stage hazard tally, one card.
 	var tally := PackedStringArray()
 	var catch_line := catch_up_line(data.get("seal_state",{}))
@@ -344,6 +354,7 @@ func _refresh() -> void:
 	var share_line := damage_share_line(rows)
 	if share_line != "":gain_label.text += "\n" + share_line
 	gain_base_text=gain_label.text
+	gain_lines=gain_base_text.split("\n",false)
 	key_parts=key_contribution_parts(rows)
 	var key_line := key_contribution_line(rows)
 	if key_line != "":gain_label.text += "\n" + key_line
@@ -388,7 +399,10 @@ func _refresh() -> void:
 				cards[number].text=heading+"\n"+"\n".join(lines)
 			# R14: two lines, so narrow portrait cards never trim the numbers.
 			else:cards[number].text+="回復 %d・減傷 %d HP（含羈絆）" % [row.get("healing",0),row.get("prevented",0)]
-	for number in range(3):tabs[number].modulate=Color("ffdc82") if tab==number else Color.WHITE
+	for number in range(3):TAB_STYLE.apply(tabs[number],tab==number)
+	# R51: with a single page there is nowhere to turn to.
+	controls.previous.disabled=_page_count()<=1
+	controls.next.disabled=_page_count()<=1
 	_apply_responsive_layout()
 
 func _portrait_size(card_h: float) -> float:
@@ -693,7 +707,10 @@ func _apply_responsive_layout() -> void:
 		_refresh()
 		return
 	var view:=MobileTuning.apply_web_canvas_scale(self,get_viewport().get_visible_rect().size,root)
-	var size:=Vector2(minf(920,view.x-16),minf(620,view.y-16))
+	var moved_before:=[gain_moved,key_moved,progress_in_records,detail_card_room]
+	# R51: a tall phone gives the page up to 760 px (it was 620 with ~110 px of
+	# empty dim above and below), so the gold lines keep 11 px and stay on it.
+	var size:=Vector2(minf(920,view.x-16),minf(760.0 if view.y>view.x else 620.0,view.y-16))
 	panel.position=(view-size)*0.5
 	panel.size=size
 	var w:=size.x-24
@@ -711,23 +728,20 @@ func _apply_responsive_layout() -> void:
 	if portrait:
 		# Stack the portrait summary from its real line count so the echo and
 		# next-goal lines are never hidden behind the measured-gain line.
-		var summary_h:=minf(size.y-300,_text_height(summary_label,left_w))
-		var gain_font:=roundi(14*scale)
-		gain_label.add_theme_font_size_override("font_size",gain_font)
-		progress_label.visible=true
-		progress_in_records=false
-		var progress_room:=_text_height(progress_label,left_w)
-		# R27: shrink the gain lines until summary + gain + progress leave the
-		# tabs, cards and footer their full height.
-		while gain_font>10 and gain_label.text!="" and 58+summary_h+_gain_height(left_w)+progress_room>size.y-226:
-			gain_font-=1
-			gain_label.add_theme_font_size_override("font_size",gain_font)
-		var gain_h:=_gain_height(left_w) if gain_label.text!="" else 0.0
+		# R51: the single card below keeps room for the tallest 紀錄 card, so
+		# the tabs may not rise into it; the column above fits that room.
+		var record_room:=_record_need(w)
+		var tab_cap:=minf(size.y-226,size.y-108-4-record_room-50)
+		_fit_column(left_w,left_w,tab_cap-58.0,0.0,size.y-300)
+		var summary_h:=column_summary_h
+		var gain_h:=column_gain_h
 		_place(summary_scroll,12,50,left_w,summary_h)
 		_place(gain_label,12,52+summary_h,left_w,gain_h)
-		var progress_h:=_text_height(progress_label,left_w)
+		var progress_h:=column_progress_h
+		progress_label.visible=not progress_in_records
 		_place(progress_label,12,54+summary_h+gain_h,left_w,progress_h)
-		tab_y=minf(size.y-226,58+summary_h+gain_h+progress_h)
+		tab_y=minf(tab_cap,58+summary_h+gain_h+progress_h)
+		detail_card_room=Vector2(w,(size.y-108-4-tab_y-50)/float(page_capacity)-4)
 	else:
 		# Same real-line stacking in landscape; maximum UI scale needs more
 		# than the old fixed 150 px for six summary lines.
@@ -736,31 +750,24 @@ func _apply_responsive_layout() -> void:
 		# summary, so nothing is ever drawn over another line.
 		# R37: 8 px clear of the footer buttons.
 		var column_bottom:=size.y-56.0-8.0
-		var gain_font:=roundi(14*scale)
-		var summary_font:=int(summary_label.get_theme_font_size("font_size"))
-		gain_label.add_theme_font_size_override("font_size",gain_font)
-		var progress_line_h:=maxf(18.0,_text_height(progress_label,left_w-8))
-		var summary_h:=_text_height(summary_label,left_w)
-		var gain_h:=maxf(24.0,_gain_height(left_w-8))
-		while 56.0+summary_h+gain_h+2.0+progress_line_h>column_bottom and (gain_font>10 or summary_font>11):
-			if gain_font>10:
-				gain_font-=1
-				gain_label.add_theme_font_size_override("font_size",gain_font)
-			else:
-				summary_font-=1
-				summary_label.add_theme_font_size_override("font_size",summary_font)
-			summary_h=_text_height(summary_label,left_w)
-			gain_h=maxf(24.0,_gain_height(left_w-8))
+		# R51: gold lines stop at 11 px, the summary at 12 px; then the progress
+		# line (R38) and then whole gold lines move to 紀錄 (see _fit_column).
+		_fit_column(left_w,left_w-8,column_bottom-56.0,2.0,INF,24.0)
+		var summary_h:=column_summary_h
+		var gain_h:=maxf(24.0,_gain_height(left_w-8)) if gain_label.text!="" else 0.0
+		var progress_line_h:=column_progress_h
 		var gain_y:=56+summary_h
 		_place(summary_scroll,20,50,left_w-8,summary_h)
 		_place(gain_label,20,gain_y,left_w-8,gain_h)
 		# R38: when the gains still do not leave room for the progress line at
 		# the smallest fonts, the line moves to the 紀錄 page instead of being
 		# drawn into the footer buttons (the shrink loop can run out of room).
-		var progress_fits:=gain_y+gain_h+2+progress_line_h<=column_bottom
+		var progress_fits:=not progress_in_records and gain_y+gain_h+2+progress_line_h<=column_bottom
 		progress_label.visible=progress_fits
 		progress_in_records=not progress_fits
-		_place(progress_label,20,gain_y+gain_h+2,left_w-8,progress_line_h)
+		_place(progress_label,20,gain_y+gain_h+2,left_w-8,maxf(18.0,progress_line_h))
+		var landscape_cards:=_per_page()
+		detail_card_room=Vector2(w-left_w-12,(size.y-108-94-4)/float(landscape_cards)-6)
 	var right_x:=12.0 if portrait else 24+left_w
 	var right_w:=w if portrait else w-left_w-12
 	for number in range(3):_place(tabs[number],right_x+number*(right_w+4)/3,tab_y,(right_w-8)/3,44)
@@ -768,6 +775,12 @@ func _apply_responsive_layout() -> void:
 	var card_y:=tab_y+50
 	var card_h: float=(pager_y-card_y-4)/page_capacity
 	if portrait and page_capacity>1 and card_h<PORTRAIT_CARD_MIN_H*scale and not portrait_single_card:
+		portrait_single_card=true
+		_refresh()
+		return
+	# R51: two cards also give way to one when the tallest 紀錄 card would not
+	# fit half the room (its text would run past the card at 10 px).
+	if portrait and page_capacity>1 and card_h-2<_record_need(right_w) and not portrait_single_card:
 		portrait_single_card=true
 		_refresh()
 		return
@@ -802,18 +815,110 @@ func _apply_responsive_layout() -> void:
 	_place(controls.next,right_x+right_w*0.66,pager_y,right_w*0.34,44)
 	for number in range(3):_place([copy_seed_button,main_menu_button,controls.primary][number],12+number*(w+4)/3,size.y-56,(w-8)/3,44)
 	# Card font sizes are fitted per-card above so names never wrap.
+	# R51: lines that moved to (or back from) 紀錄 change its cards and pages.
+	if root.visible and not _relaying and moved_before!=[gain_moved,key_moved,progress_in_records,detail_card_room]:
+		_relaying=true
+		_refresh()
+		_relaying=false
+		return
 	_publish()
 
 var gain_base_text := ""
 var key_parts := PackedStringArray()
+# R51: the gold lines above the key contributions, and how many of them (from
+# the top) the first page had no room for; key_moved when even the key
+# contributions went to 紀錄. Measured heights of the last fitted column.
+var gain_lines := PackedStringArray()
+var gain_moved := 0
+var key_moved := false
+var column_summary_h := 0.0
+var column_gain_h := 0.0
+var column_progress_h := 0.0
+var detail_card_room := Vector2.ZERO
+var _relaying := false
 # R39: rebuild the key-contribution line for this width and font size, wrapping
 # only between whole parts.
 func _rewrap_key_line(width: float) -> void:
-	if key_parts.is_empty():
-		return
-	var font: Font=gain_label.get_theme_font("font")
-	var font_size: int=gain_label.get_theme_font_size("font_size")
-	gain_label.text=gain_base_text+"\n"+wrap_parts("關鍵貢獻：",key_parts,font,font_size,width-4.0)
+	var lines := gain_lines.slice(gain_moved)
+	if not key_parts.is_empty() and not key_moved:
+		var font: Font=gain_label.get_theme_font("font")
+		var font_size: int=gain_label.get_theme_font_size("font_size")
+		lines.append(wrap_parts("關鍵貢獻：",key_parts,font,font_size,width-4.0))
+	gain_base_text="\n".join(gain_lines.slice(gain_moved))
+	gain_label.text="\n".join(lines)
+
+# R51: fit the first page's summary, gold lines and progress line into room.
+# Fonts shrink first (gold to GOLD_MIN_FONT, then the summary to
+# SUMMARY_MIN_FONT, then the gold line gap); when that is not enough the
+# progress line moves to 紀錄 (R38), then whole gold lines from the top, and
+# last the key contributions. Each step starts again from the largest fonts.
+func _fit_column(summary_w: float,gain_w: float,room: float,gap: float,summary_cap: float,gain_floor: float=0.0) -> void:
+	var scale:=PlayerSettings.get_ui_scale_multiplier()
+	var summary_start:=int(summary_label.get_theme_font_size("font_size"))
+	var steps:=gain_lines.size()+(3 if not key_parts.is_empty() else 2)
+	for step in range(steps):
+		progress_in_records=step>=1
+		gain_moved=clampi(step-1,0,gain_lines.size())
+		key_moved=step-1>gain_lines.size()
+		var gain_font:=maxi(GOLD_MIN_FONT,roundi(14*scale))
+		var summary_font:=summary_start
+		var spacing:=4
+		while true:
+			gain_label.add_theme_font_size_override("font_size",gain_font)
+			gain_label.add_theme_constant_override("line_spacing",spacing)
+			summary_label.add_theme_font_size_override("font_size",summary_font)
+			column_summary_h=minf(summary_cap,_text_height(summary_label,summary_w))
+			_rewrap_key_line(gain_w)
+			column_gain_h=maxf(gain_floor,_gain_height(gain_w)) if gain_label.text!="" else 0.0
+			column_progress_h=0.0 if progress_in_records else _text_height(progress_label,summary_w)
+			if column_summary_h+column_gain_h+(gap+column_progress_h if not progress_in_records else 0.0)<=room:
+				return
+			if gain_font>GOLD_MIN_FONT:gain_font-=1
+			elif summary_font>SUMMARY_MIN_FONT:summary_font-=1
+			elif spacing>2:spacing-=1
+			else:break
+
+# R51: height the tallest 紀錄 card needs at the cards' smallest font (10 px,
+# R22), so a portrait page leaves the single card that much room.
+func _record_need(width: float) -> float:
+	var font: Font=cards[0].get_theme_font("font")
+	var spacing:=float(cards[0].get_theme_constant("line_spacing"))
+	var need:=0.0
+	for record in _records(false):
+		need=maxf(need,_lines_height(str(record),font,10,width-4.0,spacing))
+	return need+8.0
+
+static func _lines_height(text: String,font: Font,font_size: int,width: float,spacing: float) -> float:
+	var count:=0
+	for part in text.split("\n"):
+		count+=maxi(1,ceili(font.get_string_size(part,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x/maxf(1.0,width-2.0)))
+	return count*(font.get_height(font_size)+spacing)+6.0
+
+# R51: the gold lines the first page could not hold, as 紀錄 cards that each
+# fit one card at 10 px. The key contributions go one per line.
+func detail_cards() -> Array[String]:
+	var moved:=PackedStringArray(gain_lines.slice(0,gain_moved))
+	if key_moved and not key_parts.is_empty():
+		moved.append("關鍵貢獻")
+		moved.append_array(key_parts)
+	var result: Array[String]=[]
+	if moved.is_empty():
+		return result
+	var font: Font=cards[0].get_theme_font("font")
+	var spacing:=float(cards[0].get_theme_constant("line_spacing"))
+	var chunk:=PackedStringArray()
+	for line in moved:
+		var trial:=chunk.duplicate()
+		trial.append(line)
+		if not chunk.is_empty() and detail_card_room.y>0 and _lines_height("本局細項\n"+"\n".join(trial),font,10,detail_card_room.x-4.0,spacing)>detail_card_room.y:
+			result.append("\n".join(chunk))
+			chunk=PackedStringArray([line])
+		else:
+			chunk=trial
+	result.append("\n".join(chunk))
+	for index in range(result.size()):
+		result[index]=("本局細項" if result.size()==1 else "本局細項 %d/%d" % [index+1,result.size()])+"\n"+result[index]
+	return result
 
 static func wrap_parts(prefix: String,parts: PackedStringArray,font: Font,font_size: int,width: float) -> String:
 	var lines := PackedStringArray()

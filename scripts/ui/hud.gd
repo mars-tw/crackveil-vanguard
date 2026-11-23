@@ -1565,7 +1565,7 @@ func _apply_content_r1_layout(view: Vector2, phone: bool) -> void:
 	var zones := BATTLE_LAYOUT.regions(view, phone)
 	BATTLE_LAYOUT.place(hud_panel, zones.stats)
 	BATTLE_LAYOUT.place(score_panel, zones.score)
-	BATTLE_LAYOUT.place(time_label, zones.time)
+	BATTLE_LAYOUT.place(time_label, _time_zone(view, phone))
 	BATTLE_LAYOUT.place(pause_button, zones.pause)
 	pause_button.custom_minimum_size = Vector2(44, 44)
 	pause_button.add_theme_font_size_override("font_size", 13)
@@ -1595,9 +1595,13 @@ func _apply_content_r1_layout(view: Vector2, phone: bool) -> void:
 	time_plate.set_border_width_all(1)
 	time_plate.set_corner_radius_all(8)
 	time_label.add_theme_stylebox_override("normal", time_plate)
+	time_label.add_theme_constant_override("line_spacing", 0)
 	time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	time_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	BATTLE_LAYOUT.place(tactical_hint, zones.mission)
+	# R51: measure the plate again at the final 20 px size and orientation.
+	_time_layout_key = ""
+	_set_time_text(time_label.text.replace(String.chr(10), " "))
+	BATTLE_LAYOUT.place(tactical_hint, _mission_zone(view, phone))
 	tactical_hint.add_theme_font_size_override("font_size", 13 if phone else 15)
 	# Phones keep a narrower inset so the longest mission line still fits.
 	var mission_style := tactical_hint.get_theme_stylebox("normal") as StyleBoxFlat
@@ -2101,7 +2105,9 @@ func _on_stats_changed(stats: Dictionary) -> void:
 		theme_label.text = ("地圖：%s" % theme_name if theme_name != "" else "") + bond_text + _formation_status_text().replace("
 ", "　")
 		theme_label.visible = not MOBILE_TUNING.use_mobile_ui(get_viewport().get_visible_rect().size)
-	time_label.text = ("波%d  " % int(stats.get("endless_wave", 1)) if str(stats.get("run_mode", "campaign")) == "endless" else "") + GameManager.format_time(float(stats.get("elapsed_time", 0.0)))
+	var clock := GameManager.format_time(float(stats.get("elapsed_time", 0.0)))
+	var time_text := ("波%d %s" % [int(stats.get("endless_wave", 1)), clock]) if str(stats.get("run_mode", "campaign")) == "endless" else clock
+	_set_time_text(time_text)
 	var mobile := MOBILE_TUNING.use_mobile_ui(get_viewport().get_visible_rect().size)
 	var kills := int(stats.get("kills", 0))
 	var gold := int(stats.get("gold", 0))
@@ -2519,7 +2525,7 @@ func _update_tactical_hint() -> void:
 				progress_line = lines.size() - 1 # Keep every line of the notice intact.
 			lines[progress_line] += "｜" + str(relay.marker_text())
 			tactical_hint.text = "\n".join(lines)
-	var mission_rect: Rect2 = BATTLE_LAYOUT.regions(view, MOBILE_TUNING.use_mobile_ui(view)).mission
+	var mission_rect: Rect2 = _mission_zone(view, MOBILE_TUNING.use_mobile_ui(view))
 	BATTLE_LAYOUT.place(tactical_hint, mission_rect)
 	# R16: long seal lines shrink to the mission box instead of running under
 	# the kill/gold panel beside it.
@@ -2581,6 +2587,54 @@ func _reserve_hud_areas() -> void:
 
 static func merges_urgent_notice(view: Vector2, phone: bool, urgent: bool) -> bool:
 	return phone and view.x > view.y and urgent
+
+
+# R51: the timer plate follows its text. 「波10 12:34」 keeps TIME_SIDE_PAD
+# clear on each side: on a landscape or desktop HUD the plate widens and the
+# top bar beside it starts after it; on a portrait phone, where the top bar
+# has no width to spare, the wave sits above the clock on a two-line plate as
+# tall as the top bar row (the 20 px clock size is kept).
+const TIME_SIDE_PAD := 10.0
+var _time_layout_key := ""
+
+func _set_time_text(text: String) -> void:
+	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
+	var stacked := view.y > view.x and text.contains(" ")
+	time_label.text = text.replace(" ", "\n") if stacked else text
+	var key := "%s|%d|%s" % [view, time_label.text.length(), stacked]
+	if key == _time_layout_key or not is_instance_valid(tactical_hint):
+		return
+	_time_layout_key = key
+	var phone := MOBILE_TUNING.use_mobile_ui(view)
+	BATTLE_LAYOUT.place(time_label, _time_zone(view, phone))
+	BATTLE_LAYOUT.place(tactical_hint, _mission_zone(view, phone))
+
+func _time_zone(view: Vector2, phone: bool) -> Rect2:
+	var zones: Dictionary = BATTLE_LAYOUT.regions(view, phone)
+	var zone: Rect2 = zones.time
+	var font := time_label.get_theme_font("font")
+	var font_size := time_label.get_theme_font_size("font_size")
+	var widest := 0.0
+	var lines := time_label.text.split("\n")
+	for line in lines:
+		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	var frame := 2.0
+	zone.size.x = maxf(zone.size.x, ceilf(widest + TIME_SIDE_PAD * 2.0 + frame))
+	if lines.size() > 1:
+		var row: Rect2 = zones.mission
+		zone.position.y = row.position.y
+		zone.size.y = maxf(row.size.y, ceilf(font.get_height(font_size) * lines.size() + frame))
+	return zone
+
+func _mission_zone(view: Vector2, phone: bool) -> Rect2:
+	var zones: Dictionary = BATTLE_LAYOUT.regions(view, phone)
+	var mission: Rect2 = zones.mission
+	if view.y > view.x:
+		return mission
+	var grow := _time_zone(view, phone).size.x - (zones.time as Rect2).size.x
+	mission.position.x += grow
+	mission.size.x -= grow
+	return mission
 
 
 static func fitted_hint_size(text: String, font: Font, width: float, base_size: int) -> int:

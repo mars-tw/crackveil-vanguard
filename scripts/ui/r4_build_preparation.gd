@@ -5,6 +5,8 @@ const CATALOG:=preload("res://scripts/services/starting_build_catalog.gd")
 const ANIMATION:=preload("res://scripts/animation/true_animation_library.gd")
 const FONT:=preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const PROBE:=preload("res://scripts/services/qa_bridge.gd")
+const TAB_STYLE:=preload("res://scripts/ui/tab_style.gd")
+const ORNAMENT:=preload("res://scripts/ui/rift_frame_ornament.gd")
 var root: Control
 var panel: Panel
 var heading: Label
@@ -251,7 +253,7 @@ func _refresh() -> void:
 		var badge:="用" if (tab==0 and MetaProgress.starting_team==id) or (tab>0 and MetaProgress.starting_equipped==id) else "備" if tab>0 and MetaProgress.starting_owned.has(id) else "鎖" if tab>0 else "選"
 		button.text=(name.substr(0,2)+str(option.cost)+"\n"+("已裝備" if badge=="用" else "未裝備" if badge=="備" else "未解鎖")) if tab>0 else name+"\n"+("目前編成" if badge=="用" else "可選編成")
 		button.add_theme_stylebox_override("normal",_style(Color("253b4d") if index==number else Color("102235"),Color("ffdc82") if index==number else Color("77cdda") if badge in ["用","備"] else Color("56697d"),2 if index==number else 1))
-	for number in range(4):tabs[number].modulate=Color("ffdc82") if tab==number else Color.WHITE
+	for number in range(4):TAB_STYLE.apply(tabs[number],tab==number)
 	if not MetaProgress.starting_ready:
 		state_label.text="無法保存，請稍後重開整備"
 		controls.action.disabled=true
@@ -270,12 +272,24 @@ func _layout() -> void:
 	detail.add_theme_font_size_override("font_size",roundi(13*scale))
 	title.add_theme_font_size_override("font_size",roundi(17*scale))
 	for id in controls:controls[id].add_theme_font_size_override("font_size",roundi((12 if str(id).begins_with("node_") else 14)*scale))
+	# R51: a short landscape top keeps the heading at 18 px so the subtitle
+	# fits under it, right of the corner seal and above the tabs.
+	heading.add_theme_font_size_override("font_size",20 if portrait else 18)
 	var heading_w: float=FONT.get_string_size(heading.text,HORIZONTAL_ALIGNMENT_LEFT,-1,heading.get_theme_font_size("font_size")).x+4.0
 	_place(heading,54,8,heading_w,26)
 	var wallet_x: float=maxf(124.0 if portrait else 240.0,54.0+heading_w+8.0)
 	_place(controls.close,size.x-68,8,56,44)
 	# R36: starts clear of the frame's corner ornament (it touched 「三」).
-	_place(rule_label,24,35,w-80 if portrait else 220,18)
+	# R51: x=24 still put 「三」 on the seal at 1366x600; start right of it
+	# (TITLE_SAFE_LEFT + 8, the heading's own x), under the heading.
+	var rule_x:=ORNAMENT.title_safe_left()+8.0
+	var rule_y:=38.0 if portrait else 34.0
+	_place(rule_label,rule_x,rule_y,size.x-68-8-rule_x if portrait else 240.0-8.0-rule_x,18)
+	if not portrait:
+		var rule_size:=roundi(12*scale)
+		while rule_size>10 and rule_y+FONT.get_height(rule_size)>52.0:
+			rule_size-=1
+		rule_label.add_theme_font_size_override("font_size",rule_size)
 	_place(wallet,wallet_x,12,w-60-wallet_x if portrait else w-60-wallet_x,18)
 	# Text metrics differ slightly between platforms (the Linux CI measures this
 	# line wider than Windows); shrink the wallet line until it fits its slot.
