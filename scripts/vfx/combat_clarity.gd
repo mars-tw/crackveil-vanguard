@@ -134,6 +134,18 @@ static func layer_strength(layer: String) -> float:
 			above += 1
 	return 1.0 if above < MAX_CENTER_LAYERS else YIELD_ALPHA
 
+# The enemy name plates on screen now (viewport pixels).
+static func name_plate_rects(context: Node) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	if context == null or not context.is_inside_tree():
+		return result
+	var canvas := context.get_viewport().get_canvas_transform()
+	for enemy in context.get_tree().get_nodes_in_group("enemies"):
+		var label = enemy.get("special_label")
+		if label is Control and (label as Control).is_visible_in_tree():
+			result.append(canvas * (label as Control).get_global_transform() * Rect2(Vector2.ZERO, (label as Control).size))
+	return result
+
 static func ground_z() -> int:
 	return UNIT_Z if r50_layout else GROUND_Z
 

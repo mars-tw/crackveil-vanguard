@@ -13,7 +13,8 @@ const HIDDEN_SHARE := 0.5
 # An area counts while its centre lies within this share of its radius of
 # the screen, so part of it reaches into the view.
 const REACH_IN := 0.8
-const MARGIN := 20.0
+# The diamond (12) plus the chevron (30) stay clear of every HUD box.
+const MARGIN := 46.0
 const MAX_HINTS := 3
 var hints: Array[Dictionary] = []
 

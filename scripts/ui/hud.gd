@@ -3209,6 +3209,10 @@ func clear_wrong_formation_notice() -> void:
 		toast_panel.visible = false
 	if is_instance_valid(tactical_hint) and (tactical_hint.text.contains("錯陣") or tactical_hint.text.contains("反噬")):
 		_update_tactical_hint()
+		# R51: the backlash line gave way to the wave; a seal warning shown as a
+		# banner during the backlash now folds into the bar this same frame.
+		if seal_notice_in_bar and is_instance_valid(toast_panel):
+			toast_panel.visible = false
 # R42: the HP bar spans from the heart to the Lv label, between the HP text's
 # top and the XP bar, in every HUD layout.
 static func hp_bar_rect(icon: Rect2, text: Rect2, level: Rect2, xp: Rect2) -> Rect2:

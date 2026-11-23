@@ -29,11 +29,14 @@ const OUT = path.resolve(process.env.R51_OUT || path.join(__dirname, '..', 'docs
 const SCENE_MS = Number(process.env.R51_SCENE_MINUTES || 7) * 60 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+// bot 'seal' walks onto the open seal and holds its formation; 'wander' loops
+// wide and leaves the seal behind (lances hit the far member, buds open);
+// 'forge' carries each core to the far socket and otherwise wanders.
 const SCENES = [
-	{ id: 'centre', stage: 'moon', shots: ['centre-front', 'centre-pincer', 'centre-artillery'] },
-	{ id: 'veil', stage: 'veil', shots: ['lance-stamp'] },
-	{ id: 'bloom', stage: 'bloom', shots: ['bloom-bud', 'bloom-result', 'elite-plate'] },
-	{ id: 'forge', stage: 'forge', shots: ['forge-carry', 'danger-hint'] },
+	{ id: 'centre', stage: 'moon', bot: 'seal', minutes: 12, shots: ['centre-front', 'centre-pincer', 'centre-artillery'] },
+	{ id: 'veil', stage: 'veil', bot: 'wander', shots: ['lance-stamp'] },
+	{ id: 'bloom', stage: 'bloom', bot: 'wander', shots: ['bloom-bud', 'bloom-result', 'elite-plate'] },
+	{ id: 'forge', stage: 'forge', bot: 'forge', shots: ['forge-carry', 'danger-hint'] },
 ];
 
 const area = (r) => Math.max(0, r[2]) * Math.max(0, r[3]);
@@ -114,7 +117,8 @@ async function scene(browser, view, conf, def, rows) {
 		log(view, 'shot', file, JSON.stringify(rows[rows.length - 1].measure).slice(0, 300));
 		return true;
 	};
-	while (Date.now() - t0 < SCENE_MS && def.shots.some((x) => !have[x])) {
+	const limit = def.minutes ? Math.max(SCENE_MS, def.minutes * 60 * 1000) : SCENE_MS;
+	while (Date.now() - t0 < limit && def.shots.some((x) => !have[x])) {
 		s = await read(page);
 		if (s.rt && s.rt.elapsed !== lastElapsed) { lastElapsed = s.rt.elapsed; stallSince = Date.now(); }
 		const stalled = Date.now() - stallSince > 1500;
@@ -152,7 +156,7 @@ async function scene(browser, view, conf, def, rows) {
 		let target = null;
 		const at = fm.at || {};
 		if (fm.rects && fm.done === false && at.captain) target = fm.carried ? [at.far, at.captain] : [at.core, at.captain];
-		else if (relay.open && !relay.completed) target = [[relay.anchor_x, relay.anchor_y], [relay.captain_x, relay.captain_y]];
+		else if (def.bot === 'seal' && relay.open && !relay.completed) target = [[relay.anchor_x, relay.anchor_y], [relay.captain_x, relay.captain_y]];
 		let dir = null;
 		if (target && target[0] && target[1]) {
 			dir = [target[0][0] - target[1][0], target[0][1] - target[1][1]];
@@ -162,7 +166,7 @@ async function scene(browser, view, conf, def, rows) {
 			dir = [Math.cos(a) * 0.6, Math.sin(a) * 0.6];
 		}
 		// hold the formation the open seal asks for
-		if (relay.open && !relay.completed && L.r51.formation_id && relay.required && L.r51.formation_id !== relay.required && Date.now() - formationAt > 1500) {
+		if (def.bot === 'seal' && relay.open && !relay.completed && L.r51.formation_id && relay.required && L.r51.formation_id !== relay.required && Date.now() - formationAt > 1500) {
 			formationAt = Date.now();
 			await drive.release();
 			if (conf.mobile) await drive.tap(s.hud, 'formation', s);

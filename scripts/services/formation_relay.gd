@@ -395,10 +395,14 @@ func _update_label() -> void:
 	var link := link_points(Rect2(x,y,width,30), link_target)
 	if link.size() == 2:
 		marker_link = PackedVector2Array([link[0]*scale_factor, link[1]*scale_factor])
-	# R51: a line that would still cut through other words is left out; the
+	# R51: a line that would still cut through other words (enemy name plates
+	# included; the marker itself never moves for those) is left out; the
 	# marker and the pointer then sit side by side without it.
-	if not CLARITY.r50_layout and link.size() == 2 and link_crosses_text(link, scale_factor, other_text):
-		marker_link = PackedVector2Array()
+	if not CLARITY.r50_layout and link.size() == 2:
+		var crossed := other_text.duplicate()
+		crossed.append_array(CLARITY.name_plate_rects(self))
+		if link_crosses_text(link, scale_factor, crossed):
+			marker_link = PackedVector2Array()
 	marker_label.text = marker_text()
 	Enemy.reserve_label_area(marker_label.get_global_rect(), marker_label)
 	# R45: a boss or elite plate under the marker steps aside this frame.
@@ -701,14 +705,18 @@ func _verdict_off_hud(local_at: Vector2, box_width: float) -> Vector2:
 	# R51: first try a slide that also keeps off the members' bodies and the
 	# other plates (a gear-core plate, a bloom plate); when no such row is
 	# left, the R45 placement below is used as before.
+	# Rows a little above and below are tried too (a phone shows the squad
+	# large, and one row is often all bodies).
 	if not CLARITY.r50_layout:
 		var with_bodies := blockers.duplicate()
 		with_bodies.append_array(CLARITY.body_screen_rects(self))
 		with_bodies.append_array(Enemy.active_label_areas_except(text_layer))
-		var body_shift := slide_off_hud(box, with_bodies, view.x)
-		var body_spot := Rect2(box.position + Vector2(body_shift, 0), box.size)
-		if Rect2(Vector2.ZERO, view).encloses(body_spot) and not covers_hud(body_spot, with_bodies):
-			return local_at + Vector2(body_shift / maxf(0.001, xf.x.length()), 0.0)
+		for lift in VERDICT_BODY_ROWS:
+			var row := Rect2(box.position + Vector2(0.0, float(lift) * box.size.y), box.size)
+			var body_shift := slide_off_hud(row, with_bodies, view.x)
+			var body_spot := Rect2(row.position + Vector2(body_shift, 0), row.size)
+			if Rect2(Vector2.ZERO, view).encloses(body_spot) and not covers_hud(body_spot, with_bodies):
+				return local_at + xf.affine_inverse().basis_xform(body_spot.position - box.position)
 	var shift := slide_off_hud(box, blockers, get_viewport().get_visible_rect().size.x)
 	var candidate := Rect2(box.position + Vector2(shift, 0), box.size)
 	if Rect2(Vector2.ZERO, view).encloses(candidate) and not covers_hud(candidate, blockers):
@@ -733,6 +741,8 @@ func _verdict_off_hud(local_at: Vector2, box_width: float) -> Vector2:
 				distance = d
 	return best
 
+# R51: the verdict's body-free rows, in box heights from its own row.
+const VERDICT_BODY_ROWS := [0.0, -1.0, 1.0, -2.0]
 # R51: a bloom's countdown ring (CUT_RADIUS + 12, 7 px ink) plus a 12-unit gap.
 const BLOOM_RING_CLEAR := 96.0 + 12.0 + 4.0 + 12.0
 # slide_off_hud keeps 6 px from every blocker; the ring is shrunk first so a
@@ -980,6 +990,8 @@ func pointer_label_spot(point: Vector2, label: String) -> Dictionary:
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
 	var screen_room := Rect2(Vector2.ZERO, get_viewport_rect().size)
 	var hud := Enemy.hud_areas()
+	# R51: and off the other words on the ground (a verdict, a plate)
+	hud.append_array(Enemy.active_label_areas_except(self))
 	var best: Dictionary = options[0]
 	var best_cover := INF
 	for option in options:
@@ -1175,6 +1187,15 @@ func _draw_seal_flash() -> void:
 	var rise := 10.0 * minf(1.0, seal_flash_time / 0.4)
 	var at := seal_flash_at + (Vector2(-230, CAPTAIN_RADIUS + 70 - rise) if _label_below(seal_flash_at) else Vector2(-230, -CAPTAIN_RADIUS - 52 - rise))
 	var width: float = FONT.get_string_size(seal_flash_text,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+	# R51: the banner rises or drops one row at a time past members' bodies.
+	if not CLARITY.r50_layout and is_inside_tree():
+		var banner_xf := get_viewport().get_canvas_transform() * get_global_transform()
+		var squad_bodies := CLARITY.body_screen_rects(self)
+		for lift in [0.0, -46.0, 46.0, -92.0, 92.0]:
+			var tried_at: Vector2 = at + Vector2(0.0, float(lift))
+			if not CLARITY.hits_bodies(banner_xf * Rect2(tried_at+Vector2(230-width/2-12,-25),Vector2(width+24,34)), squad_bodies):
+				at = tried_at
+				break
 	_reserve_for_plates(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)))
 	CLARITY.rec_rect(text_layer, Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)), "text")
 	text_layer.draw_rect(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)),Color(0.05,0.04,0.02,0.82*fade),true)

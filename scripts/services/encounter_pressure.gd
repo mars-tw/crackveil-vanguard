@@ -259,17 +259,20 @@ func _draw_pace_tags() -> void:
 		match str(mark[0]):
 			"texture":
 				tag_layer.draw_texture_rect(mark[1], mark[2], false, mark[3])
-				CLARITY.rec_disc(tag_layer, (mark[2] as Rect2).get_center(), (mark[2] as Rect2).size.x * 0.45, "attack")
+				if tag_layer.modulate.a >= 0.5:
+					CLARITY.rec_disc(tag_layer, (mark[2] as Rect2).get_center(), (mark[2] as Rect2).size.x * 0.45, "attack")
 			"caption":
 				var backing: Rect2 = mark[1]
 				tag_layer.draw_rect(backing, Color("08121f", 0.88), true)
 				tag_layer.draw_rect(backing, mark[2], false, 1.5, true)
 				tag_layer.draw_string_outline(FONT, mark[3], str(mark[4]), HORIZONTAL_ALIGNMENT_CENTER, 180, 20, 7, Color("08121f", 0.92))
 				tag_layer.draw_string(FONT, mark[3], str(mark[4]), HORIZONTAL_ALIGNMENT_CENTER, 180, 20, mark[5])
-				CLARITY.rec_rect(tag_layer, backing, "attack")
+				if tag_layer.modulate.a >= 0.5:
+					CLARITY.rec_rect(tag_layer, backing, "attack")
 	for row in pace_tags:
 		var tag: Rect2 = row[0]
-		CLARITY.rec_rect(tag_layer, tag, "attack")
+		if tag_layer.modulate.a >= 0.5:
+			CLARITY.rec_rect(tag_layer, tag, "attack")
 		var fast: bool = row[1] == "快"
 		var tint := (Color("ffd27a") if fast else Color("7fe3ff")) * Color(row[4])
 		tag_layer.draw_rect(tag, Color("08121f", 0.92), true)
@@ -355,7 +358,13 @@ func answer_spot(targets: Array) -> Vector2:
 # cover the members' bodies least, clear of the HUD and the equipment bar;
 # the first clear one wins at once.
 const ANSWER_SHIFTS := [Vector2.ZERO, Vector2(0, -84), Vector2(0, 84), Vector2(-72, 0), Vector2(72, 0), Vector2(0, -140), Vector2(0, 140), Vector2(-72, -84), Vector2(72, -84), Vector2(-72, 84), Vector2(72, 84), Vector2(0, -200), Vector2(0, 200)]
+# The spot found last frame is tried first, so the badges do not hop about
+# as members walk past. When every spot is on a member, the badges and tags
+# fade to YIELD_ALPHA (the tag layer's modulate) and the body shows through.
+var _answer_shift := Vector2.ZERO
+var answer_alpha := 1.0
 func _answer_off_bodies(center: Vector2) -> Vector2:
+	answer_alpha = 1.0
 	if not is_inside_tree():
 		return center
 	var bodies := CLARITY.body_screen_rects(self)
@@ -364,7 +373,9 @@ func _answer_off_bodies(center: Vector2) -> Vector2:
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
 	var best := center
 	var best_cover := INF
-	for shift in ANSWER_SHIFTS:
+	var shifts: Array = [_answer_shift]
+	shifts.append_array(ANSWER_SHIFTS)
+	for shift in shifts:
 		var spot: Vector2 = center + shift
 		if _answer_under_hud(spot) or _under_equipment_bar(tags_area(spot, 2, false)) or _answer_hits_hud(spot, 2):
 			continue
@@ -376,10 +387,13 @@ func _answer_off_bodies(center: Vector2) -> Vector2:
 		for body in bodies:
 			cover += footprint.intersection(body).get_area()
 		if cover <= 0.0:
+			_answer_shift = shift
 			return spot
 		if cover < best_cover:
 			best_cover = cover
 			best = spot
+	answer_alpha = CLARITY.YIELD_ALPHA
+	_answer_shift = best - center
 	return best
 
 func _draw_answer(center: Vector2) -> void:
@@ -391,6 +405,8 @@ func _draw_answer(center: Vector2) -> void:
 	# (at a lane's end they sat on the members standing in it).
 	if not CLARITY.r50_layout:
 		center = _answer_off_bodies(center)
+		if is_instance_valid(tag_layer):
+			tag_layer.modulate.a = answer_alpha
 	# R15: the fast-seal (primary) answer first, matching the top bar.
 	var accepted: Array[String] = []
 	var primary := str(GameManager.STARTING_BUILD.PRIMARY.get(kind, ""))
@@ -496,7 +512,9 @@ func _draw() -> void:
 	CLARITY.begin_covers(self)
 	pace_tags.clear()
 	answer_marks.clear()
+	answer_alpha = 1.0
 	if is_instance_valid(tag_layer):
+		tag_layer.modulate.a = 1.0
 		tag_layer.queue_redraw()
 	if not enabled or not started or not GameManager.game_running or get_tree().paused or phase == "recovery":
 		return

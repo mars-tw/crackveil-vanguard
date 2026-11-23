@@ -186,7 +186,10 @@ const STAMP_STEPS := [0.0, -44.0, -88.0, -132.0, 44.0]
 # the word also tries lower rows and both sides, and otherwise takes the spot
 # the banner, the HUD and the plates cover least, never simply the first one.
 const STAMP_LOW_STEPS := [88.0, 132.0, 200.0, 260.0]
-const STAMP_SIDES := [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0]
+const STAMP_SIDES := [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0]
+# what the chosen spot still had on it (px²), for the smaller-word retry
+static var last_cover := 0.0
+const STAMP_SMALL_SIZE := 28
 # Words under a HUD box, the banner or another plate are lost; a word over a
 # member only hides part of that body, so bodies weigh a quarter as much.
 const STAMP_BODY_WEIGHT := 0.25
@@ -206,10 +209,12 @@ static func least_covered_base(base: Vector2, box: Vector2, xf: Transform2D, tak
 			if room.has_area() and not room.encloses(screen):
 				cover += screen.get_area() - screen.intersection(room).get_area() + 1.0
 			if cover <= 0.0:
+				last_cover = 0.0
 				return base + offset
 			if cover < best_cover:
 				best_cover = cover
 				best = base + offset
+	last_cover = best_cover
 	return best
 
 static func first_clear_base(base: Vector2, box: Vector2, xf: Transform2D, taken: Array) -> Vector2:
@@ -296,8 +301,21 @@ func _draw_stamp(since: float) -> void:
 	var base := at + Vector2(-w * 0.5, -150.0 - 10.0 * grow)
 	# R40: the word steps up past answer tags, notices and plates already there
 	base = clear_stamp_base(base, Vector2(w, float(size)))
+	# R51: a cramped phone view with no clear spot for the big word tries a
+	# smaller one and keeps whichever leaves less covered.
+	if not CLARITY.r50_layout and last_cover > 0.0:
+		var big_cover := last_cover
+		var small_w := FONT.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, STAMP_SMALL_SIZE).x
+		var small_base := clear_stamp_base(at + Vector2(-small_w * 0.5, -150.0 - 10.0 * grow), Vector2(small_w, float(STAMP_SMALL_SIZE)))
+		if last_cover < big_cover:
+			size = STAMP_SMALL_SIZE
+			w = small_w
+			base = small_base
 	stamp_rect = Rect2(base + Vector2(-4, -size), Vector2(w + 8, size + 8))
 	CLARITY.rec_rect(mark_layer, stamp_rect, "text")
+	# R51: the word holds its spot, so a seal verdict placed after it steps off.
+	if not CLARITY.r50_layout and is_inside_tree():
+		Enemy.reserve_label_area(get_viewport().get_canvas_transform() * get_global_transform() * stamp_rect, mark_layer)
 	mark_layer.draw_string_outline(FONT, base, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Color("0d1426", 0.95 * fade))
 	# the hit word is a light violet: the lance violet alone sank into the veil floor
 	mark_layer.draw_string(FONT, base, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(SAFE if blocked else Color("f2d2ff"), fade))

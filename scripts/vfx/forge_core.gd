@@ -241,20 +241,49 @@ static func sockets_off_hud(spots: Dictionary, core: Vector2, xf: Transform2D, h
 	var result := spots.duplicate()
 	var core_gap := SOCKET_RADIUS + PICK_RADIUS + 24.0
 	for id in ["near", "far"]:
-		var moved := socket_off_hud(Vector2(result[id]), xf, hud, view, walk, unit)
-		# a narrow phone view may have no spot clear from both camera places;
-		# the one the player sees at the drop comes first
-		if not moved.is_finite():
-			moved = socket_off_hud(Vector2(result[id]), xf, hud, view, Vector2.ZERO, unit)
+		var current: Vector2 = result[id]
+		if socket_cover(current, xf, hud, view, walk, unit) <= 0.0:
+			continue
 		var other: Vector2 = result["far" if id == "near" else "near"]
-		if moved.is_finite() and moved.distance_to(other) >= SOCKET_RADIUS * 2.6 and moved.distance_to(core) >= core_gap:
-			result[id] = moved
+		# a narrow phone view may have no spot clear from both camera places;
+		# the one the player sees at the drop comes next
+		for cams in [walk, Vector2.ZERO]:
+			var moved := socket_off_hud(current, xf, hud, view, cams, unit)
+			if not (moved.is_finite() and moved.distance_to(other) >= SOCKET_RADIUS * 2.6 and moved.distance_to(core) >= core_gap):
+				# the phone band is too tight to step out locally: the nearest
+				# clear spot anywhere on screen that keeps both gaps
+				moved = socket_search(current, core, other, core_gap, xf, hud, view, cams, unit)
+			if moved.is_finite():
+				result[id] = moved
+				break
 	var captain_at := core - walk
 	if Vector2(result.far).distance_to(captain_at) < Vector2(result.near).distance_to(captain_at):
 		var swap: Vector2 = result.near
 		result.near = result.far
 		result.far = swap
 	return result
+
+# R51: the free spot (screen grid of 20 layout px) nearest to `spot` whose art
+# is clear of the HUD and the edge, at least `core_gap` from the core and 2.6
+# socket radii from the other socket; INF when there is none.
+static func socket_search(spot: Vector2, core: Vector2, other: Vector2, core_gap: float, xf: Transform2D, hud: Array, view: Vector2, walk: Vector2, unit: float) -> Vector2:
+	var to_world := xf.affine_inverse()
+	var reach := SOCKET_ART_HALF * maxf(0.01, xf.get_scale().x) + (SOCKET_HUD_GAP + 8.0) * unit
+	var step := 20.0 * unit
+	var best := Vector2.INF
+	var best_distance := INF
+	var y := reach
+	while y <= view.y - reach:
+		var x := reach
+		while x <= view.x - reach:
+			var world: Vector2 = to_world * Vector2(x, y)
+			var distance := world.distance_squared_to(spot)
+			if distance < best_distance and world.distance_to(core) >= core_gap and world.distance_to(other) >= SOCKET_RADIUS * 2.6 and socket_cover(world, xf, hud, view, walk, unit) <= 0.0:
+				best = world
+				best_distance = distance
+			x += step
+		y += step
+	return best
 
 # R48: a narrow phone band clamps a drop toward an elite above or below the
 # captain back onto the captain, who then picks it up without a step. Such a
