@@ -302,6 +302,24 @@ func _template_checks(arena: Node, squad: Node) -> Dictionary:
 	row["lowest_hero_layer_z"] = lowest
 	check(template_z < lowest, "template draws under every hero layer (template %d, heroes from %d)" % [template_z, lowest])
 	check(template.visible and template.global_position.distance_to(gm.player.global_position) < 1.0, "template follows the captain")
+	# R51 integration: the template is B line's "guide" centre layer. It sits on
+	# the ground band (CombatClarity.TEMPLATE_Z, under GROUND_Z), registers at
+	# the squad every frame and yields when attack and seal already meet there.
+	var clarity: GDScript = load("res://scripts/vfx/combat_clarity.gd")
+	check(template_z == clarity.TEMPLATE_Z and clarity.TEMPLATE_Z < clarity.GROUND_Z, "template sits on the clarity ground band (%d)" % template_z)
+	await process_frame
+	check(clarity.active_center_layers().has("guide"), "template registers as the guide layer at the squad")
+	var squad_px: Rect2 = clarity.squad_screen_area(template)
+	clarity.note_center_layer("attack", squad_px, template)
+	clarity.note_center_layer("seal", squad_px, template)
+	await process_frame
+	check(is_equal_approx(template.self_modulate.a, clarity.YIELD_ALPHA), "template yields to %.2f under attack and seal (%.2f)" % [clarity.YIELD_ALPHA, template.self_modulate.a])
+	row["guide_yield_alpha"] = template.self_modulate.a
+	# After the injected notes expire the live seal may still be there, so the
+	# alpha is only recorded (it follows the live layers, not this test).
+	for i in range(clarity.LAYER_MEMORY_FRAMES + 2):
+		await process_frame
+	row["guide_alpha_after"] = {"alpha": template.self_modulate.a, "layers": clarity.active_center_layers()}
 	var morphs := {}
 	for id in ["ring", "scatter", "wedge"]:
 		squad.formation_cooldown = 0.0

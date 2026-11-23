@@ -13,6 +13,13 @@ extends RefCounted
 # Presentation only: nothing here changes targets, damage, HP or timing.
 
 const GROUND_Z := -2
+# The formation ground template (C line, formation_ground_template.gd) is the
+# widest ground decal: it reaches under the hero shadows (-4), the captain's
+# soft light (-12) and the ground slash effects (-44), so it sits further down
+# the same ground band, still above the battlefield (-100). Its pale bands then
+# never tint a body or a shadow, and the seal frame and attack lanes (GROUND_Z)
+# draw over it.
+const TEMPLATE_Z := GROUND_Z - 48
 # Hero sprites draw at absolute z 1 (player_visual.gd); anything at or above
 # this, drawn after them, is painted over the bodies.
 const UNIT_Z := 1

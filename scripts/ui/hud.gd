@@ -113,6 +113,9 @@ var syncing_audio_controls: bool = false
 var syncing_settings_controls: bool = false
 var toast_token: int = 0
 var _fitted_toast_text := ""
+# R51 (integration): the 連斬 box, whose drawn height the portrait notice lane
+# starts under.
+var _combat_readout: Control
 var toast_queue: Array[String] = []
 var toast_showing: bool = false
 var toast_current_text := ""
@@ -275,6 +278,8 @@ func _process(_delta: float) -> void:
 		toast_panel.visible = false
 	if toast_panel.visible and toast_label.text != _fitted_toast_text:
 		_fitted_toast_text = toast_label.text
+		_fit_toast_panel()
+	elif toast_panel.visible and _portrait_notice_lane().has_area() and not is_equal_approx(toast_panel.position.y, _portrait_notice_lane().position.y):
 		_fit_toast_panel()
 	# R40: ground answer tags and stamps step around the notice while it shows.
 	Enemy.clear_label_areas(toast_panel)
@@ -719,6 +724,7 @@ func _build_ui() -> void:
 	var combat_readout := COMBAT_READOUT.new()
 	combat_readout.name = "CombatReadout"
 	root.add_child(combat_readout)
+	_combat_readout = combat_readout
 	_build_pause_overlay()
 	_apply_responsive_layout()
 
@@ -2549,7 +2555,20 @@ func _update_tactical_hint() -> void:
 	# the kill/gold panel beside it.
 	var phone_ui := MOBILE_TUNING.use_mobile_ui(view)
 	var hint_room := mission_rect.size.x - (34.0 if phone_ui else 40.0)
+	# R51 (integration): on a portrait phone the top bar is the narrow row
+	# beside the timer (320 wide: 176 px of room). A line that does not fit
+	# even at the 10 px floor (the first-seal lesson, 237 px; a warning line
+	# with its answers, 247 px) breaks at its last 「，」「・」「｜」 that fits,
+	# and the size stays low enough for the bar to end above the 連斬 box.
+	var portrait_bar := phone_ui and view.y > view.x
+	if portrait_bar:
+		tactical_hint.text = wrap_bar_text(tactical_hint.text, tactical_hint.get_theme_font("font"), hint_room)
 	var hint_size := fitted_hint_size(tactical_hint.text, tactical_hint.get_theme_font("font"), hint_room, 13 if phone_ui else 15)
+	if portrait_bar:
+		var bar_bottom: float = (BATTLE_LAYOUT.regions(view, true).combo as Rect2).position.y - PORTRAIT_BAR_GAP
+		var style := tactical_hint.get_theme_stylebox("normal")
+		var room_height := bar_bottom - mission_rect.position.y - (style.get_margin(SIDE_TOP) + style.get_margin(SIDE_BOTTOM) if style != null else 0.0)
+		hint_size = mini(hint_size, bar_size_for_height(tactical_hint.text, tactical_hint.get_theme_font("font"), float(tactical_hint.get_theme_constant("line_spacing")), room_height))
 	tactical_hint.add_theme_font_size_override("font_size", hint_size)
 	# R48: the widest line at the fitted size, for the review probe.
 	var widest := 0.0
@@ -2683,6 +2702,39 @@ func _mission_zone(view: Vector2, phone: bool) -> Rect2:
 	mission.size.x -= grow
 	return mission
 
+
+const BAR_FLOOR_SIZE := 10
+const BAR_BREAKS := ["，", "・", "｜"]
+const PORTRAIT_BAR_GAP := 4.0
+
+# Lines wider than `room` at the floor size break after their last separator
+# whose part fits; the separator itself is dropped at the break.
+static func wrap_bar_text(text: String, font: Font, room: float) -> String:
+	if font == null:
+		return text
+	var out := PackedStringArray()
+	for line in text.split("\n"):
+		var rest := line
+		while font.get_string_size(rest, HORIZONTAL_ALIGNMENT_LEFT, -1, BAR_FLOOR_SIZE).x > room:
+			var cut := -1
+			for i in range(rest.length() - 1, 0, -1):
+				if rest[i] in BAR_BREAKS and font.get_string_size(rest.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, BAR_FLOOR_SIZE).x <= room:
+					cut = i
+					break
+			if cut <= 0:
+				break
+			out.append(rest.substr(0, cut))
+			rest = rest.substr(cut + 1)
+		out.append(rest)
+	return "\n".join(out)
+
+# The largest size (down to the floor) whose lines fit `height`.
+static func bar_size_for_height(text: String, font: Font, spacing: float, height: float) -> int:
+	var lines := text.split("\n").size()
+	var size := 15
+	while size > BAR_FLOOR_SIZE and font != null and font.get_height(size) * lines + spacing * (lines - 1) > height:
+		size -= 1
+	return size
 
 static func fitted_hint_size(text: String, font: Font, width: float, base_size: int) -> int:
 	var size := base_size
@@ -3229,7 +3281,7 @@ func _dangerous_battle() -> bool:
 const LOW_HP_EDGE_THICKNESS := 16.0
 const LOW_HP_EDGE_ALPHA := 0.78
 const HURT_MARKER_LENGTH := 48.0
-static func toast_size_for_text(text: String, view_width: float, font: Font, font_size: int) -> Vector2:
+static func toast_size_for_text(text: String, view_width: float, font: Font, font_size: int, lane_width: float = -1.0) -> Vector2:
 	var widest := 0.0
 	var line_count := 0
 	for line in text.split("\n"):
@@ -3238,6 +3290,10 @@ static func toast_size_for_text(text: String, view_width: float, font: Font, fon
 			widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 	# R17: wide screens allow a longer single-line notice (the seal choice line).
 	var max_width := minf(560.0 if view_width < 1200.0 else 680.0, maxf(220.0, view_width - 32.0))
+	# R51 (integration): a portrait phone's notice lane caps the width; the
+	# text wraps to more rows instead.
+	if lane_width > 0.0:
+		max_width = minf(max_width, maxf(220.0, lane_width))
 	var width := clampf(widest + 56.0, 220.0, max_width)
 	var rows := 0
 	var line_height := font.get_height(font_size) if font != null else 26.0
@@ -3251,7 +3307,12 @@ func _fit_toast_panel() -> void:
 	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size) if is_inside_tree() else Vector2(1280, 720)
 	var font: Font = toast_label.get_theme_font("font")
 	var font_size: int = toast_label.get_theme_font_size("font_size")
-	var fitted := toast_size_for_text(toast_label.text, view.x, font, font_size)
+	var lane := _portrait_notice_lane()
+	var fitted := toast_size_for_text(toast_label.text, view.x, font, font_size, lane.size.x if lane.has_area() else -1.0)
+	if lane.has_area():
+		toast_panel.size = fitted
+		toast_panel.position = Vector2(lane.position.x + maxf(0.0, (lane.size.x - fitted.x) * 0.5), lane.position.y)
+		return
 	var center_x := toast_panel.position.x + toast_panel.size.x * 0.5 if toast_panel.size.x > 0.0 else view.x * 0.5
 	toast_panel.size = fitted
 	# R15: a widened toast grows to the right of the status/boss column, not
@@ -3261,6 +3322,29 @@ func _fit_toast_panel() -> void:
 	if fitted.x <= view.x - notice_left - 8.0:
 		left_limit = notice_left
 	toast_panel.position.x = clampf(center_x - fitted.x * 0.5, left_limit, maxf(left_limit, view.x - fitted.x - 8.0))
+# R51 (integration): on a portrait phone the notice lane starts under the 連斬
+# box as drawn now (in endless it grows to three lines, past the notice row)
+# and ends left of the right column (minimap, its stage name and the 戰報
+# button, r4_battle_journal.gd), so a long notice such as the first-run 換陣
+# tip wraps instead of running under the 連斬 box or the 戰報 button.
+# Empty on every other layout (landscape and desktop keep R15's placement).
+const PORTRAIT_RIGHT_COLUMN := 86.0
+const PORTRAIT_NOTICE_GAP := 6.0
+
+func _portrait_notice_lane() -> Rect2:
+	if not is_inside_tree():
+		return Rect2()
+	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
+	if view.y <= view.x or not MOBILE_TUNING.use_mobile_ui(view):
+		return Rect2()
+	var lane: Rect2 = BATTLE_LAYOUT.regions(view, true).notice
+	lane.size.x = view.x - PORTRAIT_RIGHT_COLUMN - lane.position.x
+	if is_instance_valid(_combat_readout) and _combat_readout.is_visible_in_tree():
+		var box = _combat_readout.get("panel")
+		if box is Control:
+			lane.position.y = maxf(lane.position.y, (box as Control).get_global_rect().end.y + PORTRAIT_NOTICE_GAP)
+	return lane
+
 func clear_wrong_formation_notice() -> void:
 	var cleared := false
 	if toast_showing and (toast_current_text.contains("錯陣") or toast_current_text.contains("反噬")):
@@ -3419,6 +3503,8 @@ func _play_toast_queue() -> void:
 	toast_label.add_theme_font_size_override("font_size", 18)
 	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
 	BATTLE_LAYOUT.place(toast_panel, BATTLE_LAYOUT.regions(view, mobile).notice)
+	# R51 (integration): place() reset the size; refit even a repeated text.
+	_fitted_toast_text = ""
 	# R43: an urgent notice headed for the phone top bar never opens the banner,
 	# not even for the frame before the bar picks it up.
 	var into_bar := is_instance_valid(tactical_hint) and tactical_hint.visible and merges_urgent_notice(view, mobile, is_urgent_toast(toast_current_text))

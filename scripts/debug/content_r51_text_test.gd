@@ -255,7 +255,7 @@ func _missions(size: Vector2i) -> void:
 # top bar's warning line (TacticalHint); its rework lands in the same round.
 # Their findings are listed as B_PENDING instead of failing this A-line run.
 # Set B_LINE_MERGED to true once B is merged so they count as failures again.
-const B_LINE_MERGED := false
+const B_LINE_MERGED := true
 const B_OWNED := ["ToastLabel", "ToastPanel", "TacticalHint"]
 var pending_b: Array[String] = []
 

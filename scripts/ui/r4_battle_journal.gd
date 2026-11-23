@@ -121,8 +121,17 @@ func _layout() -> void:
 	heading.add_theme_font_size_override("font_size",roundi(20*scale))
 	for label in facts:label.add_theme_font_size_override("font_size",roundi(13*scale))
 	for id in ["previous","next","close"]:controls[id].add_theme_font_size_override("font_size",roundi(14*scale))
-	button.position=Vector2(view.x-114,232 if portrait else 170)
-	button.size=Vector2(104,44)
+	# R51 (integration): on a portrait phone the button joins the right column
+	# under the minimap and its stage name (it used to sit on the stage name
+	# and in the notice lane); the notice lane beside it stays clear.
+	if portrait:
+		button.custom_minimum_size=Vector2(68,44)
+		button.position=Vector2(view.x-80,MobileTuning.safe_top_padding(view)+228)
+		button.size=Vector2(68,44)
+	else:
+		button.custom_minimum_size=Vector2(100,44)
+		button.position=Vector2(view.x-114,170)
+		button.size=Vector2(104,44)
 	MobileTuning.apply_web_canvas_scale(overlay,get_viewport().get_visible_rect().size,backdrop)
 	var size:=Vector2(minf(view.x-20,720),minf(view.y-20,560))
 	panel.position=(view-size)*0.5

@@ -9,12 +9,17 @@ extends Node2D
 # captain is a transform update; it redraws only while morphing or when the
 # head count changes the ring's outer circle.
 const SQUAD := preload("res://scripts/heroes/squad_manager.gd")
+# R51 integration: the template is the "guide" layer of B line's centre layer
+# budget (combat_clarity.gd). It sits on the ground band (CLARITY.TEMPLATE_Z),
+# registers its screen footprint at the squad every frame and fades to the
+# yield strength while the attack lanes and the seal frame already meet there.
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 const MORPH_SECONDS := 0.3
 const POINTS := 24
-# Relative to SquadManager (z 0): under every hero layer (shadow -4, the
-# captain's soft light -12) and the ground slash effects (-44); above the
-# battlefield background (-100).
-const Z := -50
+# Absolute: under every hero layer (shadow -4, the captain's soft light -12)
+# and the ground slash effects (-44); above the battlefield background (-100).
+# The value lives in combat_clarity.gd with the other ground decals.
+const Z := CLARITY.TEMPLATE_Z
 # A dark underlay keeps the pale band readable on any ground (the R42 ring
 # line at 0.22 alpha vanished on the teal 珊潮 floor); the band itself stays
 # pale and the bright core line carries the shape.
@@ -41,17 +46,24 @@ var outer_ring := false
 var from_points := PackedVector2Array()
 var to_points := PackedVector2Array()
 var redraws := 0
+# The drawn shape's bounds in the template's own frame (band or dot width and
+# the ring's outer circle included), for the centre layer footprint.
+var local_bounds := Rect2()
+# layer_strength("guide") applied this frame (1.0, or YIELD_ALPHA when two
+# higher layers meet at the squad).
+var guide_strength := 1.0
 
 func setup(owner_squad: Node) -> void:
 	squad = owner_squad
 	name = "FormationGroundTemplate"
 	z_index = Z
-	z_as_relative = true
+	z_as_relative = false
 	shape_id = str(squad.get_formation_id()) if squad != null else "wedge"
 	from_id = shape_id
 	to_points = shape_points(shape_id)
 	from_points = to_points
 	morph_age = MORPH_SECONDS
+	_update_bounds()
 	queue_redraw()
 
 # Local (lateral, back) slot offset -> template frame (+x forward, +y right).
@@ -148,7 +160,25 @@ func _process(delta: float) -> void:
 		morph_age += maxf(0.0, delta)
 		dirty = true
 	if dirty:
+		_update_bounds()
 		queue_redraw()
+	# The centre layer budget: note the footprint, then take the strength. The
+	# alpha rides on self_modulate, so a yield never forces a redraw.
+	CLARITY.note_center_layer("guide", get_viewport().get_canvas_transform() * get_global_transform() * local_bounds, self)
+	guide_strength = CLARITY.layer_strength("guide")
+	if not is_equal_approx(self_modulate.a, guide_strength):
+		self_modulate.a = guide_strength
+
+func _update_bounds() -> void:
+	var points := current_points()
+	var bounds := Rect2(points[0], Vector2.ZERO)
+	for point in points:
+		bounds = bounds.expand(point)
+	bounds = bounds.grow(maxf(SHADOW_WIDTH * 0.5, DOT_RADIUS + 7.0))
+	if outer_ring:
+		var outer: float = SQUAD.RING_OUTER_RADIUS + SHADOW_WIDTH * 0.3
+		bounds = bounds.merge(Rect2(-Vector2.ONE * outer, Vector2.ONE * outer * 2.0))
+	local_bounds = bounds
 
 # How much of each style the blend shows: a band (wedge, ring) or dots (scatter).
 func _weights() -> Dictionary:
@@ -189,4 +219,4 @@ func _draw() -> void:
 
 # For tests and the review probe: the shape, morph state and redraw count.
 func probe() -> Dictionary:
-	return {"shape": shape_id, "from": from_id, "morph": morph_progress(), "z": z_index, "visible": visible, "redraws": redraws, "outer": outer_ring}
+	return {"shape": shape_id, "from": from_id, "morph": morph_progress(), "z": z_index, "visible": visible, "redraws": redraws, "outer": outer_ring, "guide_strength": guide_strength}
