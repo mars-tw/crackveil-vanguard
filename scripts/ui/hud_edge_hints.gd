@@ -17,6 +17,22 @@ const REACH_IN := 0.8
 const MARGIN := 46.0
 const MAX_HINTS := 3
 var hints: Array[Dictionary] = []
+# R52: a target the captain must walk to (the moon bloom's bud) gets its own
+# hint once its centre is off the screen or under a HUD box: the moon flower
+# in its violet band, a chevron at the bud and the walk ("走2秒"), so the
+# top bar's 走過去 always points somewhere. Same edge spot rule as above.
+const TARGET_GROUPS := ["moon_blooms"]
+const BLOOM_WHITE := Color("fbf7ff")
+const BLOOM_VIOLET := Color("b26bff")
+const BLOOM_INK := Color("1c0b33")
+const BLOOM_GOLD := Color("ffd65a")
+const TARGET_ICON := 17.0
+# The bud counts as in sight while its centre is this far inside the screen
+# and off every HUD box.
+const TARGET_INSET := 10.0
+const TARGET_LABEL_SIZE := 13
+const TARGET_FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
+var target_hints: Array[Dictionary] = []
 
 func _ready() -> void:
 	name = "EdgeHints"
@@ -25,11 +41,12 @@ func _ready() -> void:
 	z_index = 20
 
 func _process(_delta: float) -> void:
-	var before := hints.size()
+	var before := hints.size() + target_hints.size()
 	hints.clear()
+	target_hints.clear()
 	if GameManager.game_running and not get_tree().paused and is_inside_tree():
 		_collect()
-	visible = not hints.is_empty()
+	visible = not hints.is_empty() or not target_hints.is_empty()
 	if visible or before > 0:
 		queue_redraw()
 
@@ -47,6 +64,13 @@ func _collect() -> void:
 	var view := Rect2(Vector2.ZERO, size)
 	if not view.has_area():
 		return
+	# R52: a walk target's hint also keeps off the touch joystick (it is not a
+	# reserved box, and the phone's bottom-left edge spot landed on it).
+	var target_blockers := blockers.duplicate()
+	var joystick = hud.get("virtual_joystick")
+	if joystick is Control and (joystick as Control).is_visible_in_tree():
+		target_blockers.append((joystick as Control).get_global_rect())
+	_collect_targets(to_layout, view, target_blockers)
 	for cue in get_tree().get_nodes_in_group("attack_telegraphs"):
 		if hints.size() >= MAX_HINTS:
 			break
@@ -65,6 +89,60 @@ func _collect() -> void:
 		var at := hint_spot(center, view, blockers)
 		if at.is_finite():
 			hints.append({"center": center, "radius": radius, "at": at, "hidden": hidden, "kind": str(cue.get("kind"))})
+
+# R52: buds out of sight, first: they are what the top bar asks for.
+func _collect_targets(to_layout: Transform2D, view: Rect2, blockers: Array[Rect2]) -> void:
+	for group in TARGET_GROUPS:
+		for target in get_tree().get_nodes_in_group(group):
+			if not (target is Node2D) or bool(target.get("done")) or not (target as Node2D).is_inside_tree():
+				continue
+			var center: Vector2 = to_layout * (target as Node2D).global_position
+			if target_in_sight(center, view, blockers):
+				continue
+			var at := hint_spot(center, view, blockers)
+			if not at.is_finite():
+				continue
+			var seconds := walk_seconds(target as Node2D)
+			var label := "走%d秒" % seconds
+			target_hints.append({"center": center, "at": at, "kind": "bloom", "seconds": seconds, "label": label, "label_box": target_label_box(at, at.direction_to(center), label, view, blockers)})
+
+static func target_in_sight(center: Vector2, view: Rect2, blockers: Array[Rect2]) -> bool:
+	if not view.grow(-TARGET_INSET).has_point(center):
+		return false
+	for rect in blockers:
+		if rect.has_point(center):
+			return false
+	return true
+
+# Seconds of walking from the captain to the edge of the bud's cut ring.
+static func walk_seconds(target: Node2D) -> int:
+	var captain: Node2D = GameManager.player
+	if not is_instance_valid(captain):
+		return 1
+	var reach := float(target.get("CUT_RADIUS")) if target.get("CUT_RADIUS") != null else 96.0
+	var distance := maxf(0.0, captain.global_position.distance_to(target.global_position) - reach * 0.6)
+	var speed := maxf(60.0, float(captain.get("move_speed")) if captain.get("move_speed") != null else 220.0)
+	return maxi(1, ceili(distance / speed))
+
+# The walk label goes on the side of the icon away from the arrow (toward the
+# middle of the screen), else beside it, off every HUD box.
+static func target_label_box(at: Vector2, direction: Vector2, label: String, view: Rect2, blockers: Array[Rect2]) -> Rect2:
+	var text := TARGET_FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, TARGET_LABEL_SIZE)
+	var box_size := Vector2(text.x + 12.0, float(TARGET_LABEL_SIZE) + 8.0)
+	if direction == Vector2.ZERO:
+		direction = Vector2.UP
+	var best := Rect2(at - direction * (TARGET_ICON + 6.0 + box_size.y * 0.5) - box_size * 0.5, box_size)
+	for away in [-direction, direction.orthogonal(), -direction.orthogonal()]:
+		var reach: float = TARGET_ICON + 6.0 + absf(Vector2(away).x) * box_size.x * 0.5 + absf(Vector2(away).y) * box_size.y * 0.5
+		var box := Rect2(at + Vector2(away) * reach - box_size * 0.5, box_size)
+		var clear := view.grow(-4.0).encloses(box)
+		for rect in blockers:
+			if rect.intersects(box):
+				clear = false
+				break
+		if clear:
+			return box
+	return best
 
 # World-space centre and radius of what the telegraph threatens.
 static func danger_circle(cue: Node2D) -> Dictionary:
@@ -120,6 +198,8 @@ static func hint_spot(center: Vector2, view: Rect2, blockers: Array[Rect2]) -> V
 	return Vector2.INF
 
 func _draw() -> void:
+	for target in target_hints:
+		_draw_target(target)
 	for hint in hints:
 		var at: Vector2 = hint.at
 		var direction: Vector2 = at.direction_to(hint.center)
@@ -134,3 +214,27 @@ func _draw() -> void:
 		var chevron := PackedVector2Array([tip - direction * 11.0 - side, tip, tip - direction * 11.0 + side])
 		draw_polyline(chevron, INK, 8.0, true)
 		draw_polyline(chevron, DANGER, 4.5, true)
+
+# The moon flower in its violet band, a chevron at the bud and the walk.
+func _draw_target(target: Dictionary) -> void:
+	var at: Vector2 = target.at
+	var direction: Vector2 = at.direction_to(target.center)
+	if direction == Vector2.ZERO:
+		direction = Vector2.UP
+	draw_circle(at, TARGET_ICON + 3.0, BLOOM_INK)
+	draw_arc(at, TARGET_ICON, 0.0, TAU, 32, BLOOM_VIOLET, 4.0, true)
+	for i in range(6):
+		var petal_dir := Vector2.UP.rotated(TAU * float(i) / 6.0)
+		var side := petal_dir.orthogonal() * 3.6
+		var petal := PackedVector2Array([at, at + petal_dir * 5.0 + side, at + petal_dir * 11.0, at + petal_dir * 5.0 - side])
+		draw_colored_polygon(petal, BLOOM_WHITE)
+	draw_circle(at, 3.2, BLOOM_GOLD)
+	var tip := at + direction * (TARGET_ICON + 17.0)
+	var side2 := direction.orthogonal() * 10.0
+	var chevron := PackedVector2Array([tip - direction * 12.0 - side2, tip, tip - direction * 12.0 + side2])
+	draw_polyline(chevron, BLOOM_INK, 9.0, true)
+	draw_polyline(chevron, BLOOM_VIOLET, 5.0, true)
+	var box: Rect2 = target.label_box
+	draw_rect(box, Color(BLOOM_INK, 0.94), true)
+	draw_rect(box, BLOOM_VIOLET, false, 1.5)
+	draw_string(TARGET_FONT, box.position + Vector2(6.0, float(TARGET_LABEL_SIZE) + 3.0), str(target.label), HORIZONTAL_ALIGNMENT_LEFT, -1, TARGET_LABEL_SIZE, BLOOM_WHITE)

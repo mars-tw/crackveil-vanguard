@@ -25,6 +25,7 @@ const LABEL_FORMAT := "潮紋%s・浪到前換成%s"
 const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const VINE_SNARE := preload("res://scripts/vfx/vine_snare.gd")
 const RELAY := preload("res://scripts/services/formation_relay.gd")
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 static var last_spawned: Node2D = null
 static var last_verdict_time := -99.0
 
@@ -215,6 +216,9 @@ func _draw() -> void:
 		_wave(travel_dir * 240.0 * done_age, fade)
 
 func _plate(plate: Rect2, text: String, tone: Color, size: int) -> void:
+	if not plate.is_finite():
+		return
+	CLARITY.rec_rect(mark_layer, plate, "text")
 	mark_layer.draw_rect(plate, Color("0d1426", 0.92), true)
 	mark_layer.draw_rect(plate, Color(tone, 0.95), false, 2.0)
 	mark_layer.draw_string(FONT, plate.position + Vector2(10, size + 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("f2fbff"))
@@ -277,11 +281,18 @@ func _place_plate(rect: Rect2) -> Rect2:
 		return rect
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
 	var placed := _keep_on_screen(first_clear(rect, xf, Enemy.active_label_areas()))
+	# R52: and off the members' bodies (潮紋對上 lay across a member in the
+	# R51 review); with no clear spot nearby the plate waits a frame.
+	var off := CLARITY.local_off_bodies(mark_layer, placed, Enemy.hud_areas(), Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size))
+	if not off.is_finite():
+		return Rect2(Vector2.INF, Vector2.ZERO)
+	placed.position += off
 	Enemy.reserve_label_area(xf * placed, mark_layer)
 	return placed
 
 func _draw_marks() -> void:
 	Enemy.clear_label_areas(mark_layer)
+	CLARITY.begin_covers(mark_layer)
 	if not done:
 		# the sigil rides the wave crest, with the seconds left beside it
 		var crest := front_offset() + travel_dir * (BAND * 0.5)

@@ -152,10 +152,11 @@ func _draw_marks() -> void:
 		var plate := Rect2(b + Vector2(-w * 0.5 - 8, COVER + 14), Vector2(w + 16, 26))
 		# R51: the instruction plate steps off a member standing under it.
 		plate = _off_bodies(plate, [0.0, 40.0, 80.0, -(COVER * 2.0 + 66.0)])
-		CLARITY.rec_rect(mark_layer, plate, "text")
-		mark_layer.draw_rect(plate, Color("0d1426", 0.92), true)
-		mark_layer.draw_rect(plate, Color(HAZARD, 0.9), false, 1.5)
-		mark_layer.draw_string(FONT, plate.position + Vector2(8, 19), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("f3e8ff"))
+		if plate.position.is_finite():
+			CLARITY.rec_rect(mark_layer, plate, "text")
+			mark_layer.draw_rect(plate, Color("0d1426", 0.92), true)
+			mark_layer.draw_rect(plate, Color(HAZARD, 0.9), false, 1.5)
+			mark_layer.draw_string(FONT, plate.position + Vector2(8, 19), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("f3e8ff"))
 		# the locked member's head mark
 		var m := b + Vector2(0, -58)
 		mark_layer.draw_circle(m, 13.0, Color("0d1426", 0.95))
@@ -168,6 +169,8 @@ func _draw_marks() -> void:
 	var verdict := ("隊長護住%s" % target_name) if blocked else ("%s被影槍刺中" % target_name)
 	var tone: Color = SAFE if blocked else HAZARD
 	var box := verdict_box()
+	if not box.position.is_finite():
+		return
 	CLARITY.rec_rect(mark_layer, box, "text")
 	mark_layer.draw_rect(box, Color("0d1426", 0.92), true)
 	mark_layer.draw_rect(box, Color(tone, 0.95), false, 2.0)
@@ -241,7 +244,9 @@ func clear_stamp_base(base: Vector2, box: Vector2) -> Vector2:
 	# R51: the verdict box this lance draws under the word, and the members'
 	# bodies, count as taken too; the word stays inside the screen.
 	var taken := Enemy.active_label_areas_except(mark_layer)
-	taken.append(xf * verdict_box())
+	var own_box := verdict_box()
+	if own_box.position.is_finite():
+		taken.append(xf * own_box)
 	var view := get_viewport().get_visible_rect().size
 	var unit := view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x)
 	var room := Rect2(Vector2.ZERO, view).grow(-8.0 * unit)
@@ -308,18 +313,40 @@ func _off_bodies(rect: Rect2, steps: Array) -> Rect2:
 	if CLARITY.r50_layout or not is_inside_tree():
 		return rect
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
-	var bodies := CLARITY.body_screen_rects(self)
+	# R52: the bodies with the word gap, so a step that clears by a hair is
+	# not taken (a member walks into it a frame later).
+	var bodies := CLARITY.body_blockers(self)
 	var words := Enemy.active_label_areas_except(mark_layer)
 	var chosen := rect
+	var found := false
 	for step in steps:
 		var tried := Rect2(rect.position + Vector2(0, float(step)), rect.size)
 		var screen: Rect2 = xf * tried
 		if CLARITY.hits_bodies(screen, bodies) or CLARITY.hits_bodies(screen, words):
 			continue
 		chosen = tried
+		found = true
 		break
-	Enemy.reserve_label_area(xf * chosen, mark_layer)
+	# R52: no listed step cleared: the shortest move off the members (and the
+	# other words when it can) instead of lying on a body.
+	if not found:
+		chosen = _clear_of_members(rect, xf, words)
+	if chosen.position.is_finite():
+		Enemy.reserve_label_area(xf * chosen, mark_layer)
 	return chosen
+
+func _clear_of_members(rect: Rect2, xf: Transform2D, words: Array) -> Rect2:
+	var room := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	for keep_words in [true, false]:
+		var blockers := CLARITY.body_blockers(self).duplicate()
+		blockers.append_array(Enemy.hud_areas())
+		if keep_words:
+			blockers.append_array(words)
+		var shift := CLARITY.clear_shift(xf * rect, blockers, room, CLARITY.text_reach(self))
+		if shift.is_finite():
+			return Rect2(rect.position + xf.affine_inverse().basis_xform(shift), rect.size)
+	# nowhere clear this frame: skipped rather than drawn on a member
+	return Rect2(Vector2.INF, rect.size)
 
 func _draw_stamp(since: float) -> void:
 	var fade := clampf(1.0 - maxf(0.0, since - 1.2) / 0.8, 0.0, 1.0)
@@ -362,6 +389,17 @@ func _draw_stamp(since: float) -> void:
 			w = small_w
 			base = small_base
 	stamp_rect = Rect2(base + Vector2(-4, -size), Vector2(w + 8, size + 8))
+	# R52: the word never lies on a member, and it sits on a dark plate (the
+	# light violet 刺中 30 sank into the grey veil floor).
+	if not CLARITY.r50_layout and is_inside_tree():
+		var off := CLARITY.local_off_bodies(mark_layer, stamp_rect, Enemy.hud_areas(), Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size))
+		if not off.is_finite():
+			stamp_rect = Rect2()
+			return
+		base += off
+		stamp_rect.position += off
+		mark_layer.draw_rect(stamp_rect, Color("0d1426", 0.78 * fade), true)
+		mark_layer.draw_rect(stamp_rect, Color(SAFE if blocked else HAZARD, 0.9 * fade), false, 2.0)
 	CLARITY.rec_rect(mark_layer, stamp_rect, "text")
 	# R51: the word holds its spot, so a seal verdict placed after it steps off.
 	if not CLARITY.r50_layout and is_inside_tree():

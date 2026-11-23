@@ -1,0 +1,105 @@
+{
+ "method": "combat_clarity_r51_test.gd desktop 1280x720, same seeds, Godot 4.7.2 headless --fixed-fps 60, run alternately base / R52 / base / R52 on an otherwise idle machine; process_ms is the per-frame process time the R51 test records (game scripts and its probe together)",
+ "runs": [
+  {
+   "tree": "base 3bdd48c (R51 + R52 plan)",
+   "exit": 0,
+   "wall_seconds": 201.9,
+   "status": "status=PASS",
+   "process_ms_by_scenario": {
+    "seal": {
+     "mean": 21.2,
+     "p95": 54.86
+    },
+    "veil": {
+     "mean": 25.83,
+     "p95": 166.98
+    },
+    "bloom": {
+     "mean": 78.89,
+     "p95": 510.36
+    },
+    "forge": {
+     "mean": 51.84,
+     "p95": 398.18
+    }
+   }
+  },
+  {
+   "tree": "R52 B line",
+   "exit": 0,
+   "wall_seconds": 210.0,
+   "status": "status=PASS",
+   "process_ms_by_scenario": {
+    "seal": {
+     "mean": 21.86,
+     "p95": 56.41
+    },
+    "veil": {
+     "mean": 23.99,
+     "p95": 157.85
+    },
+    "bloom": {
+     "mean": 28.33,
+     "p95": 245.87
+    },
+    "forge": {
+     "mean": 50.81,
+     "p95": 337.13
+    }
+   }
+  },
+  {
+   "tree": "base 3bdd48c (R51 + R52 plan)",
+   "exit": 0,
+   "wall_seconds": 205.0,
+   "status": "status=PASS",
+   "process_ms_by_scenario": {
+    "seal": {
+     "mean": 26.48,
+     "p95": 74.99
+    },
+    "veil": {
+     "mean": 49.27,
+     "p95": 174.32
+    },
+    "bloom": {
+     "mean": 70.46,
+     "p95": 497.49
+    },
+    "forge": {
+     "mean": 44.36,
+     "p95": 328.47
+    }
+   }
+  },
+  {
+   "tree": "R52 B line",
+   "exit": 0,
+   "wall_seconds": 189.9,
+   "status": "status=PASS",
+   "process_ms_by_scenario": {
+    "seal": {
+     "mean": 27.91,
+     "p95": 54.65
+    },
+    "veil": {
+     "mean": 62.92,
+     "p95": 562.49
+    },
+    "bloom": {
+     "mean": 46.14,
+     "p95": 439.52
+    },
+    "forge": {
+     "mean": 38.65,
+     "p95": 43.46
+    }
+   }
+  }
+ ],
+ "wall_mean": {
+  "base": 203.4,
+  "r52": 199.9
+ }
+}

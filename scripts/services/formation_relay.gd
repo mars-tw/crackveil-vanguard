@@ -723,6 +723,14 @@ func _reserve_for_plates(local_rect: Rect2) -> void:
 	if is_inside_tree():
 		Enemy.reserve_label_area((get_viewport().get_canvas_transform() * get_global_transform()) * local_rect, text_layer if is_instance_valid(text_layer) else self)
 
+# R52: a word box (local units) moved off the members' bodies, staying clear
+# of the HUD boxes and on screen; INF when no spot nearby clears (the words
+# are skipped that frame rather than drawn over a member).
+func _off_bodies(local_rect: Rect2) -> Vector2:
+	if not is_inside_tree() or not is_instance_valid(text_layer):
+		return Vector2.ZERO
+	return CLARITY.local_off_bodies(text_layer, local_rect, Enemy.hud_areas(), Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size))
+
 func _keep_on_screen(local_at: Vector2, width: float) -> Vector2:
 	if not is_inside_tree():
 		return local_at
@@ -1096,6 +1104,9 @@ func _pointer_off_blockers(point: Vector2, view: Rect2) -> Vector2:
 	for bloom in get_tree().get_nodes_in_group("moon_blooms"):
 		if bloom is Node2D and not bool(bloom.get("done")):
 			blockers.append(get_viewport().get_canvas_transform() * Rect2((bloom as Node2D).global_position - Vector2.ONE * BLOOM_RING_CLEAR, Vector2.ONE * BLOOM_RING_CLEAR * 2.0))
+	# R52: nor on this seal's own verdict words (the badge covered 「楔形正確」).
+	if verdict_bounds.has_area():
+		blockers.append(verdict_bounds)
 	var room := view.grow(-POINTER_REACH)
 	for attempt in range(4):
 		var badge: Rect2 = xf * Rect2(point - Vector2.ONE * POINTER_REACH, Vector2.ONE * POINTER_REACH * 2.0)
@@ -1172,6 +1183,11 @@ func _draw_switch_card() -> void:
 				break
 			at = _keep_on_screen(at + Vector2(0, -46), span)
 			box = Rect2(at + Vector2(span / 2 - width / 2 - 12, -22), Vector2(width + 24, 30))
+	var card_off := _off_bodies(box)
+	if not card_off.is_finite():
+		return
+	at += card_off
+	box.position += card_off
 	_reserve_for_plates(box)
 	CLARITY.rec_rect(text_layer, box, "text")
 	text_layer.draw_rect(box, Color(0.02, 0.07, 0.05, 0.86 * fade), true)
@@ -1196,6 +1212,12 @@ func _draw_verdict() -> void:
 			return
 		var width := (text_width if compact else maxf(text_width, sub_width)) + 20.0
 		var box := Rect2(at + Vector2(140.0 - width * 0.5, -22), Vector2(width, 30.0 if compact else 54.0))
+		# R52: the verdict (both lines) steps off the members standing on the seal.
+		var verdict_off := _off_bodies(box)
+		if not verdict_off.is_finite():
+			return
+		at += verdict_off
+		box.position += verdict_off
 		verdict_bounds = get_viewport().get_canvas_transform() * get_global_transform() * box
 		_reserve_for_plates(box)
 		CLARITY.rec_rect(text_layer, box, "text")
@@ -1272,6 +1294,10 @@ func _draw_seal_flash() -> void:
 			if not CLARITY.hits_bodies(banner_xf * Rect2(tried_at+Vector2(230-width/2-12,-25),Vector2(width+24,34)), squad_bodies):
 				at = tried_at
 				break
+		var banner_off := _off_bodies(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)))
+		if not banner_off.is_finite():
+			return
+		at += banner_off
 	_reserve_for_plates(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)))
 	CLARITY.rec_rect(text_layer, Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)), "text")
 	text_layer.draw_rect(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)),Color(0.05,0.04,0.02,0.82*fade),true)
@@ -1289,7 +1315,12 @@ func _draw_seal_flash() -> void:
 		# plate, it goes above the banner instead.
 		if _covers_other_text(box_c):
 			box_c.position.y = at.y - 25 - 32
+		var callout_off := _off_bodies(box_c)
+		if not callout_off.is_finite():
+			return
+		box_c.position += callout_off
 		_reserve_for_plates(box_c)
+		CLARITY.rec_rect(text_layer, box_c, "text")
 		text_layer.draw_rect(box_c, Color(0.03, 0.06, 0.05, 0.9 * fade), true)
 		text_layer.draw_rect(box_c, Color(0.56, 0.94, 0.64, fade), false, 2.0, true)
 		text_layer.draw_string(FONT, box_c.position + Vector2(10, 20), member_callout, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 1.0, 0.92, fade))
@@ -1406,10 +1437,17 @@ func _draw() -> void:
 	var captain: Node2D = GameManager.player
 	var direction := captain.global_position.direction_to(anchor)
 	if captain.global_position.distance_to(anchor) > CAPTAIN_RADIUS:
+		# R52: drawn in the seal's own edge colour on a dark line. In the R51
+		# review the formation-orange chevron beside the captain read as the
+		# captain's travel arrow, so the wedge's tip looked like it pointed the
+		# wrong way.
 		var tip := captain.global_position + direction * 62
-		draw_line(tip - direction * 18, tip, color, 3, true)
-		draw_line(tip, tip - direction.rotated(0.65) * 12, color, 3, true)
-		draw_line(tip, tip - direction.rotated(-0.65) * 12, color, 3, true)
+		for pass_index in range(2):
+			var tone: Color = Color("08121f", 0.75) if pass_index == 0 else stage_edge
+			var width := 6.0 if pass_index == 0 else 3.0
+			draw_line(tip - direction * 18, tip, tone, width, true)
+			draw_line(tip, tip - direction.rotated(0.65) * 12, tone, width, true)
+			draw_line(tip, tip - direction.rotated(-0.65) * 12, tone, width, true)
 		CLARITY.rec_line(self, PackedVector2Array([tip - direction * 18, tip]), 3.0, "seal")
 	_draw_offscreen_pointer()
 
