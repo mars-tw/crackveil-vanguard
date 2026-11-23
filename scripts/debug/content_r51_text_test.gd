@@ -134,6 +134,10 @@ func _results(size: Vector2i) -> void:
 				screen._refresh()
 				await _settle(2)
 				_measure([screen], size, "result %s/%s tab%d page%d" % [size, case[0], tab, page])
+				# Gold lines moved to 紀錄 keep the same 11 px floor there.
+				for card: Label in screen.cards:
+					if card.visible and card.text.begins_with("本局細項"):
+						check(int(card.get_theme_font_size("font_size")) >= 11, "%s/%s moved gold lines stay at 11 px or larger in 紀錄 (%d)" % [size, case[0], card.get_theme_font_size("font_size")])
 		if case[0] == "single":
 			# Landscape and tall phones show the whole support tab on one page
 			# (圖 12); the narrow 320 phone shows one card per page.

@@ -839,10 +839,17 @@ var _relaying := false
 # R39: rebuild the key-contribution line for this width and font size, wrapping
 # only between whole parts.
 func _rewrap_key_line(width: float) -> void:
-	var lines := gain_lines.slice(gain_moved)
+	var font: Font=gain_label.get_theme_font("font")
+	var font_size: int=gain_label.get_theme_font_size("font_size")
+	var lines := PackedStringArray()
+	# R51: a long gold line also breaks between its 「・」 parts, so a narrow
+	# phone never leaves 「HP）」 alone on the next row.
+	for line in gain_lines.slice(gain_moved):
+		if font != null and line.contains("・") and font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x > width-4.0:
+			lines.append(wrap_parts("",line.split("・"),font,font_size,width-4.0))
+		else:
+			lines.append(line)
 	if not key_parts.is_empty() and not key_moved:
-		var font: Font=gain_label.get_theme_font("font")
-		var font_size: int=gain_label.get_theme_font_size("font_size")
 		lines.append(wrap_parts("關鍵貢獻：",key_parts,font,font_size,width-4.0))
 	gain_base_text="\n".join(gain_lines.slice(gain_moved))
 	gain_label.text="\n".join(lines)
@@ -895,7 +902,7 @@ static func _lines_height(text: String,font: Font,font_size: int,width: float,sp
 	return count*(font.get_height(font_size)+spacing)+6.0
 
 # R51: the gold lines the first page could not hold, as 紀錄 cards that each
-# fit one card at 10 px. The key contributions go one per line.
+# fit one card at the gold lines' 11 px. The key contributions go one per line.
 func detail_cards() -> Array[String]:
 	var moved:=PackedStringArray(gain_lines.slice(0,gain_moved))
 	if key_moved and not key_parts.is_empty():
@@ -910,7 +917,7 @@ func detail_cards() -> Array[String]:
 	for line in moved:
 		var trial:=chunk.duplicate()
 		trial.append(line)
-		if not chunk.is_empty() and detail_card_room.y>0 and _lines_height("本局細項\n"+"\n".join(trial),font,10,detail_card_room.x-4.0,spacing)>detail_card_room.y:
+		if not chunk.is_empty() and detail_card_room.y>0 and _lines_height("本局細項\n"+"\n".join(trial),font,GOLD_MIN_FONT,detail_card_room.x-4.0,spacing)>detail_card_room.y:
 			result.append("\n".join(chunk))
 			chunk=PackedStringArray([line])
 		else:

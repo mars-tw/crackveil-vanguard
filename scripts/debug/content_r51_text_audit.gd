@@ -167,6 +167,12 @@ static func text_size(control: Control) -> Vector2:
 	var size := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, -1, _break_flags(wrap))
 	var spacing := float(control.get_theme_constant("line_spacing"))
 	var lines := maxi(1, ceili(size.y / maxf(1.0, font.get_height(font_size)) - 0.01))
+	# A wrapping Label counts its own lines: its adaptive wrap may break CJK
+	# anywhere, which the Web build's text server does not do for this
+	# measuring call (it reported one unbroken CJK line as too wide).
+	if control is Label and wrap != TextServer.AUTOWRAP_OFF and control.is_inside_tree():
+		lines = maxi(1, (control as Label).get_line_count())
+		size.x = minf(size.x, width)
 	size.y = lines * font.get_height(font_size) + maxi(0, lines - 1) * spacing
 	return size
 

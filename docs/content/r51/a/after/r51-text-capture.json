@@ -1,0 +1,189 @@
+{
+ "generated_utc": "2026-11-23T06:07:16.315Z",
+ "label": "after",
+ "url": "http://127.0.0.1:8153/",
+ "rendering": "headless Chromium, --disable-gpu + SwiftShader",
+ "shots": [
+  {
+   "id": "14-result-endless-defeat",
+   "mode": "result-defeat",
+   "file": "after/14-result-endless-defeat.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 14,
+   "issues": [],
+   "tooltip": "",
+   "gold_font": 11,
+   "gold": "輸出：隊長 41%・隊員合計 59%（10 人）\n關鍵貢獻：迴響歌者 回復減傷 1405・脈衝工匠 封隙 18 秒・\n星環護衛 承傷 1290",
+   "pages": 6,
+   "pager_disabled": false,
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "14b-result-records",
+   "mode": "result-records",
+   "file": "after/14b-result-records.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 14,
+   "issues": [],
+   "tooltip": "",
+   "gold_font": 11,
+   "gold": "輸出：隊長 41%・隊員合計 59%（10 人）\n關鍵貢獻：迴響歌者 回復減傷 1405・脈衝工匠 封隙 18 秒・\n星環護衛 承傷 1290",
+   "pages": 6,
+   "pager_disabled": false,
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "13-result-escort-portrait",
+   "mode": "result-escort",
+   "file": "after/13-result-escort-portrait.png",
+   "viewport": [
+    390,
+    844
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 14,
+   "issues": [],
+   "tooltip": "",
+   "gold_font": 14,
+   "gold": "圓陣正面實際封合 7.1 秒\n攻勢中對陣 33%・錯陣反噬 0 次\n封合：快封 2・慢封 1・\n隊員協同 16 秒（多打 3226 HP）\n輸出：隊長 43%・隊員合計 57%（8 人）\n關鍵貢獻：迴響歌者 回復減傷 1405・\n脈衝工匠 封隙 18 秒・星環護衛 承傷 1290",
+   "pages": 3,
+   "pager_disabled": false,
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "12-result-one-page",
+   "mode": "result-single",
+   "file": "after/12-result-one-page.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 14,
+   "issues": [],
+   "tooltip": "",
+   "gold_font": 11,
+   "gold": "攻勢中對陣 33%・錯陣反噬 0 次\n封合：快封 3・慢封 0・隊員協同 16 秒（多打 3226 HP）\n輸出：隊長 43%・隊員合計 57%（8 人）\n關鍵貢獻：迴響歌者 回復減傷 1405・脈衝工匠 封隙 18 秒・\n星環護衛 承傷 1290",
+   "pages": 1,
+   "pager_disabled": true,
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "25-hud-endless-timer",
+   "mode": "hud-endless",
+   "file": "after/25-hud-endless-timer.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 14,
+   "issues": [],
+   "tooltip": "",
+   "timer": "波10 12:34",
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "24-missions-portrait",
+   "mode": "missions",
+   "file": "after/24-missions-portrait.png",
+   "viewport": [
+    430,
+    932
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 22,
+   "issues": [],
+   "tooltip": "",
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "03-preparation-desktop",
+   "mode": "prep-spec",
+   "file": "after/03-preparation-desktop.png",
+   "viewport": [
+    1366,
+    600
+   ],
+   "dpr": 2,
+   "input": "desktop (mouse)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 31,
+   "issues": [],
+   "tooltip": "",
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "26-world-map-after-touch",
+   "mode": "worldmap",
+   "file": "after/26-world-map-after-touch.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": [
+    150,
+    140.25
+   ],
+   "text_boxes": 23,
+   "issues": [],
+   "tooltip": "",
+   "selected": "moon",
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  }
+ ]
+}

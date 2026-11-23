@@ -1,0 +1,213 @@
+{
+ "generated_utc": "2026-11-23T06:04:42.502Z",
+ "label": "before",
+ "url": "http://127.0.0.1:8153/",
+ "rendering": "headless Chromium, --disable-gpu + SwiftShader",
+ "shots": [
+  {
+   "id": "14-result-endless-defeat",
+   "mode": "result-defeat",
+   "file": "before/14-result-endless-defeat.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 14,
+   "issues": [
+    "result-defeat @Label@11 「封隙專用・無盡不再觸發，適用代價已停…」 touches the corner seal of @Panel@5 [8,336 46x46]",
+    "result-defeat @Label@11 「封隙專用・無盡不再觸發，適用代價已停…」 is under @Button@21 [20,326 265x44]",
+    "result-defeat @Label@11 「封隙專用・無盡不再觸發，適用代價已停…」 is under @Button@22 [289,326 265x44]",
+    "result-defeat @Label@11 crosses @Button@21 [28,230 265x110]/[125,337 56x22]"
+   ],
+   "tooltip": "",
+   "gold_font": 10,
+   "gold": "封隙專用・無盡不再觸發，適用代價已停用\n攻勢中對陣 33%・錯陣反噬 0 次\n封合：快封 3・慢封 0・隊員協同 16 秒（多打 3226 HP）\n輸出：隊長 41%・隊員合計 59%（10 人）\n關鍵貢獻：迴響歌者 回復減傷 1405・脈衝工匠 封隙 18 秒・\n星環護衛 承傷 1290",
+   "pages": 6,
+   "pager_disabled": false,
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "14b-result-records",
+   "mode": "result-records",
+   "file": "before/14b-result-records.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 14,
+   "issues": [
+    "result-records @Label@11 「封隙專用・無盡不再觸發，適用代價已停…」 touches the corner seal of @Panel@5 [8,336 46x46]",
+    "result-records @Label@11 「封隙專用・無盡不再觸發，適用代價已停…」 is under @Button@21 [20,326 265x44]",
+    "result-records @Label@11 「封隙專用・無盡不再觸發，適用代價已停…」 is under @Button@22 [289,326 265x44]",
+    "result-records @Label@11 crosses @Button@21 [28,230 265x110]/[125,337 56x22]"
+   ],
+   "tooltip": "",
+   "gold_font": 10,
+   "gold": "封隙專用・無盡不再觸發，適用代價已停用\n攻勢中對陣 33%・錯陣反噬 0 次\n封合：快封 3・慢封 0・隊員協同 16 秒（多打 3226 HP）\n輸出：隊長 41%・隊員合計 59%（10 人）\n關鍵貢獻：迴響歌者 回復減傷 1405・脈衝工匠 封隙 18 秒・\n星環護衛 承傷 1290",
+   "pages": 5,
+   "pager_disabled": false,
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "13-result-escort-portrait",
+   "mode": "result-escort",
+   "file": "before/13-result-escort-portrait.png",
+   "viewport": [
+    390,
+    844
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 14,
+   "issues": [],
+   "tooltip": "",
+   "gold_font": 10,
+   "gold": "圓陣正面實際封合 7.1 秒\n攻勢中對陣 33%・錯陣反噬 0 次\n封合：快封 2・慢封 1・隊員協同 16 秒（多打 3226 HP）\n輸出：隊長 43%・隊員合計 57%（8 人）\n關鍵貢獻：迴響歌者 回復減傷 1405・脈衝工匠 封隙 18 秒・\n星環護衛 承傷 1290",
+   "pages": 3,
+   "pager_disabled": false,
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "12-result-one-page",
+   "mode": "result-single",
+   "file": "before/12-result-one-page.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 14,
+   "issues": [],
+   "tooltip": "",
+   "gold_font": 10,
+   "gold": "實際破盾增傷 64 HP\n攻勢中對陣 33%・錯陣反噬 0 次\n封合：快封 3・慢封 0・隊員協同 16 秒（多打 3226 HP）\n輸出：隊長 43%・隊員合計 57%（8 人）\n關鍵貢獻：迴響歌者 回復減傷 1405・脈衝工匠 封隙 18 秒・\n星環護衛 承傷 1290",
+   "pages": 1,
+   "pager_disabled": false,
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "25-hud-endless-timer",
+   "mode": "hud-endless",
+   "file": "before/25-hud-endless-timer.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 14,
+   "issues": [
+    "hud-endless TimeLabel 「波10  12:34」 is under TacticalHint [312,18 348x52]"
+   ],
+   "tooltip": "",
+   "timer": "波10  12:34",
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "24-missions-portrait",
+   "mode": "missions",
+   "file": "before/24-missions-portrait.png",
+   "viewport": [
+    430,
+    932
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 23,
+   "issues": [
+    "missions @Label@15 「v0.79.0-content-r5…」 leaves the viewport [110,900 352x35]"
+   ],
+   "tooltip": "",
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "03-preparation-desktop",
+   "mode": "prep-spec",
+   "file": "before/03-preparation-desktop.png",
+   "viewport": [
+    1366,
+    600
+   ],
+   "dpr": 2,
+   "input": "desktop (mouse)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": null,
+   "text_boxes": 31,
+   "issues": [
+    "prep-spec @Label@7 「三線共用一個起始節點」 touches the corner seal of @Panel@5 [223,8 46x46]",
+    "prep-spec @Label@6 crosses @Label@7 [277,16 80x30]/[247,43 120x18]"
+   ],
+   "tooltip": "",
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  },
+  {
+   "id": "26-world-map-after-touch",
+   "mode": "worldmap",
+   "file": "before/26-world-map-after-touch.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "tapped": [
+    150,
+    140.25
+   ],
+   "text_boxes": 29,
+   "issues": [
+    "worldmap Difficulty 「難度 1　通關」 is cut by Stage_moon [77,116 146x48]",
+    "worldmap Difficulty 「難度 2」 is cut by Stage_garden [77,67 146x48]",
+    "worldmap Difficulty 「難度 3」 is cut by Stage_ember [349,116 146x48]",
+    "worldmap Difficulty 「難度 4」 is cut by Stage_storm [349,67 146x48]",
+    "worldmap Difficulty 「難度 5」 is cut by Stage_frost [621,116 146x48]",
+    "worldmap Difficulty 「難度 6」 is cut by Stage_veil [621,67 146x48]"
+   ],
+   "tooltip": "PopupPanel",
+   "selected": "moon",
+   "page_errors": [],
+   "missing_files": [
+    "404 /r33-web-focal.png"
+   ]
+  }
+ ]
+}
