@@ -370,8 +370,8 @@ func _layout() -> void:
 	_place(preview_label,x0+8+col,roster_y,col,line_h if portrait else 17.0)
 	var roster_top:=roster_y+(line_h+2.0 if portrait else 19.0)
 	preview_label.visible=not same
-	# R52: in portrait an unchanged roster is one line of names (the lineup
-	# below still shows the three portraits), which frees two rows.
+	# R52: in portrait an unchanged roster is one line of names, which frees two
+	# rows for the benefit/cost text (the lineup shows portraits when it fits).
 	var compact:=same and portrait
 	# A layout from a resize keeps no joined line from a compact page before.
 	if not compact and portrait_names[0].text.contains("・"):_fill_roster(current_ids,portraits,portrait_names,false)

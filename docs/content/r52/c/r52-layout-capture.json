@@ -1,0 +1,348 @@
+{
+ "generated_utc": "2026-11-23T14:45:33.116Z",
+ "url": "http://127.0.0.1:8159/",
+ "rendering": "headless Chromium, --disable-gpu + SwiftShader",
+ "shots": [
+  {
+   "id": "24-missions-320",
+   "file": "24-missions-320.png",
+   "viewport": [
+    320,
+    568
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 6,
+   "issues": [],
+   "mode": "missions",
+   "smallest_px": 18,
+   "text_boxes": 22,
+   "ui_scale_index": 1,
+   "view": [
+    320,
+    568
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "24-missions-390",
+   "file": "24-missions-390.png",
+   "viewport": [
+    390,
+    844
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 6,
+   "issues": [],
+   "mode": "missions",
+   "smallest_px": 18,
+   "text_boxes": 22,
+   "ui_scale_index": 1,
+   "view": [
+    390,
+    844
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "26-world-map-844",
+   "file": "26-world-map-844.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 11,
+   "description": "上次無盡處理成功 2/22 次，其中處理了 2/3 次熔火環爆。下次火環圍上來就帶隊往中心走。\n石鬼鎮守空庭。穿過十字彈幕，斬開重甲。\n無盡最高 9 波／7384 擊殺（無盡段）",
+   "issues": [],
+   "mode": "worldmap",
+   "progress": "已通關 1／10",
+   "smallest_px": 11,
+   "text_boxes": 23,
+   "ui_scale_index": 1,
+   "view": [
+    844,
+    390
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "26-world-map-320",
+   "file": "26-world-map-320.png",
+   "viewport": [
+    320,
+    568
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 11,
+   "description": "上次無盡處理成功 2/22 次，其中處理了 2/3 次熔火環爆。下次火環圍上來就帶隊往中心走。\n石鬼鎮守空庭。穿過十字彈幕，斬開重甲。\n無盡最高 9 波／7384 擊殺（無盡段）",
+   "issues": [],
+   "mode": "worldmap",
+   "progress": "已通關 1／10",
+   "smallest_px": 10,
+   "text_boxes": 30,
+   "ui_scale_index": 1,
+   "view": [
+    320,
+    568
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "13-result-escort-320",
+   "file": "13-result-escort-320.png",
+   "viewport": [
+    320,
+    568
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 8,
+   "footer": [
+    "下一關",
+    "世界地圖",
+    "繼續無盡"
+   ],
+   "issues": [],
+   "mode": "result-escort",
+   "next_disabled": false,
+   "page": 1,
+   "pages": 9,
+   "previous_disabled": true,
+   "smallest_px": 12,
+   "summary": "星盾護送｜圓陣護送\n擊破蒼月石鬼・01:44\n戰績：零錯陣・全員生還\n擊殺 2405・存活 9/9\n羈絆收益（全隊加成）回81／減5 HP\n殘響 +1116・現有 1136\n下一步 裂隙韌性・可在整備兌換",
+   "text_boxes": 13,
+   "title": "蒼月空庭・通關",
+   "ui_scale_index": 1,
+   "view": [
+    320,
+    568
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "13-result-escort-390",
+   "file": "13-result-escort-390.png",
+   "viewport": [
+    390,
+    844
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 8,
+   "footer": [
+    "下一關",
+    "世界地圖",
+    "繼續無盡"
+   ],
+   "issues": [],
+   "mode": "result-escort",
+   "next_disabled": false,
+   "page": 1,
+   "pages": 9,
+   "previous_disabled": true,
+   "smallest_px": 12,
+   "summary": "星盾護送｜圓陣護送\n擊破蒼月石鬼・01:44\n戰績：零錯陣・全員生還\n擊殺 2405・存活 9/9\n羈絆收益（全隊加成）回81／減5 HP\n殘響 +1116・現有 1136\n下一步 裂隙韌性・可在整備兌換",
+   "text_boxes": 14,
+   "title": "蒼月空庭・通關",
+   "ui_scale_index": 1,
+   "view": [
+    390,
+    844
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "14-result-endless-390",
+   "file": "14-result-endless-390.png",
+   "viewport": [
+    390,
+    844
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 8,
+   "footer": [
+    "回世界地圖",
+    "回主選單",
+    "再來一局"
+   ],
+   "issues": [],
+   "mode": "result-defeat",
+   "next_disabled": false,
+   "page": 1,
+   "pages": 11,
+   "previous_disabled": true,
+   "smallest_px": 12,
+   "summary": "裂線突擊｜楔形破盾\n失敗原因：隊長倒下・首領戰・09:58\n到達第 17 波・存活 1/11\n擊殺 18181（無盡段）\n羈絆收益（全隊加成）回0／減37 HP\n殘響 +8383・現有 9502\n下一步 裂隙韌性・可在整備兌換\n無盡段：遇到 6 種規則・處理成功 0/16 次\n其中處理了 0/3 次雷柱分流。\n下次隊長踩隊長柱，換散兵讓隊員接另一根",
+   "text_boxes": 14,
+   "title": "蒼月空庭・無盡結束",
+   "ui_scale_index": 1,
+   "view": [
+    390,
+    844
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "14-result-endless-844",
+   "file": "14-result-endless-844.png",
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 8,
+   "footer": [
+    "回世界地圖",
+    "回主選單",
+    "再來一局"
+   ],
+   "issues": [],
+   "mode": "result-defeat",
+   "next_disabled": false,
+   "page": 1,
+   "pages": 6,
+   "previous_disabled": true,
+   "smallest_px": 12,
+   "summary": "裂線突擊｜楔形破盾\n失敗原因：隊長倒下・首領戰・09:58\n到達第 17 波・存活 1/11\n擊殺 18181（無盡段）\n羈絆收益（全隊加成）回0／減37 HP\n殘響 +8383・現有 9502\n下一步 裂隙韌性・可在整備兌換\n無盡段：遇到 6 種規則・處理成功 0/16 次\n其中處理了 0/3 次雷柱分流。\n下次隊長踩隊長柱，換散兵讓隊員接另一根",
+   "text_boxes": 13,
+   "title": "蒼月空庭・無盡結束",
+   "ui_scale_index": 1,
+   "view": [
+    844,
+    390
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "14b-result-details-320",
+   "file": "14b-result-details-320.png",
+   "viewport": [
+    320,
+    568
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 8,
+   "footer": [
+    "回世界地圖",
+    "回主選單",
+    "再來一局"
+   ],
+   "issues": [],
+   "mode": "result-records",
+   "next_disabled": false,
+   "page": 7,
+   "pages": 13,
+   "previous_disabled": false,
+   "smallest_px": 12,
+   "summary": "裂線突擊｜楔形破盾\n失敗原因：隊長倒下・首領戰・09:58\n到達第 17 波・存活 1/11\n擊殺 18181（無盡段）\n羈絆收益（全隊加成）回0／減37 HP\n殘響 +8383・現有 9502\n下一步 裂隙韌性・可在整備兌換\n無盡段：遇到 6 種規則・處理成功 0/16 次\n其中處理了 0/3 次雷柱分流。\n下次隊長踩隊長柱，換散兵讓隊員接另一根",
+   "text_boxes": 12,
+   "title": "蒼月空庭・無盡結束",
+   "ui_scale_index": 1,
+   "view": [
+    320,
+    568
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "01-prep-crew-320-max",
+   "file": "01-prep-crew-320-max.png",
+   "viewport": [
+    320,
+    568
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 15,
+   "final": "現役・先鋒標準",
+   "issues": [],
+   "mode": "prep-crew",
+   "same_roster": false,
+   "smallest_px": 12,
+   "text_boxes": 31,
+   "ui_scale_index": 2,
+   "view": [
+    320,
+    568
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "03-prep-spec-320",
+   "file": "03-prep-spec-320.png",
+   "viewport": [
+    320,
+    568
+   ],
+   "dpr": 3,
+   "input": "phone (touch)",
+   "renderer": "WebKit WebGL",
+   "buttons": 15,
+   "final": "選後名單不變・先鋒標準",
+   "issues": [],
+   "mode": "prep-spec",
+   "same_roster": true,
+   "smallest_px": 12,
+   "text_boxes": 25,
+   "ui_scale_index": 1,
+   "view": [
+    320,
+    568
+   ],
+   "page_errors": [],
+   "external_requests": []
+  },
+  {
+   "id": "03-prep-spec-1366",
+   "file": "03-prep-spec-1366.png",
+   "viewport": [
+    1366,
+    600
+   ],
+   "dpr": 2,
+   "input": "desktop (mouse)",
+   "renderer": "WebKit WebGL",
+   "buttons": 15,
+   "final": "選後名單不變・先鋒標準",
+   "issues": [],
+   "mode": "prep-spec",
+   "same_roster": true,
+   "smallest_px": 12,
+   "text_boxes": 27,
+   "ui_scale_index": 1,
+   "view": [
+    1366,
+    600
+   ],
+   "page_errors": [],
+   "external_requests": []
+  }
+ ]
+}

@@ -270,7 +270,9 @@ static func result_clause(data: Dictionary) -> String:
 	var rule := str(focus.rule)
 	var cast := int(focus.cast)
 	var ok := clampi(int(focus.get("ok", 0)), 0, cast)
+	# The count and the rule stay on one line; the tip starts the next one, so
+	# a narrow page never breaks between 「0/3」 and 「次雷柱分流」.
 	if ok < cast:
-		return "其中處理了 %d/%d 次%s。%s" % [ok, cast, rule_name(rule), TIPS[rule]]
+		return "其中處理了 %d/%d 次%s。\n%s" % [ok, cast, rule_name(rule), TIPS[rule]]
 	var tip_text := str(data.get("tip", ""))
-	return "%d 招全數處理。%s" % [int(data.get("cast", 0)), tip_text] if tip_text != "" else "%d 招全數處理" % int(data.get("cast", 0))
+	return "%d 招全數處理。\n%s" % [int(data.get("cast", 0)), tip_text] if tip_text != "" else "%d 招全數處理" % int(data.get("cast", 0))
