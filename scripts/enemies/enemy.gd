@@ -115,6 +115,8 @@ const SAND_GLYPHS := preload("res://scripts/vfx/sand_glyphs.gd")
 const TIDE_SIGIL := preload("res://scripts/vfx/tide_sigil.gd")
 const MOON_BLOOM := preload("res://scripts/vfx/moon_bloom.gd")
 const FORGE_CORE := preload("res://scripts/vfx/forge_core.gd")
+# R51: name plates also keep off the squad members' bodies.
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 # R47: the forge reaper throws a gear core every this many volleys in phase two.
 const FORGE_CORE_VOLLEYS := 4
 var special_skill := ""
@@ -318,6 +320,10 @@ func _place_special_label() -> void:
 	taken.append_array(active_label_areas())
 	taken.append_array(active_plate_only_areas())
 	taken.append_array(hud_panel_rects(view))
+	# R51: no plate on a member's body (「花群召喚師」 lay across the captain and
+	# two members); with no free side the name stays on the boss bar alone.
+	if not CLARITY.r50_layout:
+		taken.append_array(CLARITY.body_screen_rects(self))
 	for i in taken.size():
 		taken[i] = taken[i].grow(ELITE_LABEL_GAP)
 	var slot := elite_label_slot(above, below, view, taken)
@@ -345,9 +351,11 @@ func _place_special_label() -> void:
 	special_label.visible = slot.size != Vector2.ZERO
 	special_label.text = compact_elite_mark(special_elite_name) if compact else special_elite_name
 	special_label.size = (ELITE_MARK_SIZE if compact else ELITE_LABEL_SIZE)
+	CLARITY.begin_covers(special_label)
 	if special_label.visible:
 		_elite_label_rects.append(slot)
 		special_label.position = xf.affine_inverse() * slot.position
+		CLARITY.rec_control(special_label, special_label, "plate")
 var elite_halo: Sprite2D = null
 var hit_flash_overlay: Sprite2D = null
 var elite_armor_broken := false

@@ -13,6 +13,10 @@ const FORMATION_PICKER := preload("res://scripts/ui/formation_picker.gd")
 const BATTLE_LAYOUT := preload("res://scripts/ui/battle_layout.gd")
 const BATTLE_JOURNAL := preload("res://scripts/ui/r4_battle_journal.gd")
 const DAMAGE_NUMBER := preload("res://scripts/vfx/damage_number.gd")
+# R51: the desktop warning banner folds into the top bar; edge hints for
+# high-threat areas hidden under the HUD.
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
+const EDGE_HINTS := preload("res://scripts/ui/hud_edge_hints.gd")
 var battle_journal: Control
 
 var root: Control
@@ -222,6 +226,8 @@ func _ready() -> void:
 	if AchievementProgress != null and AchievementProgress.has_signal("achievement_unlocked") and not AchievementProgress.achievement_unlocked.is_connected(_on_achievement_unlocked):
 		AchievementProgress.achievement_unlocked.connect(_on_achievement_unlocked)
 
+	if not CLARITY.r50_layout:
+		root.add_child(EDGE_HINTS.new())
 	_on_stats_changed(GameManager.get_stats())
 	_refresh_audio_prompt()
 	_sync_settings_controls()
@@ -2505,6 +2511,8 @@ func _update_tactical_hint() -> void:
 				seal_notice_in_bar = seal_notice
 				tactical_hint.text = "%s\n%s" % [lesson, relay.pressure.status_text()]
 				progress_line = 1
+			elif not compact and seal_notice and _merge_seal_warning(relay):
+				pass
 			elif compact:
 				var comparison: String = relay.compare_line()
 				if comparison != "":
@@ -2578,6 +2586,35 @@ func _reserve_hud_areas() -> void:
 			Enemy.reserve_label_area(rect, root)
 			reserved_hud_rects[panel_name] = rect
 
+
+# R51: on a desktop the seal warning banner 「重盾正面推進｜預警・快封楔形／慢封圓陣」
+# repeated the top bar's second line 「重盾正面推進・預警 2.0 秒・…」 and sat on
+# the middle of the field (it hid half of 「刺中 30」). The bar's second line
+# takes the two answers instead and the banner stays closed; its display time
+# still runs (seal_notice_in_bar), so the line returns to the wave status after.
+func seal_warning_folds(text: String, view: Vector2) -> bool:
+	if CLARITY.r50_layout or GameManager.run_mode != "campaign" or BATTLE_LAYOUT.compact_battle(view):
+		return false
+	if not (text.contains("｜預警・") and text.contains("快封")) or _tide_or("") != "":
+		return false
+	var director: Node = GameManager.tactical_director
+	return is_instance_valid(director) and is_instance_valid(director.relay) and not director.relay.completed
+
+func _merge_seal_warning(relay: Node) -> bool:
+	if not seal_warning_folds(toast_current_text, MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)):
+		return false
+	# Only while the second line names this wave ("…・預警 N 秒", also after
+	# 「下一道 」 or with the answers for a wrong formation): it then reads
+	# status + both answers. Otherwise (a backlash line, a seal not open yet)
+	# the banner opens as before, so the warning is never lost.
+	var lines := tactical_hint.text.split("\n")
+	var attack := toast_current_text.get_slice("｜", 0)
+	if lines.size() < 2 or not lines[1].contains(attack):
+		return false
+	lines[1] = "%s・%s" % [relay.pressure.status_text(), toast_current_text.get_slice("｜預警・", 1)]
+	tactical_hint.text = "\n".join(lines)
+	seal_notice_in_bar = true
+	return true
 
 static func merges_urgent_notice(view: Vector2, phone: bool, urgent: bool) -> bool:
 	return phone and view.x > view.y and urgent
@@ -3317,6 +3354,10 @@ func _play_toast_queue() -> void:
 	# R43: an urgent notice headed for the phone top bar never opens the banner,
 	# not even for the frame before the bar picks it up.
 	var into_bar := is_instance_valid(tactical_hint) and tactical_hint.visible and merges_urgent_notice(view, mobile, is_urgent_toast(toast_current_text))
+	# R51: a desktop seal warning folds into the bar when the bar names its wave.
+	if not into_bar and is_instance_valid(tactical_hint) and seal_warning_folds(toast_current_text, view):
+		_update_tactical_hint()
+		into_bar = seal_notice_in_bar
 	toast_panel.visible = not get_tree().paused and not formation_picker.visible and not into_bar
 	if into_bar:
 		_update_tactical_hint()

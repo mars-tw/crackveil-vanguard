@@ -68,6 +68,12 @@ var pointer_layout := Vector2(-1, -1)
 # away from it, in viewport pixels; empty when the marker is beside the seal.
 var marker_link := PackedVector2Array()
 var _hud_buttons: Array[Control] = []
+# R51: the seal frame, slot rings, foot rings and guide lines are ground decals
+# under the units (CombatClarity.GROUND_Z); the edge pointer, which must stay
+# readable over enemies at the screen edge, is laid out in _draw and painted on
+# the text layer. pointer_marks holds that layout for the text layer's draw.
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
+var pointer_marks := {}
 
 func required_formation() -> String:
 	if is_instance_valid(pressure):
@@ -223,6 +229,31 @@ func next_action() -> String:
 		return "%s・%s・%s" % [pressure.status_text(),accepted_text(),switch_hint()]
 	return pressure.status_text()
 
+# R51: does the marker's line (layout units) cross a text area (pixels)? The
+# last 40 px at the seal end are left out: that end sits on the seal or the
+# pointer badge the line leads to.
+static func link_crosses_text(link: PackedVector2Array, unit: float, text_areas: Array[Rect2]) -> bool:
+	if link.size() != 2:
+		return false
+	var a: Vector2 = link[0] * unit
+	var b: Vector2 = link[1] * unit
+	if a.distance_to(b) <= 40.0:
+		return false
+	b = b.move_toward(a, 40.0)
+	for area in text_areas:
+		if segment_hits_rect(a, b, area.grow(3.0)):
+			return true
+	return false
+
+static func segment_hits_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	if rect.has_point(a) or rect.has_point(b):
+		return true
+	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	for i in range(4):
+		if Geometry2D.segment_intersects_segment(a, b, corners[i], corners[(i + 1) % 4]) != null:
+			return true
+	return false
+
 static func marker_hits_text(pixel_rect: Rect2, text_areas: Array[Rect2]) -> bool:
 	for area in text_areas:
 		if pixel_rect.intersects(area.grow(4.0)):
@@ -323,6 +354,10 @@ func _update_label() -> void:
 	Enemy.clear_label_areas(marker_label)
 	var text_areas := Enemy.active_label_areas()
 	var hud_rects := _hud_rects()
+	# R51: where the line from the marker will lead, so a spot whose line would
+	# run through another plate (the bloom verdict, a socket tag) is passed over.
+	var link_goal: Vector2 = pointer_layout if pointer_layout.x >= 0.0 and pointer_needed() else point
+	var other_text := Enemy.active_label_areas_except(self)
 	var candidates: Array[Vector2] = [Vector2(x,y)]
 	for row in range(4):
 		for column in range(4):
@@ -340,6 +375,7 @@ func _update_label() -> void:
 			if formation_button_rect.size.x > 0.0 and candidate_rect.intersects(formation_button_rect):clear=false
 			if covers_hud(candidate_rect, hud_rects):clear=false
 			if marker_hits_text(Rect2(candidate_rect.position*scale_factor,candidate_rect.size*scale_factor),text_areas):clear=false
+			if avoid_members and not CLARITY.r50_layout and link_crosses_text(link_points(candidate_rect, link_goal), scale_factor, other_text):clear=false
 			if avoid_members:
 				for member in GameManager.squad_manager.get_members():
 					var member_screen: Vector2=canvas*member.global_position/scale_factor
@@ -359,6 +395,10 @@ func _update_label() -> void:
 	var link := link_points(Rect2(x,y,width,30), link_target)
 	if link.size() == 2:
 		marker_link = PackedVector2Array([link[0]*scale_factor, link[1]*scale_factor])
+	# R51: a line that would still cut through other words is left out; the
+	# marker and the pointer then sit side by side without it.
+	if not CLARITY.r50_layout and link.size() == 2 and link_crosses_text(link, scale_factor, other_text):
+		marker_link = PackedVector2Array()
 	marker_label.text = marker_text()
 	Enemy.reserve_label_area(marker_label.get_global_rect(), marker_label)
 	# R45: a boss or elite plate under the marker steps aside this frame.
@@ -370,7 +410,7 @@ func _update_label() -> void:
 
 func _ready() -> void:
 	anchor = GameManager.player.global_position + Vector2(140, 0) if is_instance_valid(GameManager.player) else Vector2.ZERO
-	z_index = 1
+	z_index = CLARITY.ground_z()
 	pressure = preload("res://scripts/services/encounter_pressure.gd").new()
 	add_child(pressure)
 	pressure.configure(anchor,step)
@@ -652,6 +692,23 @@ func _verdict_off_hud(local_at: Vector2, box_width: float) -> Vector2:
 			var half := Vector2.ONE * float(core.socket_half(id))
 			var at: Vector2 = core.socket_global(id)
 			blockers.append(get_viewport().get_canvas_transform() * Rect2(at - half, half * 2.0))
+	# R51: and off a moon bloom's rings, with a gap, so 「楔形正確・無人中招」
+	# no longer rests on the bloom's countdown ring and reads as its result.
+	if not CLARITY.r50_layout:
+		for bloom in get_tree().get_nodes_in_group("moon_blooms"):
+			if bloom is Node2D and not bool(bloom.get("done")):
+				blockers.append(get_viewport().get_canvas_transform() * Rect2((bloom as Node2D).global_position - Vector2.ONE * BLOOM_RING_CLEAR, Vector2.ONE * BLOOM_RING_CLEAR * 2.0))
+	# R51: first try a slide that also keeps off the members' bodies and the
+	# other plates (a gear-core plate, a bloom plate); when no such row is
+	# left, the R45 placement below is used as before.
+	if not CLARITY.r50_layout:
+		var with_bodies := blockers.duplicate()
+		with_bodies.append_array(CLARITY.body_screen_rects(self))
+		with_bodies.append_array(Enemy.active_label_areas_except(text_layer))
+		var body_shift := slide_off_hud(box, with_bodies, view.x)
+		var body_spot := Rect2(box.position + Vector2(body_shift, 0), box.size)
+		if Rect2(Vector2.ZERO, view).encloses(body_spot) and not covers_hud(body_spot, with_bodies):
+			return local_at + Vector2(body_shift / maxf(0.001, xf.x.length()), 0.0)
 	var shift := slide_off_hud(box, blockers, get_viewport().get_visible_rect().size.x)
 	var candidate := Rect2(box.position + Vector2(shift, 0), box.size)
 	if Rect2(Vector2.ZERO, view).encloses(candidate) and not covers_hud(candidate, blockers):
@@ -676,6 +733,8 @@ func _verdict_off_hud(local_at: Vector2, box_width: float) -> Vector2:
 				distance = d
 	return best
 
+# R51: a bloom's countdown ring (CUT_RADIUS + 12, 7 px ink) plus a 12-unit gap.
+const BLOOM_RING_CLEAR := 96.0 + 12.0 + 4.0 + 12.0
 # slide_off_hud keeps 6 px from every blocker; the ring is shrunk first so a
 # verdict resting just above or below its seal stays where it is.
 static func seal_ring_area(ring: Rect2) -> Rect2:
@@ -876,11 +935,14 @@ func _draw_offscreen_pointer() -> void:
 	var center := view.get_center()
 	var direction := center.direction_to(anchor)
 	var point := Vector2(clampf(anchor.x, inner.position.x, inner.end.x), clampf(anchor.y, inner.position.y, inner.end.y))
+	# R51: the badge and its arrow step off the HUD buttons and panels beside
+	# them (it sat half under 陣形／技能 on a short desktop) and off a bloom ring.
+	if not CLARITY.r50_layout:
+		point = _pointer_off_blockers(point, view)
 	var tip := point + direction * 30
 	var layout_size := MobileTuning.ui_layout_size(size)
 	pointer_layout = (get_viewport().get_canvas_transform() * get_global_transform() * point) / (size.x / maxf(1.0, layout_size.x))
-	_draw_badge(point, required_formation(), 28.0)
-	draw_colored_polygon(PackedVector2Array([tip + direction * 14, tip + direction.orthogonal() * 9, tip - direction.orthogonal() * 9]), Color("ffdcac"))
+	pointer_marks = {"point": point, "tip": tip, "direction": direction, "badge": required_formation(), "label": "", "label_at": point + Vector2(-50, 50), "align": HORIZONTAL_ALIGNMENT_CENTER}
 	if BattleLayout.compact_battle(size):
 		return
 	var label := "第 %d 道" % mini(step + 1, 3)
@@ -888,18 +950,114 @@ func _draw_offscreen_pointer() -> void:
 	# it; owned by this node, whose _draw clears its areas first.
 	if is_inside_tree():
 		Enemy.reserve_label_area((get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(point + Vector2(-50, -40), Vector2(100, 96)), self)
-	draw_string_outline(FONT, point + Vector2(-50, 50), label, HORIZONTAL_ALIGNMENT_CENTER, 100, 15, 6, Color("08121f", 0.9))
-	draw_string(FONT, point + Vector2(-50, 50), label, HORIZONTAL_ALIGNMENT_CENTER, 100, 15, Color("ffdcac"))
+	# R51: the 第N道 marker beside the pointer already names the seal; the
+	# ordinal under the badge was a third plate in the same corner. Shown only
+	# while the marker is hidden, at the first side clear of the HUD.
+	if not CLARITY.r50_layout and is_instance_valid(marker_label) and marker_label.visible:
+		return
+	pointer_marks.label = label
+	if not CLARITY.r50_layout:
+		var spot := pointer_label_spot(point, label)
+		pointer_marks.label_at = spot.at
+		pointer_marks.align = spot.align
+		if is_inside_tree():
+			Enemy.reserve_label_area((get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(spot.box), self)
+
+# R51: the pointer's ordinal goes below, right, left or above its badge, the
+# first side whose text box is on screen and clear of every HUD box; else the
+# side the HUD covers least. Local units; at = baseline start of a 100-wide box.
+const POINTER_LABEL_SIZE := 15
+func pointer_label_spot(point: Vector2, label: String) -> Dictionary:
+	var w := FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, POINTER_LABEL_SIZE).x + 10.0
+	var options := [
+		{"box": Rect2(point + Vector2(-w * 0.5, 34), Vector2(w, 22)), "at": point + Vector2(-50, 50), "align": HORIZONTAL_ALIGNMENT_CENTER},
+		{"box": Rect2(point + Vector2(36, -11), Vector2(w, 22)), "at": point + Vector2(41, 5), "align": HORIZONTAL_ALIGNMENT_LEFT},
+		{"box": Rect2(point + Vector2(-36 - w, -11), Vector2(w, 22)), "at": point + Vector2(-136, 5), "align": HORIZONTAL_ALIGNMENT_RIGHT},
+		{"box": Rect2(point + Vector2(-w * 0.5, -58), Vector2(w, 22)), "at": point + Vector2(-50, -42), "align": HORIZONTAL_ALIGNMENT_CENTER},
+	]
+	if not is_inside_tree():
+		return options[0]
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var screen_room := Rect2(Vector2.ZERO, get_viewport_rect().size)
+	var hud := Enemy.hud_areas()
+	var best: Dictionary = options[0]
+	var best_cover := INF
+	for option in options:
+		var screen: Rect2 = xf * Rect2(option.box)
+		var cover := 0.0
+		for area in hud:
+			cover += screen.intersection(area.grow(4.0)).get_area()
+		if not screen_room.encloses(screen):
+			cover += screen.get_area()
+		if cover < best_cover:
+			best_cover = cover
+			best = option
+		if cover <= 0.0:
+			break
+	return best
+
+# R51: pushes the pointer badge (radius 28 plus its arrow) out from under any
+# HUD box or bloom ring, toward the middle of the view; local units.
+const POINTER_REACH := 46.0
+func _pointer_off_blockers(point: Vector2, view: Rect2) -> Vector2:
+	if not is_inside_tree():
+		return point
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var to_local := xf.affine_inverse()
+	var blockers := Enemy.hud_areas()
+	for bloom in get_tree().get_nodes_in_group("moon_blooms"):
+		if bloom is Node2D and not bool(bloom.get("done")):
+			blockers.append(get_viewport().get_canvas_transform() * Rect2((bloom as Node2D).global_position - Vector2.ONE * BLOOM_RING_CLEAR, Vector2.ONE * BLOOM_RING_CLEAR * 2.0))
+	var room := view.grow(-POINTER_REACH)
+	for attempt in range(4):
+		var badge: Rect2 = xf * Rect2(point - Vector2.ONE * POINTER_REACH, Vector2.ONE * POINTER_REACH * 2.0)
+		var moved := false
+		for area in blockers:
+			var grown: Rect2 = area.grow(6.0)
+			if not badge.intersects(grown):
+				continue
+			# the shorter way out, toward the middle of the screen
+			var center: Vector2 = xf * view.get_center()
+			var dx := (grown.end.x - badge.position.x) if center.x > grown.get_center().x else (grown.position.x - badge.end.x)
+			var dy := (grown.end.y - badge.position.y) if center.y > grown.get_center().y else (grown.position.y - badge.end.y)
+			var shift := Vector2(dx, 0.0) if absf(dx) <= absf(dy) else Vector2(0.0, dy)
+			point = to_local * (xf * point + shift)
+			point = Vector2(clampf(point.x, room.position.x, room.end.x), clampf(point.y, room.position.y, room.end.y))
+			moved = true
+			break
+		if not moved:
+			break
+	return point
+
+# Runs on the text layer: the edge pointer laid out by _draw, over the units.
+func _draw_pointer_marks() -> void:
+	if pointer_marks.is_empty():
+		return
+	var point: Vector2 = pointer_marks.point
+	var tip: Vector2 = pointer_marks.tip
+	var direction: Vector2 = pointer_marks.direction
+	var texture: Texture2D = BADGES.get(str(pointer_marks.badge), BADGES.wedge)
+	text_layer.draw_texture_rect(texture, Rect2(point - Vector2.ONE * 28.0, Vector2.ONE * 56.0), false)
+	text_layer.draw_colored_polygon(PackedVector2Array([tip + direction * 14, tip + direction.orthogonal() * 9, tip - direction.orthogonal() * 9]), Color("ffdcac"))
+	var label := str(pointer_marks.label)
+	if label == "":
+		return
+	var at: Vector2 = pointer_marks.label_at
+	var align: int = int(pointer_marks.align)
+	text_layer.draw_string_outline(FONT, at, label, align, 100, POINTER_LABEL_SIZE, 6, Color("08121f", 0.9))
+	text_layer.draw_string(FONT, at, label, align, 100, POINTER_LABEL_SIZE, Color("ffdcac"))
 
 # Runs on text_layer's draw signal: drawn after the seal and pressure children.
 func _draw_text_layer() -> void:
 	Enemy.clear_label_areas(text_layer)
+	CLARITY.begin_covers(text_layer)
 	verdict_bounds = Rect2()
 	if not is_instance_valid(GameManager.player):
 		return
 	if not completed:
 		_draw_verdict()
 		_draw_switch_card()
+		_draw_pointer_marks()
 	# Drawn last so the next seal's marker never covers the success line.
 	_draw_seal_flash()
 
@@ -916,7 +1074,18 @@ func _draw_switch_card() -> void:
 	var span := width + 16.0
 	var at := _keep_on_screen(head + Vector2(-span / 2, -104 - lift), span)
 	var box := Rect2(at + Vector2(span / 2 - width / 2 - 12, -22), Vector2(width + 24, 30))
+	# R51: the card rises past a member standing ahead of the captain instead
+	# of lying across that member's body.
+	if not CLARITY.r50_layout and is_inside_tree():
+		var xf := get_viewport().get_canvas_transform() * get_global_transform()
+		var bodies := CLARITY.body_screen_rects(self)
+		for rise in range(3):
+			if not CLARITY.hits_bodies(xf * box, bodies):
+				break
+			at = _keep_on_screen(at + Vector2(0, -46), span)
+			box = Rect2(at + Vector2(span / 2 - width / 2 - 12, -22), Vector2(width + 24, 30))
 	_reserve_for_plates(box)
+	CLARITY.rec_rect(text_layer, box, "text")
 	text_layer.draw_rect(box, Color(0.02, 0.07, 0.05, 0.86 * fade), true)
 	text_layer.draw_rect(box, Color(0.56, 0.94, 0.64, 0.9 * fade), false, 2, true)
 	text_layer.draw_string_outline(FONT, at, switch_card_text, HORIZONTAL_ALIGNMENT_CENTER, span, 18, 6, Color(0.02, 0.04, 0.03, 0.9 * fade))
@@ -941,6 +1110,7 @@ func _draw_verdict() -> void:
 		var box := Rect2(at + Vector2(140.0 - width * 0.5, -22), Vector2(width, 30.0 if compact else 54.0))
 		verdict_bounds = get_viewport().get_canvas_transform() * get_global_transform() * box
 		_reserve_for_plates(box)
+		CLARITY.rec_rect(text_layer, box, "text")
 		text_layer.draw_rect(Rect2(at+Vector2(140-text_width/2-10,-22),Vector2(text_width+20,30)),Color(0.03,0.05,0.09,0.84*fade),true)
 		text_layer.draw_string_outline(FONT,at,verdict,HORIZONTAL_ALIGNMENT_CENTER,280,20,7,Color(0.03,0.05,0.09,0.9*fade))
 		text_layer.draw_string(FONT,at,verdict,HORIZONTAL_ALIGNMENT_CENTER,280,20,Color(verdict_color(pressure.last_result),fade))
@@ -968,10 +1138,26 @@ func _draw_synergy() -> void:
 		if pulse > 0.0:
 			draw_line(captain_at, at, Color("101b30", 0.6 * pulse), 7.0, true)
 			draw_line(captain_at, at, Color(gold, 0.9 * pulse), 3.0, true)
+			if pulse >= 0.5:
+				CLARITY.rec_line(self, PackedVector2Array([captain_at, at]), 7.0, "guide")
 		draw_arc(at + Vector2(0, 10), 20.0 + 10.0 * pulse, 0.0, TAU, 28, Color(gold, 0.35 + 0.6 * pulse), 2.0 + 3.0 * pulse, true)
+		CLARITY.rec_ring(self, at + Vector2(0, 10), 20.0 + 10.0 * pulse, 2.0 + 3.0 * pulse, "guide")
 
 static func seal_flash_color(slow: bool) -> Color:
 	return Color("7fe3ff") if slow else Color("ffd98a")
+
+# The seal flash's growing diamond and emblem, on `canvas`.
+func _draw_seal_flash_shape(canvas: CanvasItem, gold: Color, fade: float) -> void:
+	var grow := 1.0 + 1.1 * smoothstep(0.0, 0.7, seal_flash_time)
+	var edge := CAPTAIN_RADIUS * grow
+	var ring := PackedVector2Array([seal_flash_at+Vector2(0,-edge),seal_flash_at+Vector2(edge,0),seal_flash_at+Vector2(0,edge),seal_flash_at+Vector2(-edge,0),seal_flash_at+Vector2(0,-edge)])
+	canvas.draw_polyline(ring,Color("08121f",0.8*fade),9,true)
+	canvas.draw_polyline(ring,Color(gold,fade),4,true)
+	var emblem := CAPTAIN_RADIUS * (0.9 + 0.25 * smoothstep(0.0, 0.5, seal_flash_time))
+	canvas.draw_texture_rect(SEAL_EMBLEM, Rect2(seal_flash_at - Vector2.ONE * emblem, Vector2.ONE * emblem * 2.0), false, Color(1, 1, 1, fade))
+	if fade >= 0.5:
+		CLARITY.rec_disc(canvas, seal_flash_at, emblem * 0.9, "seal")
+	CLARITY.rec_line(canvas, ring, 9.0, "seal")
 
 func _draw_seal_flash() -> void:
 	if seal_flash_time >= SEAL_FLASH_SECONDS or seal_flash_text == "":
@@ -982,17 +1168,15 @@ func _draw_seal_flash() -> void:
 	if seal_flash_time < 0.6:
 		var wave := smoothstep(0.0, 0.6, seal_flash_time)
 		text_layer.draw_arc(seal_flash_at, CAPTAIN_RADIUS * (1.0 + 2.2 * wave), 0.0, TAU, 48, Color(gold, 0.85 * (1.0 - wave)), 6.0 * (1.0 - wave) + 2.0, true)
-	var grow := 1.0 + 1.1 * smoothstep(0.0, 0.7, seal_flash_time)
-	var edge := CAPTAIN_RADIUS * grow
-	var ring := PackedVector2Array([seal_flash_at+Vector2(0,-edge),seal_flash_at+Vector2(edge,0),seal_flash_at+Vector2(0,edge),seal_flash_at+Vector2(-edge,0),seal_flash_at+Vector2(0,-edge)])
-	text_layer.draw_polyline(ring,Color("08121f",0.8*fade),9,true)
-	text_layer.draw_polyline(ring,Color(gold,fade),4,true)
-	var emblem := CAPTAIN_RADIUS * (0.9 + 0.25 * smoothstep(0.0, 0.5, seal_flash_time))
-	text_layer.draw_texture_rect(SEAL_EMBLEM, Rect2(seal_flash_at - Vector2.ONE * emblem, Vector2.ONE * emblem * 2.0), false, Color(1, 1, 1, fade))
+	# R51: the growing diamond and the emblem lie on the ground with the seal
+	# (drawn by _draw under the units); with the R50 layout they stay here.
+	if CLARITY.r50_layout:
+		_draw_seal_flash_shape(text_layer, gold, fade)
 	var rise := 10.0 * minf(1.0, seal_flash_time / 0.4)
 	var at := seal_flash_at + (Vector2(-230, CAPTAIN_RADIUS + 70 - rise) if _label_below(seal_flash_at) else Vector2(-230, -CAPTAIN_RADIUS - 52 - rise))
 	var width: float = FONT.get_string_size(seal_flash_text,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
 	_reserve_for_plates(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)))
+	CLARITY.rec_rect(text_layer, Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)), "text")
 	text_layer.draw_rect(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)),Color(0.05,0.04,0.02,0.82*fade),true)
 	text_layer.draw_rect(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)),Color(gold,0.9*fade),false,2,true)
 	text_layer.draw_string_outline(FONT,at,seal_flash_text,HORIZONTAL_ALIGNMENT_CENTER,460,22,7,Color(0.03,0.03,0.02,0.9*fade))
@@ -1015,8 +1199,12 @@ func _draw_seal_flash() -> void:
 
 func _draw() -> void:
 	Enemy.clear_label_areas(self)
+	CLARITY.begin_covers(self)
+	pointer_marks = {}
 	if not is_instance_valid(GameManager.player):
 		return
+	if not CLARITY.r50_layout and seal_flash_time < SEAL_FLASH_SECONDS and seal_flash_text != "":
+		_draw_seal_flash_shape(self, seal_flash_color(seal_flash_slow), minf(clampf((SEAL_FLASH_SECONDS - seal_flash_time) / 0.6, 0.0, 1.0), SEAL_FLASH_MAX_ALPHA))
 	if completed:
 		return
 	_draw_marker_link()
@@ -1027,13 +1215,20 @@ func _draw() -> void:
 	var diamond := PackedVector2Array([anchor+Vector2(0,-edge),anchor+Vector2(edge,0),anchor+Vector2(0,edge),anchor+Vector2(-edge,0),anchor+Vector2(0,-edge)])
 	var stage_tint := seal_stage_tint(step)
 	var stage_edge := seal_stage_edge(step)
-	draw_colored_polygon(PackedVector2Array([anchor+Vector2(0,-edge),anchor+Vector2(edge,0),anchor+Vector2(0,edge),anchor+Vector2(-edge,0)]),Color(stage_tint, seal_ground_fill_alpha() if is_open() else 0.08))
+	# R51: the seal frame counts as the "seal" layer at the squad; when the
+	# attack lanes and the guide are there too, the lowest layer yields.
+	if is_inside_tree():
+		CLARITY.note_center_layer("seal", (get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(anchor - Vector2.ONE * (edge + 12.0), Vector2.ONE * (edge + 12.0) * 2.0), self)
+	var seal_strength := CLARITY.layer_strength("seal")
+	var guide_strength := CLARITY.layer_strength("guide")
+	draw_colored_polygon(PackedVector2Array([anchor+Vector2(0,-edge),anchor+Vector2(edge,0),anchor+Vector2(0,edge),anchor+Vector2(-edge,0)]),Color(stage_tint, (seal_ground_fill_alpha() if is_open() else 0.08) * seal_strength))
 	draw_polyline(diamond,Color("08121f",0.55),6,true)
 	draw_polyline(diamond,stage_edge if is_open() else Color("758495"),2.4,true)
+	CLARITY.rec_line(self, diamond, 6.0, "seal")
 	for ring_index in range(clampi(step,0,2)):
 		var inset := float(ring_index + 1) * 13.0
 		var inner := PackedVector2Array([anchor+Vector2(0,-edge+inset),anchor+Vector2(edge-inset,0),anchor+Vector2(0,edge-inset),anchor+Vector2(-edge+inset,0),anchor+Vector2(0,-edge+inset)])
-		draw_polyline(inner,Color(stage_edge,0.55),1.6,true)
+		draw_polyline(inner,Color(stage_edge,0.55 * seal_strength),1.6,true)
 	for i in range(4):
 		var point := anchor+Vector2.from_angle(i*PI/2)*edge
 		draw_circle(point,4,color)
@@ -1041,9 +1236,11 @@ func _draw() -> void:
 		var mark_at := anchor + Vector2((float(mark) - float(seal_stage_mark_count(step) - 1) * 0.5) * 22.0, edge * 0.52)
 		draw_texture_rect(SEAL_STAGE_MARK, Rect2(mark_at - Vector2(9, 9), Vector2(18, 18)), false, Color(stage_edge, 0.95))
 		draw_polyline(PackedVector2Array([mark_at + Vector2(0, -7), mark_at + Vector2(7, 0), mark_at + Vector2(0, 7), mark_at + Vector2(-7, 0), mark_at + Vector2(0, -7)]), Color("08121f", 0.85), 1.5, true)
+		CLARITY.rec_disc(self, mark_at, 8.0, "seal")
 	if hold > 0:
 		draw_line(anchor+Vector2(-44,66),anchor+Vector2(44,66),Color("253446"),5,true)
 		draw_line(anchor+Vector2(-44,66),anchor+Vector2(-44+88*hold/HOLD_SECONDS,66),Color.WHITE,5,true)
+		CLARITY.rec_line(self, PackedVector2Array([anchor+Vector2(-44,66),anchor+Vector2(44,66)]), 5.0, "seal")
 	var squad: Node = GameManager.squad_manager
 	var selected: String = squad.get_formation_id() if is_instance_valid(squad) else "wedge"
 	var needed := required_formation()
@@ -1051,22 +1248,32 @@ func _draw() -> void:
 	# The anchor shows which real formation this seal accepts; the rim turns
 	# green or red from the same accepts() check that gates seal progress.
 	_draw_badge(anchor,needed,30.0)
+	CLARITY.rec_disc(self, anchor, 30.0, "seal")
 	# R12: the seal's own badge and rim stay readable; plates move off them.
 	if is_inside_tree():
 		Enemy.reserve_plate_area((get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(anchor - Vector2(SEAL_BADGE_CLEAR, SEAL_BADGE_CLEAR), Vector2(SEAL_BADGE_CLEAR, SEAL_BADGE_CLEAR) * 2.0), self)
+	var guide_area := Rect2()
 	if is_open():
 		draw_arc(anchor,edge+9,0,TAU,48,Color("08121f",0.8),6,true)
 		draw_arc(anchor,edge+9,0,TAU,48,Color("8ff0a4") if matches else Color("ff7a8a"),3,true)
+		CLARITY.rec_ring(self, anchor, edge + 9.0, 6.0, "seal")
 		if is_instance_valid(squad) and matches and GameManager.player.global_position.distance_to(anchor) <= 160:
 			for member in squad.get_members():
 				if not is_instance_valid(member) or member == GameManager.player or not member.is_alive:
 					continue
 				var slot: Vector2 = squad.get_formation_world_position(member.formation_index)
 				var in_slot: bool = member.global_position.distance_to(slot) <= FOLLOWER_TOLERANCE
-				draw_arc(slot+Vector2(0,14),13,0,TAU,20,Color("08121f",0.75),5,true)
-				draw_arc(slot+Vector2(0,14),13,0,TAU,20,Color(COLORS[ORDER.find(selected)],1.0 if in_slot else 0.45),2.5,true)
+				guide_area = _grow_area(guide_area, Rect2(slot + Vector2(-16, -2), Vector2(32, 32)))
+				# R51: a member already standing in its slot needs no ring once
+				# the guide yields to the seal and the attack lanes.
+				if in_slot and guide_strength < 1.0:
+					continue
+				draw_arc(slot+Vector2(0,14),13,0,TAU,20,Color("08121f",0.75 * guide_strength),5,true)
+				draw_arc(slot+Vector2(0,14),13,0,TAU,20,Color(COLORS[ORDER.find(selected)],(1.0 if in_slot else 0.45) * guide_strength),2.5,true)
+				CLARITY.rec_ring(self, slot + Vector2(0, 14), 13.0, 5.0, "guide")
 				if in_slot:
 					draw_circle(slot+Vector2(0,14),5,COLORS[ORDER.find(selected)])
+					CLARITY.rec_disc(self, slot + Vector2(0, 14), 5.0, "guide")
 	# Foot rings always; guide lines only while the seal can be held, so a closed
 	# seal never fans lines across the fight.
 	if is_instance_valid(squad):
@@ -1075,22 +1282,30 @@ func _draw() -> void:
 				continue
 			var foot: Vector2 = member.global_position + Vector2(0, 14)
 			if member_zone_state(member.global_position) == "inside":
-				draw_circle(foot, 13.0, Color(stage_edge, 0.20))
-				draw_arc(foot, 13.0, 0, TAU, 24, Color(stage_edge, 0.9), 2.0, true)
+				guide_area = _grow_area(guide_area, Rect2(foot - Vector2(13, 13), Vector2(26, 26)))
+				draw_circle(foot, 13.0, Color(stage_edge, 0.20 * guide_strength))
+				draw_arc(foot, 13.0, 0, TAU, 24, Color(stage_edge, 0.9 * guide_strength), 2.0, true)
+				CLARITY.rec_ring(self, foot, 13.0, 2.0, "guide")
 			elif is_open() and member.global_position.distance_to(anchor) <= GUIDE_LINE_RANGE:
 				var guide: PackedVector2Array = guide_line_points(member.global_position)
 				if guide.size() == 2:
+					guide_area = _grow_area(guide_area, Rect2(guide[0], Vector2.ZERO).expand(guide[1]))
 					draw_line(guide[0], guide[1], Color("08121f", 0.65), 4.0, true)
 					draw_line(guide[0], guide[1], Color(stage_edge, 0.55), 1.5, true)
+					CLARITY.rec_line(self, guide, 4.0, "guide")
 					var guide_dir: Vector2 = guide[0].direction_to(guide[1])
 					draw_line(guide[1], guide[1] - guide_dir.rotated(0.6) * 11.0, Color(stage_edge, 0.95), 2.0, true)
 					draw_line(guide[1], guide[1] - guide_dir.rotated(-0.6) * 11.0, Color(stage_edge, 0.95), 2.0, true)
 					draw_set_transform(guide[1], guide_dir.angle(), Vector2(0.25, 0.25))
 					draw_texture_rect(GUIDE_ARROW, Rect2(-12, -12, 24, 24), false, Color(stage_edge, 0.95))
 					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if guide_area.has_area() and is_inside_tree():
+		CLARITY.note_center_layer("guide", (get_viewport().get_canvas_transform() * get_global_transform()) * guide_area, self)
 	if wrong_timer > 0:
 		draw_line(anchor-Vector2(23,23),anchor+Vector2(23,23),Color("ff637c"),5,true)
 		draw_line(anchor+Vector2(23,-23),anchor+Vector2(-23,23),Color("ff637c"),5,true)
+		CLARITY.rec_line(self, PackedVector2Array([anchor-Vector2(23,23),anchor+Vector2(23,23)]), 5.0, "seal")
+		CLARITY.rec_line(self, PackedVector2Array([anchor+Vector2(23,-23),anchor+Vector2(-23,23)]), 5.0, "seal")
 	var captain: Node2D = GameManager.player
 	var direction := captain.global_position.direction_to(anchor)
 	if captain.global_position.distance_to(anchor) > CAPTAIN_RADIUS:
@@ -1098,4 +1313,8 @@ func _draw() -> void:
 		draw_line(tip - direction * 18, tip, color, 3, true)
 		draw_line(tip, tip - direction.rotated(0.65) * 12, color, 3, true)
 		draw_line(tip, tip - direction.rotated(-0.65) * 12, color, 3, true)
+		CLARITY.rec_line(self, PackedVector2Array([tip - direction * 18, tip]), 3.0, "seal")
 	_draw_offscreen_pointer()
+
+static func _grow_area(area: Rect2, add: Rect2) -> Rect2:
+	return add if area.size == Vector2.ZERO and area.position == Vector2.ZERO else area.merge(add)

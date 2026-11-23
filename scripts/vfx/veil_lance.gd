@@ -18,6 +18,7 @@ const SAFE := Color("8ff0a4")
 const LABEL_FORMAT := "影槍鎖定%s・隊長走過去護住"
 const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const VINE_SNARE := preload("res://scripts/vfx/vine_snare.gd")
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 static var last_spawned: Node2D = null
 static var last_verdict_time := -99.0
 
@@ -28,6 +29,8 @@ var age := 0.0
 var struck := false
 var blocked := false
 var mark_layer: Node2D = null
+# R51: where the 擋下／刺中 word was last drawn (local units), for the probe.
+var stamp_rect := Rect2()
 
 # A member to lock: the one farthest from the captain, so the answer is a walk.
 static func pick_target(captain: Node2D, members: Array) -> Node2D:
@@ -137,11 +140,17 @@ func _draw() -> void:
 			draw_line(a, end, Color(SAFE if blocked else HAZARD, fade), 8.0, true)
 
 func _draw_marks() -> void:
+	CLARITY.begin_covers(mark_layer)
+	Enemy.clear_label_areas(mark_layer)
+	stamp_rect = Rect2()
 	var b := to_local(target.global_position)
 	if not struck:
 		var text := LABEL_FORMAT % target_name
 		var w := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var plate := Rect2(b + Vector2(-w * 0.5 - 8, COVER + 14), Vector2(w + 16, 26))
+		# R51: the instruction plate steps off a member standing under it.
+		plate = _off_bodies(plate, [0.0, 40.0, 80.0, -(COVER * 2.0 + 66.0)])
+		CLARITY.rec_rect(mark_layer, plate, "text")
 		mark_layer.draw_rect(plate, Color("0d1426", 0.92), true)
 		mark_layer.draw_rect(plate, Color(HAZARD, 0.9), false, 1.5)
 		mark_layer.draw_string(FONT, plate.position + Vector2(8, 19), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("f3e8ff"))
@@ -156,8 +165,8 @@ func _draw_marks() -> void:
 	_draw_stamp(age - WARN_SECONDS)
 	var verdict := ("隊長護住%s" % target_name) if blocked else ("%s被影槍刺中" % target_name)
 	var tone: Color = SAFE if blocked else HAZARD
-	var w2 := FONT.get_string_size(verdict, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	var box := Rect2(b + Vector2(-w2 * 0.5 - 10, -110), Vector2(w2 + 20, 30))
+	var box := verdict_box()
+	CLARITY.rec_rect(mark_layer, box, "text")
 	mark_layer.draw_rect(box, Color("0d1426", 0.92), true)
 	mark_layer.draw_rect(box, Color(tone, 0.95), false, 2.0)
 	mark_layer.draw_string(FONT, box.position + Vector2(10, 22), verdict, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("f3e8ff"))
@@ -173,6 +182,36 @@ func stamp_word() -> String:
 
 # R40: rises in steps until the word box clears every registered label area.
 const STAMP_STEPS := [0.0, -44.0, -88.0, -132.0, 44.0]
+# R51: when every rise is taken (the warning banner sat right over 「刺中 30」),
+# the word also tries lower rows and both sides, and otherwise takes the spot
+# the banner, the HUD and the plates cover least, never simply the first one.
+const STAMP_LOW_STEPS := [88.0, 132.0, 200.0, 260.0]
+const STAMP_SIDES := [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0]
+# Words under a HUD box, the banner or another plate are lost; a word over a
+# member only hides part of that body, so bodies weigh a quarter as much.
+const STAMP_BODY_WEIGHT := 0.25
+static func least_covered_base(base: Vector2, box: Vector2, xf: Transform2D, taken: Array, room: Rect2, bodies: Array = []) -> Vector2:
+	var best := base
+	var best_cover := INF
+	var steps: Array = STAMP_STEPS + STAMP_LOW_STEPS
+	for side in STAMP_SIDES:
+		for step in steps:
+			var offset := Vector2(float(side) * (box.x * 0.6 + 24.0), float(step))
+			var screen: Rect2 = xf * Rect2(base + offset + Vector2(-6, -box.y), box + Vector2(12, 8))
+			var cover := 0.0
+			for area in taken:
+				cover += screen.intersection(area).get_area()
+			for body in bodies:
+				cover += screen.intersection(body).get_area() * STAMP_BODY_WEIGHT
+			if room.has_area() and not room.encloses(screen):
+				cover += screen.get_area() - screen.intersection(room).get_area() + 1.0
+			if cover <= 0.0:
+				return base + offset
+			if cover < best_cover:
+				best_cover = cover
+				best = base + offset
+	return best
+
 static func first_clear_base(base: Vector2, box: Vector2, xf: Transform2D, taken: Array) -> Vector2:
 	for step in STAMP_STEPS:
 		var rect := Rect2(base + Vector2(-6, -box.y + step), box + Vector2(12, 8))
@@ -190,7 +229,42 @@ func clear_stamp_base(base: Vector2, box: Vector2) -> Vector2:
 	if not is_inside_tree():
 		return base
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
-	return first_clear_base(base, box, xf, Enemy.active_label_areas_except(mark_layer))
+	if CLARITY.r50_layout:
+		return first_clear_base(base, box, xf, Enemy.active_label_areas_except(mark_layer))
+	# R51: the verdict box this lance draws under the word, and the members'
+	# bodies, count as taken too; the word stays inside the screen.
+	var taken := Enemy.active_label_areas_except(mark_layer)
+	taken.append(xf * verdict_box())
+	var view := get_viewport().get_visible_rect().size
+	var unit := view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x)
+	return least_covered_base(base, box, xf, taken, Rect2(Vector2.ZERO, view).grow(-8.0 * unit), CLARITY.body_screen_rects(self))
+
+# The 「隊長護住…／…被影槍刺中」 box drawn after the strike, in local units;
+# R51: raised past a member's body above the target.
+func verdict_box() -> Rect2:
+	var verdict := ("隊長護住%s" % target_name) if blocked else ("%s被影槍刺中" % target_name)
+	var w2 := FONT.get_string_size(verdict, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	return _off_bodies(Rect2(to_local(target.global_position) + Vector2(-w2 * 0.5 - 10, -110), Vector2(w2 + 20, 30)), [0.0, -46.0, -92.0])
+
+# The first vertical step (local units) that keeps `rect` off every member's
+# body, the HUD and other plates; the unmoved rect when none does or with the
+# R50 layout. The chosen rect is reserved, so name plates step around it.
+func _off_bodies(rect: Rect2, steps: Array) -> Rect2:
+	if CLARITY.r50_layout or not is_inside_tree():
+		return rect
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var bodies := CLARITY.body_screen_rects(self)
+	var words := Enemy.active_label_areas_except(mark_layer)
+	var chosen := rect
+	for step in steps:
+		var tried := Rect2(rect.position + Vector2(0, float(step)), rect.size)
+		var screen: Rect2 = xf * tried
+		if CLARITY.hits_bodies(screen, bodies) or CLARITY.hits_bodies(screen, words):
+			continue
+		chosen = tried
+		break
+	Enemy.reserve_label_area(xf * chosen, mark_layer)
+	return chosen
 
 func _draw_stamp(since: float) -> void:
 	var fade := clampf(1.0 - maxf(0.0, since - 1.2) / 0.8, 0.0, 1.0)
@@ -222,6 +296,8 @@ func _draw_stamp(since: float) -> void:
 	var base := at + Vector2(-w * 0.5, -150.0 - 10.0 * grow)
 	# R40: the word steps up past answer tags, notices and plates already there
 	base = clear_stamp_base(base, Vector2(w, float(size)))
+	stamp_rect = Rect2(base + Vector2(-4, -size), Vector2(w + 8, size + 8))
+	CLARITY.rec_rect(mark_layer, stamp_rect, "text")
 	mark_layer.draw_string_outline(FONT, base, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Color("0d1426", 0.95 * fade))
 	# the hit word is a light violet: the lance violet alone sank into the veil floor
 	mark_layer.draw_string(FONT, base, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(SAFE if blocked else Color("f2d2ff"), fade))
