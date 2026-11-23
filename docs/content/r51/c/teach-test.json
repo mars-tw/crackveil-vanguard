@@ -1,0 +1,115 @@
+{
+	"checks": 175,
+	"evidence": {
+		"endless": {
+			"best": {
+				"kills": 15748,
+				"seconds": 485.0,
+				"wave": 17
+			},
+			"gain": "未裝起始節點・本局無節點增益\n關卡段：封隙攻勢處理成功 8/9 次・錯陣 1 次",
+			"map_note": "上次無盡處理了 1/3 次潮紋換陣。下次看潮紋上的陣形，浪到前換過去。\n石鬼鎮守空庭。穿過十字彈幕，斬開重甲。\n無盡最高 17 波／15748 擊殺（無盡段）",
+			"old_save_note": "石鬼鎮守空庭。穿過十字彈幕，斬開重甲。\n無盡遠征已解鎖\n無盡最高 12 波／985721 擊殺（無盡段）",
+			"record_card": "本局紀錄\n擊殺 18181（無盡段 15748）・菁英 0\n守門者：尚未擊破",
+			"summary": "先鋒標準｜未裝節點\n失敗原因：先鋒的殘響耗盡・10:05\n到達第 17 波・存活 3/3\n擊殺 18181：關卡段 2433・無盡段 15748\n羈絆收益 0・再招募迴響歌者可成立\n殘響 +909・現有 909\n下一步 裂隙韌性・可在整備兌換\n無盡段：遇到 6 種規則・處理成功 1/3 次\n下次看潮紋上的陣形，浪到前換過去"
+		},
+		"lesson_desktop": {
+			"bar_at_first_frame": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來\n重盾正面推進・預警 4.0 秒",
+			"bar_font_at_first_frame": 15,
+			"bar_on_warning_notice": {
+				"lesson": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+				"line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來"
+			},
+			"first_strike_at": 13.98,
+			"guards_spawned_at": 12.01,
+			"lesson": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+			"phase_at_first_frame": "warning",
+			"pressure_started_at": 10.01,
+			"report_verdicts": [
+				"第 1 道攻勢：楔形正確・無人中招",
+				"潮浪拍隊・3 人受傷"
+			],
+			"shown_from": 10.01,
+			"shown_seconds": 5.98,
+			"shown_until": 15.99,
+			"storm_report": {
+				"report": "分流失敗・隊長沒有踩隊長柱"
+			},
+			"template": {
+				"lowest_hero_layer_z": -12,
+				"morphs": {
+					"ring": {
+						"frames": 20,
+						"midway": true,
+						"seconds": 0.33
+					},
+					"scatter": {
+						"frames": 20,
+						"midway": true,
+						"seconds": 0.33
+					},
+					"wedge": {
+						"frames": 20,
+						"midway": true,
+						"seconds": 0.33
+					}
+				},
+				"z": -50
+			},
+			"tide_injected_at": 11.01,
+			"verdict_window": {
+				"alpha": 1.0,
+				"drawn_at_1_6s": true
+			},
+			"view": [
+				1280,
+				720
+			],
+			"warning_left_at_first_frame": 3.98
+		},
+		"lesson_phone": {
+			"bar_at_first_frame": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來\n重盾正面推進・預警 4.0 秒｜第 1 道・到位 0 人・需 2",
+			"bar_font_at_first_frame": 13,
+			"bar_on_warning_notice": {
+				"lesson": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+				"line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來"
+			},
+			"first_strike_at": 13.98,
+			"guards_spawned_at": 12.0,
+			"lesson": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+			"phase_at_first_frame": "warning",
+			"pressure_started_at": 10.0,
+			"report_verdicts": [
+				"第 1 道攻勢：楔形正確・無人中招",
+				"潮浪拍隊・8 人受傷"
+			],
+			"shown_from": 10.0,
+			"shown_seconds": 5.99,
+			"shown_until": 15.99,
+			"tide_injected_at": 11.01,
+			"view": [
+				844,
+				390
+			],
+			"warning_left_at_first_frame": 3.98
+		},
+		"lesson_text": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+		"lesson_texts": [
+			"楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+			"楔形封得快不回血，圓陣封得慢不回血，選錯扣血重來",
+			"楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+			"楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+			"圓陣封得快回8血，散兵封得慢回16血，選錯扣血重來",
+			"圓陣封得快不回血，散兵封得慢不回血，選錯扣血重來",
+			"圓陣封得快回8血，散兵封得慢回16血，選錯扣血重來",
+			"圓陣封得快回8血，散兵封得慢回16血，選錯扣血重來",
+			"散兵封得快回8血，楔形封得慢回16血，選錯扣血重來",
+			"散兵封得快不回血，楔形封得慢不回血，選錯扣血重來",
+			"散兵封得快回8血，楔形封得慢回16血，選錯扣血重來",
+			"散兵封得快回8血，楔形封得慢回16血，選錯扣血重來"
+		]
+	},
+	"failures": [],
+	"status": "PASS",
+	"version": "0.79.0-content-r50"
+}

@@ -1,0 +1,1358 @@
+{
+ "generated_utc": "2026-11-23T06:22:48.608Z",
+ "url": "http://127.0.0.1:8155/",
+ "rendering": "headless Chromium, --disable-gpu + SwiftShader",
+ "views": {
+  "phone": {
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "input": "touch (CDP touch events)",
+   "lesson": {
+    "line": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+    "first_sample_line": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+    "first_seen_at": 10.0366,
+    "warning_left_at_first_sample": 3.84673333333334,
+    "last_seen_at": 15.9,
+    "shown_seconds": 5.86,
+    "samples": 31,
+    "samples_with_other_first_line": 0,
+    "tide_on_second_line": false
+   },
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "errors": [],
+   "shots": [
+    {
+     "shot": "lesson-start",
+     "file": "phone-lesson-start.png",
+     "elapsed": 10.1648,
+     "mission_text": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來\n重盾正面推進・預警 3.8 秒｜第 1 道・到位 0 人・需 2",
+     "mission_fit": {
+      "room": 314,
+      "size": 13,
+      "widest": 308
+     },
+     "formation": "wedge",
+     "lesson": {
+      "active": true,
+      "phase": "warning",
+      "started_at": 10.0366,
+      "until": 16.0366,
+      "verdict": "",
+      "warning_left": 3.71853333333334,
+      "warning_left_at_start": 3.9634
+     },
+     "template": {
+      "from": "wedge",
+      "morph": 1,
+      "outer": false,
+      "redraws": 1,
+      "shape": "wedge",
+      "visible": true,
+      "z": -50
+     },
+     "crop_center": [
+      1266,
+      585
+     ],
+     "crop_half": 527,
+     "warning_left": 3.84673333333334
+    },
+    {
+     "shot": "formation-wedge",
+     "file": "phone-formation-wedge.png",
+     "elapsed": 17.1,
+     "mission_text": "楔形｜封隙 0/3｜隊員追擊 ×2.2｜第 1 道・到位 4 人・需 2\n重盾正面推進・攻勢間隙",
+     "mission_fit": {
+      "room": 314,
+      "size": 12,
+      "widest": 314
+     },
+     "formation": "wedge",
+     "lesson": {
+      "active": false,
+      "phase": "recovery",
+      "started_at": 10.0366,
+      "until": 16.0366,
+      "verdict": "第 1 道攻勢：楔形正確・無人中招",
+      "warning_left": -1,
+      "warning_left_at_start": 3.9634
+     },
+     "template": {
+      "from": "wedge",
+      "morph": 1,
+      "outer": false,
+      "redraws": 1,
+      "shape": "wedge",
+      "visible": true,
+      "z": -50
+     },
+     "crop_center": [
+      1266,
+      585
+     ],
+     "crop_half": 527
+    },
+    {
+     "shot": "formation-ring",
+     "file": "phone-formation-ring.png",
+     "elapsed": 20.5811666666667,
+     "mission_text": "重盾正面推進・預警 1.1 秒｜第 1 道・到位 5 人・需 2\n楔形快6秒整補8／圓陣慢9秒整補16",
+     "mission_fit": {
+      "room": 314,
+      "size": 13,
+      "widest": 308
+     },
+     "formation": "ring",
+     "lesson": {
+      "active": false,
+      "phase": "warning",
+      "started_at": 10.0366,
+      "until": 16.0366,
+      "verdict": "第 1 道攻勢：楔形正確・無人中招",
+      "warning_left": 0.932266666666667,
+      "warning_left_at_start": 3.9634
+     },
+     "template": {
+      "from": "wedge",
+      "morph": 1,
+      "outer": false,
+      "redraws": 4,
+      "shape": "ring",
+      "visible": true,
+      "z": -50
+     },
+     "crop_center": [
+      1266,
+      585
+     ],
+     "crop_half": 527
+    },
+    {
+     "shot": "formation-scatter",
+     "file": "phone-formation-scatter.png",
+     "elapsed": 23.9069,
+     "mission_text": "散兵｜封隙 0/3｜隊員追擊 ×2.0｜第 1 道・到位 0 人・需 2\n重盾正面推進・攻勢間隙・可用：楔形／圓陣・點陣形鈕",
+     "mission_fit": {
+      "room": 314,
+      "size": 12,
+      "widest": 314
+     },
+     "formation": "scatter",
+     "lesson": {
+      "active": false,
+      "phase": "recovery",
+      "started_at": 10.0366,
+      "until": 16.0366,
+      "verdict": "第 1 道攻勢：圓陣正確・無人中招",
+      "warning_left": -1,
+      "warning_left_at_start": 3.9634
+     },
+     "template": {
+      "from": "ring",
+      "morph": 1,
+      "outer": true,
+      "redraws": 7,
+      "shape": "scatter",
+      "visible": true,
+      "z": -50
+     },
+     "crop_center": [
+      1266,
+      585
+     ],
+     "crop_half": 527
+    }
+   ],
+   "timeline": [
+    {
+     "t": 8.03693333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・4 秒",
+     "font": 12
+    },
+    {
+     "t": 8.14693333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・4 秒",
+     "font": 12
+    },
+    {
+     "t": 8.14693333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・4 秒",
+     "font": 12
+    },
+    {
+     "t": 8.31536666666666,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・4 秒",
+     "font": 12
+    },
+    {
+     "t": 8.3987,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・4 秒",
+     "font": 12
+    },
+    {
+     "t": 8.48703333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・4 秒",
+     "font": 12
+    },
+    {
+     "t": 8.66666666666666,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・4 秒",
+     "font": 12
+    },
+    {
+     "t": 8.75,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・4 秒",
+     "font": 12
+    },
+    {
+     "t": 8.8375,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・4 秒",
+     "font": 12
+    },
+    {
+     "t": 9.0108,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.3｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 12
+    },
+    {
+     "t": 9.10313333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.3｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 12
+    },
+    {
+     "t": 9.19883333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.3｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 12
+    },
+    {
+     "t": 9.31326666666666,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.4｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 12
+    },
+    {
+     "t": 9.44613333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.4｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 12
+    },
+    {
+     "t": 9.57343333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.4｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 12
+    },
+    {
+     "t": 9.69236666666666,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.4｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 12
+    },
+    {
+     "t": 9.81816666666666,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.4｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 12
+    },
+    {
+     "t": 9.91993333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.4｜第 1 道・到位 0 人・需 2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 12
+    },
+    {
+     "t": 10.0366,
+     "active": true,
+     "warning_left": 3.84673333333334,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 4.0 秒｜第 1 道・到位 0 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 12.0833333333333,
+     "active": true,
+     "warning_left": 1.8,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.9 秒｜第 1 道・到位 0 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 12.2,
+     "active": true,
+     "warning_left": 1.68333333333334,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.8 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 12.3361333333333,
+     "active": true,
+     "warning_left": 1.5472,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.7 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 12.4578333333333,
+     "active": true,
+     "warning_left": 1.4255,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.5 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 12.5907666666667,
+     "active": true,
+     "warning_left": 1.29256666666667,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.4 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 12.7228666666667,
+     "active": true,
+     "warning_left": 1.16046666666667,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.3 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 12.8562,
+     "active": true,
+     "warning_left": 1.02713333333334,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.2 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 12.9861666666667,
+     "active": true,
+     "warning_left": 0.897166666666671,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.0 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 13.1092666666667,
+     "active": true,
+     "warning_left": 0.774066666666671,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.9 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 13.2358666666667,
+     "active": true,
+     "warning_left": 0.647466666666671,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.8 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 13.3666666666667,
+     "active": true,
+     "warning_left": 0.516666666666671,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.6 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 13.5,
+     "active": true,
+     "warning_left": 0.383333333333337,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.5 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 13.6476333333333,
+     "active": true,
+     "warning_left": 0.235700000000004,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.4 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 13.7803333333333,
+     "active": true,
+     "warning_left": 0.103000000000004,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.2 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 13.9024,
+     "active": true,
+     "warning_left": -1,
+     "phase": "active",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.1 秒｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 14.0449,
+     "active": true,
+     "warning_left": -1,
+     "phase": "active",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢生效｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 14.1749,
+     "active": true,
+     "warning_left": -1,
+     "phase": "active",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢生效｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 14.3054555555556,
+     "active": true,
+     "warning_left": -1,
+     "phase": "active",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢生效｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 14.4359,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢生效｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 14.5809,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 14.7105296296296,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 14.8424,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 14.9724,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 15.1164666666667,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 2 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 15.25,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 3 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 15.367,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 3 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 15.5012666666667,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 3 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 15.6374666666667,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 3 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 15.7675333333333,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 3 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 15.9,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙｜第 1 道・到位 3 人・需 2",
+     "font": 13
+    },
+    {
+     "t": 16.0477,
+     "active": false,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×2.3｜第 1 道・到位 3 人・需 2",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 12
+    },
+    {
+     "t": 16.1688333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×2.2｜第 1 道・到位 3 人・需 2",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 12
+    },
+    {
+     "t": 16.3144333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×2.2｜第 1 道・到位 3 人・需 2",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 12
+    },
+    {
+     "t": 16.45,
+     "active": false,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×2.2｜第 1 道・到位 4 人・需 2",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 12
+    },
+    {
+     "t": 16.5810666666667,
+     "active": false,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×2.2｜第 1 道・到位 4 人・需 2",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 12
+    }
+   ],
+   "compare": "phone-formation-compare.png"
+  },
+  "desktop": {
+   "viewport": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "input": "keyboard Q",
+   "lesson": {
+    "line": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+    "first_sample_line": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+    "first_seen_at": 10.0555555555556,
+    "warning_left_at_first_sample": 3.83333333333333,
+    "last_seen_at": 15.9327833333333,
+    "shown_seconds": 5.88,
+    "samples": 36,
+    "samples_with_other_first_line": 0,
+    "tide_on_second_line": false
+   },
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "errors": [],
+   "shots": [
+    {
+     "shot": "lesson-start",
+     "file": "desktop-lesson-start.png",
+     "elapsed": 10.1859,
+     "mission_text": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來\n重盾正面推進・預警 3.8 秒",
+     "mission_fit": {
+      "room": 666,
+      "size": 15,
+      "widest": 355
+     },
+     "formation": "wedge",
+     "lesson": {
+      "active": true,
+      "phase": "warning",
+      "started_at": 10.0555555555556,
+      "until": 16.0555555555556,
+      "verdict": "",
+      "warning_left": 3.70298888888889,
+      "warning_left_at_start": 3.94444444444444
+     },
+     "template": {
+      "from": "wedge",
+      "morph": 1,
+      "outer": false,
+      "redraws": 1,
+      "shape": "wedge",
+      "visible": true,
+      "z": -50
+     },
+     "crop_center": [
+      640,
+      360
+     ],
+     "crop_half": 324,
+     "warning_left": 3.83333333333333
+    },
+    {
+     "shot": "formation-wedge",
+     "file": "desktop-formation-wedge.png",
+     "elapsed": 19.6765232323232,
+     "mission_text": "楔形｜封隙 0/3｜隊員追擊 ×2.3\n重盾正面推進・預警 1.9 秒・陣形正確・隊員增傷 +80%",
+     "mission_fit": {
+      "room": 666,
+      "size": 15,
+      "widest": 370
+     },
+     "formation": "wedge",
+     "lesson": {
+      "active": false,
+      "phase": "warning",
+      "started_at": 10.0555555555556,
+      "until": 16.0555555555556,
+      "verdict": "第 1 道攻勢：楔形正確・無人中招",
+      "warning_left": 1.73896666666667,
+      "warning_left_at_start": 3.94444444444444
+     },
+     "template": {
+      "from": "wedge",
+      "morph": 1,
+      "outer": false,
+      "redraws": 1,
+      "shape": "wedge",
+      "visible": true,
+      "z": -50
+     },
+     "crop_center": [
+      640,
+      360
+     ],
+     "crop_half": 324
+    },
+    {
+     "shot": "formation-ring",
+     "file": "desktop-formation-ring.png",
+     "elapsed": 27.9897126262626,
+     "mission_text": "圓陣｜封隙 0/3\n重盾正面推進・預警 1.1 秒・陣形正確・隊員增傷 +80%",
+     "mission_fit": {
+      "room": 666,
+      "size": 15,
+      "widest": 370
+     },
+     "formation": "ring",
+     "lesson": {
+      "active": false,
+      "phase": "warning",
+      "started_at": 10.0555555555556,
+      "until": 16.0555555555556,
+      "verdict": "第 1 道攻勢：楔形正確・無人中招",
+      "warning_left": 0.961,
+      "warning_left_at_start": 3.94444444444444
+     },
+     "template": {
+      "from": "wedge",
+      "morph": 1,
+      "outer": true,
+      "redraws": 5,
+      "shape": "ring",
+      "visible": true,
+      "z": -50
+     },
+     "crop_center": [
+      640,
+      360
+     ],
+     "crop_half": 324
+    },
+    {
+     "shot": "formation-scatter",
+     "file": "desktop-formation-scatter.png",
+     "elapsed": 32.3688136363636,
+     "mission_text": "散兵｜封隙 0/3\n重盾正面推進・攻勢間隙・可用：楔形／圓陣・按 Q 切換",
+     "mission_fit": {
+      "room": 666,
+      "size": 15,
+      "widest": 378
+     },
+     "formation": "scatter",
+     "lesson": {
+      "active": false,
+      "phase": "recovery",
+      "started_at": 10.0555555555556,
+      "until": 16.0555555555556,
+      "verdict": "第 1 道攻勢：圓陣正確・無人中招",
+      "warning_left": -1,
+      "warning_left_at_start": 3.94444444444444
+     },
+     "template": {
+      "from": "ring",
+      "morph": 1,
+      "outer": true,
+      "redraws": 8,
+      "shape": "scatter",
+      "visible": true,
+      "z": -50
+     },
+     "crop_center": [
+      640,
+      360
+     ],
+     "crop_half": 324
+    }
+   ],
+   "timeline": [
+    {
+     "t": 8.02126666666667,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.1",
+     "line2": "陣記穩定中・4 秒",
+     "font": 15
+    },
+    {
+     "t": 8.12840952380952,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.1",
+     "line2": "陣記穩定中・4 秒",
+     "font": 15
+    },
+    {
+     "t": 8.12840952380952,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.1",
+     "line2": "陣記穩定中・4 秒",
+     "font": 15
+    },
+    {
+     "t": 8.32886666666667,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.1",
+     "line2": "陣記穩定中・4 秒",
+     "font": 15
+    },
+    {
+     "t": 8.4362,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.1",
+     "line2": "陣記穩定中・4 秒",
+     "font": 15
+    },
+    {
+     "t": 8.545,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.1",
+     "line2": "陣記穩定中・4 秒",
+     "font": 15
+    },
+    {
+     "t": 8.68333333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.1",
+     "line2": "陣記穩定中・4 秒",
+     "font": 15
+    },
+    {
+     "t": 8.81666666666667,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.1",
+     "line2": "陣記穩定中・4 秒",
+     "font": 15
+    },
+    {
+     "t": 8.93783333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2",
+     "line2": "陣記穩定中・4 秒",
+     "font": 15
+    },
+    {
+     "t": 9.05416666666667,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 15
+    },
+    {
+     "t": 9.17086666666667,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 15
+    },
+    {
+     "t": 9.2917,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 15
+    },
+    {
+     "t": 9.39966666666667,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 15
+    },
+    {
+     "t": 9.51286666666667,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 15
+    },
+    {
+     "t": 9.61636666666667,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 15
+    },
+    {
+     "t": 9.72026666666667,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 15
+    },
+    {
+     "t": 9.83333333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 15
+    },
+    {
+     "t": 9.94444444444444,
+     "active": false,
+     "warning_left": -1,
+     "phase": "waiting",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×1.2",
+     "line2": "陣記穩定中・3 秒",
+     "font": 15
+    },
+    {
+     "t": 10.0555555555556,
+     "active": true,
+     "warning_left": 3.83333333333333,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 3.9 秒",
+     "font": 15
+    },
+    {
+     "t": 11.3959333333333,
+     "active": true,
+     "warning_left": 2.49295555555556,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 2.6 秒",
+     "font": 15
+    },
+    {
+     "t": 11.5271333333333,
+     "active": true,
+     "warning_left": 2.36175555555556,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 2.5 秒",
+     "font": 15
+    },
+    {
+     "t": 11.6647,
+     "active": true,
+     "warning_left": 2.22418888888889,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 2.4 秒",
+     "font": 15
+    },
+    {
+     "t": 11.7905333333333,
+     "active": true,
+     "warning_left": 2.09835555555556,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 2.2 秒",
+     "font": 15
+    },
+    {
+     "t": 11.9233,
+     "active": true,
+     "warning_left": 1.96558888888889,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 2.1 秒",
+     "font": 15
+    },
+    {
+     "t": 12.0632,
+     "active": true,
+     "warning_left": 1.82568888888889,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 2.0 秒",
+     "font": 15
+    },
+    {
+     "t": 12.1990666666667,
+     "active": true,
+     "warning_left": 1.68982222222222,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.8 秒",
+     "font": 15
+    },
+    {
+     "t": 12.3224333333333,
+     "active": true,
+     "warning_left": 1.56645555555556,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.7 秒",
+     "font": 15
+    },
+    {
+     "t": 12.4557666666667,
+     "active": true,
+     "warning_left": 1.43312222222222,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.6 秒",
+     "font": 15
+    },
+    {
+     "t": 12.5911833333333,
+     "active": true,
+     "warning_left": 1.29770555555556,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.4 秒",
+     "font": 15
+    },
+    {
+     "t": 12.7266,
+     "active": true,
+     "warning_left": 1.16228888888889,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.3 秒",
+     "font": 15
+    },
+    {
+     "t": 12.8622,
+     "active": true,
+     "warning_left": 1.02668888888889,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.2 秒",
+     "font": 15
+    },
+    {
+     "t": 12.9997,
+     "active": true,
+     "warning_left": 0.889188888888889,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 1.0 秒",
+     "font": 15
+    },
+    {
+     "t": 13.124,
+     "active": true,
+     "warning_left": 0.764888888888889,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.9 秒",
+     "font": 15
+    },
+    {
+     "t": 13.2665,
+     "active": true,
+     "warning_left": 0.622388888888889,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.8 秒",
+     "font": 15
+    },
+    {
+     "t": 13.3984333333333,
+     "active": true,
+     "warning_left": 0.490455555555556,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.6 秒",
+     "font": 15
+    },
+    {
+     "t": 13.5205333333333,
+     "active": true,
+     "warning_left": 0.368355555555556,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.5 秒",
+     "font": 15
+    },
+    {
+     "t": 13.6512,
+     "active": true,
+     "warning_left": 0.237688888888889,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.4 秒",
+     "font": 15
+    },
+    {
+     "t": 13.7877333333333,
+     "active": true,
+     "warning_left": 0.101155555555556,
+     "phase": "warning",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.2 秒",
+     "font": 15
+    },
+    {
+     "t": 13.9210666666667,
+     "active": true,
+     "warning_left": -1,
+     "phase": "active",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・預警 0.1 秒",
+     "font": 15
+    },
+    {
+     "t": 14.0618333333333,
+     "active": true,
+     "warning_left": -1,
+     "phase": "active",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢生效",
+     "font": 15
+    },
+    {
+     "t": 14.1918666666667,
+     "active": true,
+     "warning_left": -1,
+     "phase": "active",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢生效",
+     "font": 15
+    },
+    {
+     "t": 14.3207,
+     "active": true,
+     "warning_left": -1,
+     "phase": "active",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢生效",
+     "font": 15
+    },
+    {
+     "t": 14.4573666666667,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢生效",
+     "font": 15
+    },
+    {
+     "t": 14.5833333333333,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 14.7324666666667,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 14.8655333333333,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 14.9942,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 15.1228666666667,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 15.2590333333333,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 15.3953,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 15.5333333333333,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 15.6515333333333,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 15.7848666666667,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 15.9327833333333,
+     "active": true,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 16.0640333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×2.3",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 16.1865333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×2.3",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 16.3180148148148,
+     "active": false,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×2.2",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 16.45,
+     "active": false,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×2.2",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    },
+    {
+     "t": 16.5833333333333,
+     "active": false,
+     "warning_left": -1,
+     "phase": "recovery",
+     "line1": "楔形｜封隙 0/3｜隊員追擊 ×2.3",
+     "line2": "重盾正面推進・攻勢間隙",
+     "font": 15
+    }
+   ],
+   "compare": "desktop-formation-compare.png"
+  }
+ }
+}

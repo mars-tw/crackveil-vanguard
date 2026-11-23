@@ -161,6 +161,7 @@ func _finish() -> void:
 		GameManager.exclude_campaign_hazard(self, &"tide_sigils_matched")
 		EntityFactory.spawn_death_burst(global_position, SAFE, 2.6, "gold_rain")
 		GameManager.request_combat_impact(3.0, 0.03)
+		GameManager.record_battle_verdict(verdict_text(true, 0))
 		return
 	for hero in get_tree().get_nodes_in_group("heroes"):
 		if not hero is Node2D or hero.get("is_alive") == false:
@@ -171,6 +172,7 @@ func _finish() -> void:
 			hero.apply_movement_slow(SLOW_SECONDS, SLOW)
 		hits += 1
 	GameManager.tide_wave_hits += hits
+	GameManager.record_battle_verdict(verdict_text(false, hits))
 	EntityFactory.spawn_death_burst(global_position, WATER, 3.0, "burst")
 	GameManager.request_combat_impact(5.0, 0.05)
 

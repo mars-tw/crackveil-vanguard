@@ -522,6 +522,7 @@ func _deliver(id: String) -> void:
 		GameManager.grant_forge_rally(float(config.rally))
 	EntityFactory.spawn_death_burst(at, SAFE, 2.6, "gold_rain")
 	GameManager.request_combat_impact(4.0, 0.03)
+	GameManager.record_battle_verdict(verdict_text(true, socket_used, boss_delayed))
 
 func _overload() -> void:
 	var at := core_global()
@@ -538,6 +539,7 @@ func _overload() -> void:
 			if hero.take_damage(OVERLOAD_DAMAGE, at):
 				hits += 1
 	GameManager.forge_core_hits += hits
+	GameManager.record_battle_verdict(verdict_text(false, "", false))
 	for i in range(SHARDS):
 		var dir := Vector2.RIGHT.rotated(TAU * float(i) / float(SHARDS))
 		EntityFactory.spawn_enemy_projectile(at + dir * 24.0, dir, shard_stats(), null, "normal")

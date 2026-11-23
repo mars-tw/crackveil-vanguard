@@ -193,6 +193,9 @@ func _records(include_details: bool=true) -> Array[String]:
 	var result: Array[String]=[
 		"戰利與成長\n金幣 %d・等級 %d\n殘響 +%d・裝備 %d 件\n來源：%s" % [data.get("gold",0),data.get("level",1),data.get("echo_shards_earned",0),data.get("equipment_collected",0),"／".join(source_lines) if not source_lines.is_empty() else "本局沒有已保存收入"],
 		"關卡紀錄\n擊殺 %d・菁英 %d\n守門者：%s" % [data.get("kills",0),data.get("elites_killed",0),"已擊破" if data.get("boss_killed",false) else "尚未擊破"]]
+	# R51: an endless run's record card covers both parts; it says so.
+	if not (data.get("endless_rotation", {}) as Dictionary).is_empty():
+		result[1] = result[1].replace("關卡紀錄\n擊殺 %d" % int(data.get("kills",0)), "本局紀錄\n擊殺 %d（無盡段 %d）" % [int(data.get("kills",0)), clampi(int(data.get("endless_kills", data.get("kills",0))), 0, int(data.get("kills",0)))])
 	var expedition: Dictionary = data.get("expedition_result", {})
 	if expedition.get("status") == "save_failed":
 		result.insert(0, "遠征任務尚未保存\n獎勵未入帳。回主選單的遠征任務重試保存。")
@@ -344,12 +347,19 @@ func _refresh() -> void:
 		summary_label.text = "\n".join(lines)
 	var rotation: Dictionary = displayed_summary.get("endless_rotation", {})
 	if not rotation.is_empty():
+		# R51: the endless result names the wave reached and splits the kills.
+		var summary_lines := summary_label.text.split("\n")
+		for index in range(summary_lines.size()):
+			if summary_lines[index].begins_with("擊殺 "):
+				summary_lines[index] = endless_reach_lines(displayed_summary, int(displayed_summary.get("squad_alive", 0)), int(displayed_summary.get("squad_total", rows.size())))
+				break
+		summary_label.text = "\n".join(summary_lines)
 		summary_label.text += "\n" + GameManager.ENDLESS_ROTATION.summary_lines(rotation)
 	elif not victory:
 		var advice:=_defeat_advice(displayed_summary.get("seal_state",{}))
 		if advice!="":summary_label.text+="\n"+advice
 	gain_label.text=_measured_gain(node,build.get("benefits",{}))
-	var read_line := formation_read_line(displayed_summary.get("seal_state",{}))
+	var read_line := formation_read_line(displayed_summary.get("seal_state",{})) if rotation.is_empty() else campaign_segment_line(displayed_summary.get("seal_state",{}))
 	if read_line != "":gain_label.text += "\n" + read_line
 	var share_line := damage_share_line(rows)
 	if share_line != "":gain_label.text += "\n" + share_line
@@ -483,6 +493,9 @@ static func defeat_cause(summary: Dictionary) -> String:
 	var seal: Dictionary = summary.get("seal_state", {})
 	if bool(summary.get("boss_active", false)):
 		return cause + "・首領戰"
+	# R51: an endless defeat is not at a seal; the wave reached has its own line.
+	if not (summary.get("endless_rotation", {}) as Dictionary).is_empty():
+		return cause
 	if not seal.is_empty():
 		return cause + ("・三道已封" if bool(seal.get("completed", false)) else "・第 %d 道" % mini(int(seal.get("step", 0)) + 1, 3))
 	return cause
@@ -522,6 +535,32 @@ static func formation_read_line(seal: Dictionary) -> String:
 		if float(seal.get("synergy_damage", 0.0)) >= 1.0:
 			line += "（多打 %d HP）" % roundi(float(seal.get("synergy_damage", 0.0)))
 	return line
+
+# R51: the endless result's reach and kill lines. Kills split into the
+# campaign part (before 繼續無盡) and the endless part; the endless part is the
+# number the world map keeps as the best endless run ("擊殺（無盡段）").
+static func endless_reach_lines(summary: Dictionary, alive: int, squad_total: int) -> String:
+	var rotation: Dictionary = summary.get("endless_rotation", {})
+	var wave := int(summary.get("endless_wave", rotation.get("final_wave", 0)))
+	var total := int(summary.get("kills", 0))
+	var endless_kills := clampi(int(summary.get("endless_kills", total)), 0, total)
+	var campaign_kills := total - endless_kills
+	var kill_line := ("擊殺 %d：關卡段 %d・無盡段 %d" % [total, campaign_kills, endless_kills]) if campaign_kills > 0 else ("擊殺 %d（無盡段）" % endless_kills)
+	return "到達第 %d 波・存活 %d/%d\n%s" % [wave, alive, squad_total, kill_line]
+
+# R51: in an endless result the seal waves belong to the campaign part before
+# 繼續無盡. The line says 關卡段 and counts waves the way the endless rules are
+# counted (處理成功 X/Y 次), so it never reads as contradicting the endless
+# line; the fast/slow seal detail stays on the campaign victory result.
+static func campaign_segment_line(seal: Dictionary) -> String:
+	if seal.has("waves"):
+		var waves := int(seal.get("waves", 0))
+		if waves <= 0:
+			return ""
+		return "關卡段：封隙攻勢處理成功 %d/%d 次・錯陣 %d 次" % [clampi(int(seal.get("waves_ok", 0)), 0, waves), waves, int(seal.get("wrong", 0))]
+	# A summary without wave counts keeps the time share, labelled.
+	var line := formation_read_line(seal)
+	return ("關卡段：" + line.get_slice("\n", 0)) if line != "" else ""
 
 # R23: how the run's damage split between the captain and the members, so the
 # squad's share reads at a glance instead of only from page after page of cards.

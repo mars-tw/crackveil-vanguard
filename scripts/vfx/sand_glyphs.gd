@@ -98,6 +98,7 @@ func _finish(ok: bool) -> void:
 		GameManager.sand_glyphs_solved += 1
 		GameManager.exclude_campaign_hazard(self, &"sand_glyphs_solved")
 		EntityFactory.spawn_death_burst(global_position + half, SAFE, 2.4, "gold_rain")
+		GameManager.record_battle_verdict("印記解開・無人受傷")
 		return
 	for hero in get_tree().get_nodes_in_group("heroes"):
 		if not hero is Node2D or hero.get("is_alive") == false:
@@ -108,6 +109,7 @@ func _finish(ok: bool) -> void:
 			hero.apply_movement_slow(STORM_SLOW_SECONDS, STORM_SLOW)
 		GameManager.sand_storm_hits += 1
 	EntityFactory.spawn_death_burst(global_position, HAZARD, 3.2, "burst")
+	GameManager.record_battle_verdict("砂暴襲隊・印記未解")
 
 func _glyph(at: Vector2, word: String, state: int) -> void:
 	# state: 0 waiting, 1 next, 2 stepped

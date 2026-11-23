@@ -176,6 +176,7 @@ func _strike() -> void:
 			if hero != GameManager.player and hero is Node2D and hero.global_position.distance_to(post) <= PYLON_RADIUS and hero.get("display_name") != null:
 				catcher = str(hero.get("display_name"))
 				break
+		GameManager.record_battle_verdict("分流成功・%s接住雷柱" % catcher if catcher != "" else "分流成功・無人受傷")
 		return
 	if is_instance_valid(GameManager.player):
 		fail_reason = fail_reason_for(global_position, GameManager.player.global_position, half)
@@ -193,6 +194,7 @@ func _strike() -> void:
 		GameManager.storm_pylon_hits += 1
 	if hits > 0:
 		last_mark_time = GameManager.elapsed_time
+	GameManager.record_battle_verdict("分流失敗・" + fail_reason)
 
 # R34: the name plate and the split result draw on the top layer, so the
 # captain's floor halo and squad markers never cover them.

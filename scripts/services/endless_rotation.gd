@@ -232,4 +232,5 @@ static func summary_lines(data: Dictionary) -> String:
 	if data.is_empty():
 		return ""
 	var rows: Array = data.get("rules", [])
-	return "遇到 %d 種規則・處理成功 %d/%d 次\n%s" % [rows.size(), int(data.get("handled", 0)), int(data.get("cast", 0)), str(data.get("tip", ""))]
+	# R51: 無盡段 pairs with the result's 關卡段 seal line (same 處理成功 count).
+	return "無盡段：遇到 %d 種規則・處理成功 %d/%d 次\n%s" % [rows.size(), int(data.get("handled", 0)), int(data.get("cast", 0)), str(data.get("tip", ""))]

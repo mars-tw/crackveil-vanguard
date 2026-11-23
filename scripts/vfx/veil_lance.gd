@@ -109,11 +109,13 @@ func _strike() -> void:
 		var guard_at: Vector2 = GameManager.player.global_position
 		EntityFactory.spawn_death_burst(guard_at, SAFE, 2.6, "gold_rain")
 		GameManager.request_combat_impact(4.0, 0.03)
+		GameManager.record_battle_verdict("隊長護住%s" % target_name)
 		return
 	if target.has_method("take_damage"):
 		target.take_damage(LANCE_DAMAGE, _from())
 	EntityFactory.spawn_death_burst(target.global_position, HAZARD, 2.2, "burst")
 	GameManager.veil_lance_hits += 1
+	GameManager.record_battle_verdict("%s被影槍刺中" % target_name)
 
 func _from() -> Vector2:
 	return source.global_position if is_instance_valid(source) else target.global_position + Vector2(0, -320)
