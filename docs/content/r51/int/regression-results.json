@@ -1,0 +1,801 @@
+{
+ "what": "deploy-web.yml 的素材／字型檢查與「Run Godot regression gates」整段，本機照順序各跑一次（Godot 4.7.2 headless --fixed-fps 60；先把工作區轉成 CI 的 Unix 換行，跑完還原）",
+ "commit": "57e34b0（0.80.0-content-r51，R51 三線合併＋整合修正＋版本與 CI）",
+ "date": "2026-11-23",
+ "pre_checks": [
+  {
+   "tool": "tools/build_font_subset.py",
+   "code": 0,
+   "last_line": "Output font bytes: 1538176"
+  },
+  {
+   "tool": "tools/check_sprite_luminance.py",
+   "code": 0,
+   "last_line": "SPRITE_COLOR_PASS characters=17"
+  },
+  {
+   "tool": "tools/verify_r25_c2pa.py",
+   "code": 0,
+   "last_line": "R25_C2PA_PASS masters=9 summary=docs/evidence/R25/c2pa_verification.json"
+  },
+  {
+   "tool": "tools/check_r37_release_assets.py",
+   "code": 0,
+   "last_line": "R37_RELEASE_ASSETS_PASS checks=31 failed=0"
+  },
+  {
+   "tool": "tools/check_r38_content_assets.py",
+   "code": 0,
+   "last_line": "R38_CONTENT_ASSETS_PASS actors9=true originalposes144=true source_hashes=true runtime_atlas=true stages10=true"
+  },
+  {
+   "tool": "tools/check_r44_runtime_assets.py",
+   "code": 0,
+   "last_line": "R44_RUNTIME_ASSETS_PASS paths=35 presets=4 relocated=8"
+  }
+ ],
+ "font_subset_rebuild_identical": true,
+ "passed": 105,
+ "total": 105,
+ "script_errors": 0,
+ "results": [
+  {
+   "test": "R14RegressionTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 5.8,
+   "ok": true
+  },
+  {
+   "test": "R29MenuModalTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.1,
+   "ok": true
+  },
+  {
+   "test": "TrueAnimationRegressionTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.2,
+   "ok": true
+  },
+  {
+   "test": "PoolContractTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 3.2,
+   "ok": true
+  },
+  {
+   "test": "GameplayCapTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 3.5,
+   "ok": true
+  },
+  {
+   "test": "SquadSmokeTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 10.8,
+   "ok": true
+  },
+  {
+   "test": "WeaponSmokeTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 9.6,
+   "ok": true
+  },
+  {
+   "test": "EnemyArtRegressionTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.1,
+   "ok": true
+  },
+  {
+   "test": "CombatR32RegressionTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "R32LootTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.3,
+   "ok": true
+  },
+  {
+   "test": "CombatR33RegressionTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "R33ExperienceRegressionTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.3,
+   "ok": true
+  },
+  {
+   "test": "R36WorldEliteTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 3.5,
+   "ok": true
+  },
+  {
+   "test": "R34WorldMapUITest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.0,
+   "ok": true
+  },
+  {
+   "test": "AttackVfxR34PoolTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.2,
+   "ok": true
+  },
+  {
+   "test": "IndependentStageR34Probe",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.1,
+   "ok": true
+  },
+  {
+   "test": "R34CampaignTransitionTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 6.3,
+   "ok": true
+  },
+  {
+   "test": "CaptainComboChannelR35Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.0,
+   "ok": true
+  },
+  {
+   "test": "R35EndlessCriticalTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 7.4,
+   "ok": true
+  },
+  {
+   "test": "FirepowerR36Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 4.1,
+   "ok": true
+  },
+  {
+   "test": "AutoChannelR36Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "ProjectilePerformanceR36Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.2,
+   "ok": true
+  },
+  {
+   "test": "R36SummonIntegrationTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.9,
+   "ok": true
+  },
+  {
+   "test": "R36SummonRegressionTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 5.1,
+   "ok": true
+  },
+  {
+   "test": "ReviewR36RootTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.9,
+   "ok": true
+  },
+  {
+   "test": "RewardSpecialR36Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 3.4,
+   "ok": true
+  },
+  {
+   "test": "R36TouchClearanceTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 3.8,
+   "ok": true
+  },
+  {
+   "test": "CombatPolishR37Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.8,
+   "ok": true
+  },
+  {
+   "test": "R37WorldPolishTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.2,
+   "ok": true
+  },
+  {
+   "test": "R38ContentTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 4.3,
+   "ok": true
+  },
+  {
+   "test": "R38HeroWeaponTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.1,
+   "ok": true
+  },
+  {
+   "test": "R38MapExpansionTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.2,
+   "ok": true
+  },
+  {
+   "test": "R38ArtGate",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.7,
+   "ok": true
+  },
+  {
+   "test": "R39MobileHUDTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 4.8,
+   "ok": true
+  },
+  {
+   "test": "R40FacingAttackTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 3.4,
+   "ok": true
+  },
+  {
+   "test": "R41RuntimeBudgetTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.4,
+   "ok": true
+  },
+  {
+   "test": "SpawnDensityR32Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "R42FormationTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 5.7,
+   "ok": true
+  },
+  {
+   "test": "R43MobileTacticsTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 6.3,
+   "ok": true
+  },
+  {
+   "test": "R44StoreTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 3.7,
+   "ok": true
+  },
+  {
+   "test": "ContentR1Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 4.8,
+   "ok": true
+  },
+  {
+   "test": "ContentR1NavigationTest",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 28.4,
+   "ok": true
+  },
+  {
+   "test": "ContentR2Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 4.9,
+   "ok": true
+  },
+  {
+   "test": "ContentR21Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 5.2,
+   "ok": true
+  },
+  {
+   "test": "ContentR3Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 14.4,
+   "ok": true
+  },
+  {
+   "test": "ContentR4Test",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 5.0,
+   "ok": true
+  },
+  {
+   "test": "content_r5_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.7,
+   "ok": true
+  },
+  {
+   "test": "content_r6_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.7,
+   "ok": true
+  },
+  {
+   "test": "content_r7_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.8,
+   "ok": true
+  },
+  {
+   "test": "content_r8_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "content_r9_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.2,
+   "ok": true
+  },
+  {
+   "test": "content_r10_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.9,
+   "ok": true
+  },
+  {
+   "test": "content_r11_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.0,
+   "ok": true
+  },
+  {
+   "test": "content_r12_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.0,
+   "ok": true
+  },
+  {
+   "test": "content_r13_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.6,
+   "ok": true
+  },
+  {
+   "test": "content_r14_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.7,
+   "ok": true
+  },
+  {
+   "test": "content_r15_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.8,
+   "ok": true
+  },
+  {
+   "test": "content_r16_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "content_r17_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.7,
+   "ok": true
+  },
+  {
+   "test": "content_r18_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.7,
+   "ok": true
+  },
+  {
+   "test": "content_r19_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.0,
+   "ok": true
+  },
+  {
+   "test": "content_r20_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.6,
+   "ok": true
+  },
+  {
+   "test": "content_r21_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "content_r22_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.7,
+   "ok": true
+  },
+  {
+   "test": "content_r23_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.6,
+   "ok": true
+  },
+  {
+   "test": "content_r24_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.6,
+   "ok": true
+  },
+  {
+   "test": "content_r25_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.6,
+   "ok": true
+  },
+  {
+   "test": "content_r26_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.5,
+   "ok": true
+  },
+  {
+   "test": "content_r27_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.8,
+   "ok": true
+  },
+  {
+   "test": "content_r28_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "content_r29_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.7,
+   "ok": true
+  },
+  {
+   "test": "content_r30_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "content_r31_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.6,
+   "ok": true
+  },
+  {
+   "test": "content_r32_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.6,
+   "ok": true
+  },
+  {
+   "test": "content_r33_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.1,
+   "ok": true
+  },
+  {
+   "test": "content_r34_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.4,
+   "ok": true
+  },
+  {
+   "test": "content_r35_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.7,
+   "ok": true
+  },
+  {
+   "test": "content_r36_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "content_r37_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.5,
+   "ok": true
+  },
+  {
+   "test": "content_r38_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "content_r39_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.8,
+   "ok": true
+  },
+  {
+   "test": "content_r40_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.0,
+   "ok": true
+  },
+  {
+   "test": "content_r41_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.0,
+   "ok": true
+  },
+  {
+   "test": "content_r42_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.2,
+   "ok": true
+  },
+  {
+   "test": "content_r43_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "content_r44_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "content_r45_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "expedition_progress_test.gd@expedition_r46",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.8,
+   "ok": true
+  },
+  {
+   "test": "expedition_integration_test.gd@expedition_integration",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 3.3,
+   "ok": true
+  },
+  {
+   "test": "content_r47_test.gd",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.9,
+   "ok": true
+  },
+  {
+   "test": "forge_core_integration_test.gd@forge_core",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 4.6,
+   "ok": true
+  },
+  {
+   "test": "content_r48_test.gd@content_r48",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.7,
+   "ok": true
+  },
+  {
+   "test": "forge_core_r48_integration_test.gd@forge_core_r48",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 5.3,
+   "ok": true
+  },
+  {
+   "test": "content_r49_test.gd@content_r49",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.9,
+   "ok": true
+  },
+  {
+   "test": "combat_readability_r49_test.gd@combat_readability_r49",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 1.5,
+   "ok": true
+  },
+  {
+   "test": "endless_rotation_r49_test.gd@endless_rotation_r49",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.9,
+   "ok": true
+  },
+  {
+   "test": "endless_rotation_r49_test.gd@endless_rotation_r49_phone phone",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.9,
+   "ok": true
+  },
+  {
+   "test": "endless_practice_r50_test.gd@content_r50",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 2.3,
+   "ok": true
+  },
+  {
+   "test": "content_r51_text_test.gd@content_r51_text",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 6.7,
+   "ok": true
+  },
+  {
+   "test": "combat_clarity_r51_test.gd@combat_clarity_r51",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 206.8,
+   "ok": true
+  },
+  {
+   "test": "content_r51_teach_test.gd@content_r51_teach",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 32.2,
+   "ok": true
+  },
+  {
+   "test": "R31EndgameGate.tscn",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 3.5,
+   "ok": true
+  },
+  {
+   "test": "test_r32_loading_recovery.mjs",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 0.1,
+   "ok": true
+  },
+  {
+   "test": "test_r36_webgl_state_cache.cjs",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 0.1,
+   "ok": true
+  },
+  {
+   "test": "test_r41_mobile_startup.cjs",
+   "code": 0,
+   "script_errors": 0,
+   "seconds": 0.1,
+   "ok": true
+  }
+ ],
+ "separate_runs": [
+  {
+   "test": "combat_clarity_r51_test.gd -- phone (CV_QA_PROFILE=combat_clarity_r51_phone)",
+   "code": 0,
+   "checks": 45,
+   "seconds": 232,
+   "note": "沒加進 CI（見報告）"
+  },
+  {
+   "test": "content_r51_text_test.gd，全新存檔（CV_QA_PROFILE=cv51int_text_fresh1）",
+   "code": 0,
+   "checks": 1058,
+   "text_boxes": 6602,
+   "issues": 0
+  },
+  {
+   "test": "content_r51_text_test.gd，已看過首封教學的存檔（CV_QA_PROFILE=content_r51_text）",
+   "code": 0,
+   "checks": 1058,
+   "text_boxes": 6602,
+   "issues": 0
+  }
+ ]
+}
