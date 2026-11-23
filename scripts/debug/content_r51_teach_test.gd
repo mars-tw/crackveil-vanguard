@@ -225,7 +225,12 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 			shown_until = gm.elapsed_time
 		elif shown_from >= 0.0 and relay.lesson_active():
 			broken = true
-			row["broken_by"] = text
+			if not row.has("broken_by"):
+				row["broken_by"] = text
+				row["broken_at"] = snappedf(gm.elapsed_time, 0.01)
+				row["broken_visible"] = hud.tactical_hint.visible
+		if not row.has("guards_spawned_at") and not relay.pressure.enemies.is_empty():
+			row["guards_spawned_at"] = snappedf(gm.elapsed_time, 0.01)
 		# A tide during the lesson takes the second line, never the first.
 		if showing and not tide_injected and gm.elapsed_time >= shown_from + 1.0:
 			var tide: Node2D = TIDE.new()
@@ -263,6 +268,7 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 	check(tide_injected and tide_line_seen and not tide_replaced, "%s a tide during the lesson takes the second line" % label)
 	check(str(row.get("bar_at_first_frame", "")).contains("預警"), "%s the warning countdown is on the bar when the lesson appears" % label)
 	check(absf(strike - (open_time + PRESSURE.WARNING)) <= 0.05, "%s first strike still lands at open + warning (%.2f)" % [label, strike])
+	check(absf(float(row.get("guards_spawned_at", -1.0)) - open_time) <= 0.05, "%s seal guards still spawn when the seal opens (%s)" % [label, row.get("guards_spawned_at", -1)])
 	check(meta.seal_lesson_seen, "%s lesson is saved as seen" % label)
 	# The seal wave's verdict reached the battle report without a toast.
 	var journal: Node = hud.battle_journal

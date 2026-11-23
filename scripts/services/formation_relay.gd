@@ -31,7 +31,8 @@ var lesson_warning_left := -1.0
 const LESSON_SECONDS := 6.0
 # R51: the first-ever seal wave starts its warning this much before the seal
 # opens, so the lesson appears with WARNING + LESSON_LEAD left to read it.
-# The strike still lands when it always did (open time + WARNING).
+# Only the zone, countdown and lesson come early: the guards still spawn and
+# the strike still lands when they always did (open time, open time + WARNING).
 const LESSON_LEAD := 2.0
 # R51: resolved seal waves already sent to the battle report (戰報).
 var reported_waves := 0
@@ -529,7 +530,7 @@ func advance(delta: float) -> void:
 		if not MetaProgress.seal_lesson_seen and not pressure.started and GameManager.elapsed_time >= OPEN_TIMES[mini(step,2)] - LESSON_LEAD:
 			var lead_warning: float = OPEN_TIMES[mini(step,2)] + pressure.WARNING - GameManager.elapsed_time
 			_start_lesson(lead_warning)
-			pressure.begin(lead_warning)
+			pressure.begin(lead_warning, false)
 			_refresh_hud_bar()
 		return
 	if not pressure.started and not MetaProgress.seal_lesson_seen:
@@ -537,6 +538,8 @@ func advance(delta: float) -> void:
 		pressure.begin()
 		_refresh_hud_bar()
 	pressure.begin()
+	# The early lesson warning's guards arrive now, at the usual open time.
+	pressure.spawn_pending_threats()
 	var correct: bool = GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,squad.get_formation_id())
 	var was_synergy := synergy_active_last
 	synergy_active = correct and pressure.started and pressure.phase in ["warning","active"]

@@ -35,6 +35,9 @@ var warning_seconds := WARNING
 # accepted formation at the strike, for the endless result's campaign line.
 var waves_resolved := 0
 var waves_answered := 0
+# R51: an early lesson warning draws its zone and countdown first; the guards
+# still arrive when the seal opens, so kills, XP and the strike keep their time.
+var threats_pending := false
 const ZONE_FILL_WARNING := 0.03
 const ZONE_FILL_ACTIVE := 0.07
 const ZONE_EDGE_WIDTH := 2.2
@@ -52,6 +55,7 @@ func configure(point: Vector2, index: int) -> void:
 	started = false
 	phase = "waiting"
 	warning_seconds = WARNING
+	threats_pending = false
 	targets.clear()
 	hit_registry.clear()
 	# A new seal starts without the previous seal's verdict.
@@ -72,12 +76,20 @@ func configure(point: Vector2, index: int) -> void:
 		add_child(tag_layer)
 	queue_redraw()
 
-func begin(first_warning: float = WARNING) -> void:
+func begin(first_warning: float = WARNING, spawn_now: bool = true) -> void:
 	if started:
 		return
 	started = true
-	_spawn_threats()
+	if spawn_now:
+		_spawn_threats()
+	else:
+		threats_pending = true
 	_lock_warning(first_warning)
+
+func spawn_pending_threats() -> void:
+	if threats_pending:
+		threats_pending = false
+		_spawn_threats()
 
 func _spawn_threats() -> void:
 	var spawner := GameManager.arena.get_node_or_null("EnemySpawner") if is_instance_valid(GameManager.arena) else null
