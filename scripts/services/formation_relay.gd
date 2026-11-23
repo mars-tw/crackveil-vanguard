@@ -1265,7 +1265,6 @@ func _draw_text_layer() -> void:
 		_draw_verdict()
 		_draw_switch_card()
 		_draw_pointer_marks()
-		_draw_seal_count()
 	# Drawn last so the next seal's marker never covers the success line.
 	_draw_seal_flash()
 
@@ -1345,19 +1344,22 @@ func _draw_seal_count() -> void:
 		if cover <= 0.0:
 			break
 	seal_plate_bounds = xf * box
-	_reserve_for_plates(box)
-	CLARITY.rec_rect(text_layer, box, "text")
+	# R52: part of the seal's ground decal, under the units (on a phone the
+	# squad stands all around the seal and a plate above them hid bodies); the
+	# top bar and the 第N道 marker carry the same number above everything.
+	Enemy.reserve_label_area(xf * box, self)
+	CLARITY.rec_rect(self, box, "seal")
 	var full := on_seal >= SEAL_NEED
 	var ink := Color("bdf5a8") if full else Color("ffdcac")
-	text_layer.draw_rect(box, Color(0.03, 0.05, 0.09, 0.86), true)
-	text_layer.draw_rect(box, Color(ink, 0.9), false, 1.5, true)
+	draw_rect(box, Color(0.03, 0.05, 0.09, 0.86), true)
+	draw_rect(box, Color(ink, 0.9), false, 1.5, true)
 	for i in range(SEAL_NEED):
 		var pip := box.position + Vector2(14.0 + float(i) * SEAL_PIP_STEP, size.y * 0.5)
 		if i < on_seal:
-			text_layer.draw_circle(pip, 6.0, ink)
+			draw_circle(pip, 6.0, ink)
 		else:
-			text_layer.draw_arc(pip, 5.5, 0.0, TAU, 16, Color(ink, 0.75), 2.0, true)
-	text_layer.draw_string(FONT, box.position + Vector2(float(SEAL_NEED) * SEAL_PIP_STEP + 14.0, 24.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE, ink)
+			draw_arc(pip, 5.5, 0.0, TAU, 16, Color(ink, 0.75), 2.0, true)
+	draw_string(FONT, box.position + Vector2(float(SEAL_NEED) * SEAL_PIP_STEP + 14.0, 24.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE, ink)
 
 func _draw_switch_card() -> void:
 	if switch_card_time >= SWITCH_CARD_SECONDS or switch_card_text == "" or not is_instance_valid(GameManager.player):
@@ -1622,6 +1624,7 @@ func _draw() -> void:
 		draw_line(tip, tip - direction.rotated(0.65) * 12, color, 3, true)
 		draw_line(tip, tip - direction.rotated(-0.65) * 12, color, 3, true)
 		CLARITY.rec_line(self, PackedVector2Array([tip - direction * 18, tip]), 3.0, "seal")
+	_draw_seal_count()
 	_draw_offscreen_pointer()
 
 static func _grow_area(area: Rect2, add: Rect2) -> Rect2:
