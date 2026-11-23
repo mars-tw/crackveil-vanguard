@@ -257,6 +257,7 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, CUT_RADIUS - 10.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(cut / CUT_SECONDS, 0.0, 1.0), 40, Color(SAFE, 1.0), 6.0, true)
 
 func _plate(plate: Rect2, text: String, tone: Color, size: int) -> void:
+	CLARITY.rec_rect(mark_layer, plate, "text")
 	mark_layer.draw_rect(plate, Color("0d1426", 0.92), true)
 	mark_layer.draw_rect(plate, Color(tone, 0.95), false, 2.0)
 	mark_layer.draw_string(FONT, plate.position + Vector2(10, size + 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff3fb"))
@@ -271,11 +272,20 @@ func _place_plate(rect: Rect2) -> Rect2:
 	var unit := view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x)
 	var shift := Vector2(clampf(screen.position.x, 12.0 * unit, view.x - screen.size.x - 140.0 * unit) - screen.position.x, clampf(screen.position.y, 120.0 * unit, view.y - screen.size.y - 110.0 * unit) - screen.position.y)
 	rect.position += shift / maxf(0.01, xf.get_scale().x)
-	var placed: Rect2 = TIDE.first_clear(rect, xf, Enemy.active_label_areas_except(mark_layer))
+	var taken := Enemy.active_label_areas_except(mark_layer)
+	# R51: and a gap, so the bloom plate, the 第N道 marker and the seal verdict
+	# no longer sit edge to edge in one stack.
+	if not CLARITY.r50_layout:
+		for i in taken.size():
+			taken[i] = taken[i].grow(PLATE_GAP * unit)
+		taken.append_array(CLARITY.body_screen_rects(self))
+	var placed: Rect2 = TIDE.first_clear(rect, xf, taken)
 	Enemy.reserve_label_area(xf * placed, mark_layer)
 	return placed
 
 const TIDE := preload("res://scripts/vfx/tide_sigil.gd")
+const PLATE_GAP := 8.0
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 const VINE := Color("7fd68a")
 
 # R41: the bloom's cost on the ground: a vine loop under each slowed hero
@@ -302,6 +312,7 @@ func _draw_aftermath() -> void:
 
 func _draw_marks() -> void:
 	Enemy.clear_label_areas(mark_layer)
+	CLARITY.begin_covers(mark_layer)
 	if not done:
 		if BattleLayout.compact_battle(get_viewport_rect().size):
 			return

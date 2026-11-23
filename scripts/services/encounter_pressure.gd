@@ -34,6 +34,11 @@ const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const FORMATION_ORDER := ["wedge", "ring", "scatter"]
 const FORMATION_NAMES := {"wedge": "楔形", "ring": "圓陣", "scatter": "散兵"}
 const FORMATION_COLORS := {"wedge": Color("ffae78"), "ring": Color("91dafa"), "scatter": Color("b2ec9b")}
+# R51: lanes, landing circles and their runes are ground decals under the
+# units; the answer badges and their captions are painted with the 楔快／圓慢
+# tags on tag_layer (above the units), from answer_marks recorded in _draw.
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
+var answer_marks: Array = []
 
 func configure(point: Vector2, index: int) -> void:
 	anchor = point
@@ -53,7 +58,7 @@ func configure(point: Vector2, index: int) -> void:
 		if is_instance_valid(enemy):
 			enemy.set_meta("seal_guard",false)
 	enemies.clear()
-	z_index = 2
+	z_index = 2 if CLARITY.r50_layout else 1
 	if not is_instance_valid(tag_layer):
 		tag_layer = Node2D.new()
 		tag_layer.name = "PaceTagLayer"
@@ -190,7 +195,13 @@ func seal_banner_showing() -> bool:
 	var relay := get_parent()
 	return relay != null and relay.get("seal_flash_time") != null and float(relay.get("seal_flash_time")) < float(relay.get("SEAL_FLASH_SECONDS"))
 
+# R51: the lanes and landing circles are the "attack" layer at the squad.
+func _note_attack(local_rect: Rect2) -> void:
+	if is_inside_tree():
+		CLARITY.note_center_layer("attack", (get_viewport().get_canvas_transform() * get_global_transform()) * local_rect, self)
+
 func _draw_rune(at: Vector2, color: Color, size: float) -> void:
+	CLARITY.rec_disc(self, at, size * 0.85, "attack")
 	draw_colored_polygon(PackedVector2Array([at+Vector2(0,-size),at+Vector2(size*0.7,0),at+Vector2(0,size),at+Vector2(-size*0.7,0)]),Color("101b30",0.85))
 	draw_polyline(PackedVector2Array([at+Vector2(0,-size),at+Vector2(size*0.7,0),at+Vector2(0,size),at+Vector2(-size*0.7,0),at+Vector2(0,-size)]),color,1.6,true)
 
@@ -243,8 +254,25 @@ static func pace_detail(kind_value: String, id: String) -> String:
 	var node: String = str(GameManager.active_starting_node) if is_instance_valid(GameManager) else ""
 	return "%d秒 補%d" % [int(catalog.seal_seconds(node, kind_value, id)), catalog.applied_seal_heal(node, kind_value, id)]
 func _draw_pace_tags() -> void:
+	CLARITY.begin_covers(tag_layer)
+	for mark in answer_marks:
+		match str(mark[0]):
+			"texture":
+				tag_layer.draw_texture_rect(mark[1], mark[2], false, mark[3])
+				if tag_layer.modulate.a >= 0.5:
+					CLARITY.rec_disc(tag_layer, (mark[2] as Rect2).get_center(), (mark[2] as Rect2).size.x * 0.45, "attack")
+			"caption":
+				var backing: Rect2 = mark[1]
+				tag_layer.draw_rect(backing, Color("08121f", 0.88), true)
+				tag_layer.draw_rect(backing, mark[2], false, 1.5, true)
+				tag_layer.draw_string_outline(FONT, mark[3], str(mark[4]), HORIZONTAL_ALIGNMENT_CENTER, 180, 20, 7, Color("08121f", 0.92))
+				tag_layer.draw_string(FONT, mark[3], str(mark[4]), HORIZONTAL_ALIGNMENT_CENTER, 180, 20, mark[5])
+				if tag_layer.modulate.a >= 0.5:
+					CLARITY.rec_rect(tag_layer, backing, "attack")
 	for row in pace_tags:
 		var tag: Rect2 = row[0]
+		if tag_layer.modulate.a >= 0.5:
+			CLARITY.rec_rect(tag_layer, tag, "attack")
 		var fast: bool = row[1] == "快"
 		var tint := (Color("ffd27a") if fast else Color("7fe3ff")) * Color(row[4])
 		tag_layer.draw_rect(tag, Color("08121f", 0.92), true)
@@ -308,6 +336,17 @@ static func answer_hits(icons: Rect2, above: Rect2, below: Rect2, count: int, hu
 # R41: above or below whichever artillery target leaves the badge and its tags
 # clear of the HUD, instead of vanishing when the first target sits under the top bar.
 func answer_spot(targets: Array) -> Vector2:
+	# R51: first a spot whose badges and tags keep off every member's body
+	# (the landing circles are on the members, so the spot above one target
+	# could sit on another member).
+	if not CLARITY.r50_layout and is_inside_tree():
+		var bodies := CLARITY.body_screen_rects(self)
+		var xf := get_viewport().get_canvas_transform() * get_global_transform()
+		for target in targets:
+			for dy in [-96.0, 120.0, -150.0, 170.0]:
+				var spot: Vector2 = target + Vector2(0, dy)
+				if not _answer_under_hud(spot) and not _under_equipment_bar(tags_area(spot, 2, false)) and not _answer_hits_hud(spot, 2) and not CLARITY.hits_bodies(xf * tags_area(spot, 2, false), bodies):
+					return spot
 	for target in targets:
 		for dy in [-96.0, 120.0]:
 			var center: Vector2 = target + Vector2(0, dy)
@@ -315,11 +354,59 @@ func answer_spot(targets: Array) -> Vector2:
 				return center
 	return targets[0] + Vector2(0, -96)
 
+# R51: of these spots, the one whose badges and tags (above or below them)
+# cover the members' bodies least, clear of the HUD and the equipment bar;
+# the first clear one wins at once.
+const ANSWER_SHIFTS := [Vector2.ZERO, Vector2(0, -84), Vector2(0, 84), Vector2(-72, 0), Vector2(72, 0), Vector2(0, -140), Vector2(0, 140), Vector2(-72, -84), Vector2(72, -84), Vector2(-72, 84), Vector2(72, 84), Vector2(0, -200), Vector2(0, 200)]
+# The spot found last frame is tried first, so the badges do not hop about
+# as members walk past. When every spot is on a member, the badges and tags
+# fade to YIELD_ALPHA (the tag layer's modulate) and the body shows through.
+var _answer_shift := Vector2.ZERO
+var answer_alpha := 1.0
+func _answer_off_bodies(center: Vector2) -> Vector2:
+	answer_alpha = 1.0
+	if not is_inside_tree():
+		return center
+	var bodies := CLARITY.body_screen_rects(self)
+	if bodies.is_empty():
+		return center
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var best := center
+	var best_cover := INF
+	var shifts: Array = [_answer_shift]
+	shifts.append_array(ANSWER_SHIFTS)
+	for shift in shifts:
+		var spot: Vector2 = center + shift
+		if _answer_under_hud(spot) or _under_equipment_bar(tags_area(spot, 2, false)) or _answer_hits_hud(spot, 2):
+			continue
+		var footprint: Rect2 = xf * tags_area(spot, 2, false).merge(tags_area(spot, 2, true))
+		# a phone draws one small badge and no tags
+		if BattleLayout.compact_battle(get_viewport_rect().size):
+			footprint = xf * Rect2(spot - Vector2.ONE * BADGE_SIZE * 0.35, Vector2.ONE * BADGE_SIZE * 0.7)
+		var cover := 0.0
+		for body in bodies:
+			cover += footprint.intersection(body).get_area()
+		if cover <= 0.0:
+			_answer_shift = shift
+			return spot
+		if cover < best_cover:
+			best_cover = cover
+			best = spot
+	answer_alpha = CLARITY.YIELD_ALPHA
+	_answer_shift = best - center
+	return best
+
 func _draw_answer(center: Vector2) -> void:
 	# R11: the next seal's answer badge waits until the seal banner fades, so it
 	# never covers the banner's reward line.
 	if seal_banner_showing():
 		return
+	# R51: the badges and their 楔快／圓慢 tags step off the members' bodies
+	# (at a lane's end they sat on the members standing in it).
+	if not CLARITY.r50_layout:
+		center = _answer_off_bodies(center)
+		if is_instance_valid(tag_layer):
+			tag_layer.modulate.a = answer_alpha
 	# R15: the fast-seal (primary) answer first, matching the top bar.
 	var accepted: Array[String] = []
 	var primary := str(GameManager.STARTING_BUILD.PRIMARY.get(kind, ""))
@@ -350,7 +437,7 @@ func _draw_answer(center: Vector2) -> void:
 	if BattleLayout.compact_battle(get_viewport_rect().size):
 		var answer := primary if wrong else current
 		var size := Vector2.ONE * BADGE_SIZE * 0.65
-		draw_texture_rect(BADGES[answer], Rect2(center - size * 0.5, size), false)
+		_answer_texture(BADGES[answer], Rect2(center - size * 0.5, size), Color.WHITE)
 		return
 	# R40: the tags go under the badges when a HUD notice or another plate
 	# already holds the space above them.
@@ -359,7 +446,7 @@ func _draw_answer(center: Vector2) -> void:
 		var offset := Vector2((i - (count - 1) * 0.5) * (BADGE_SIZE + 6.0), 0)
 		var rect := Rect2(center + offset - Vector2.ONE * BADGE_SIZE * 0.5, Vector2.ONE * BADGE_SIZE)
 		var ink := Color.WHITE if accepted[i] == current or (wrong and accepted[i] == primary) else Color(0.62, 0.62, 0.62)
-		draw_texture_rect(BADGES[accepted[i]], rect, false, ink)
+		_answer_texture(BADGES[accepted[i]], rect, ink)
 		# R16: each badge says whether it is the fast or the slow answer.
 		if count > 1:
 			var pace := "快" if i == 0 and accepted[i] == primary else "慢"
@@ -376,7 +463,7 @@ func _draw_answer(center: Vector2) -> void:
 				row.append(GameManager.STARTING_BUILD.seal_time_source(GameManager.active_starting_node, kind, accepted[i]))
 		if wrong:
 			var pulse := 0.6 + 0.4 * absf(sin(clock * 6.0))
-			draw_texture_rect(WRONG_RING, rect.grow(6.0), false, Color(1, 1, 1, pulse))
+			_answer_texture(WRONG_RING, rect.grow(6.0), Color(1, 1, 1, pulse))
 	# R20: with two answers the 楔快／圓慢 tags already name both formations and
 	# the top bar compares them, so the "可用：…" caption is not repeated here
 	# (it stays for a single required answer and for a wrong formation).
@@ -402,15 +489,32 @@ func _draw_answer(center: Vector2) -> void:
 		var xf := get_viewport().get_canvas_transform() * get_global_transform()
 		var icons := Rect2(center - Vector2(count * (BADGE_SIZE + 6.0) * 0.5, BADGE_SIZE * 0.5), Vector2(count * (BADGE_SIZE + 6.0), BADGE_SIZE))
 		Enemy.reserve_label_area(xf * icons.merge(badge_backing), self)
-	draw_rect(badge_backing, Color("08121f", 0.88), true)
-	draw_rect(badge_backing, Color("ff8a99" if wrong else FORMATION_COLORS[accepted[0]], 0.85), false, 1.5, true)
-	draw_string_outline(FONT, at, text, HORIZONTAL_ALIGNMENT_CENTER, 180, 20, 7, Color("08121f", 0.92))
-	draw_string(FONT, at, text, HORIZONTAL_ALIGNMENT_CENTER, 180, 20, Color("ff8a99") if wrong else FORMATION_COLORS[accepted[0]])
+	if CLARITY.r50_layout:
+		draw_rect(badge_backing, Color("08121f", 0.88), true)
+		draw_rect(badge_backing, Color("ff8a99" if wrong else FORMATION_COLORS[accepted[0]], 0.85), false, 1.5, true)
+		draw_string_outline(FONT, at, text, HORIZONTAL_ALIGNMENT_CENTER, 180, 20, 7, Color("08121f", 0.92))
+		draw_string(FONT, at, text, HORIZONTAL_ALIGNMENT_CENTER, 180, 20, Color("ff8a99") if wrong else FORMATION_COLORS[accepted[0]])
+		CLARITY.rec_rect(self, badge_backing, "attack")
+		return
+	answer_marks.append(["caption", badge_backing, Color("ff8a99" if wrong else FORMATION_COLORS[accepted[0]], 0.85), at, text, Color("ff8a99") if wrong else FORMATION_COLORS[accepted[0]]])
+
+# R51: a badge goes to the tag layer (over the units, under nothing on the
+# ground); with the R50 layout it is drawn here, on the pressure node.
+func _answer_texture(texture: Texture2D, rect: Rect2, ink: Color) -> void:
+	if CLARITY.r50_layout:
+		draw_texture_rect(texture, rect, false, ink)
+		CLARITY.rec_disc(self, rect.get_center(), rect.size.x * 0.45, "attack")
+		return
+	answer_marks.append(["texture", texture, rect, ink])
 
 func _draw() -> void:
 	Enemy.clear_label_areas(self)
+	CLARITY.begin_covers(self)
 	pace_tags.clear()
+	answer_marks.clear()
+	answer_alpha = 1.0
 	if is_instance_valid(tag_layer):
+		tag_layer.modulate.a = 1.0
 		tag_layer.queue_redraw()
 	if not enabled or not started or not GameManager.game_running or get_tree().paused or phase == "recovery":
 		return
@@ -430,6 +534,7 @@ func _draw() -> void:
 			answer_lane = 0 if captain_at.distance_to(lanes[0].get_center()) <= captain_at.distance_to(lanes[1].get_center()) else 1
 		for lane_index in range(lanes.size()):
 			var lane: Rect2 = lanes[lane_index]
+			_note_attack(lane)
 			draw_rect(lane,Color(color,alpha),true)
 			var nw:=lane.position
 			var ne:=lane.position+Vector2(lane.size.x,0)
@@ -440,6 +545,7 @@ func _draw() -> void:
 				var crack := _crack_points(side[0],side[1],salt)
 				draw_polyline(crack,Color("101b30",0.85),7,true)
 				draw_polyline(crack,Color(color,edge_alpha),2.6,true)
+				CLARITY.rec_line(self, crack, 7.0, "attack")
 			for point in [nw,ne,sw,se]:
 				_draw_rune(point,Color(color,edge_alpha),9.0)
 			for i in range(1,3):
@@ -449,12 +555,14 @@ func _draw() -> void:
 				var tip := lane.position+Vector2(28+i*55,lane.size.y/2)
 				var dir := -1.0 if kind == "front" or lane.get_center().x > anchor.x else 1.0
 				draw_polyline(PackedVector2Array([tip+Vector2(-dir*11,-12),tip,tip+Vector2(-dir*11,12)]),Color("101b30",0.8),6,true)
+				CLARITY.rec_line(self, PackedVector2Array([tip+Vector2(-dir*11,-12),tip,tip+Vector2(-dir*11,12)]), 6.0, "attack")
 				draw_polyline(PackedVector2Array([tip+Vector2(-dir*11,-12),tip,tip+Vector2(-dir*11,12)]),color,3,true)
 			# Answer badge sits past the chevrons, on top of the lane art.
 			if lane_index == answer_lane:
 				_draw_answer(lane.position + Vector2(lane.size.x - 52, lane.size.y / 2))
 	else:
 		for target in targets:
+			_note_attack(Rect2(target - Vector2.ONE * 62.0, Vector2.ONE * 124.0))
 			draw_circle(target,47,Color(color,alpha))
 			var ring := PackedVector2Array()
 			for i in range(25):
@@ -464,9 +572,11 @@ func _draw() -> void:
 			# wave is warned a countdown arc that closes as the strike nears.
 			draw_polyline(ring,Color("101b30",0.9),9,true)
 			draw_polyline(ring,Color(color,maxf(edge_alpha,0.9)),4.0,true)
+			CLARITY.rec_ring(self, target, 47.0, 9.0, "attack")
 			if phase == "warning":
 				var left := clampf(1.0 - clock / WARNING, 0.0, 1.0)
 				draw_arc(target, 58.0, -PI * 0.5, -PI * 0.5 + TAU * left, 40, Color("101b30",0.9), 8.0, true)
+				CLARITY.rec_ring(self, target, 58.0, 8.0, "attack")
 				draw_arc(target, 58.0, -PI * 0.5, -PI * 0.5 + TAU * left, 40, Color("ffe6a6"), 4.0, true)
 			if is_inside_tree():
 				Enemy.reserve_plate_area(get_viewport().get_canvas_transform() * get_global_transform() * Rect2(target - Vector2.ONE * 62.0, Vector2.ONE * 124.0), self)

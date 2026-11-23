@@ -58,6 +58,7 @@ const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const MOON_BLOOM := preload("res://scripts/vfx/moon_bloom.gd")
 const VINE_SNARE := preload("res://scripts/vfx/vine_snare.gd")
 const TIDE := preload("res://scripts/vfx/tide_sigil.gd")
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 static var last_spawned: Node2D = null
 static var last_verdict_time := -99.0
 
@@ -182,6 +183,108 @@ static func socket_band(band: Rect2, walk: Vector2) -> Rect2:
 	var inset := Vector2(minf(SOCKET_ART_HALF, maxf(0.0, band.size.x - WIDE_BAND.x) * 0.5), minf(SOCKET_ART_HALF, maxf(0.0, band.size.y - WIDE_BAND.y) * 0.5))
 	return stay_band(Rect2(band.position + inset, band.size - inset * 2.0), walk)
 
+# R51: a socket's painted art (SOCKET_ART_HALF) plus a 6 px gap must sit inside
+# the screen (8 layout px in) and off every HUD box, both with the camera where
+# it is (xf) and once it has followed the captain onto the core (shifted by
+# `walk`; when no spot clears both, the camera at the drop comes first). Each
+# socket steps out of what covers it a few times (socket_off_hud); a socket
+# that cannot clear without landing on the other socket or the core keeps its
+# R48 spot. The far one stays the longer walk from the captain.
+const SOCKET_HUD_GAP := 6.0
+# Overlap (viewport px²) of a socket's art plus gap with the HUD boxes, plus
+# the part outside the screen, seen from both camera places.
+static func socket_cover(spot: Vector2, xf: Transform2D, hud: Array, view: Vector2, walk: Vector2, unit: float) -> float:
+	var room := Rect2(Vector2.ZERO, view).grow(-8.0 * unit)
+	var cover := 0.0
+	for shift in [Vector2.ZERO, walk]:
+		var screen: Rect2 = (xf * Rect2(spot - shift - Vector2.ONE * SOCKET_ART_HALF, Vector2.ONE * SOCKET_ART_HALF * 2.0)).grow(SOCKET_HUD_GAP * unit)
+		cover += screen.get_area() - screen.intersection(room).get_area()
+		for area in hud:
+			cover += screen.intersection(area).get_area()
+	return cover
+
+# Steps out of whatever covers the socket: each round tries leaving every
+# covering box by its four sides (and the screen edge inward) and keeps the
+# spot left with the least cover. INF when no spot comes out clear.
+static func socket_off_hud(spot: Vector2, xf: Transform2D, hud: Array, view: Vector2, walk: Vector2, unit: float) -> Vector2:
+	var zoom := maxf(0.01, xf.get_scale().x)
+	var cover := socket_cover(spot, xf, hud, view, walk, unit)
+	for attempt in range(5):
+		if cover <= 0.0:
+			return spot
+		var room := Rect2(Vector2.ZERO, view).grow(-8.0 * unit)
+		var best := spot
+		var best_cover := cover
+		for shift in [Vector2.ZERO, walk]:
+			var screen: Rect2 = (xf * Rect2(spot - shift - Vector2.ONE * SOCKET_ART_HALF, Vector2.ONE * SOCKET_ART_HALF * 2.0)).grow(SOCKET_HUD_GAP * unit)
+			var moves: Array[Vector2] = []
+			for area in hud:
+				if screen.intersects(area):
+					moves.append(Vector2(area.end.x - screen.position.x + 1.0, 0.0))
+					moves.append(Vector2(area.position.x - screen.end.x - 1.0, 0.0))
+					moves.append(Vector2(0.0, area.end.y - screen.position.y + 1.0))
+					moves.append(Vector2(0.0, area.position.y - screen.end.y - 1.0))
+			moves.append(Vector2(maxf(0.0, room.position.x - screen.position.x) - maxf(0.0, screen.end.x - room.end.x), maxf(0.0, room.position.y - screen.position.y) - maxf(0.0, screen.end.y - room.end.y)))
+			for move in moves:
+				var tried: Vector2 = spot + move / zoom
+				var tried_cover := socket_cover(tried, xf, hud, view, walk, unit)
+				if tried_cover < best_cover:
+					best_cover = tried_cover
+					best = tried
+		if best == spot:
+			break
+		spot = best
+		cover = best_cover
+	return spot if cover <= 0.0 else Vector2.INF
+
+static func sockets_off_hud(spots: Dictionary, core: Vector2, xf: Transform2D, hud: Array, view: Vector2, walk: Vector2, unit: float) -> Dictionary:
+	var result := spots.duplicate()
+	var core_gap := SOCKET_RADIUS + PICK_RADIUS + 24.0
+	for id in ["near", "far"]:
+		var current: Vector2 = result[id]
+		if socket_cover(current, xf, hud, view, walk, unit) <= 0.0:
+			continue
+		var other: Vector2 = result["far" if id == "near" else "near"]
+		# a narrow phone view may have no spot clear from both camera places;
+		# the one the player sees at the drop comes next
+		for cams in [walk, Vector2.ZERO]:
+			var moved := socket_off_hud(current, xf, hud, view, cams, unit)
+			if not (moved.is_finite() and moved.distance_to(other) >= SOCKET_RADIUS * 2.6 and moved.distance_to(core) >= core_gap):
+				# the phone band is too tight to step out locally: the nearest
+				# clear spot anywhere on screen that keeps both gaps
+				moved = socket_search(current, core, other, core_gap, xf, hud, view, cams, unit)
+			if moved.is_finite():
+				result[id] = moved
+				break
+	var captain_at := core - walk
+	if Vector2(result.far).distance_to(captain_at) < Vector2(result.near).distance_to(captain_at):
+		var swap: Vector2 = result.near
+		result.near = result.far
+		result.far = swap
+	return result
+
+# R51: the free spot (screen grid of 20 layout px) nearest to `spot` whose art
+# is clear of the HUD and the edge, at least `core_gap` from the core and 2.6
+# socket radii from the other socket; INF when there is none.
+static func socket_search(spot: Vector2, core: Vector2, other: Vector2, core_gap: float, xf: Transform2D, hud: Array, view: Vector2, walk: Vector2, unit: float) -> Vector2:
+	var to_world := xf.affine_inverse()
+	var reach := SOCKET_ART_HALF * maxf(0.01, xf.get_scale().x) + (SOCKET_HUD_GAP + 8.0) * unit
+	var step := 20.0 * unit
+	var best := Vector2.INF
+	var best_distance := INF
+	var y := reach
+	while y <= view.y - reach:
+		var x := reach
+		while x <= view.x - reach:
+			var world: Vector2 = to_world * Vector2(x, y)
+			var distance := world.distance_squared_to(spot)
+			if distance < best_distance and world.distance_to(core) >= core_gap and world.distance_to(other) >= SOCKET_RADIUS * 2.6 and socket_cover(world, xf, hud, view, walk, unit) <= 0.0:
+				best = world
+				best_distance = distance
+			x += step
+		y += step
+	return best
+
 # R48: a narrow phone band clamps a drop toward an elite above or below the
 # captain back onto the captain, who then picks it up without a step. Such a
 # drop turns sideways (toward the elite's side), where the band has room.
@@ -214,6 +317,13 @@ static func spawn(parent: Node, from: Node2D, captain: Node2D) -> Node2D:
 	var drop := clamp_to(band, VINE_SNARE.off_seal(drop_at(captain.global_position, from.global_position), PICK_RADIUS))
 	drop = drop_clear(captain.global_position, from.global_position, band, drop)
 	var spots := pick_sockets(captain.global_position, drop, from.global_position - captain.global_position, socket_band(band, drop - captain.global_position))
+	# R51: both painted sockets start whole on screen and clear of every HUD
+	# box, seen from where the captain stands now and from the core once the
+	# captain has walked onto it (a phone band let the art reach under the
+	# 連斬 box or the top bar).
+	if not CLARITY.r50_layout and captain.is_inside_tree():
+		var view := captain.get_viewport().get_visible_rect().size
+		spots = sockets_off_hud(spots, drop, captain.get_viewport().get_canvas_transform(), Enemy.hud_areas(), view, drop - captain.global_position, view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x))
 	var core: Node2D = load("res://scripts/vfx/forge_core.gd").new()
 	core.global_position = drop
 	core.sockets = {"near": Vector2(spots.near) - drop, "far": Vector2(spots.far) - drop}
@@ -555,6 +665,7 @@ func _draw() -> void:
 		_core(self, shown, 1.0, age * (6.0 if knock_left > 0.0 else 0.4))
 
 func _plate(plate: Rect2, text: String, tone: Color, size: int) -> void:
+	CLARITY.rec_rect(mark_layer, plate, "text")
 	mark_layer.draw_rect(plate, Color(INK, 0.92), true)
 	mark_layer.draw_rect(plate, Color(tone, 0.95), false, 2.0)
 	mark_layer.draw_string(FONT, plate.position + Vector2(10, size + 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff3fb"))
@@ -567,6 +678,9 @@ func _place_plate(rect: Rect2) -> Rect2:
 	# Margins in layout units, so a 3x phone keeps the same HUD clearance.
 	var unit := view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x)
 	var taken := Enemy.active_label_areas_except(mark_layer)
+	# R51: plates keep off the members' bodies too.
+	if not CLARITY.r50_layout:
+		taken.append_array(CLARITY.body_screen_rects(self))
 	if not done:
 		for id in ["near", "far"]:
 			taken.append(xf * Rect2(Vector2(sockets[id]) - Vector2.ONE * SOCKET_RADIUS, Vector2.ONE * SOCKET_RADIUS * 2.0))
@@ -652,6 +766,7 @@ static func digit_spot(center: Vector2, xf: Transform2D, taken: Array) -> Vector
 func _draw_marks() -> void:
 	top_marks.clear()
 	Enemy.clear_label_areas(mark_layer)
+	CLARITY.begin_covers(mark_layer)
 	var xf := get_viewport().get_canvas_transform() * get_global_transform() if is_inside_tree() else Transform2D.IDENTITY
 	if not done:
 		# socket tags first, reserved so plates and name tags step off them

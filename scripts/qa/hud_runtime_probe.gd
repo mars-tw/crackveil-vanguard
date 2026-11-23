@@ -76,6 +76,20 @@ static func publish(hud: Node, stats: Dictionary) -> void:
 			if enemy.get("is_active") == true and enemy.get("is_boss") == true:
 				boss_states.append(enemy.get_boss_debug_state())
 		payload["bosses"] = boss_states
+		# R51: the battle centre for the clarity capture driver: centre layers,
+		# bodies, lance stamps and name plates (viewport px), the seal relay,
+		# edge hints, the banner and the stage hazards in play.
+		var r51 := {"clarity": (load("res://scripts/vfx/combat_clarity.gd") as GDScript).call("probe", hud)}
+		if is_instance_valid(GameManager.tactical_director) and is_instance_valid(GameManager.tactical_director.relay):
+			r51["relay"] = GameManager.tactical_director.relay.probe()
+		var hints: Node = hud.root.find_child("EdgeHints", false, false)
+		r51["edge_hints"] = (hints.get("hints") as Array).size() if hints != null else 0
+		r51["banner"] = {"visible": hud.toast_panel.is_visible_in_tree(), "text": hud.toast_label.text}
+		r51["bloom_open"] = not hud._bloom_screen().is_empty()
+		r51["bloom_verdict_at"] = float(load("res://scripts/vfx/moon_bloom.gd").last_verdict_time)
+		r51["formation_id"] = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
+		r51["elapsed"] = GameManager.elapsed_time
+		payload["r51"] = r51
 	JavaScriptBridge.eval("window.__cvR32Runtime = %s" % JSON.stringify(payload), true)
 
 static func _layout_box(rect: Rect2, units: float) -> Array:

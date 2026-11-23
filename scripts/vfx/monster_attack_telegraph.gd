@@ -5,6 +5,7 @@ const REDRAW_INTERVAL := 1.0 / 30.0
 const DANGER := Color("ff4569")
 const ORDINARY := Color("e59468")
 const INK := Color("321628")
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 var active := false
 var feature := false
 var kind: StringName = &"contact"
@@ -89,6 +90,7 @@ func _rebuild_direction_geometry() -> void:
 	arrow.append(tip - forward * 11.0 + side)
 
 func _draw() -> void:
+	CLARITY.begin_covers(self)
 	if not active:
 		return
 	var progress := clampf(age / 0.50, 0.0, 1.0)
@@ -100,6 +102,7 @@ func _draw() -> void:
 		var boundary_width := clampf(reach * 0.05, 3.5, 8.0)
 		draw_arc(Vector2.ZERO, reach, 0.0, TAU, 48, INK, boundary_width + 3.0, true)
 		draw_arc(Vector2.ZERO, reach, 0.0, TAU, 48, stroke, boundary_width, true)
+		CLARITY.rec_ring(self, Vector2.ZERO, reach, boundary_width + 3.0, "threat")
 		if feature:
 			draw_arc(Vector2.ZERO, reach * (0.62 + progress * 0.25), 0.0, TAU, 32, Color(tint, 0.19), 1.0, true)
 		for ray in range(6):
@@ -132,8 +135,10 @@ func _draw() -> void:
 		draw_colored_polygon(diamond, INK)
 		diamond.append(diamond[0])
 		draw_polyline(diamond, DANGER, 3.4, true)
+		CLARITY.rec_disc(self, badge, 11.0, "threat")
 
 func _stroke(points: PackedVector2Array, color: Color) -> void:
+	CLARITY.rec_line(self, Transform2D(cue_angle, Vector2.ZERO) * points if kind in [&"dash", &"ranged"] else points, 8.0, "threat")
 	draw_polyline(points, INK, 8.0, true)
 	draw_polyline(points, color, 4.5, true)
 
