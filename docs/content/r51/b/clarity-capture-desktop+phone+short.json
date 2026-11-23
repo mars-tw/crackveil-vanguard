@@ -1,0 +1,1229 @@
+{
+ "generated_utc": "2026-11-23T06:06:50.147Z",
+ "url": "http://127.0.0.1:8154/",
+ "rendering": "headless Chromium, --disable-gpu + SwiftShader",
+ "input": {
+  "desktop": "keyboard WASD + Q, mouse taps on cards",
+  "phone": "touch joystick (CDP touch events) + taps"
+ },
+ "views": {
+  "desktop": {
+   "viewport": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "scenes": [
+    {
+     "scene": "centre",
+     "missing": [],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+     "scene": "veil",
+     "missing": [],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+     "scene": "bloom",
+     "missing": [],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+     "scene": "forge",
+     "missing": [],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   ],
+   "shots": [
+    {
+     "view": "desktop",
+     "scene": "centre",
+     "stage": "moon",
+     "shot": "centre-front",
+     "file": "desktop-centre-centre-front.png",
+     "fps": 7,
+     "measure": {
+      "elapsed": 15.2143333333333,
+      "layers": [
+       "seal",
+       "guide"
+      ],
+      "bodies": 3,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 614.854125976562,
+       "anchor_y": 408.861755371094,
+       "captain_x": 640.103454589844,
+       "captain_y": 359.892883300781,
+       "completed": false,
+       "cycles": 1,
+       "distance": 55.0951690673828,
+       "hold": 0,
+       "marker": "第 1 道・到位 2 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 2,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形快封補8，圓陣慢封補16，錯陣反噬歸零\n重盾正面推進・攻勢間隙"
+     },
+     "phase": "active"
+    },
+    {
+     "view": "desktop",
+     "scene": "centre",
+     "stage": "moon",
+     "shot": "centre-pincer",
+     "file": "desktop-centre-centre-pincer.png",
+     "fps": 3,
+     "measure": {
+      "elapsed": 48.7928518518519,
+      "layers": [
+       "attack",
+       "seal",
+       "guide"
+      ],
+      "bodies": 8,
+      "plates": 3,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "兩翼包抄｜預警・快封圓陣／慢封散兵",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 635.352416992188,
+       "anchor_y": 403.021606445312,
+       "captain_x": 640,
+       "captain_y": 360.034484863281,
+       "completed": false,
+       "cycles": 1,
+       "distance": 43.2376327514648,
+       "hold": 0.149799999999999,
+       "marker": "第 2 道・到位 7 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "pincer",
+       "required": "ring",
+       "saved": false,
+       "settled": 7,
+       "step": 1,
+       "wrong": 0
+      },
+      "mission": "圓陣｜封隙 1/3｜隊員追擊 ×1.2\n兩翼包抄・攻勢間隙・快封圓陣／慢封散兵"
+     },
+     "phase": "active"
+    },
+    {
+     "view": "desktop",
+     "scene": "centre",
+     "stage": "moon",
+     "shot": "centre-artillery",
+     "file": "desktop-centre-centre-artillery.png",
+     "fps": 4,
+     "measure": {
+      "elapsed": 86.5762316498318,
+      "layers": [
+       "attack",
+       "seal",
+       "guide"
+      ],
+      "bodies": 9,
+      "plates": 2,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "遠射鎖定落點｜預警・快封散兵／慢封楔形",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 656.397155761719,
+       "anchor_y": 393.761566162109,
+       "captain_x": 639.977661132812,
+       "captain_y": 360.034271240234,
+       "completed": false,
+       "cycles": 1,
+       "distance": 37.5117263793945,
+       "hold": 0,
+       "marker": "第 3 道・到位 7 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "artillery",
+       "required": "scatter",
+       "saved": false,
+       "settled": 7,
+       "step": 2,
+       "wrong": 0
+      },
+      "mission": "散兵｜封隙 2/3\n遠射鎖定落點・攻勢生效・快封散兵／慢封楔形"
+     },
+     "phase": "active"
+    },
+    {
+     "view": "desktop",
+     "scene": "veil",
+     "stage": "veil",
+     "shot": "lance-stamp",
+     "file": "desktop-veil-lance-stamp.png",
+     "fps": 7,
+     "measure": {
+      "elapsed": 22.2845141414141,
+      "layers": [],
+      "bodies": 6,
+      "plates": 0,
+      "plate_on_body_px2": 0,
+      "stamps": 1,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 741.759338378906,
+       "anchor_y": -429.62646484375,
+       "captain_x": 639.906921386719,
+       "captain_y": 359.8583984375,
+       "completed": false,
+       "cycles": 2,
+       "distance": 796.02783203125,
+       "hold": 0,
+       "marker": "第 1 道・到位 5 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 5,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3｜隊員追擊 ×2.0\n重盾正面推進・攻勢生效・快封楔形／慢封圓陣"
+     }
+    },
+    {
+     "view": "desktop",
+     "scene": "bloom",
+     "stage": "bloom",
+     "shot": "elite-plate",
+     "file": "desktop-bloom-elite-plate.png",
+     "fps": 6,
+     "measure": {
+      "elapsed": 14.4296666666667,
+      "layers": [
+       "guide"
+      ],
+      "bodies": 5,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 842.709838867188,
+       "anchor_y": 135.490173339844,
+       "captain_x": 639.894714355469,
+       "captain_y": 359.964172363281,
+       "completed": false,
+       "cycles": 0,
+       "distance": 302.526947021484,
+       "hold": 0,
+       "marker": "第 1 道・到位 4 人・需 2",
+       "open": true,
+       "phase": "active",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 4,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形快封補8，圓陣慢封補16，錯陣反噬歸零\n重盾正面推進・攻勢生效"
+     }
+    },
+    {
+     "view": "desktop",
+     "scene": "bloom",
+     "stage": "bloom",
+     "shot": "bloom-bud",
+     "file": "desktop-bloom-bloom-bud.png",
+     "fps": 6,
+     "measure": {
+      "elapsed": 16.2986666666667,
+      "layers": [
+       "guide"
+      ],
+      "bodies": 5,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 842.815124511719,
+       "anchor_y": 135.526000976562,
+       "captain_x": 640,
+       "captain_y": 360,
+       "completed": false,
+       "cycles": 1,
+       "distance": 302.526947021484,
+       "hold": 0,
+       "marker": "第 1 道・到位 4 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 4,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3\n月華花蕾・4 秒內走過去旋斬"
+     }
+    },
+    {
+     "view": "desktop",
+     "scene": "bloom",
+     "stage": "bloom",
+     "shot": "bloom-result",
+     "file": "desktop-bloom-bloom-result.png",
+     "fps": 5,
+     "measure": {
+      "elapsed": 21.2556809523809,
+      "layers": [],
+      "bodies": 6,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 1011.40148925781,
+       "anchor_y": -145.217407226562,
+       "captain_x": 639.94189453125,
+       "captain_y": 360.05419921875,
+       "completed": false,
+       "cycles": 1,
+       "distance": 627.121704101562,
+       "hold": 0,
+       "marker": "第 1 道・到位 5 人・需 2",
+       "open": true,
+       "phase": "warning",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 5,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3\n月華盛放・長出 4 隻靈花・下次先走到花蕾旁"
+     }
+    },
+    {
+     "view": "desktop",
+     "scene": "forge",
+     "stage": "forge",
+     "shot": "danger-hint",
+     "file": "desktop-forge-danger-hint.png",
+     "fps": 14,
+     "measure": {
+      "elapsed": 3.10963888888889,
+      "layers": [],
+      "bodies": 3,
+      "plates": 0,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 341.986877441406,
+       "anchor_y": 75.533935546875,
+       "captain_x": 640.122863769531,
+       "captain_y": 360.336791992188,
+       "completed": false,
+       "cycles": 0,
+       "distance": 412.307800292969,
+       "hold": 0,
+       "marker": "第 1 道・到位 0 人・需 2",
+       "open": false,
+       "phase": "waiting",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 0,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3\n陣記穩定中・9 秒"
+     }
+    },
+    {
+     "view": "desktop",
+     "scene": "forge",
+     "stage": "forge",
+     "shot": "forge-carry",
+     "file": "desktop-forge-forge-carry.png",
+     "fps": 5,
+     "measure": {
+      "elapsed": 21.7013868686869,
+      "layers": [],
+      "bodies": 8,
+      "plates": 0,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 2,
+      "relay": {
+       "anchor_x": 510.367034912109,
+       "anchor_y": -177.78076171875,
+       "captain_x": 639.956420898438,
+       "captain_y": 360.003662109375,
+       "completed": false,
+       "cycles": 1,
+       "distance": 553.177612304688,
+       "hold": 0,
+       "marker": "第 1 道・到位 5 人・需 2",
+       "open": true,
+       "phase": "active",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 5,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3\n搬運齒核・送進基座・遠座更強・6 秒"
+     }
+    }
+   ]
+  },
+  "phone": {
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 2,
+   "scenes": [
+    {
+     "scene": "centre",
+     "missing": [
+      "centre-artillery"
+     ],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+     "scene": "veil",
+     "missing": [],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+     "scene": "bloom",
+     "missing": [],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+     "scene": "forge",
+     "missing": [],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   ],
+   "shots": [
+    {
+     "view": "phone",
+     "scene": "centre",
+     "stage": "moon",
+     "shot": "centre-front",
+     "file": "phone-centre-centre-front.png",
+     "fps": 7,
+     "measure": {
+      "elapsed": 20.7611293333333,
+      "layers": [
+       "attack",
+       "seal",
+       "guide"
+      ],
+      "bodies": 5,
+      "plates": 0,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 790.832153320312,
+       "anchor_y": 357.119689941406,
+       "captain_x": 778.968933105469,
+       "captain_y": 360.173889160156,
+       "completed": false,
+       "cycles": 1,
+       "distance": 10.0410490036011,
+       "hold": 0,
+       "marker": "第 1 道・到位 4 人・需 2",
+       "open": true,
+       "phase": "warning",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 4,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "重盾正面推進・預警 1.1 秒｜第 1 道・到位 4 人・需 2\n楔形快6秒整補8／圓陣慢9秒整補16"
+     },
+     "phase": "warning"
+    },
+    {
+     "view": "phone",
+     "scene": "centre",
+     "stage": "moon",
+     "shot": "centre-pincer",
+     "file": "phone-centre-centre-pincer.png",
+     "fps": 7,
+     "measure": {
+      "elapsed": 54.490596,
+      "layers": [
+       "attack",
+       "seal",
+       "guide"
+      ],
+      "bodies": 9,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "兩翼包抄｜預警・快封圓陣／慢封散兵",
+       "visible": false
+      },
+      "edge_hints": 1,
+      "relay": {
+       "anchor_x": 782.08740234375,
+       "anchor_y": 523.483703613281,
+       "captain_x": 779.118225097656,
+       "captain_y": 359.906982421875,
+       "completed": false,
+       "cycles": 1,
+       "distance": 134.101364135742,
+       "hold": 0.400633333333333,
+       "marker": "第 2 道・到位 8 人・需 2",
+       "open": true,
+       "phase": "warning",
+       "pressure": "pincer",
+       "required": "ring",
+       "saved": false,
+       "settled": 8,
+       "step": 1,
+       "wrong": 0
+      },
+      "mission": "兩翼包抄・預警 1.3 秒｜第 2 道・到位 8 人・需 2\n圓陣快6秒整補8／散兵慢9秒整補16"
+     },
+     "phase": "warning"
+    },
+    {
+     "view": "phone",
+     "scene": "veil",
+     "stage": "veil",
+     "shot": "lance-stamp",
+     "file": "phone-veil-lance-stamp.png",
+     "fps": 7,
+     "measure": {
+      "elapsed": 23.085152,
+      "layers": [],
+      "bodies": 5,
+      "plates": 0,
+      "plate_on_body_px2": 0,
+      "stamps": 1,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 1292.7392578125,
+       "anchor_y": -781.605346679688,
+       "captain_x": 779.009887695312,
+       "captain_y": 359.961303710938,
+       "completed": false,
+       "cycles": 2,
+       "distance": 1026.09460449219,
+       "hold": 0,
+       "marker": "第 1 道・到位 3 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 3,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3｜隊員追擊 ×1.6｜第 1 道・到位 3 人・需 2\n重盾正面推進・攻勢間隙"
+     }
+    },
+    {
+     "view": "phone",
+     "scene": "bloom",
+     "stage": "bloom",
+     "shot": "elite-plate",
+     "file": "phone-bloom-elite-plate.png",
+     "fps": 14,
+     "measure": {
+      "elapsed": 14.5398666666667,
+      "layers": [
+       "guide"
+      ],
+      "bodies": 4,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 1092.63146972656,
+       "anchor_y": 373.334655761719,
+       "captain_x": 780.244384765625,
+       "captain_y": 358.792175292969,
+       "completed": false,
+       "cycles": 1,
+       "distance": 256.332275390625,
+       "hold": 0,
+       "marker": "第 1 道・到位 3 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 3,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3｜第 1 道・到位 3 人・需 2\n月華花蕾・6 秒內走過去旋斬"
+     }
+    },
+    {
+     "view": "phone",
+     "scene": "bloom",
+     "stage": "bloom",
+     "shot": "bloom-bud",
+     "file": "phone-bloom-bloom-bud.png",
+     "fps": 12,
+     "measure": {
+      "elapsed": 16.0774333333333,
+      "layers": [
+       "guide"
+      ],
+      "bodies": 4,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 1091.38708496094,
+       "anchor_y": 374.542541503906,
+       "captain_x": 779,
+       "captain_y": 360.000061035156,
+       "completed": false,
+       "cycles": 1,
+       "distance": 256.332275390625,
+       "hold": 0,
+       "marker": "第 1 道・到位 3 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 3,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3｜第 1 道・到位 3 人・需 2\n月華花蕾・4 秒內走過去旋斬"
+     }
+    },
+    {
+     "view": "phone",
+     "scene": "bloom",
+     "stage": "bloom",
+     "shot": "bloom-result",
+     "file": "phone-bloom-bloom-result.png",
+     "fps": 6,
+     "measure": {
+      "elapsed": 21.1268,
+      "layers": [],
+      "bodies": 6,
+      "plates": 0,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 1425.56237792969,
+       "anchor_y": -252.605224609375,
+       "captain_x": 778.99951171875,
+       "captain_y": 360.000366210938,
+       "completed": false,
+       "cycles": 1,
+       "distance": 730.073913574219,
+       "hold": 0,
+       "marker": "第 1 道・到位 4 人・需 2",
+       "open": true,
+       "phase": "warning",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 4,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3｜第 1 道・到位 4 人・需 2\n月華盛放・長出 4 隻靈花・下次先走到花蕾旁"
+     }
+    },
+    {
+     "view": "phone",
+     "scene": "forge",
+     "stage": "forge",
+     "shot": "danger-hint",
+     "file": "phone-forge-danger-hint.png",
+     "fps": 25,
+     "measure": {
+      "elapsed": 3.20546666666667,
+      "layers": [],
+      "bodies": 4,
+      "plates": 0,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 397.569183349609,
+       "anchor_y": -95.7806396484375,
+       "captain_x": 779.130737304688,
+       "captain_y": 362.258544921875,
+       "completed": false,
+       "cycles": 0,
+       "distance": 488.6435546875,
+       "hold": 0,
+       "marker": "第 1 道・到位 0 人・需 2",
+       "open": false,
+       "phase": "waiting",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 0,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3｜第 1 道・到位 0 人・需 2\n陣記穩定中・9 秒"
+     }
+    },
+    {
+     "view": "phone",
+     "scene": "forge",
+     "stage": "forge",
+     "shot": "forge-carry",
+     "file": "phone-forge-forge-carry.png",
+     "fps": 10,
+     "measure": {
+      "elapsed": 16.0704333333333,
+      "layers": [
+       "seal",
+       "guide"
+      ],
+      "bodies": 6,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 941.781311035156,
+       "anchor_y": 545.632934570312,
+       "captain_x": 778.989501953125,
+       "captain_y": 360.013549804688,
+       "completed": false,
+       "cycles": 1,
+       "distance": 202.37060546875,
+       "hold": 0,
+       "marker": "第 1 道・到位 5 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 5,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3｜第 1 道・到位 4 人・需 2\n搬運齒核・送進基座・遠座更強・7 秒"
+     }
+    }
+   ]
+  },
+  "short": {
+   "viewport": [
+    1366,
+    600
+   ],
+   "dpr": 1,
+   "scenes": [
+    {
+     "scene": "centre",
+     "missing": [],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+     "scene": "veil",
+     "missing": [
+      "lance-stamp"
+     ],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+     "note": "the frame taken for lance-stamp showed a level-up card opening over the battle; it was dropped, not retaken"
+    },
+    {
+     "scene": "bloom",
+     "missing": [],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    {
+     "scene": "forge",
+     "missing": [],
+     "errors": [],
+     "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    }
+   ],
+   "shots": [
+    {
+     "view": "short",
+     "scene": "centre",
+     "stage": "moon",
+     "shot": "centre-front",
+     "file": "short-centre-centre-front.png",
+     "fps": 9,
+     "measure": {
+      "elapsed": 15.1346285714286,
+      "layers": [
+       "seal",
+       "guide"
+      ],
+      "bodies": 4,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 830.75341796875,
+       "anchor_y": 367.490173339844,
+       "captain_x": 819.5048828125,
+       "captain_y": 359.999267578125,
+       "completed": false,
+       "cycles": 1,
+       "distance": 13.5145301818848,
+       "hold": 0.472666666666667,
+       "marker": "第 1 道・到位 3 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 3,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形快封補8，圓陣慢封補16，錯陣反噬歸零\n重盾正面推進・攻勢間隙"
+     },
+     "phase": "active"
+    },
+    {
+     "view": "short",
+     "scene": "centre",
+     "stage": "moon",
+     "shot": "centre-pincer",
+     "file": "short-centre-centre-pincer.png",
+     "fps": 5,
+     "measure": {
+      "elapsed": 54.1738079365079,
+      "layers": [
+       "attack",
+       "seal",
+       "guide"
+      ],
+      "bodies": 6,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "兩翼包抄｜預警・快封圓陣／慢封散兵",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 776.718994140625,
+       "anchor_y": 422.06298828125,
+       "captain_x": 819.500122070312,
+       "captain_y": 360,
+       "completed": false,
+       "cycles": 1,
+       "distance": 75.3792877197266,
+       "hold": 0,
+       "marker": "第 2 道・到位 5 人・需 2",
+       "open": true,
+       "phase": "warning",
+       "pressure": "pincer",
+       "required": "ring",
+       "saved": false,
+       "settled": 5,
+       "step": 1,
+       "wrong": 0
+      },
+      "mission": "圓陣｜封隙 1/3｜隊員追擊 ×1.2\n兩翼包抄・預警 1.6 秒・快封圓陣／慢封散兵"
+     },
+     "phase": "warning"
+    },
+    {
+     "view": "short",
+     "scene": "centre",
+     "stage": "moon",
+     "shot": "centre-artillery",
+     "file": "short-centre-centre-artillery.png",
+     "fps": 4,
+     "measure": {
+      "elapsed": 202.822255074555,
+      "layers": [
+       "attack",
+       "seal",
+       "guide"
+      ],
+      "bodies": 9,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "遠射鎖定落點｜預警・快封散兵／慢封楔形",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 764.737182617188,
+       "anchor_y": 362.205688476562,
+       "captain_x": 819.47509765625,
+       "captain_y": 360,
+       "completed": false,
+       "cycles": 0,
+       "distance": 54.7823600769043,
+       "hold": 0,
+       "marker": "第 3 道・到位 7 人・需 2",
+       "open": true,
+       "phase": "warning",
+       "pressure": "artillery",
+       "required": "scatter",
+       "saved": false,
+       "settled": 7,
+       "step": 2,
+       "wrong": 0
+      },
+      "mission": "散兵｜封隙 2/3\n遠射鎖定落點・預警 0.5 秒・快封散兵／慢封楔形"
+     },
+     "phase": "warning"
+    },
+    {
+     "view": "short",
+     "scene": "bloom",
+     "stage": "bloom",
+     "shot": "elite-plate",
+     "file": "short-bloom-elite-plate.png",
+     "fps": 9,
+     "measure": {
+      "elapsed": 14.2070666666667,
+      "layers": [
+       "guide"
+      ],
+      "bodies": 4,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 1145.80895996094,
+       "anchor_y": 300.355163574219,
+       "captain_x": 819.634521484375,
+       "captain_y": 360.054626464844,
+       "completed": false,
+       "cycles": 0,
+       "distance": 331.592803955078,
+       "hold": 0,
+       "marker": "第 1 道・到位 3 人・需 2",
+       "open": true,
+       "phase": "active",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 3,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形快封補8，圓陣慢封補16，錯陣反噬歸零\n重盾正面推進・預警 0.0 秒"
+     }
+    },
+    {
+     "view": "short",
+     "scene": "bloom",
+     "stage": "bloom",
+     "shot": "bloom-bud",
+     "file": "short-bloom-bloom-bud.png",
+     "fps": 8,
+     "measure": {
+      "elapsed": 16.0231333333333,
+      "layers": [
+       "guide"
+      ],
+      "bodies": 4,
+      "plates": 1,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 1145.63244628906,
+       "anchor_y": 300.308654785156,
+       "captain_x": 819.4580078125,
+       "captain_y": 360.008117675781,
+       "completed": false,
+       "cycles": 1,
+       "distance": 331.592803955078,
+       "hold": 0,
+       "marker": "第 1 道・到位 3 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 3,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3\n月華花蕾・4 秒內走過去旋斬"
+     }
+    },
+    {
+     "view": "short",
+     "scene": "bloom",
+     "stage": "bloom",
+     "shot": "bloom-result",
+     "file": "short-bloom-bloom-result.png",
+     "fps": 6,
+     "measure": {
+      "elapsed": 21.0183666666667,
+      "layers": [],
+      "bodies": 5,
+      "plates": 0,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 1313.95251464844,
+       "anchor_y": -59.334716796875,
+       "captain_x": 819.519409179688,
+       "captain_y": 360.022705078125,
+       "completed": false,
+       "cycles": 1,
+       "distance": 648.324523925781,
+       "hold": 0,
+       "marker": "第 1 道・到位 4 人・需 2",
+       "open": true,
+       "phase": "warning",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 4,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3\n月華盛放・長出 4 隻靈花・下次先走到花蕾旁"
+     }
+    },
+    {
+     "view": "short",
+     "scene": "forge",
+     "stage": "forge",
+     "shot": "danger-hint",
+     "file": "short-forge-danger-hint.png",
+     "fps": 13,
+     "measure": {
+      "elapsed": 2.06016666666667,
+      "layers": [
+       "seal"
+      ],
+      "bodies": 3,
+      "plates": 0,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 673.337036132812,
+       "anchor_y": 223.935424804688,
+       "captain_x": 820.909240722656,
+       "captain_y": 362.50537109375,
+       "completed": false,
+       "cycles": 0,
+       "distance": 202.433166503906,
+       "hold": 0,
+       "marker": "第 1 道・到位 0 人・需 2",
+       "open": false,
+       "phase": "waiting",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 0,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3\n陣記穩定中・10 秒"
+     }
+    },
+    {
+     "view": "short",
+     "scene": "forge",
+     "stage": "forge",
+     "shot": "forge-carry",
+     "file": "short-forge-forge-carry.png",
+     "fps": 6,
+     "measure": {
+      "elapsed": 17.0558,
+      "layers": [
+       "guide"
+      ],
+      "bodies": 5,
+      "plates": 0,
+      "plate_on_body_px2": 0,
+      "stamps": 0,
+      "stamp_on_banner_px2": 0,
+      "banner": {
+       "text": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+       "visible": false
+      },
+      "edge_hints": 0,
+      "relay": {
+       "anchor_x": 1040.1513671875,
+       "anchor_y": 154.962219238281,
+       "captain_x": 819.56396484375,
+       "captain_y": 360.055969238281,
+       "completed": false,
+       "cycles": 1,
+       "distance": 301.201354980469,
+       "hold": 0,
+       "marker": "第 1 道・到位 4 人・需 2",
+       "open": true,
+       "phase": "recovery",
+       "pressure": "front",
+       "required": "wedge",
+       "saved": false,
+       "settled": 4,
+       "step": 0,
+       "wrong": 0
+      },
+      "mission": "楔形｜封隙 0/3\n齒核脫手・走回去撿起・6 秒"
+     }
+    }
+   ]
+  }
+ },
+ "note": "Web export of the R51 B line code before its last fallback tweaks (marker line vs name plates, banner after a backlash, stamp screen-grid fallback, tighter edge-hint margin); every shot read SwiftShader as the renderer and had 0 page errors."
+}
