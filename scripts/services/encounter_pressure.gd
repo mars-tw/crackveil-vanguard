@@ -545,7 +545,9 @@ func _draw() -> void:
 		tag_layer.queue_redraw()
 	if not enabled or not started or not GameManager.game_running or get_tree().paused or phase == "recovery":
 		return
-	var color := Color("ff637c") if phase == "active" else Color("edbc8d")
+	# R53 (B1): the warning phase is a pale rose (was sand edbc8d, the colour of
+	# the seal's own guide marks): every enemy warning stays in the red family.
+	var color := Color("ff637c") if phase == "active" else Color("f2a6b0")
 	var alpha := ZONE_FILL_ACTIVE if phase == "active" else ZONE_FILL_WARNING
 	var edge_alpha:=0.74+0.18*sin(clock*8.0)
 	if kind in ["front","pincer"]:

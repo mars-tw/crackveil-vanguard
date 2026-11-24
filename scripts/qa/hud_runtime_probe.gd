@@ -97,6 +97,8 @@ static func publish(hud: Node, stats: Dictionary) -> void:
 		r51["formation_id"] = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
 		r51["elapsed"] = GameManager.elapsed_time
 		payload["r51"] = r51
+		# R53 (B line): formation, enemy cues and walk-to hints as drawn.
+		payload["r53_lines"] = (load("res://scripts/vfx/combat_lines.gd") as GDScript).call("probe", hud)
 	JavaScriptBridge.eval("window.__cvR32Runtime = %s" % JSON.stringify(payload), true)
 
 static func _layout_box(rect: Rect2, units: float) -> Array:

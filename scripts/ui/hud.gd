@@ -40,6 +40,9 @@ var quick_mute_button: Button
 var quick_screen_shake_button: Button
 var quick_joystick_size_button: Button
 var version_label: Label
+# R53 (B5): the build string is for bug reports, not for play: it shows only
+# on the pause page (desktop), never over the battlefield (R52 18、20).
+var version_label_allowed := false
 var audio_prompt_button: Button
 var active_ability_button: Button
 var active_ability_cooldown: TextureProgressBar
@@ -1282,7 +1285,8 @@ func _apply_responsive_layout() -> void:
 		score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	score_label.add_theme_font_size_override("font_size", (14 if portrait else 16) if mobile else (16 if portrait else 18))
 
-	version_label.visible = not mobile
+	version_label_allowed = not mobile
+	version_label.visible = version_label_allowed and pause_overlay != null and pause_overlay.visible
 	version_label.anchor_left = 1.0
 	version_label.anchor_right = 1.0
 	version_label.anchor_top = 1.0
@@ -2166,6 +2170,8 @@ func _on_pause_changed(is_paused: bool) -> void:
 		_reset_touch_input()
 	if pause_overlay != null:
 		pause_overlay.visible = is_paused
+	if version_label != null:
+		version_label.visible = version_label_allowed and is_paused
 	if is_instance_valid(pause_backdrop):
 		pause_backdrop.visible = is_paused
 	for control in [hud_panel, score_panel, hp_icon, hp_label, level_label, xp_bar, time_label, score_label]:

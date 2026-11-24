@@ -39,25 +39,42 @@ const LINE_WIDTH := 3.5
 const DOT_RADIUS := 24.0
 const DOT_ALPHA := 0.72
 const TURN_RATE := 12.0
-# R52: saturated colours in the HUD's families (楔形 orange-red, 圓陣 blue,
-# 散兵 green), each far from the others and from every floor; the seal's own
-# arrow no longer uses the wedge orange (formation_relay.gd).
-const COLORS := {"wedge": Color("ff5a14"), "ring": Color("4a7bff"), "scatter": Color("4fe060")}
+# R52: saturated colours, each far from the others and from every floor; the
+# seal's own arrow no longer uses the wedge orange (formation_relay.gd).
+# R53 (B1): our formation is never red or orange (combat_lines.gd). The R52
+# orange-red wedge sat next to the rose enemy cues and the orange ordinary
+# attack cones; it is now a pale lemon. The hue gap of 90° between the three
+# formations is kept by moving 散兵 to mint and 圓陣 to a deeper blue. Every
+# colour still stands 30 ΔE off every floor tile (combat_targets_r52_test.gd).
+const COLORS := {"wedge": Color("fff973"), "ring": Color("4d4dff"), "scatter": Color("45e690")}
 const INK := Color("08121f")
 # The core line: the band colour lifted toward white.
 const CORE_LIFT := 0.55
-# R52: the wedge is an arrowhead pointing where the captain walks. The V runs
-# in straight arms from the tip (TIP_AHEAD in front of the captain) back to
-# the outer slots' line, and a dart caps the tip. (R51 traced the slots with
-# bends, which read as a curved 「<」 or 「Γ」.)
-const TIP_AHEAD := 250.0
-const ARM_BACK := -40.0
-const ARM_SPREAD := 200.0
-const DART_LENGTH := 66.0
-const DART_HALF := 36.0
+# R52: the wedge's V runs in straight arms from the tip back to the arm ends,
+# and a dart caps the tip. (R51 traced the slots with bends, which read as a
+# curved 「<」 or 「Γ」.)
+# R53 (B1): the R52 V reached 250 px ahead of the captain and 200 px to each
+# side: the biggest, brightest thing on the screen, an arrow pointing the way
+# with the captain at its open end (Claude R52 review: 「像漏斗」「像在指路」).
+# It is now a small V whose point is the captain: the tip just ahead of the
+# captain's feet, the arms trailing back behind the captain. Its widest extent
+# stays under a fifth of the screen height on a phone (combat_lines_r53_test).
+const TIP_AHEAD := 14.0
+const ARM_BACK := -56.0
+const ARM_SPREAD := 34.0
+const DART_LENGTH := 12.0
+const DART_HALF := 8.0
+# R53: the wedge's bands are narrower than the ring's (same alphas, so the
+# floor contrast check models what is drawn).
+const WEDGE_SHADOW_WIDTH := 20.0
+const WEDGE_BAND_WIDTH := 11.0
+const WEDGE_LINE_WIDTH := 2.5
+const LINES := preload("res://scripts/vfx/combat_lines.gd")
 # The wedge's arms fade from the tip back to this share, so the arrowhead
 # leads and a V seen at an angle no longer reads as a 「Γ」 corner.
-const ARM_TAPER := 0.3
+# R53: 0.8 (was 0.3). The captain's body now covers the tip, so the arm ends
+# behind the captain are what shows; at 0.3 they all but vanished.
+const ARM_TAPER := 0.8
 
 var squad: Node = null
 var shape_id := "wedge"
@@ -73,6 +90,8 @@ var local_bounds := Rect2()
 # layer_strength("guide") applied this frame (1.0, or YIELD_ALPHA when two
 # higher layers meet at the squad).
 var guide_strength := 1.0
+# R53: true while a walk target is up (the decal then fades to WALK_YIELD).
+var walk_yield := false
 
 func setup(owner_squad: Node) -> void:
 	squad = owner_squad
@@ -111,9 +130,10 @@ static func shape_points(id: String) -> PackedVector2Array:
 		_:
 			return wedge_points()
 
-# The wedge's V: straight arms from the outer slots' line (back-left) to the
-# tip ahead of the front pair and back (back-right). Every wedge slot of
-# squad_manager stands inside it or on its arms.
+# The wedge's V: straight arms from back-left to the tip and back to
+# back-right. R53: the tip is just ahead of the captain and the arms trail
+# behind the captain, so the captain stands at the point (it no longer
+# encloses the members' slots, which reach 212 px to each side).
 static func wedge_path() -> PackedVector2Array:
 	return PackedVector2Array([Vector2(ARM_BACK, -ARM_SPREAD), Vector2(TIP_AHEAD, 0.0), Vector2(ARM_BACK, ARM_SPREAD)])
 
@@ -211,17 +231,25 @@ func _process(delta: float) -> void:
 	# alpha rides on self_modulate, so a yield never forces a redraw.
 	CLARITY.note_center_layer("guide", get_viewport().get_canvas_transform() * get_global_transform() * local_bounds, self)
 	guide_strength = CLARITY.layer_strength("guide")
-	if not is_equal_approx(self_modulate.a, guide_strength):
-		self_modulate.a = guide_strength
+	# R53 (B2): while a bud or a gear core is up, its hint is the one thing
+	# pointing the way; the wedge's V fades further (the ring and dots too).
+	walk_yield = LINES.walk_target_up(self)
+	var strength := guide_strength * (LINES.WALK_YIELD if walk_yield else 1.0)
+	if not is_equal_approx(self_modulate.a, strength):
+		self_modulate.a = strength
 
 func _update_bounds() -> void:
 	var points := current_points()
 	var bounds := Rect2(points[0], Vector2.ZERO)
 	for point in points:
 		bounds = bounds.expand(point)
-	bounds = bounds.grow(maxf(SHADOW_WIDTH * 0.5, DOT_RADIUS + 7.0))
+	if shape_id == "wedge" and (from_id == "wedge" or morph_progress() >= 1.0):
+		# R53: the small V: its narrower band and the dart over the tip
+		bounds = bounds.grow(WEDGE_SHADOW_WIDTH * 0.5)
+	else:
+		bounds = bounds.grow(maxf(SHADOW_WIDTH * 0.5, DOT_RADIUS + 7.0))
 	if shape_id == "wedge" or from_id == "wedge":
-		bounds = bounds.expand(Vector2(TIP_AHEAD + DART_LENGTH * 0.6 + 6.0, 0.0))
+		bounds = bounds.expand(Vector2(TIP_AHEAD + DART_LENGTH * 0.6 + 5.0, 0.0))
 	if outer_ring:
 		var outer: float = SQUAD.RING_OUTER_RADIUS + SHADOW_WIDTH * 0.3
 		bounds = bounds.merge(Rect2(-Vector2.ONE * outer, Vector2.ONE * outer * 2.0))
@@ -260,18 +288,19 @@ func _draw() -> void:
 			shades.append(Color(INK, SHADOW_ALPHA * band * keep))
 			bands.append(Color(color, BAND_ALPHA * band * keep))
 			cores.append(Color(color.lerp(Color.WHITE, CORE_LIFT), LINE_ALPHA * band * keep))
-		draw_polyline_colors(line, shades, SHADOW_WIDTH, true)
-		draw_polyline_colors(line, bands, BAND_WIDTH, true)
-		draw_polyline_colors(line, cores, LINE_WIDTH, true)
+		# R53: the small wedge V draws narrower bands than the ring
+		draw_polyline_colors(line, shades, lerpf(SHADOW_WIDTH, WEDGE_SHADOW_WIDTH, wedge_taper), true)
+		draw_polyline_colors(line, bands, lerpf(BAND_WIDTH, WEDGE_BAND_WIDTH, wedge_taper), true)
+		draw_polyline_colors(line, cores, lerpf(LINE_WIDTH, WEDGE_LINE_WIDTH, wedge_taper), true)
 	var wedge := float(weights.wedge)
 	if wedge > 0.01:
-		# the dart over the tip: the V reads as an arrow along the walk
+		# the small cap over the tip, just ahead of the captain's feet
 		var dart := dart_points()
 		var closed := dart.duplicate()
 		closed.append(dart[0])
-		draw_polyline(closed, Color(INK, SHADOW_ALPHA * wedge), 10.0, true)
+		draw_polyline(closed, Color(INK, SHADOW_ALPHA * wedge), 6.0, true)
 		draw_colored_polygon(dart, Color(color, 0.95 * wedge))
-		draw_polyline(closed, Color(color.lerp(Color.WHITE, CORE_LIFT), LINE_ALPHA * wedge), 2.5, true)
+		draw_polyline(closed, Color(color.lerp(Color.WHITE, CORE_LIFT), LINE_ALPHA * wedge), 1.5, true)
 	if band < 0.99:
 		# one disc per cluster (every third point is a slot's first, 7 px above it)
 		for i in range(0, POINTS, 3):
@@ -286,4 +315,4 @@ func _draw() -> void:
 
 # For tests and the review probe: the shape, morph state and redraw count.
 func probe() -> Dictionary:
-	return {"shape": shape_id, "from": from_id, "morph": morph_progress(), "z": z_index, "visible": visible, "redraws": redraws, "outer": outer_ring, "guide_strength": guide_strength, "pointing": rotation}
+	return {"shape": shape_id, "from": from_id, "morph": morph_progress(), "z": z_index, "visible": visible, "redraws": redraws, "outer": outer_ring, "guide_strength": guide_strength, "pointing": rotation, "walk_yield": walk_yield, "alpha": self_modulate.a}

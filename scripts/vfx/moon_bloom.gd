@@ -40,6 +40,7 @@ const TIMER_WIDTH := 10.0
 const LABEL := "月華花蕾・隊長走過去旋斬斬開"
 const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const VINE_SNARE := preload("res://scripts/vfx/vine_snare.gd")
+const SPROUT_BEACON := preload("res://scripts/vfx/bloom_sprout_beacon.gd")
 const R38_ENEMIES := preload("res://scripts/services/r38_enemy_catalog.gd")
 static var last_spawned: Node2D = null
 static var last_verdict_time := -99.0
@@ -222,6 +223,8 @@ func _finish(ok: bool) -> void:
 		var sprout: Node = EntityFactory.spawn_enemy("bloom_wisp", wisp.duplicate(), global_position + Vector2.RIGHT.rotated(TAU * float(i) / float(SPROUTS)) * 64.0)
 		if sprout is Node2D:
 			sprouts.append(sprout)
+			# R53 (B3): its own light pillar and moon badge while it lives
+			SPROUT_BEACON.attach(get_parent(), sprout)
 		sprouted += 1
 	GameManager.moon_bloom_sprouts += sprouted
 	for hero in get_tree().get_nodes_in_group("heroes"):

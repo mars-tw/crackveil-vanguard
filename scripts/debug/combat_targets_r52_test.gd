@@ -227,13 +227,16 @@ func _unit_checks() -> void:
 		if absf((b - a).cross(wedge[i] - a)) / (b - a).length() > 0.5:
 			straight = false
 	var dart: PackedVector2Array = TEMPLATE.dart_points()
-	_check(straight and absf(lateral) < 1.0 and tip > 200.0 and dart[0].x > TEMPLATE.TIP_AHEAD and absf(dart[0].y) < 0.01, "the wedge is a straight-armed V capped by a dart pointing forward (tip %.0f)" % tip)
+	# R53 (B1) rule change: the V is small and the captain stands at its point,
+	# so the tip is just ahead of the captain (R52: more than 200 px ahead).
+	_check(straight and absf(lateral) < 1.0 and tip > 0.0 and tip <= 30.0 and dart[0].x > TEMPLATE.TIP_AHEAD and absf(dart[0].y) < 0.01, "the wedge is a straight-armed V capped by a dart pointing forward, its tip just ahead of the captain (tip %.0f)" % tip)
 	var half_angle := rad_to_deg(atan2(TEMPLATE.ARM_SPREAD, TEMPLATE.TIP_AHEAD - TEMPLATE.ARM_BACK))
 	_check(half_angle <= 40.0, "the V reads as an arrowhead, not a right angle (half angle %.0f°)" % half_angle)
-	for slot_index in range(1, 9):
-		var slot: Vector2 = TEMPLATE.to_frame(load("res://scripts/heroes/squad_manager.gd").WEDGE_OFFSETS[slot_index])
-		var arm: float = TEMPLATE.ARM_SPREAD * (TEMPLATE.TIP_AHEAD - slot.x) / (TEMPLATE.TIP_AHEAD - TEMPLATE.ARM_BACK)
-		_check(absf(slot.y) <= arm + 20.0, "wedge slot %d stands inside the V or on its arm" % slot_index)
+	# R53 (B1) rule change: the V no longer encloses the members' slots (they
+	# reach 212 px to each side, more than a fifth of a phone screen); the
+	# captain stands at its point and both arms trail behind the captain.
+	# (combat_lines_r53_test.gd measures its size on screen.)
+	_check(wedge[0].x < 0.0 and wedge[TEMPLATE.POINTS - 1].x < 0.0 and TEMPLATE.ARM_BACK < 0.0, "both wedge arms trail behind the captain (ends at x %.0f)" % wedge[0].x)
 	var floors := _floor_colours()
 	var worst := {}
 	for id in ["wedge", "ring", "scatter"]:
