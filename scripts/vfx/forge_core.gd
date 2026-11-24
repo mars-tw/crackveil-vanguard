@@ -858,6 +858,7 @@ func _place_plate(rect: Rect2) -> Rect2:
 			return Rect2(Vector2.INF, rect.size)
 		placed.position += off
 	Enemy.reserve_label_area(xf * placed, mark_layer)
+	CLARITY.note_word(mark_layer, xf * placed, "forge_verdict")
 	return placed
 
 # R48: a socket can slide under the HUD or past the edge as the camera follows

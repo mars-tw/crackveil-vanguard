@@ -373,6 +373,7 @@ func _draw_stamp(since: float) -> void:
 			mark_layer.draw_colored_polygon(shard, Color(HAZARD, fade))
 			mark_layer.draw_polyline(PackedVector2Array([inner - side, outer, inner + side, inner - side]), Color("0d1426", 0.8 * fade), 2.0, true)
 	var word := stamp_word()
+	var word_fade := fade if CLARITY.r50_layout else CLARITY.word_alpha(2.0 - since)
 	var size := 36
 	var w := FONT.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var base := at + Vector2(-w * 0.5, -150.0 - 10.0 * grow)
@@ -398,12 +399,16 @@ func _draw_stamp(since: float) -> void:
 			return
 		base += off
 		stamp_rect.position += off
-		mark_layer.draw_rect(stamp_rect, Color("0d1426", 0.78 * fade), true)
-		mark_layer.draw_rect(stamp_rect, Color(SAFE if blocked else HAZARD, 0.9 * fade), false, 2.0)
+		# R53: an opaque plate and opaque words for the whole stamp, gone over
+		# the last CLARITY.WORD_EXIT_SECONDS (R52's 0.78 plate and the 0.8 s fade
+		# left 「刺中 30」 half-read on the grey floor).
+		mark_layer.draw_rect(stamp_rect, Color("0d1426", word_fade), true)
+		mark_layer.draw_rect(stamp_rect, Color(SAFE if blocked else HAZARD, word_fade), false, 2.0)
 	CLARITY.rec_rect(mark_layer, stamp_rect, "text")
 	# R51: the word holds its spot, so a seal verdict placed after it steps off.
 	if not CLARITY.r50_layout and is_inside_tree():
 		Enemy.reserve_label_area(get_viewport().get_canvas_transform() * get_global_transform() * stamp_rect, mark_layer)
-	mark_layer.draw_string_outline(FONT, base, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Color("0d1426", 0.95 * fade))
+		CLARITY.note_word(mark_layer, get_viewport().get_canvas_transform() * get_global_transform() * stamp_rect, "lance_stamp")
+	mark_layer.draw_string_outline(FONT, base, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 8, Color("0d1426", 0.95 * word_fade))
 	# the hit word is a light violet: the lance violet alone sank into the veil floor
-	mark_layer.draw_string(FONT, base, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(SAFE if blocked else Color("f2d2ff"), fade))
+	mark_layer.draw_string(FONT, base, word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(SAFE if blocked else Color("f2d2ff"), word_fade))

@@ -97,6 +97,16 @@ static func publish(hud: Node, stats: Dictionary) -> void:
 		r51["formation_id"] = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
 		r51["elapsed"] = GameManager.elapsed_time
 		payload["r51"] = r51
+		# R53 (A line): the seal readouts, keep-clear marks and floating words.
+		var r53a := {}
+		if is_instance_valid(GameManager.tactical_director) and is_instance_valid(GameManager.tactical_director.relay):
+			r53a = GameManager.tactical_director.relay.visibility_probe()
+		var identity := GameManager.arena.get_node_or_null("BattleIdentity")
+		if identity != null and identity.has_method("probe"):
+			r53a["identity"] = identity.probe()
+		r53a["hurt"] = hud.captain_hurt_probe()
+		r53a["clarity"] = (load("res://scripts/vfx/combat_clarity.gd") as GDScript).call("probe", hud)
+		payload["r53a"] = r53a
 	JavaScriptBridge.eval("window.__cvR32Runtime = %s" % JSON.stringify(payload), true)
 
 static func _layout_box(rect: Rect2, units: float) -> Array:

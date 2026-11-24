@@ -146,9 +146,14 @@ func _draw_bond_text() -> void:
 		return
 	plate.position += off
 	CLARITY_R52.rec_rect(bond_text_layer, plate, "text")
-	bond_text_layer.draw_rect(plate, Color("08121f", 0.86 * bond_text_alpha), true)
-	bond_text_layer.draw_rect(plate, Color(1.0, 0.92, 0.55, 0.8 * bond_text_alpha), false, 1.5)
-	bond_text_layer.draw_string(SWITCH_FONT, bond_text_at + off, bond_flash_text, HORIZONTAL_ALIGNMENT_CENTER, 320, 19, Color(1.0, 0.95, 0.70, bond_text_alpha))
+	CLARITY_R52.note_word(bond_text_layer, get_viewport().get_canvas_transform() * bond_text_layer.get_global_transform() * plate, "bond_words")
+	# R53: opaque plate and words for the whole flash, gone over the last
+	# WORD_EXIT_SECONDS (R52 faded them with the 0.9 s link; 19 caught
+	# 「全隊減傷 5%」 half-read on the grass).
+	var shown := CLARITY_R52.word_alpha(bond_flash_timer)
+	bond_text_layer.draw_rect(plate, Color("08121f", shown), true)
+	bond_text_layer.draw_rect(plate, Color(1.0, 0.92, 0.55, shown), false, 1.5)
+	bond_text_layer.draw_string(SWITCH_FONT, bond_text_at + off, bond_flash_text, HORIZONTAL_ALIGNMENT_CENTER, 320, 19, Color(1.0, 0.95, 0.70, shown))
 
 func _ensure_bond_flash_line() -> Line2D:
 	if bond_flash_line == null or not is_instance_valid(bond_flash_line):

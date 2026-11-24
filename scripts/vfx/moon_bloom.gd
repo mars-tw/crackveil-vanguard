@@ -332,6 +332,7 @@ func _place_plate(rect: Rect2) -> Rect2:
 			return Rect2(Vector2.INF, rect.size)
 		placed.position += off
 	Enemy.reserve_label_area(xf * placed, mark_layer)
+	CLARITY.note_word(mark_layer, xf * placed, "bloom_verdict")
 	return placed
 
 const TIDE := preload("res://scripts/vfx/tide_sigil.gd")

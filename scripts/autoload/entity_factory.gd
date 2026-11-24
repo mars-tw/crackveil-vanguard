@@ -504,12 +504,17 @@ func magnetize_xp_near(world_position: Vector2, radius: float) -> int:
 # priority numbers (damage the squad takes) bypass the readability budget;
 # minor numbers merge into a same-kind neighbour or are skipped once the
 # screen already carries the readable maximum. Display only, never damage.
-func spawn_damage_number(value: Variant, world_position: Vector2, number_color: Color = Color.WHITE, font_size_override: int = 0, prefix: String = "", priority: bool = false) -> Node:
+# R53: `source_id` (an enemy's instance id) puts every hit on one target into
+# one number, wherever on its body the hit lands; a critical hit promotes it.
+func spawn_damage_number(value: Variant, world_position: Vector2, number_color: Color = Color.WHITE, font_size_override: int = 0, prefix: String = "", priority: bool = false, source_id: int = 0) -> Node:
 	if PlayerSettings != null and not bool(PlayerSettings.get("damage_numbers_enabled")):
 		return null
 	_compact_active_damage_numbers()
 	var viewport_size := _viewport_size_for_lod()
 	var effective_cap := MOBILE_TUNING.damage_number_cap(viewport_size, DAMAGE_NUMBER_CAP)
+	var same_target := _merge_same_target(value, world_position, number_color, viewport_size, font_size_override, prefix, source_id)
+	if same_target != null:
+		return same_target
 	var merged := _try_merge_damage_number(value, world_position, number_color, viewport_size, effective_cap, prefix)
 	if merged != null:
 		return merged
@@ -528,9 +533,35 @@ func spawn_damage_number(value: Variant, world_position: Vector2, number_color: 
 		"position": world_position,
 		"color": number_color,
 		"font_size": effective_font_size,
-		"prefix": prefix
+		"prefix": prefix,
+		"source_id": source_id,
+		"priority": priority
 	})
 	return number
+
+
+# R53: same-target merge. A number still showing for this enemy (within
+# SAME_TARGET_MERGE_AGE of its last hit) takes the hit; a critical hit promotes
+# a plain one. Display only, never damage.
+const SAME_TARGET_MERGE_AGE := 0.5
+var same_target_merges: int = 0
+func _merge_same_target(value: Variant, world_position: Vector2, number_color: Color, viewport_size: Vector2, font_size_override: int, prefix: String, source_id: int) -> Node:
+	if source_id == 0 or not (typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT):
+		return null
+	for number in active_damage_numbers:
+		if number == null or not is_instance_valid(number) or not number.has_method("can_merge_source"):
+			continue
+		if not number.can_merge_source(source_id, SAME_TARGET_MERGE_AGE):
+			continue
+		var kept_color: Color = number_color
+		if prefix != "" and str(number.get("prefix")) != prefix:
+			number.promote(prefix, MOBILE_TUNING.damage_number_font_size(viewport_size, font_size_override), number_color)
+		elif prefix == "" and str(number.get("prefix")) != "":
+			kept_color = number.get("number_color")
+		number.merge_value(value, world_position, kept_color)
+		same_target_merges += 1
+		return number
+	return null
 
 
 func spawn_combo_text(combo_count: int, world_position: Vector2) -> Node:

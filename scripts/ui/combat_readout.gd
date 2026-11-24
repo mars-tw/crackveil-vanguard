@@ -125,7 +125,7 @@ func _refresh() -> void:
 	if guard_cycle_active:
 		headline.text = "%s・攻防 %d/2 輪" % [_guard_name(guard),mini(2,guard.tactical_recoveries)]
 		meter.value = float(guard.get("hp"))/maxf(1.0,float(guard.get("max_hp")))
-		detail.text = "護甲已破・反擊" if guard.tactical_recoveries>=2 else "要出招了・躲出紅框" if guard.current_animation_name==&"attack" else "躲避後・等待下一輪"
+		detail.text = _guard_detail(guard)
 	elif boss != null:
 		var stage: Dictionary=GameManager.STAGE_CATALOG.get_stage(GameManager.selected_stage_id)
 		headline.text = str(stage.get("boss_name","守關者"))
@@ -138,7 +138,7 @@ func _refresh() -> void:
 	elif guard != null:
 		headline.text = "%s・攻防 %d/2 輪" % [_guard_name(guard),mini(2,guard.tactical_recoveries)]
 		meter.value = float(guard.get("hp"))/maxf(1.0,float(guard.get("max_hp")))
-		detail.text = "護甲已破・反擊" if guard.tactical_recoveries>=2 else "要出招了・躲出紅框" if guard.current_animation_name==&"attack" else "躲避後・等待下一輪"
+		detail.text = _guard_detail(guard)
 	elif GameManager.combo_count >= 3:
 		headline.text = "%d 連斬" % GameManager.combo_count
 		meter.value = clampf(1.0 - (GameManager.elapsed_time - GameManager.combo_last_kill_time) / GameManager.COMBO_WINDOW, 0.0, 1.0)
@@ -155,6 +155,25 @@ func _refresh() -> void:
 		meter.value = clampf(GameManager.elapsed_time / maxf(1.0, encounter_time), 0.0, 1.0)
 		detail.text = "移動回收裝備與經驗" if MOBILE_TUNING.has_confirmed_touch() else "空白鍵：旋斬　P：暫停"
 	_fit_headline()
+
+
+# R53: during the first-seal lesson the bar says 站進封隙; the guard line no
+# longer says the opposite (躲出紅框). The captain takes no damage then and the
+# guard's slam ring is kept clear of the seal (formation_relay.gd).
+const LESSON_GUARD_DETAIL := "教學中・站進封隙不扣血"
+func _guard_detail(guard: Node) -> String:
+	if int(guard.get("tactical_recoveries")) >= 2:
+		return "護甲已破・反擊"
+	if _seal_lesson_up():
+		return LESSON_GUARD_DETAIL
+	return "要出招了・躲出紅框" if guard.current_animation_name == &"attack" else "躲避後・等待下一輪"
+
+func _seal_lesson_up() -> bool:
+	var director: Node = GameManager.tactical_director
+	if not is_instance_valid(director):
+		return false
+	var relay: Node = director.get("relay")
+	return is_instance_valid(relay) and relay.has_method("lesson_active") and bool(relay.lesson_active())
 
 
 # R10: long guard titles shrink instead of touching the frame ornament.
