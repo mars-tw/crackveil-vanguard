@@ -84,6 +84,13 @@ static func publish(hud: Node, stats: Dictionary) -> void:
 			r51["relay"] = GameManager.tactical_director.relay.probe()
 		var hints: Node = hud.root.find_child("EdgeHints", false, false)
 		r51["edge_hints"] = (hints.get("hints") as Array).size() if hints != null else 0
+		# R52: the bloom bud's edge hint (layout units) while the bud is out of sight.
+		r51["target_hints"] = (hints.get("target_hints") as Array).map(func(h): return {"at": [h.at.x, h.at.y], "label": h.label}) if hints != null else []
+		# R52: where the formation ground template points and the captain's travel (radians).
+		if is_instance_valid(GameManager.squad_manager) and is_instance_valid(GameManager.squad_manager.get("ground_template")):
+			r51["template"] = GameManager.squad_manager.ground_template.probe()
+		if is_instance_valid(GameManager.player) and GameManager.player.has_method("get_locomotion_facing_direction"):
+			r51["travel"] = GameManager.player.get_locomotion_facing_direction().angle()
 		r51["banner"] = {"visible": hud.toast_panel.is_visible_in_tree(), "text": hud.toast_label.text}
 		r51["bloom_open"] = not hud._bloom_screen().is_empty()
 		r51["bloom_verdict_at"] = float(load("res://scripts/vfx/moon_bloom.gd").last_verdict_time)

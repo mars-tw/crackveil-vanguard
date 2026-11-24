@@ -35,6 +35,23 @@ var prefix: String = ""
 
 var shadow_label: Label = null
 var value_label: Label = null
+# R52: a dark pill the size of the words sits under them (outline alone left
+# 爆擊 1046 and 擊破 unreadable on grass and grey floors), and the words step
+# off every member's body box (they lay on the squad in the R51 review).
+const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
+const BACKING_PAD := Vector2(8.0, 2.0)
+const BACKING_COLOR := Color(0.025, 0.035, 0.07)
+const BACKING_ALPHA_SMALL := 0.56
+const BACKING_ALPHA_LARGE := 0.78
+# Drawn by this node (z 100 in DamageNumber.tscn, over the units), under its
+# one Label child (z +100): still a single child, so merges stay cheap.
+var backing_shown := false
+# The words' own extent (local units, centred on the node), cached per text.
+var backing_size := Vector2.ZERO
+var backing_text := ""
+var backing_font_size := -1
+static var body_steps: int = 0
+static var body_hides: int = 0
 
 
 func _ready() -> void:
@@ -150,6 +167,7 @@ func _update_hud_visibility() -> void:
 	if not on_screen(screen, get_viewport_rect().size):
 		value_label.visible = false
 		Enemy.clear_label_areas(self)
+		_refresh_backing()
 		return
 	# R12: pull a number that pokes past the screen edge back inside, instead of
 	# showing half of it (crits near the top and bottom edges).
@@ -157,6 +175,20 @@ func _update_hud_visibility() -> void:
 	if inside != screen:
 		global_position = canvas.affine_inverse() * inside
 		screen = inside
+	# R52: the words step off every member's body box (the shortest way out
+	# that stays on screen); a number with no clear spot nearby is hidden.
+	if not CLARITY.r50_layout:
+		var step := CLARITY.clear_shift(backing_screen_rect(), CLARITY.body_blockers(self), Rect2(Vector2.ZERO, get_viewport_rect().size), CLARITY.text_reach(self))
+		if not step.is_finite():
+			body_hides += 1
+			value_label.visible = false
+			Enemy.clear_label_areas(self)
+			_refresh_backing()
+			return
+		if step != Vector2.ZERO:
+			body_steps += 1
+			screen += step
+			global_position = canvas.affine_inverse() * screen
 	var css := MobileTuning.ui_layout_size(get_viewport_rect().size)
 	var ratio := css.x / maxf(1.0, get_viewport_rect().size.x)
 	var zones := BattleLayout.regions(css, MobileTuning.use_mobile_ui(css))
@@ -202,7 +234,13 @@ func _update_hud_visibility() -> void:
 	# Small numbers yield to elite name plates; large event words push plates instead.
 	if not obscures and font_size < PLATE_YIELD_FONT_SIZE and covers_rule_text(screen_rect, Enemy.elite_plate_rects()):
 		obscures = true
+	# R52: a later lift (past the item row, out of the right column) must not
+	# set the words back on a member.
+	if not obscures and not CLARITY.r50_layout and CLARITY.hits_bodies(backing_screen_rect(), CLARITY.body_screen_rects(self)):
+		body_hides += 1
+		obscures = true
 	value_label.visible = not obscures
+	_refresh_backing()
 	# R12: large event words (擊破, 破甲) reserve their area so elite plates move
 	# aside instead of being written over; small numbers do not, so plates stay put.
 	if value_label.visible and font_size >= PLATE_YIELD_FONT_SIZE:
@@ -324,6 +362,56 @@ func _set_labels_visible(value: bool) -> void:
 		shadow_label.visible = value
 	if value_label != null:
 		value_label.visible = value
+	_refresh_backing()
+
+
+# R52: the words' extent (local units), from the label's own font and size.
+func _measure_backing() -> void:
+	if value_label == null:
+		return
+	if backing_text == value_label.text and backing_font_size == font_size:
+		return
+	backing_text = value_label.text
+	backing_font_size = font_size
+	var font := value_label.get_theme_font("font")
+	var outline := float(value_label.get_theme_constant("outline_size"))
+	var width := font.get_string_size(backing_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font != null else float(backing_text.length()) * float(font_size) * 0.65
+	var height := font.get_height(font_size) if font != null else float(font_size) * 1.3
+	backing_size = Vector2(width + outline, height * 0.86 + outline * 0.5) + BACKING_PAD * 2.0
+	queue_redraw()
+
+
+# The pill in viewport pixels, where it is drawn now.
+func backing_screen_rect() -> Rect2:
+	_measure_backing()
+	if not is_inside_tree():
+		return Rect2(global_position - backing_size * 0.5, backing_size)
+	return get_viewport().get_canvas_transform() * get_global_transform() * Rect2(-backing_size * 0.5, backing_size)
+
+
+func _refresh_backing() -> void:
+	if value_label == null:
+		return
+	_measure_backing()
+	var shown := value_label.visible and is_active
+	if backing_shown != shown:
+		backing_shown = shown
+		queue_redraw()
+	if CLARITY.recording and is_inside_tree():
+		CLARITY.begin_covers(self)
+		if shown:
+			CLARITY.rec_rect(self, Rect2(-backing_size * 0.5, backing_size), "number")
+
+
+func _draw() -> void:
+	if not backing_shown or backing_size == Vector2.ZERO:
+		return
+	var rect := Rect2(-backing_size * 0.5, backing_size)
+	var tone := Color(BACKING_COLOR, BACKING_ALPHA_LARGE if font_size > 20 or prefix != "" or not has_numeric_value else BACKING_ALPHA_SMALL)
+	# a pill with clipped corners: one centre rect and two inset bands
+	draw_rect(Rect2(rect.position + Vector2(3.0, 0.0), Vector2(rect.size.x - 6.0, rect.size.y)), tone, true)
+	draw_rect(Rect2(rect.position + Vector2(0.0, 3.0), Vector2(3.0, rect.size.y - 6.0)), tone, true)
+	draw_rect(Rect2(Vector2(rect.end.x - 3.0, rect.position.y + 3.0), Vector2(3.0, rect.size.y - 6.0)), tone, true)
 
 
 func get_render_debug_state() -> Dictionary:

@@ -49,7 +49,13 @@ static var r50_layout := false
 
 static var _body_frame := -1
 static var _body_viewport_id := 0
+# R52: and the camera the rects were taken with; a camera that moved later in
+# the same frame (smoothing, shake) makes them stale for words placed after.
+static var _body_canvas := Transform2D()
+static var _body_physics := -1
 static var _body_rects: Array[Rect2] = []
+static var _body_generation := 0
+static var _body_unit := 1.0
 static var _layer_frames: Dictionary = {}
 
 static func art_size(member: Node) -> float:
@@ -80,10 +86,20 @@ static func body_screen_rects(context: Node) -> Array[Rect2]:
 		return []
 	var viewport := context.get_viewport()
 	var frame := Engine.get_process_frames()
-	if frame == _body_frame and viewport.get_instance_id() == _body_viewport_id:
+	var canvas_now := viewport.get_canvas_transform()
+	# R52: a list taken during the physics step (a hit spawning a number while
+	# the members are still moving) is not reused once the step is over.
+	var physics := Engine.get_physics_frames() * 2 + (1 if Engine.is_in_physics_frame() else 0)
+	if frame == _body_frame and physics == _body_physics and viewport.get_instance_id() == _body_viewport_id and canvas_now.is_equal_approx(_body_canvas):
 		return _body_rects
 	_body_frame = frame
+	_body_physics = physics
 	_body_viewport_id = viewport.get_instance_id()
+	_body_canvas = canvas_now
+	_body_generation += 1
+	# R52: viewport px per layout px (3 on a 3x phone), for the word gap and reach
+	var shown := viewport.get_visible_rect().size
+	_body_unit = shown.x / maxf(1.0, MobileTuning.ui_layout_size(shown).x)
 	_body_rects = []
 	var canvas := viewport.get_canvas_transform()
 	for member in live_members():
@@ -112,6 +128,88 @@ static func hits_bodies(rect: Rect2, bodies: Array) -> bool:
 		if rect.intersects(body):
 			return true
 	return false
+
+# ---- floating words off the members (R52) ----------------------------------
+# Verdict plates, stamps and damage numbers never lie on a member's body box.
+# `clear_shift` returns the shortest move (viewport px) that takes `rect` off
+# every rect in `blockers` (bodies first, then anything else the caller keeps
+# clear of) while staying inside `room` (ignored when it has no area); it
+# escapes each blocker by its four sides, three rounds deep, and gives
+# Vector2.INF when nothing within `reach` clears. Cheap when the rect is
+# already clear (one pass over the blockers).
+# Bodies and words both move between the frame a word is placed and the frame
+# it is seen (a member walks about 5 px a frame on screen), so the gap covers
+# one frame of movement. Both are layout px: on a 3x phone a 170 viewport px
+# reach was 57 layout px, too short to leave a ring of members, and the tide
+# verdict hid.
+const TEXT_BODY_GAP := 8.0
+const TEXT_SHIFT_REACH := 170.0
+# The reach in viewport px for the viewport the bodies were last taken in.
+static func text_reach(context: Node) -> float:
+	body_screen_rects(context)
+	return TEXT_SHIFT_REACH * _body_unit
+static func clear_shift(rect: Rect2, blockers: Array, room: Rect2 = Rect2(), reach: float = TEXT_SHIFT_REACH) -> Vector2:
+	var frontier: Array[Vector2] = [Vector2.ZERO]
+	var best := Vector2.INF
+	var best_length := INF
+	for depth in range(3):
+		var next: Array[Vector2] = []
+		for shift in frontier:
+			var moved := Rect2(rect.position + shift, rect.size)
+			var clear := true
+			for blocker in blockers:
+				var b: Rect2 = blocker
+				if not moved.intersects(b):
+					continue
+				clear = false
+				next.append(shift + Vector2(0.0, b.position.y - moved.end.y - TEXT_BODY_GAP))
+				next.append(shift + Vector2(0.0, b.end.y - moved.position.y + TEXT_BODY_GAP))
+				next.append(shift + Vector2(b.position.x - moved.end.x - TEXT_BODY_GAP, 0.0))
+				next.append(shift + Vector2(b.end.x - moved.position.x + TEXT_BODY_GAP, 0.0))
+			if room.has_area() and not room.encloses(moved):
+				clear = false
+				next.append(shift + Vector2(maxf(0.0, room.position.x - moved.position.x) - maxf(0.0, moved.end.x - room.end.x), maxf(0.0, room.position.y - moved.position.y) - maxf(0.0, moved.end.y - room.end.y)))
+			if clear and shift.length() < best_length:
+				best = shift
+				best_length = shift.length()
+		frontier = []
+		for shift in next:
+			var length := shift.length()
+			if length <= reach and length < best_length and not frontier.has(shift):
+				frontier.append(shift)
+		if frontier.is_empty():
+			break
+		frontier.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
+		if frontier.size() > 16:
+			frontier.resize(16)
+	return best
+
+# Members' bodies grown by the gap, for clear_shift (viewport px); built once
+# per frame with the body rects. Callers that add to it get a copy.
+static var _blocker_generation := -1
+static var _blockers: Array = []
+static func body_blockers(context: Node) -> Array:
+	var bodies := body_screen_rects(context)
+	if _blocker_generation != _body_generation:
+		_blocker_generation = _body_generation
+		_blockers = []
+		for body in bodies:
+			_blockers.append((body as Rect2).grow(TEXT_BODY_GAP * _body_unit))
+	return _blockers
+
+# A local rect drawn by `item` moved off the members' bodies: the shift in the
+# item's own units, Vector2.ZERO when it is already clear or the R50 layout is
+# measured, Vector2.INF when it cannot clear (the caller then hides it).
+static func local_off_bodies(item: CanvasItem, local: Rect2, also: Array = [], room: Rect2 = Rect2()) -> Vector2:
+	if r50_layout or item == null or not item.is_inside_tree():
+		return Vector2.ZERO
+	var xf := item.get_viewport().get_canvas_transform() * item.get_global_transform()
+	var blockers := body_blockers(item).duplicate()
+	blockers.append_array(also)
+	var shift := clear_shift(xf * local, blockers, room, text_reach(item))
+	if not shift.is_finite():
+		return Vector2.INF
+	return xf.affine_inverse().basis_xform(shift)
 
 # ---- centre layer budget --------------------------------------------------
 
@@ -159,6 +257,7 @@ static func ground_z() -> int:
 static func reset_for_tests() -> void:
 	_layer_frames.clear()
 	_body_frame = -1
+	_blocker_generation = -1
 	_covers.clear()
 
 # ---- cover recorder (measurement only) ------------------------------------

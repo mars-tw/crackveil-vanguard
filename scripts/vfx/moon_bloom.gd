@@ -23,6 +23,20 @@ const MIN_GAP_SECONDS := 12.0
 const BLOOM := Color("d8b8ff")
 const HAZARD := Color("ff9ad5")
 const SAFE := Color("8ff0a4")
+# R52: the bloom's own look, shared with nothing else on the field. A white
+# six-petal moon flower with a gold heart sits in a dark pool, ringed by a
+# scalloped white rosette, with a thick violet countdown band outside it. In
+# the R51 review the lilac ring and pink timer sank into the lilac mist of
+# 月華靈森 and the round ring read like the red lock-on circle.
+const MOON_WHITE := Color("fbf7ff")
+const MOON_VIOLET := Color("b26bff")
+const MOON_INK := Color("1c0b33")
+const MOON_GOLD := Color("ffd65a")
+const ROSETTE_LOBES := 12
+const ROSETTE_DEPTH := 10.0
+const POOL_ALPHA := 0.42
+const TIMER_GAP := 16.0
+const TIMER_WIDTH := 10.0
 const LABEL := "月華花蕾・隊長走過去旋斬斬開"
 const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const VINE_SNARE := preload("res://scripts/vfx/vine_snare.gd")
@@ -219,14 +233,32 @@ func _finish(ok: bool) -> void:
 
 # A closed bud of six petals; it swells and pales toward the bloom.
 func _bud(radius: float, open: float, tone: Color, alpha: float) -> void:
+	var moon := tone == MOON_WHITE
 	for i in range(6):
 		var dir := Vector2.UP.rotated(TAU * float(i) / 6.0)
 		var tip := dir * radius * (0.75 + 0.55 * open)
 		var side := dir.orthogonal() * radius * (0.22 + 0.2 * open)
 		var petal := PackedVector2Array([Vector2.ZERO, side + dir * radius * 0.35, tip, -side + dir * radius * 0.35])
-		draw_colored_polygon(petal, Color(tone, 0.55 * alpha))
-		draw_polyline(PackedVector2Array([Vector2.ZERO, side + dir * radius * 0.35, tip, -side + dir * radius * 0.35, Vector2.ZERO]), Color("0d1426", 0.85 * alpha), 2.5, true)
-	draw_circle(Vector2.ZERO, radius * 0.22, Color("fff3d6", alpha))
+		draw_colored_polygon(petal, Color(tone, (0.95 if moon else 0.55) * alpha))
+		draw_polyline(PackedVector2Array([Vector2.ZERO, side + dir * radius * 0.35, tip, -side + dir * radius * 0.35, Vector2.ZERO]), Color(MOON_INK if moon else Color("0d1426"), 0.9 * alpha), 3.0, true)
+	draw_circle(Vector2.ZERO, radius * 0.24, Color(MOON_INK, 0.9 * alpha))
+	draw_circle(Vector2.ZERO, radius * 0.18, Color(MOON_GOLD if moon else Color("fff3d6"), alpha))
+
+# R52: the rosette edge of the cut area, `lobes` rounded scallops.
+static func rosette(radius: float, lobes: int, depth: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var count := lobes * 8
+	for i in range(count + 1):
+		var a := TAU * float(i) / float(count)
+		points.append(Vector2.RIGHT.rotated(a) * (radius - depth * (1.0 - absf(cos(a * float(lobes) * 0.5)))))
+	return points
+
+# R52: the countdown band's colour: violet, pulsing toward white in the last
+# 1.5 seconds.
+func timer_tone() -> Color:
+	if LIMIT_SECONDS - age > 1.5:
+		return MOON_VIOLET
+	return MOON_VIOLET.lerp(MOON_WHITE, 0.5 + 0.5 * sin(age * 14.0))
 
 func _draw() -> void:
 	if done:
@@ -239,26 +271,36 @@ func _draw() -> void:
 				draw_line(-d * 70.0, d * 70.0, Color(SAFE, fade), 5.0, true)
 		else:
 			# the bloom: open petals and a ring sweeping out to the heal radius
-			_bud(60.0, 1.0, HAZARD, fade)
-			draw_arc(Vector2.ZERO, HEAL_RADIUS * clampf(done_age / 0.6, 0.0, 1.0), 0.0, TAU, 64, Color(HAZARD, 0.8 * fade), 4.0, true)
+			_bud(64.0, 1.0, HAZARD, fade)
+			draw_arc(Vector2.ZERO, HEAL_RADIUS * clampf(done_age / 0.6, 0.0, 1.0), 0.0, TAU, 64, Color(MOON_INK, 0.6 * fade), 8.0, true)
+			draw_arc(Vector2.ZERO, HEAL_RADIUS * clampf(done_age / 0.6, 0.0, 1.0), 0.0, TAU, 64, Color(HAZARD, 0.85 * fade), 4.0, true)
 		return
 	var open := clampf(age / LIMIT_SECONDS, 0.0, 1.0)
 	var near := captain_near()
-	var tone: Color = SAFE if near else BLOOM
-	draw_circle(Vector2.ZERO, CUT_RADIUS, Color(tone, 0.12))
-	draw_arc(Vector2.ZERO, CUT_RADIUS, 0.0, TAU, 48, Color("0d1426", 0.85), 7.0, true)
-	draw_arc(Vector2.ZERO, CUT_RADIUS, 0.0, TAU, 48, Color(tone, 0.95), 3.0, true)
+	var tone: Color = SAFE if near else MOON_WHITE
+	# the pool: a dark disc that lifts the flower off any floor
+	draw_circle(Vector2.ZERO, CUT_RADIUS, Color(MOON_INK, POOL_ALPHA))
+	if near:
+		draw_circle(Vector2.ZERO, CUT_RADIUS, Color(SAFE, 0.14))
+	var edge := rosette(CUT_RADIUS, ROSETTE_LOBES, ROSETTE_DEPTH)
+	draw_polyline(edge, Color(MOON_INK, 0.92), 8.0, true)
+	draw_polyline(edge, Color(tone, 0.98), 3.5, true)
 	# the heal reach, faint, so the cost of letting it open is on the ground
-	draw_arc(Vector2.ZERO, HEAL_RADIUS, 0.0, TAU, 72, Color(HAZARD, 0.35), 2.0, true)
-	_bud(34.0 + 14.0 * open, open, BLOOM, 1.0)
-	# the time left as a ring, and the cut progress as a green arc inside it
+	draw_arc(Vector2.ZERO, HEAL_RADIUS, 0.0, TAU, 72, Color(MOON_VIOLET, 0.34), 2.0, true)
+	_bud(40.0 + 16.0 * open, open, MOON_WHITE, 1.0)
+	# the time left as a thick band outside the rosette (its dark track shows
+	# the whole span), and the cut progress as a green arc inside it
 	var left := clampf(1.0 - age / LIMIT_SECONDS, 0.0, 1.0)
-	draw_arc(Vector2.ZERO, CUT_RADIUS + 12.0, -PI * 0.5, -PI * 0.5 + TAU * left, 48, Color("0d1426", 0.9), 7.0, true)
-	draw_arc(Vector2.ZERO, CUT_RADIUS + 12.0, -PI * 0.5, -PI * 0.5 + TAU * left, 48, Color(HAZARD, 0.95), 3.5, true)
+	var band_radius := CUT_RADIUS + TIMER_GAP
+	draw_arc(Vector2.ZERO, band_radius, 0.0, TAU, 64, Color(MOON_INK, 0.5), TIMER_WIDTH + 4.0, true)
+	draw_arc(Vector2.ZERO, band_radius, -PI * 0.5, -PI * 0.5 + TAU * left, 64, Color(MOON_INK, 0.95), TIMER_WIDTH + 5.0, true)
+	draw_arc(Vector2.ZERO, band_radius, -PI * 0.5, -PI * 0.5 + TAU * left, 64, timer_tone(), TIMER_WIDTH, true)
 	if cut > 0.0:
-		draw_arc(Vector2.ZERO, CUT_RADIUS - 10.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(cut / CUT_SECONDS, 0.0, 1.0), 40, Color(SAFE, 1.0), 6.0, true)
+		draw_arc(Vector2.ZERO, CUT_RADIUS - 12.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(cut / CUT_SECONDS, 0.0, 1.0), 40, Color(SAFE, 1.0), 7.0, true)
 
 func _plate(plate: Rect2, text: String, tone: Color, size: int) -> void:
+	if not plate.position.is_finite():
+		return
 	CLARITY.rec_rect(mark_layer, plate, "text")
 	mark_layer.draw_rect(plate, Color("0d1426", 0.92), true)
 	mark_layer.draw_rect(plate, Color(tone, 0.95), false, 2.0)
@@ -282,6 +324,13 @@ func _place_plate(rect: Rect2) -> Rect2:
 			taken[i] = taken[i].grow(PLATE_GAP * unit)
 		taken.append_array(CLARITY.body_screen_rects(self))
 	var placed: Rect2 = TIDE.first_clear(rect, xf, taken)
+	# R52: when no listed step clears a member, the shortest move that does.
+	if not CLARITY.r50_layout:
+		var off := CLARITY.local_off_bodies(mark_layer, placed, Enemy.hud_areas(), Rect2(Vector2.ZERO, view))
+		if not off.is_finite():
+			# nowhere clear this frame: skipped rather than drawn on a member
+			return Rect2(Vector2.INF, rect.size)
+		placed.position += off
 	Enemy.reserve_label_area(xf * placed, mark_layer)
 	return placed
 
@@ -327,13 +376,13 @@ func _draw_marks() -> void:
 			taken.append_array(Enemy.hud_areas())
 			digit_at = digit_spot(xf, taken)
 			Enemy.reserve_label_area(xf * Rect2(digit_at - Vector2(20, 20), Vector2(40, 40)), mark_layer)
-		mark_layer.draw_circle(digit_at, 17.0, Color("0d1426", 0.95))
-		mark_layer.draw_arc(digit_at, 17.0, 0.0, TAU, 28, Color(HAZARD, 1.0), 2.5, true)
+		mark_layer.draw_circle(digit_at, 17.0, Color(MOON_INK, 0.95))
+		mark_layer.draw_arc(digit_at, 17.0, 0.0, TAU, 28, Color(MOON_VIOLET, 1.0), 2.5, true)
 		mark_layer.draw_string(FONT, digit_at + Vector2(-7, 8), str(seconds_left()), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("fff3fb"))
 		var w := FONT.get_string_size(LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var placed := _place_plate(Rect2(Vector2(-w * 0.5 - 10, CUT_RADIUS + 22), Vector2(w + 20, 28)))
-		var tone := SAFE if captain_near() else HAZARD
-		var link := bud_link(placed)
+		var tone := SAFE if captain_near() else MOON_VIOLET
+		var link := bud_link(placed) if placed.position.is_finite() else PackedVector2Array()
 		if link.size() == 2:
 			mark_layer.draw_line(link[0], link[1], Color("0d1426", 0.75), 5.0, true)
 			mark_layer.draw_dashed_line(link[0], link[1], Color(tone, 0.95), 2.0, 9.0, true)

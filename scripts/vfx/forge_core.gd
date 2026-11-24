@@ -48,6 +48,15 @@ const SAFE := Color("8ff0a4")
 const INK := Color("0d1426")
 const LABEL := "時輪齒核・隊長撿起送進基座"
 const SOCKET_TAGS := {"near": "穩", "far": "強"}
+# R52: each socket carries a plate naming it and what it does, in layout px
+# (the same size on a phone and a desktop): 「近座」「緩速3秒」 and
+# 「遠座」「緩速5秒・易傷30%」. On a phone the R51 sockets only had one or
+# two notches, so 遠座更強 named a socket the player could not tell apart.
+const SOCKET_TITLES := {"near": "近座", "far": "遠座"}
+const SOCKET_TITLE_SIZE := 15
+const SOCKET_DETAIL_SIZE := 12
+const SOCKET_PLATE_PAD := 6.0
+const SOCKET_PLATE_GAP := 4.0
 # R48: the disc behind a socket tag (centre offset from the socket, radius).
 const TAG_CENTER := Vector2(0, -2)
 const TAG_RADIUS := 19.0
@@ -324,6 +333,12 @@ static func spawn(parent: Node, from: Node2D, captain: Node2D) -> Node2D:
 	if not CLARITY.r50_layout and captain.is_inside_tree():
 		var view := captain.get_viewport().get_visible_rect().size
 		spots = sockets_off_hud(spots, drop, captain.get_viewport().get_canvas_transform(), Enemy.hud_areas(), view, drop - captain.global_position, view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x))
+	# R52: the far socket at least FAR_RATIO times the near one's walk.
+	if not CLARITY.r50_layout:
+		var on_screen := captain.is_inside_tree()
+		var view2 := captain.get_viewport().get_visible_rect().size if on_screen else Vector2.ZERO
+		var xf2 := captain.get_viewport().get_canvas_transform() if on_screen else Transform2D.IDENTITY
+		spots = sockets_far_ratio(spots, drop, captain.global_position, socket_band(band, drop - captain.global_position), xf2, Enemy.hud_areas() if on_screen else [], view2, drop - captain.global_position, view2.x / maxf(1.0, MobileTuning.ui_layout_size(view2).x) if on_screen else 1.0, on_screen)
 	var core: Node2D = load("res://scripts/vfx/forge_core.gd").new()
 	core.global_position = drop
 	core.sockets = {"near": Vector2(spots.near) - drop, "far": Vector2(spots.far) - drop}
@@ -340,6 +355,123 @@ static func spawn(parent: Node, from: Node2D, captain: Node2D) -> Node2D:
 
 static func lag_seconds(socket: String) -> int:
 	return int(float((SOCKETS.get(socket, SOCKETS["near"]) as Dictionary).lag))
+
+# R52: the socket plate's two lines, from the socket's real numbers.
+static func socket_detail(socket: String) -> String:
+	var config: Dictionary = SOCKETS.get(socket, SOCKETS["near"])
+	var text := "緩速%d秒" % lag_seconds(socket)
+	if float(config.vulnerable) > 0.0:
+		text += "・易傷%d%%" % roundi(float(config.vulnerable) * 100.0)
+	return text
+
+static func socket_lines(socket: String) -> PackedStringArray:
+	return PackedStringArray([str(SOCKET_TITLES.get(socket, "")), socket_detail(socket)])
+
+# Plate size in layout px.
+static func socket_plate_size(socket: String) -> Vector2:
+	var title := FONT.get_string_size(str(SOCKET_TITLES.get(socket, "")), HORIZONTAL_ALIGNMENT_LEFT, -1, SOCKET_TITLE_SIZE).x
+	var detail := FONT.get_string_size(socket_detail(socket), HORIZONTAL_ALIGNMENT_LEFT, -1, SOCKET_DETAIL_SIZE).x
+	return Vector2(maxf(title, detail) + SOCKET_PLATE_PAD * 2.0, float(SOCKET_TITLE_SIZE + SOCKET_DETAIL_SIZE) + SOCKET_PLATE_PAD * 2.0 + 3.0)
+
+# R52: the far socket is at least FAR_RATIO times the near socket's walk from
+# the core, where the captain picks it up and chooses. In the R51 review the
+# two sat 310 and 340 px from a carrying captain on a phone, so 遠座更強 was no
+# choice. When the placed pair falls short (or a socket still touches the
+# HUD), the pair is picked again among the screen cells where a socket keeps
+# every R48/R51 rule (whole on screen and clear of the HUD from both camera
+# places, off the core and the captain), the closest to where they were;
+# without a viewport (tests) the cells come from `band`.
+const FAR_RATIO := 1.8
+# aim a little past the ratio, so a later nudge never lands under it
+const RATIO_AIM := 1.05
+static func far_ratio(spots: Dictionary, core: Vector2) -> float:
+	return Vector2(spots.far).distance_to(core) / maxf(1.0, Vector2(spots.near).distance_to(core))
+
+static func sockets_far_ratio(spots: Dictionary, core: Vector2, captain_at: Vector2, band: Rect2, xf: Transform2D, hud: Array, view: Vector2, walk: Vector2, unit: float, screen: bool) -> Dictionary:
+	var core_gap := SOCKET_RADIUS + PICK_RADIUS + 24.0
+	if screen:
+		var clear_now := true
+		for id in ["near", "far"]:
+			if socket_cover(Vector2(spots[id]), xf, hud, view, walk, unit) > 0.0:
+				clear_now = false
+		if far_ratio(spots, core) >= FAR_RATIO and clear_now:
+			return spots
+		# the camera at the drop and once it has followed the captain onto the
+		# core; a view too small for both settles for the drop's view (R51)
+		for cams in [walk, Vector2.ZERO]:
+			var cells := socket_cells(core, captain_at, core_gap, xf, hud, view, cams, unit)
+			# the ratio from where the captain stands as well, when it fits
+			for from_captain in [true, false]:
+				var pair := ratio_pair(spots, core, captain_at, cells, from_captain)
+				if not pair.is_empty():
+					return pair
+		return spots
+	if far_ratio(spots, core) >= FAR_RATIO:
+		return spots
+	var cells: Array[Vector2] = []
+	var y := band.position.y
+	while y <= band.end.y + 0.01:
+		var x := band.position.x
+		while x <= band.end.x + 0.01:
+			var spot := Vector2(x, y)
+			if spot.distance_to(core) >= core_gap and spot.distance_to(captain_at) >= SOCKET_RADIUS + 24.0:
+				cells.append(spot)
+			x += 10.0
+		y += 10.0
+	var pair := ratio_pair(spots, core, captain_at, cells, true)
+	if pair.is_empty():
+		pair = ratio_pair(spots, core, captain_at, cells, false)
+	return spots if pair.is_empty() else pair
+
+# Screen cells (world units, a 20 layout px grid) where a socket's art and gap
+# sit whole on screen and off every HUD box from both camera places, off the
+# core and the captain.
+static func socket_cells(core: Vector2, captain_at: Vector2, core_gap: float, xf: Transform2D, hud: Array, view: Vector2, walk: Vector2, unit: float) -> Array[Vector2]:
+	var to_world := xf.affine_inverse()
+	var reach := SOCKET_ART_HALF * maxf(0.01, xf.get_scale().x) + (SOCKET_HUD_GAP + 8.0) * unit
+	var step := 20.0 * unit
+	var cells: Array[Vector2] = []
+	var y := reach
+	while y <= view.y - reach:
+		var x := reach
+		while x <= view.x - reach:
+			var world: Vector2 = to_world * Vector2(x, y)
+			if world.distance_to(core) >= core_gap and world.distance_to(captain_at) >= SOCKET_RADIUS + 24.0 and socket_cover(world, xf, hud, view, walk, unit) <= 0.0:
+				cells.append(world)
+			x += step
+		y += step
+	return cells
+
+# The near and far sockets among `cells` closest to where they were, with the
+# far one at least FAR_RATIO (aimed RATIO_AIM past it) times the near one's
+# distance from the core, 2.6 socket radii apart and the longer walk from the
+# captain; {} when no pair qualifies. Near candidates are tried nearest first,
+# so the search stops as soon as moving the near one alone costs more. With
+# `from_captain` the ratio also holds from where the captain stands (the
+# player sees both walks before picking the core up).
+static func ratio_pair(spots: Dictionary, core: Vector2, captain_at: Vector2, cells: Array[Vector2], from_captain: bool = false) -> Dictionary:
+	var near0: Vector2 = spots.near
+	var far0: Vector2 = spots.far
+	var nears := cells.duplicate()
+	nears.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(near0) < b.distance_squared_to(near0))
+	var best := {}
+	var best_cost := INF
+	for near in nears:
+		var shift: float = near.distance_to(near0)
+		if shift >= best_cost:
+			break
+		var need: float = near.distance_to(core) * FAR_RATIO * RATIO_AIM
+		var near_walk: float = near.distance_to(captain_at)
+		for far in cells:
+			if far.distance_to(core) < need or far.distance_to(near) < SOCKET_RADIUS * 2.6 or far.distance_to(captain_at) < near_walk:
+				continue
+			if from_captain and far.distance_to(captain_at) < near_walk * FAR_RATIO * RATIO_AIM:
+				continue
+			var cost := shift + far.distance_to(far0)
+			if cost < best_cost:
+				best_cost = cost
+				best = {"near": near, "far": far}
+	return best
 
 static func verdict_text(ok: bool, socket: String, boss: bool) -> String:
 	if not ok:
@@ -667,6 +799,8 @@ func _draw() -> void:
 		_core(self, shown, 1.0, age * (6.0 if knock_left > 0.0 else 0.4))
 
 func _plate(plate: Rect2, text: String, tone: Color, size: int) -> void:
+	if not plate.position.is_finite():
+		return
 	CLARITY.rec_rect(mark_layer, plate, "text")
 	mark_layer.draw_rect(plate, Color(INK, 0.92), true)
 	mark_layer.draw_rect(plate, Color(tone, 0.95), false, 2.0)
@@ -711,6 +845,13 @@ func _place_plate(rect: Rect2) -> Rect2:
 			placed = tried
 		if cover <= 0.0:
 			break
+	# R52: never left on a member's body.
+	if not CLARITY.r50_layout:
+		var off := CLARITY.local_off_bodies(mark_layer, placed, Enemy.hud_areas(), Rect2(Vector2.ZERO, view))
+		if not off.is_finite():
+			# nowhere clear this frame: skipped rather than drawn on a member
+			return Rect2(Vector2.INF, rect.size)
+		placed.position += off
 	Enemy.reserve_label_area(xf * placed, mark_layer)
 	return placed
 
@@ -765,38 +906,82 @@ static func digit_spot(center: Vector2, xf: Transform2D, taken: Array) -> Vector
 			return at
 	return center + DIGIT_CORNERS[0] * 40.0
 
+# R52: world units per layout px here, so a plate keeps its layout size.
+func _layout_scale(xf: Transform2D) -> float:
+	if not is_inside_tree():
+		return 1.0
+	var view := get_viewport().get_visible_rect().size
+	var unit := view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x)
+	return unit / maxf(0.01, xf.get_scale().x)
+
+# R52: the plate sits on top of its socket's art; under the HUD or past the
+# edge it goes below it, or walks toward the captain like the R48 tag (with a
+# tether back); it steps off the members' bodies too.
+func socket_plate_rect(id: String, at: Vector2, xf: Transform2D) -> Rect2:
+	var s := _layout_scale(xf)
+	var size := socket_plate_size(id) * s
+	var half := socket_half(id)
+	var above := Rect2(at + Vector2(-size.x * 0.5, -half - SOCKET_PLATE_GAP * s - size.y), size)
+	if not is_inside_tree():
+		return above
+	var view := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	var unit := view.size.x / maxf(1.0, MobileTuning.ui_layout_size(view.size).x)
+	var room := view.grow(-8.0 * unit)
+	var hud := Enemy.hud_areas()
+	var options: Array[Rect2] = [above, Rect2(at + Vector2(-size.x * 0.5, half + SOCKET_PLATE_GAP * s), size)]
+	if is_instance_valid(GameManager.player):
+		var toward := to_local(GameManager.player.global_position)
+		for k in range(1, 13):
+			options.append(Rect2(above.position.lerp(toward - size * 0.5, float(k) / 16.0), size))
+	var chosen := above
+	for option in options:
+		var screen: Rect2 = xf * option
+		if room.encloses(screen) and covered(screen, hud) <= 0.0:
+			chosen = option
+			break
+	var off := CLARITY.local_off_bodies(mark_layer, chosen, hud, room)
+	if not off.is_finite():
+		return Rect2(Vector2.INF, size)
+	chosen.position += off
+	return chosen
+
+func _draw_socket_plate(id: String, at: Vector2, xf: Transform2D) -> void:
+	var tone: Color = BRASS if id == "far" else NEAR_TONE
+	var plate := socket_plate_rect(id, at, xf)
+	if not plate.position.is_finite():
+		return
+	var s := _layout_scale(xf)
+	var home := at + Vector2(0.0, -socket_half(id))
+	var anchor := Vector2(clampf(home.x, plate.position.x, plate.end.x), clampf(home.y, plate.position.y, plate.end.y))
+	if anchor.distance_to(home) > SOCKET_PLATE_GAP * s + 2.0 and anchor.distance_to(at) > socket_half(id):
+		# moved away from its socket: a tether back to it
+		mark_layer.draw_line(anchor, at, Color(INK, 0.75), 5.0 * s, true)
+		mark_layer.draw_dashed_line(anchor, at, Color(tone, 0.95), 2.0 * s, 8.0 * s, true)
+	if is_inside_tree():
+		Enemy.reserve_label_area(xf * plate, mark_layer)
+	CLARITY.rec_rect(mark_layer, plate, "text")
+	mark_layer.draw_rect(plate, Color(INK, 0.93), true)
+	mark_layer.draw_rect(plate, Color(tone, 1.0), false, 2.5 * s)
+	var lines := socket_lines(id)
+	mark_layer.draw_set_transform(plate.position, 0.0, Vector2.ONE * s)
+	var width := plate.size.x / s
+	mark_layer.draw_string(FONT, Vector2(0.0, SOCKET_PLATE_PAD + float(SOCKET_TITLE_SIZE) - 1.0), lines[0], HORIZONTAL_ALIGNMENT_CENTER, width, SOCKET_TITLE_SIZE, tone.lightened(0.35))
+	mark_layer.draw_string(FONT, Vector2(0.0, SOCKET_PLATE_PAD + float(SOCKET_TITLE_SIZE + SOCKET_DETAIL_SIZE) + 2.0), lines[1], HORIZONTAL_ALIGNMENT_CENTER, width, SOCKET_DETAIL_SIZE, Color("fff3d6"))
+	mark_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_mark(top_marks, "tag_" + id, plate)
+
 func _draw_marks() -> void:
 	top_marks.clear()
 	Enemy.clear_label_areas(mark_layer)
 	CLARITY.begin_covers(mark_layer)
 	var xf := get_viewport().get_canvas_transform() * get_global_transform() if is_inside_tree() else Transform2D.IDENTITY
 	if not done:
-		# socket tags first, reserved so plates and name tags step off them
+		# socket plates first, reserved so plates and name tags step off them
 		for id in ["near", "far"]:
 			var at: Vector2 = sockets[id]
 			if is_inside_tree():
 				Enemy.reserve_label_area(xf * Rect2(at - Vector2.ONE * socket_half(id), Vector2.ONE * socket_half(id) * 2.0), mark_layer)
-			# R48: the tag sits on a dark disc ringed in the socket's colour; on
-			# the painted sockets a bare 穩 vanished into the pale blue glow and
-			# 強 into the red one.
-			var tone: Color = BRASS if id == "far" else NEAR_TONE
-			var tag := tag_spot(at, xf)
-			if tag.distance_to(at + TAG_CENTER) > TAG_RADIUS:
-				# pulled in from under the HUD or the edge: a tether back to its socket
-				mark_layer.draw_line(tag, at, Color(INK, 0.75), 5.0, true)
-				mark_layer.draw_dashed_line(tag, at, Color(tone, 0.95), 2.0, 8.0, true)
-			if BattleLayout.compact_battle(get_viewport_rect().size):
-				# The top bar names near/far; one or two notches mark the sockets.
-				var marks := 2 if id == "far" else 1
-				for index in marks:
-					var end := tag + Vector2((index - (marks - 1) * 0.5) * 11.0, -7.0)
-					mark_layer.draw_line(end, end + Vector2(0, 14), INK, 8.0)
-					mark_layer.draw_line(end, end + Vector2(0, 14), tone, 4.0)
-				continue
-			mark_layer.draw_circle(tag, TAG_RADIUS, Color(INK, 0.9))
-			mark_layer.draw_arc(tag, TAG_RADIUS, 0.0, TAU, 32, Color(tone, 1.0), 3.0, true)
-			mark_layer.draw_string(FONT, tag - TAG_CENTER + Vector2(-12, 10), str(SOCKET_TAGS[id]), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("fff3d6"))
-			_mark(top_marks, "tag_" + id, Rect2(tag - Vector2.ONE * TAG_RADIUS, Vector2.ONE * TAG_RADIUS * 2.0))
+			_draw_socket_plate(id, at, xf)
 		var from := to_local(core_global())
 		if carried:
 			_timer_ring(mark_layer, from)
@@ -821,7 +1006,7 @@ func _draw_marks() -> void:
 			return
 		var w := FONT.get_string_size(LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var placed := _place_plate(Rect2(core_at + Vector2(-w * 0.5 - 10, PICK_RADIUS + 16), Vector2(w + 20, 28)))
-		var link := core_link(placed, core_at)
+		var link := core_link(placed, core_at) if placed.position.is_finite() else PackedVector2Array()
 		if link.size() == 2:
 			mark_layer.draw_line(link[0], link[1], Color(INK, 0.75), 5.0, true)
 			mark_layer.draw_dashed_line(link[0], link[1], Color(GEAR, 0.95), 2.0, 9.0, true)
@@ -843,5 +1028,6 @@ func _draw_marks() -> void:
 	var verdict := verdict_text(solved, socket_used, boss_delayed)
 	var w2 := FONT.get_string_size(verdict, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 	var verdict_plate := _place_plate(Rect2(core_at + Vector2(-w2 * 0.5 - 10, -SOCKET_RADIUS - 52), Vector2(w2 + 20, 30)))
-	_mark(top_marks, "verdict", verdict_plate)
+	if verdict_plate.position.is_finite():
+		_mark(top_marks, "verdict", verdict_plate)
 	_plate(verdict_plate, verdict, SAFE if solved else HAZARD, 20)

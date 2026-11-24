@@ -25,18 +25,39 @@ const Z := CLARITY.TEMPLATE_Z
 # pale and the bright core line carries the shape.
 # (A 0.30 band read only as a thin line on the busy 珊潮 floor in the
 # software-rendered Web capture; these values read at phone size.)
-const SHADOW_WIDTH := 48.0
-const SHADOW_ALPHA := 0.38
-const BAND_WIDTH := 28.0
-const BAND_ALPHA := 0.45
+# R52: a darker underlay and a stronger band. With the R51 values (0.38 and
+# 0.45, pale colours) the tan wedge on grass read as a dirt path and the pale
+# blue ring sank into the teal 珊潮 floor. Every floor tile of every theme was
+# checked: the band over its underlay differs from the floor by at least 30
+# CIE76 units (combat_targets_r52_test.gd).
+const SHADOW_WIDTH := 44.0
+const SHADOW_ALPHA := 0.65
+const BAND_WIDTH := 24.0
+const BAND_ALPHA := 0.82
 const LINE_ALPHA := 0.95
 const LINE_WIDTH := 3.5
 const DOT_RADIUS := 24.0
-const DOT_ALPHA := 0.50
+const DOT_ALPHA := 0.72
 const TURN_RATE := 12.0
-# The pale formation colours (formation_relay.COLORS), not the saturated HUD ones.
-const COLORS := {"wedge": Color("ffae78"), "ring": Color("91dafa"), "scatter": Color("b2ec9b")}
+# R52: saturated colours in the HUD's families (楔形 orange-red, 圓陣 blue,
+# 散兵 green), each far from the others and from every floor; the seal's own
+# arrow no longer uses the wedge orange (formation_relay.gd).
+const COLORS := {"wedge": Color("ff5a14"), "ring": Color("4a7bff"), "scatter": Color("4fe060")}
 const INK := Color("08121f")
+# The core line: the band colour lifted toward white.
+const CORE_LIFT := 0.55
+# R52: the wedge is an arrowhead pointing where the captain walks. The V runs
+# in straight arms from the tip (TIP_AHEAD in front of the captain) back to
+# the outer slots' line, and a dart caps the tip. (R51 traced the slots with
+# bends, which read as a curved 「<」 or 「Γ」.)
+const TIP_AHEAD := 250.0
+const ARM_BACK := -40.0
+const ARM_SPREAD := 200.0
+const DART_LENGTH := 66.0
+const DART_HALF := 36.0
+# The wedge's arms fade from the tip back to this share, so the arrowhead
+# leads and a V seen at an angle no longer reads as a 「Γ」 corner.
+const ARM_TAPER := 0.3
 
 var squad: Node = null
 var shape_id := "wedge"
@@ -88,16 +109,40 @@ static func shape_points(id: String) -> PackedVector2Array:
 				spread.append(slot + Vector2.from_angle(float(i % 3) * TAU / 3.0 - PI * 0.5) * 7.0)
 			return spread
 		_:
-			return resample(wedge_path(), POINTS)
+			return wedge_points()
 
-# The wedge's V through its real slots: back-left arm, the tip ahead of the
-# front pair, back-right arm.
+# The wedge's V: straight arms from the outer slots' line (back-left) to the
+# tip ahead of the front pair and back (back-right). Every wedge slot of
+# squad_manager stands inside it or on its arms.
 static func wedge_path() -> PackedVector2Array:
-	var o: Array[Vector2] = SQUAD.WEDGE_OFFSETS
-	var path := PackedVector2Array([to_frame(o[7]), to_frame(o[3]), to_frame(o[1]), to_frame(o[5])])
-	path.append(Vector2(to_frame(o[5]).x + 38.0, 0.0))
-	path.append_array(PackedVector2Array([to_frame(o[6]), to_frame(o[2]), to_frame(o[4]), to_frame(o[8])]))
-	return path
+	return PackedVector2Array([Vector2(ARM_BACK, -ARM_SPREAD), Vector2(TIP_AHEAD, 0.0), Vector2(ARM_BACK, ARM_SPREAD)])
+
+# Twelve points up each arm, mirrored, stopping just short of the tip (the
+# dart covers it), so the morph keeps POINTS points and the V stays symmetric.
+static func wedge_points() -> PackedVector2Array:
+	var half := POINTS / 2
+	var out := PackedVector2Array()
+	for i in range(half):
+		out.append(Vector2(ARM_BACK, -ARM_SPREAD).lerp(Vector2(TIP_AHEAD, 0.0), float(i) / (float(half) - 0.5)))
+	for i in range(half):
+		var mirror: Vector2 = out[half - 1 - i]
+		out.append(Vector2(mirror.x, -mirror.y))
+	return out
+
+# The dart at the tip, in the template frame (+x forward).
+static func dart_points() -> PackedVector2Array:
+	var tip := Vector2(TIP_AHEAD, 0.0)
+	return PackedVector2Array([tip + Vector2(DART_LENGTH * 0.6, 0.0), tip + Vector2(-DART_LENGTH * 0.4, -DART_HALF), tip + Vector2(-DART_LENGTH * 0.15, 0.0), tip + Vector2(-DART_LENGTH * 0.4, DART_HALF)])
+
+# The arm fade for point i (wedge order: back-left .. tip .. back-right).
+static func arm_taper(i: int) -> float:
+	var half := POINTS / 2
+	var along := float(i) / float(half - 1) if i < half else float(POINTS - 1 - i) / float(half - 1)
+	return lerpf(ARM_TAPER, 1.0, clampf(along, 0.0, 1.0))
+
+# Where the drawn wedge points (radians, world): the template's rotation.
+func pointing() -> float:
+	return rotation
 
 # The eight scatter slots (squad_manager.get_formation_local_offset), sorted by
 # angle from back-left through the front to back-right.
@@ -175,6 +220,8 @@ func _update_bounds() -> void:
 	for point in points:
 		bounds = bounds.expand(point)
 	bounds = bounds.grow(maxf(SHADOW_WIDTH * 0.5, DOT_RADIUS + 7.0))
+	if shape_id == "wedge" or from_id == "wedge":
+		bounds = bounds.expand(Vector2(TIP_AHEAD + DART_LENGTH * 0.6 + 6.0, 0.0))
 	if outer_ring:
 		var outer: float = SQUAD.RING_OUTER_RADIUS + SHADOW_WIDTH * 0.3
 		bounds = bounds.merge(Rect2(-Vector2.ONE * outer, Vector2.ONE * outer * 2.0))
@@ -187,7 +234,9 @@ func _weights() -> Dictionary:
 	var band_to := 0.0 if shape_id == "scatter" else 1.0
 	var ring_from := 1.0 if from_id == "ring" else 0.0
 	var ring_to := 1.0 if shape_id == "ring" else 0.0
-	return {"t": t, "band": lerpf(band_from, band_to, t), "ring": lerpf(ring_from, ring_to, t)}
+	var wedge_from := 1.0 if from_id == "wedge" else 0.0
+	var wedge_to := 1.0 if shape_id == "wedge" else 0.0
+	return {"t": t, "band": lerpf(band_from, band_to, t), "ring": lerpf(ring_from, ring_to, t), "wedge": lerpf(wedge_from, wedge_to, t)}
 
 func _draw() -> void:
 	redraws += 1
@@ -202,21 +251,39 @@ func _draw() -> void:
 		if float(weights.ring) > 0.5:
 			line = points.duplicate()
 			line.append(points[0])
-		draw_polyline(line, Color(INK, SHADOW_ALPHA * band), SHADOW_WIDTH, true)
-		draw_polyline(line, Color(color, BAND_ALPHA * band), BAND_WIDTH, true)
-		draw_polyline(line, Color(color.lightened(0.25), LINE_ALPHA * band), LINE_WIDTH, true)
+		var wedge_taper := float(weights.wedge)
+		var shades := PackedColorArray()
+		var bands := PackedColorArray()
+		var cores := PackedColorArray()
+		for i in range(line.size()):
+			var keep := lerpf(1.0, arm_taper(i), wedge_taper)
+			shades.append(Color(INK, SHADOW_ALPHA * band * keep))
+			bands.append(Color(color, BAND_ALPHA * band * keep))
+			cores.append(Color(color.lerp(Color.WHITE, CORE_LIFT), LINE_ALPHA * band * keep))
+		draw_polyline_colors(line, shades, SHADOW_WIDTH, true)
+		draw_polyline_colors(line, bands, BAND_WIDTH, true)
+		draw_polyline_colors(line, cores, LINE_WIDTH, true)
+	var wedge := float(weights.wedge)
+	if wedge > 0.01:
+		# the dart over the tip: the V reads as an arrow along the walk
+		var dart := dart_points()
+		var closed := dart.duplicate()
+		closed.append(dart[0])
+		draw_polyline(closed, Color(INK, SHADOW_ALPHA * wedge), 10.0, true)
+		draw_colored_polygon(dart, Color(color, 0.95 * wedge))
+		draw_polyline(closed, Color(color.lerp(Color.WHITE, CORE_LIFT), LINE_ALPHA * wedge), 2.5, true)
 	if band < 0.99:
 		# one disc per cluster (every third point is a slot's first, 7 px above it)
 		for i in range(0, POINTS, 3):
 			var at: Vector2 = points[i] + Vector2(0, 7)
 			draw_circle(at, DOT_RADIUS, Color(INK, SHADOW_ALPHA * (1.0 - band)))
 			draw_circle(at, DOT_RADIUS * 0.62, Color(color, DOT_ALPHA * (1.0 - band)))
-			draw_arc(at, DOT_RADIUS * 0.8, 0.0, TAU, 24, Color(color.lightened(0.25), LINE_ALPHA * (1.0 - band)), LINE_WIDTH, true)
+			draw_arc(at, DOT_RADIUS * 0.8, 0.0, TAU, 24, Color(color.lerp(Color.WHITE, CORE_LIFT), LINE_ALPHA * (1.0 - band)), LINE_WIDTH, true)
 	if outer_ring and float(weights.ring) > 0.01:
 		var ring_weight := float(weights.ring)
 		draw_arc(Vector2.ZERO, SQUAD.RING_OUTER_RADIUS, 0.0, TAU, 56, Color(INK, SHADOW_ALPHA * 0.7 * ring_weight), SHADOW_WIDTH * 0.6, true)
-		draw_arc(Vector2.ZERO, SQUAD.RING_OUTER_RADIUS, 0.0, TAU, 56, Color(color.lightened(0.25), LINE_ALPHA * 0.6 * ring_weight), 2.0, true)
+		draw_arc(Vector2.ZERO, SQUAD.RING_OUTER_RADIUS, 0.0, TAU, 56, Color(color.lerp(Color.WHITE, CORE_LIFT), LINE_ALPHA * 0.6 * ring_weight), 2.0, true)
 
 # For tests and the review probe: the shape, morph state and redraw count.
 func probe() -> Dictionary:
-	return {"shape": shape_id, "from": from_id, "morph": morph_progress(), "z": z_index, "visible": visible, "redraws": redraws, "outer": outer_ring, "guide_strength": guide_strength}
+	return {"shape": shape_id, "from": from_id, "morph": morph_progress(), "z": z_index, "visible": visible, "redraws": redraws, "outer": outer_ring, "guide_strength": guide_strength, "pointing": rotation}

@@ -1,0 +1,300 @@
+{
+ "build": "release Web export of this worktree (scratch copy), served on 127.0.0.1:8158",
+ "renderer": "headless Chromium, --disable-gpu + SwiftShader",
+ "inputs": "touch joystick and taps on the phone, WASD on the short desktop; nothing paused or edited",
+ "phone_shots_halved": "3x phone shots are stored at half size (1266x585)",
+ "scenes": {
+  "bloom-phone": {
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "errors": [],
+   "shots": [
+    {
+     "shot": "r52-bloom-bud-phone",
+     "elapsed": 15.357,
+     "elapsed_after": 17.3527666666667,
+     "mission_text": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來\n月華花蕾・5 秒內走過去旋斬｜第 1 道・到位 2 人・需 2",
+     "target_hints": [],
+     "target_hints_after": [],
+     "steer": null,
+     "steer_angle": null,
+     "template_pointing": -3.14159250259399,
+     "travel": 3.14159274101257,
+     "template_vs_travel_deg": 0.0
+    },
+    {
+     "shot": "r52-bloom-edge-phone",
+     "elapsed": 37.8970333333333,
+     "elapsed_after": 39.7578333333333,
+     "mission_text": "楔形｜封隙 0/3｜第 1 道・到位 8 人・需 2\n月華花蕾・3 秒內走過去旋斬",
+     "target_hints": [
+      {
+       "at": [
+        591.359497070312,
+        182.988464355469
+       ],
+       "label": "走3秒"
+      }
+     ],
+     "target_hints_after": [
+      {
+       "at": [
+        591.363037109375,
+        182.983322143555
+       ],
+       "label": "走3秒"
+      }
+     ],
+     "steer": null,
+     "steer_angle": null,
+     "template_pointing": -3.21288013458252,
+     "travel": 3.07030510902405,
+     "template_vs_travel_deg": 0.0
+    },
+    {
+     "shot": "r52-bloom-cut-phone",
+     "elapsed": 106.713,
+     "elapsed_after": 108.5852,
+     "mission_text": "楔形｜封隙 0/3｜第 1 道・到位 8 人・需 2\n花蕾斬開・群怪不回血",
+     "target_hints": [],
+     "target_hints_after": [],
+     "steer": null,
+     "steer_angle": null,
+     "template_pointing": -10.7163915634155,
+     "travel": 1.84997880458832,
+     "template_vs_travel_deg": 0.0
+    }
+   ]
+  },
+  "bloom-short": {
+   "viewport": [
+    1366,
+    600
+   ],
+   "dpr": 1,
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "errors": [],
+   "shots": [
+    {
+     "shot": "r52-bloom-bud-short",
+     "elapsed": 15.1887,
+     "elapsed_after": 16.5195333333333,
+     "mission_text": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來\n月華花蕾・5 秒內走過去旋斬",
+     "target_hints": [],
+     "target_hints_after": [],
+     "steer": null,
+     "steer_angle": null,
+     "template_pointing": -3.14159250259399,
+     "travel": 3.14159274101257,
+     "template_vs_travel_deg": 0.0
+    },
+    {
+     "shot": "r52-bloom-edge-short",
+     "elapsed": 36.5337732323232,
+     "elapsed_after": 36.5337732323232,
+     "mission_text": "楔形｜封隙 0/3\n月華花蕾・3 秒內走過去旋斬",
+     "target_hints": [
+      {
+       "at": [
+        1319.49682617188,
+        313.045562744141
+       ],
+       "label": "走4秒"
+      }
+     ],
+     "target_hints_after": [
+      {
+       "at": [
+        1319.49682617188,
+        313.045562744141
+       ],
+       "label": "走4秒"
+      }
+     ],
+     "steer": null,
+     "steer_angle": null,
+     "template_pointing": -3.14159250259399,
+     "travel": 3.14159274101257,
+     "template_vs_travel_deg": 0.0
+    }
+   ]
+  },
+  "wedge-phone": {
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "errors": [],
+   "shots": [
+    {
+     "shot": "r52-wedge-upleft-phone",
+     "elapsed": 4.76666666666667,
+     "elapsed_after": 7.03333333333333,
+     "mission_text": "楔形｜封隙 0/3｜第 1 道・到位 0 人・需 2\n陣記穩定中・8 秒",
+     "target_hints": [],
+     "target_hints_after": [],
+     "steer": [
+      -1,
+      -0.8
+     ],
+     "steer_angle": -2.4668517113662407,
+     "template_pointing": -2.46677017211914,
+     "travel": -2.46680402755737,
+     "template_vs_travel_deg": 0.0,
+     "template_vs_joystick_deg": 0.0
+    },
+    {
+     "shot": "r52-wedge-right-phone",
+     "elapsed": 8.8731,
+     "elapsed_after": 11,
+     "mission_text": "楔形｜封隙 0/3｜隊員追擊 ×1.2｜第 1 道・到位 0 人・需 2\n陣記穩定中・4 秒",
+     "target_hints": [],
+     "target_hints_after": [],
+     "steer": [
+      1,
+      0.05
+     ],
+     "steer_angle": 0.049958395721942765,
+     "template_pointing": 0.0499625653028488,
+     "travel": 0.0499628148972988,
+     "template_vs_travel_deg": 0.0,
+     "template_vs_joystick_deg": 0.0
+    },
+    {
+     "shot": "r52-wedge-down-phone",
+     "elapsed": 12.6166666666667,
+     "elapsed_after": 14.7407666666667,
+     "mission_text": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來\n重盾正面推進・預警 1.4 秒｜第 1 道・到位 2 人・需 2",
+     "target_hints": [],
+     "target_hints_after": [],
+     "steer": [
+      0.05,
+      1
+     ],
+     "steer_angle": 1.5208379310729538,
+     "template_pointing": 1.52083897590637,
+     "travel": 1.52084267139435,
+     "template_vs_travel_deg": 0.0,
+     "template_vs_joystick_deg": 0.0
+    }
+   ]
+  },
+  "forge-phone": {
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "errors": [],
+   "shots": [
+    {
+     "shot": "r52-forge-sockets-phone",
+     "elapsed": 15.0164174603175,
+     "elapsed_after": 17.1561,
+     "mission_text": "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來\n時輪齒核・8 秒內走過去撿起｜第 1 道・到位 6 人・需 2",
+     "target_hints": [],
+     "target_hints_after": [],
+     "steer": null,
+     "steer_angle": null,
+     "template_pointing": 6.25459814071655,
+     "travel": -0.0285783838480711,
+     "template_vs_travel_deg": 0.0
+    },
+    {
+     "shot": "r52-forge-carry-phone",
+     "elapsed": 100.861235555556,
+     "elapsed_after": 102.154014222222,
+     "mission_text": "楔形｜封隙 0/3｜第 1 道・到位 6 人・需 2\n搬運齒核・送進基座・遠座更強・8 秒",
+     "target_hints": [],
+     "target_hints_after": [],
+     "steer": null,
+     "steer_angle": null,
+     "template_pointing": 44.6476287841797,
+     "travel": 0.665233612060547,
+     "template_vs_travel_deg": 0.0
+    }
+   ]
+  },
+  "veil-short": {
+   "viewport": [
+    1366,
+    600
+   ],
+   "dpr": 1,
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "errors": [],
+   "shots": [
+    {
+     "shot": "r52-veil-stamp-short",
+     "elapsed": 22.5338222222222,
+     "elapsed_after": 23.8700555555556,
+     "mission_text": "楔形｜封隙 0/3｜隊員追擊 ×1.4\n重盾正面推進・攻勢間隙・快封楔形／慢封圓陣",
+     "target_hints": [],
+     "target_hints_after": [],
+     "steer": null,
+     "steer_angle": null,
+     "template_pointing": 7.85398149490356,
+     "travel": 1.57079637050629,
+     "template_vs_travel_deg": 0.0
+    }
+   ]
+  },
+  "tide (stage.cjs)": {
+   "viewport": [
+    844,
+    390
+   ],
+   "dpr": 3,
+   "errors": [],
+   "shots": [
+    {
+     "shot": "17-stage8-tide-hold-phone",
+     "file": "17-stage8-tide-hold-phone.png",
+     "elapsed": 24.6657333333333,
+     "version": "0.80.0-content-r51",
+     "mission_text": "圓陣｜封隙 0/3｜第 1 道・到位 6 人・需 2\n潮紋對上・浪頭分開",
+     "notice": "重盾正面推進｜預警・快封楔形／慢封圓陣",
+     "formation": "ring",
+     "tide_required": "ring"
+    }
+   ]
+  }
+ },
+ "thumbnail_64": {
+  "before": "docs/content/r51/b/phone-bloom-bloom-bud.png (R51 B line, phone 844x390 dpr 2)",
+  "after": "docs/content/r52/b/r52-bloom-bud-phone.png (this round, phone 844x390 dpr 3, full size before halving)",
+  "crop_world_half": 130.0,
+  "zoom": 1.22,
+  "thumbnails": {
+   "R51 花蕾": {
+    "mean_rgb": [
+     87.3,
+     97.7,
+     120.1
+    ]
+   },
+   "R52 花蕾": {
+    "mean_rgb": [
+     99.7,
+     105.2,
+     126.3
+    ]
+   },
+   "鎖定敵人": {
+    "mean_rgb": [
+     81.0,
+     95.6,
+     76.9
+    ]
+   }
+  },
+  "lock_marker": "the red lock-on circle in the same R52 frame"
+ }
+}

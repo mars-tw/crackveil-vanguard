@@ -119,6 +119,7 @@ var bond_flash_text := ""
 var bond_flash_bond_id := ""
 var bond_flash_line: Line2D = null
 const BOND_TEXT_Z := 104
+const CLARITY_R52 := preload("res://scripts/vfx/combat_clarity.gd")
 var bond_text_layer: Node2D = null
 var bond_text_at := Vector2.ZERO
 var bond_text_alpha := 0.0
@@ -133,13 +134,21 @@ func _ensure_bond_text_layer() -> void:
 	add_child(bond_text_layer)
 
 func _draw_bond_text() -> void:
+	CLARITY_R52.begin_covers(bond_text_layer)
 	if bond_text_alpha <= 0.0 or bond_flash_text == "":
 		return
 	var width := SWITCH_FONT.get_string_size(bond_flash_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 	var plate := Rect2(bond_text_at + Vector2(160.0 - width * 0.5 - 10.0, -21.0), Vector2(width + 20.0, 28.0))
+	# R52: the bond words sit between the two members; they step off every
+	# member's body (and the HUD) instead of lying across one.
+	var off := CLARITY_R52.local_off_bodies(bond_text_layer, plate, Enemy.hud_areas(), Rect2(Vector2.ZERO, get_viewport_rect().size))
+	if not off.is_finite():
+		return
+	plate.position += off
+	CLARITY_R52.rec_rect(bond_text_layer, plate, "text")
 	bond_text_layer.draw_rect(plate, Color("08121f", 0.86 * bond_text_alpha), true)
 	bond_text_layer.draw_rect(plate, Color(1.0, 0.92, 0.55, 0.8 * bond_text_alpha), false, 1.5)
-	bond_text_layer.draw_string(SWITCH_FONT, bond_text_at, bond_flash_text, HORIZONTAL_ALIGNMENT_CENTER, 320, 19, Color(1.0, 0.95, 0.70, bond_text_alpha))
+	bond_text_layer.draw_string(SWITCH_FONT, bond_text_at + off, bond_flash_text, HORIZONTAL_ALIGNMENT_CENTER, 320, 19, Color(1.0, 0.95, 0.70, bond_text_alpha))
 
 func _ensure_bond_flash_line() -> Line2D:
 	if bond_flash_line == null or not is_instance_valid(bond_flash_line):
