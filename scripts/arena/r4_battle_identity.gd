@@ -162,9 +162,10 @@ func _draw() -> void:
 					CLARITY.rec_line(self,arm,7.0,"identity")
 		else:
 			ally_markers+=1
+			if not head_clear:continue
 			# R53: members wear no head icon (一般隊員不掛名牌); the R4 role icons
 			# above every member were the densest marks in the centre.
-			if not head_clear or not CLARITY.r50_layout:continue
+			if not CLARITY.r50_layout:continue
 			ally_head_icons+=1
 			draw_circle(above,7,INK)
 			CLARITY.rec_disc(self,above,7.0,"identity")

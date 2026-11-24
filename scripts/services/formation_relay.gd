@@ -397,10 +397,13 @@ static func lesson_clear_radius(enemy: Object, from_seal: bool) -> float:
 
 # R53: the lesson's own count for the top bar's second line: who stands on the
 # seal and how long is still to stand (the same numbers as the 人數牌).
+# While the wave is warned or active the line starts with its live status
+# (「重盾正面推進・預警 1.6 秒」, R21/R51: the countdown stays on the bar).
 func lesson_seal_line() -> String:
-	var attack: bool = is_instance_valid(pressure) and pressure.started and pressure.phase in ["warning", "active"]
-	# the seconds only run between attacks (the plate says 攻勢後計時)
-	return "封隙上 %d 人・%s還要站 %d 秒" % [on_seal, "攻勢後" if attack else "", seal_seconds_left()]
+	var count := "封隙上 %d 人・還要站 %d 秒" % [on_seal, seal_seconds_left()]
+	if is_instance_valid(pressure) and pressure.started and pressure.phase in ["warning", "active"]:
+		return "%s｜%s" % [pressure.status_text(), count]
+	return count
 
 # Started before the pressure begins: its warning notice reaches the top bar
 # inside begin(), and the bar must already show the lesson on that frame.
@@ -562,7 +565,17 @@ func _update_label() -> void:
 	# R53: floating words keep off the marker too.
 	CLARITY.keep_clear_begin(marker_label)
 	CLARITY.keep_clear(marker_label, marker_area, "seal_marker")
-	refit_numbers([marker_area])
+	var marks: Array = [marker_area]
+	# and off the marker's line to its seal (small squares along it)
+	if marker_link.size() == 2 and not CLARITY.r50_layout:
+		var a: Vector2 = marker_link[0]
+		var b: Vector2 = marker_link[1].move_toward(marker_link[0], 40.0)
+		var steps := maxi(1, ceili(a.distance_to(b) / 18.0))
+		for k in range(steps + 1):
+			var dot := Rect2(a.lerp(b, float(k) / float(steps)) - Vector2(5, 5), Vector2(10, 10))
+			CLARITY.keep_clear(marker_label, dot, "seal_marker_link")
+			marks.append(dot)
+	refit_numbers(marks)
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy is Enemy and enemy.special_label_wanted:
 			enemy.reseat_label_off(marker_area)
@@ -1657,8 +1670,8 @@ func _draw_verdict() -> void:
 		at += verdict_off
 		box.position += verdict_off
 		verdict_bounds = get_viewport().get_canvas_transform() * get_global_transform() * box
-		CLARITY.note_word(text_layer, verdict_bounds, "seal_verdict")
 		_reserve_for_plates(box)
+		CLARITY.note_word(text_layer, verdict_bounds, "seal_verdict")
 		CLARITY.rec_rect(text_layer, box, "text")
 		text_layer.draw_rect(Rect2(at+Vector2(140-text_width/2-10,-22),Vector2(text_width+20,30)),Color(0.03,0.05,0.09,fade),true)
 		text_layer.draw_string_outline(FONT,at,verdict,HORIZONTAL_ALIGNMENT_CENTER,280,20,7,Color(0.03,0.05,0.09,0.9*fade))

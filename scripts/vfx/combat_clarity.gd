@@ -299,8 +299,9 @@ static func noted_words() -> Array:
 	return rows
 
 # R53: floating words are opaque. A word shows at full strength for its whole
-# life and leaves over the last WORD_EXIT_SECONDS; its plate is opaque too.
-const WORD_EXIT_SECONDS := 0.12
+# life and leaves over the last WORD_EXIT_SECONDS (three frames); its plate
+# is opaque too.
+const WORD_EXIT_SECONDS := 0.05
 static func word_alpha(left: float) -> float:
 	return clampf(left / WORD_EXIT_SECONDS, 0.0, 1.0)
 

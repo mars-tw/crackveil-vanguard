@@ -103,7 +103,9 @@ func _test_amber_verdict() -> void:
 	_check(amber.get_luminance() >= 0.55, "amber verdict stays bright on the dark backing")
 	_check(absf(amber.h - relay_script.verdict_color(wrong).h) > 0.06, "amber hue stays clearly apart from the wrong-formation red")
 	var source := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")
-	_check(source.contains("Color(0.03,0.05,0.09,0.84*fade)"), "verdict backing is darker for contrast")
+	# R53: floating words sit on opaque plates; the verdict backing went from
+	# 0.84 to fully opaque (alpha = the short exit fade only), darker still.
+	_check(source.contains("Color(0.03,0.05,0.09,fade)") and source.contains("var fade := CLARITY.word_alpha(2.4 - pressure.result_age)"), "verdict backing is darker for contrast")
 
 func _test_marker_avoids_rule_text() -> void:
 	var relay_script: GDScript = load("res://scripts/services/formation_relay.gd")

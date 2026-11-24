@@ -238,6 +238,11 @@ func _test_damage_number_budget() -> void:
 	for frame in range(20):
 		number._process(1.0 / 60.0)
 	_check(NUMBER.scale_updates - scales <= 8 and number.pop_finished, "settled number pop writes scale forever")
+	# R53: floating words stay opaque until the last CLARITY.WORD_EXIT_SECONDS of
+	# their life (R52 faded from 42 % of it), so the fade is read in that window.
+	# It is still one modulate on the single root reaching the readable label.
+	number.age = number.lifetime - 0.02
+	number._update_alpha()
 	_check(number.modulate.a < 1.0, "single-root fade did not propagate to the readable label")
 	number.pool_on_release()
 	number.pool_on_acquire()

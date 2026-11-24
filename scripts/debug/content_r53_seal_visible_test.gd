@@ -112,7 +112,7 @@ func _unit_checks() -> void:
 	check(from_seal >= RELAY.SLAM_RING + RELAY.CAPTAIN_RADIUS + 9.0 + 40.0, "a shield guard's slam ring stays 40 px off the seal's rim (%.0f)" % from_seal)
 	guard.free()
 	# New player strings are in the CJK subset.
-	var strings: Array[String] = ["封隙上 0 人・還要站 6 秒", "封隙上 3 人・攻勢後還要站 4 秒", "封隙上 1 人・還要站 9 秒｜封隙 0/3", load("res://scripts/ui/combat_readout.gd").LESSON_GUARD_DETAIL]
+	var strings: Array[String] = ["封隙上 0 人・還要站 6 秒", "重盾正面推進・預警 2.0 秒｜封隙上 3 人・還要站 4 秒｜封隙 0/3", "封隙上 1 人・還要站 9 秒｜封隙 0/3", load("res://scripts/ui/combat_readout.gd").LESSON_GUARD_DETAIL]
 	var missing := ""
 	for text in strings:
 		for character in text:
@@ -293,7 +293,10 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 			lesson_frames += 1
 			var text := _bar(ctx)
 			var second := text.get_slice("\n", 1)
-			if second.begins_with("封隙上 ") and second.contains("還要站 ") and second.ends_with("封隙 %d/3" % relay.step):
+			# the count and the seconds, after the live wave status while it is
+			# warned or active (the countdown stays on the bar, R21/R51)
+			var status_ok: bool = not (relay.pressure.started and relay.pressure.phase in ["warning", "active"]) or second.begins_with(str(relay.pressure.NAMES[relay.pressure.kind]) + "・")
+			if status_ok and second.contains("封隙上 %d 人・還要站 " % relay.on_seal) and second.ends_with("封隙 %d/3" % relay.step):
 				line_ok += 1
 			if lines.size() < 3 and not lines.has(second):
 				lines.append(second)
