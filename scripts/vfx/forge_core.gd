@@ -398,13 +398,18 @@ static func sockets_far_ratio(spots: Dictionary, core: Vector2, captain_at: Vect
 			return spots
 		# the camera at the drop and once it has followed the captain onto the
 		# core; a view too small for both settles for the drop's view (R51)
-		for cams in [walk, Vector2.ZERO]:
-			var cells := socket_cells(core, captain_at, core_gap, xf, hud, view, cams, unit)
-			# the ratio from where the captain stands as well, when it fits
-			for from_captain in [true, false]:
-				var pair := ratio_pair(spots, core, captain_at, cells, from_captain)
-				if not pair.is_empty():
-					return pair
+		# R52 (integration): when no pair qualifies on the 20 px cells, the
+		# search runs again on 10 px cells, then aiming at FAR_RATIO itself.
+		# A phone keeps few cells clear of the HUD: after the A-line merge a
+		# natural forge drop found no pair among 12 cells and kept 1.61x.
+		for search in [[20.0, RATIO_AIM], [10.0, RATIO_AIM], [10.0, 1.0]]:
+			for cams in [walk, Vector2.ZERO]:
+				var cells := socket_cells(core, captain_at, core_gap, xf, hud, view, cams, unit, search[0])
+				# the ratio from where the captain stands as well, when it fits
+				for from_captain in [true, false]:
+					var pair := ratio_pair(spots, core, captain_at, cells, from_captain, search[1])
+					if not pair.is_empty():
+						return pair
 		return spots
 	if far_ratio(spots, core) >= FAR_RATIO:
 		return spots
@@ -423,13 +428,13 @@ static func sockets_far_ratio(spots: Dictionary, core: Vector2, captain_at: Vect
 		pair = ratio_pair(spots, core, captain_at, cells, false)
 	return spots if pair.is_empty() else pair
 
-# Screen cells (world units, a 20 layout px grid) where a socket's art and gap
+# Screen cells (world units, a `grid` layout px grid) where a socket's art and gap
 # sit whole on screen and off every HUD box from both camera places, off the
 # core and the captain.
-static func socket_cells(core: Vector2, captain_at: Vector2, core_gap: float, xf: Transform2D, hud: Array, view: Vector2, walk: Vector2, unit: float) -> Array[Vector2]:
+static func socket_cells(core: Vector2, captain_at: Vector2, core_gap: float, xf: Transform2D, hud: Array, view: Vector2, walk: Vector2, unit: float, grid: float = 20.0) -> Array[Vector2]:
 	var to_world := xf.affine_inverse()
 	var reach := SOCKET_ART_HALF * maxf(0.01, xf.get_scale().x) + (SOCKET_HUD_GAP + 8.0) * unit
-	var step := 20.0 * unit
+	var step := grid * unit
 	var cells: Array[Vector2] = []
 	var y := reach
 	while y <= view.y - reach:
@@ -449,7 +454,7 @@ static func socket_cells(core: Vector2, captain_at: Vector2, core_gap: float, xf
 # so the search stops as soon as moving the near one alone costs more. With
 # `from_captain` the ratio also holds from where the captain stands (the
 # player sees both walks before picking the core up).
-static func ratio_pair(spots: Dictionary, core: Vector2, captain_at: Vector2, cells: Array[Vector2], from_captain: bool = false) -> Dictionary:
+static func ratio_pair(spots: Dictionary, core: Vector2, captain_at: Vector2, cells: Array[Vector2], from_captain: bool = false, aim: float = RATIO_AIM) -> Dictionary:
 	var near0: Vector2 = spots.near
 	var far0: Vector2 = spots.far
 	var nears := cells.duplicate()
@@ -460,12 +465,12 @@ static func ratio_pair(spots: Dictionary, core: Vector2, captain_at: Vector2, ce
 		var shift: float = near.distance_to(near0)
 		if shift >= best_cost:
 			break
-		var need: float = near.distance_to(core) * FAR_RATIO * RATIO_AIM
+		var need: float = near.distance_to(core) * FAR_RATIO * aim
 		var near_walk: float = near.distance_to(captain_at)
 		for far in cells:
 			if far.distance_to(core) < need or far.distance_to(near) < SOCKET_RADIUS * 2.6 or far.distance_to(captain_at) < near_walk:
 				continue
-			if from_captain and far.distance_to(captain_at) < near_walk * FAR_RATIO * RATIO_AIM:
+			if from_captain and far.distance_to(captain_at) < near_walk * FAR_RATIO * aim:
 				continue
 			var cost := shift + far.distance_to(far0)
 			if cost < best_cost:
