@@ -145,7 +145,7 @@ const PLAYER_UPGRADE_POOL: Array = [
 const FALLBACK_UPGRADE_POOL: Array = [
 	{
 		"id": "fallback_heal",
-		"name": "緊急整補",
+		"name": "緊急回血",
 		"description": "全隊回復 18 HP。升級池耗盡時的保底選項。",
 		"weight": 1,
 		"upgrade_category": "fallback"
@@ -1652,7 +1652,8 @@ func combo_status_text() -> String:
 	for milestone in COMBO_MILESTONES:
 		if last_combo_milestone_count < milestone:
 			return "下次 %d 連斬・還差 %d" % [milestone,maxi(0,milestone-combo_count)]
-	return "本段已用完・斷連後重啟"
+	# R52: plain words (was 本段已用完・斷連後重啟).
+	return "加速已拿滿・連斬斷了再重算"
 
 func get_combat_metrics() -> Dictionary:
 	return {
@@ -2113,7 +2114,7 @@ func starting_build_text() -> String:
 			"crew_singer": text+="\n療唱施放 %d 次；歌者實際回復 %d" % [starting_benefits.hymn_casts,int(contribution_row("echo_singer").healing)]
 			"bond_harmony": text+="\n護圈額外回復 %d" % int(starting_benefits.healing)
 			"spec_shield": text+="\n實際破盾增傷 %d" % int(starting_benefits.shield_damage)
-			"spec_escort","spec_collect": text+="\n替代陣形實際封合 %.1f 秒" % float(starting_benefits.alternative_hold)
+			"spec_escort","spec_collect": text+="\n替代陣形實際封隙 %.1f 秒" % float(starting_benefits.alternative_hold)
 			"spec_step": text+="\n借步實際移動 %.1f 秒" % float(starting_benefits.step_seconds)
 			"spec_prepare": text+="\n延長反擊命中 %d；放棄治療 %d" % [int(starting_benefits.counter_hits),int(starting_benefits.healing_forgone)]
 			"bond_rail": text+="\n機動命中 %d 次" % int(starting_benefits.moving_hits)

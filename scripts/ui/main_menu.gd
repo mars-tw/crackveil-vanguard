@@ -453,7 +453,7 @@ func _build_tactical_panel() -> void:
 	text.add_theme_font_size_override("font_size", 14)
 	var mask := int(MetaProgress.tactical_medals.get(str(stage.id),0))
 	text.text = "%d/10 %s　%d/3\n" % [tactical_page+1, stage.name, MetaProgress.get_tactical_medal_count(str(stage.id))]
-	text.text += "三陣封隙：%s（首取 +4 殘響）\n" % ("已封合" if MetaProgress.formation_seals.get(str(stage.id), false) else "未封合")
+	text.text += "三陣封隙：%s（首取 +4 殘響）\n" % ("已完成" if MetaProgress.formation_seals.get(str(stage.id), false) else "未完成")
 	for medal in catalog.MEDALS:
 		text.text += "%s %s　首取 +%d 殘響\n" % ["[已]" if mask & int(medal.bit) else "[未]", medal.name, medal.reward]
 	text.text += str(catalog.RECORDS[str(stage.id)]) if mask == 7 else "走位 160 並用過三陣／擊敗兩菁英／Boss。集齊一關傷害 +1%（上限 5%）。"
@@ -700,7 +700,7 @@ func _build_guide_panel() -> void:
 	# R29 P1-4＋文案潤飾：整段長文改逐則列表、字級基準 15（手機縮放後約 29px），
 	# 數字改中文（九人／等級七）、ASCII 詞移離斷行孤兒位，消除「擊敗 Boss／後可繼續」式硬拆。
 	var guide_rows := [
-		["三陣封隙", ("拖左下搖桿移動，按住「旋斬」攻擊、放開回能。點按陣形輪換，長按直選。" if MOBILE_TUNING.has_confirmed_touch() else "WASD 移動，按住空白鍵旋斬、放開回能。Q 換陣，P 暫停。") + "重盾正推、兩翼包抄、遠射落點各有不同解法。觀察敵況換陣，躲過兩輪攻勢；隊長和兩名隊友在攻勢間隙累積六秒封合。錯陣反噬，對陣整補八點生命並加強反擊五秒。三道分段開啟，完成封隙並擊破守門者才能通關。每關首次全封得四枚殘響。"],
+		["三陣封隙", ("拖左下搖桿移動，按住「旋斬」攻擊、放開回能。點按陣形輪換，長按直選。" if MOBILE_TUNING.has_confirmed_touch() else "WASD 移動，按住空白鍵旋斬、放開回能。Q 換陣，P 暫停。") + "重盾正推、兩翼包抄、遠射落點各有不同解法。觀察敵況換陣，躲過兩輪攻勢；攻勢間隙讓隊長站上封隙中心、兩名隊友排在身邊，站滿 6 秒完成封隙。錯陣會扣血，對陣封隙回血 8 點並加強反擊 5 秒。三道分段開啟，完成封隙並擊破守門者才能通關。每關首次全封得四枚殘響。"],
 		["無盡", "擊敗 Boss 之後可續戰無盡敵潮，衝擊更高紀錄。"],
 		["契約", "從種子出擊進場可先選契約，改變本局風險與獎勵；一般出擊直接開始封隙。"],
 		["隊伍", "十三位英雄可招募，隊伍最多九人。新英雄包括貫槍突擊的星焰槍騎、緩速與回復的潮汐魔導，以及返場雙刀的影刃遊俠。隊長倒下，全隊撤退。"],

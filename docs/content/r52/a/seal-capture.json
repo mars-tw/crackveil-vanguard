@@ -1,0 +1,188 @@
+{
+ "generated_utc": "2026-11-23T17:08:23.934Z",
+ "rendering": "headless Chromium, --disable-gpu + SwiftShader",
+ "views": {
+  "phone": {
+   "view": "phone",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "errors": [],
+   "external_requests": [],
+   "shots": [
+    {
+     "shot": "01-lesson",
+     "file": "phone-01-lesson.png",
+     "elapsed": 11.96,
+     "hp": 122,
+     "bar": "楔形封得快回8血，圓陣封得慢回16血，點右下陣形鈕換陣\n重盾正面推進・預警 2.0 秒｜封隙 0/3",
+     "relay": {
+      "step": 0,
+      "on_seal": 0,
+      "captain_on": false,
+      "settled": 0,
+      "marker": "第 1 道・封隙上 0 人・需 3",
+      "plate": "",
+      "hold": 0,
+      "phase": "warning",
+      "distance": 140,
+      "lesson": {
+       "active": true,
+       "phase": "warning",
+       "started_at": 10.0348666666667,
+       "until": 16.0348666666667,
+       "verdict": "",
+       "warning_left": 1.94684444444444,
+       "warning_left_at_start": 3.96513333333333
+      }
+     }
+    },
+    {
+     "shot": "02-away",
+     "file": "phone-02-away.png",
+     "elapsed": 19.5716333333333,
+     "hp": 122,
+     "bar": "重盾正面推進・預警 2.0 秒｜第 1 道・封隙上 0 人・需 3\n楔形快6秒回8血／圓陣慢9秒回16血",
+     "relay": {
+      "step": 0,
+      "on_seal": 0,
+      "captain_on": false,
+      "settled": 0,
+      "marker": "第 1 道・封隙上 0 人・需 3",
+      "plate": "0 人・站滿 6 秒",
+      "hold": 0,
+      "phase": "warning",
+      "distance": 435.532562255859,
+      "lesson": {
+       "active": false,
+       "phase": "warning",
+       "started_at": 10.0348666666667,
+       "until": 16.0348666666667,
+       "verdict": "第 1 道攻勢：楔形正確・無人中招",
+       "warning_left": 1.8747,
+       "warning_left_at_start": 3.96513333333333
+      }
+     },
+     "seal_on_screen": false
+    },
+    {
+     "shot": "03-on-seal",
+     "file": "phone-03-on-seal.png",
+     "elapsed": 25.9711444444444,
+     "hp": 139,
+     "bar": "楔形｜封隙 0/3｜隊員傷害 ×1.8｜第 1 道・封隙上 8 人・需 3\n封隙中・再站 5 秒・快封",
+     "relay": {
+      "step": 0,
+      "on_seal": 8,
+      "captain_on": true,
+      "settled": 7,
+      "marker": "第 1 道・封隙上 8 人・需 3",
+      "plate": "8 人・再站 5 秒",
+      "hold": 1.33354444444444,
+      "phase": "recovery",
+      "distance": 29.133113861084,
+      "lesson": {
+       "active": false,
+       "phase": "recovery",
+       "started_at": 10.0348666666667,
+       "until": 16.0348666666667,
+       "verdict": "第 1 道攻勢：楔形正確・無人中招",
+       "warning_left": -1,
+       "warning_left_at_start": 3.96513333333333
+      }
+     }
+    },
+    {
+     "shot": "04-sealed",
+     "file": "phone-04-sealed.png",
+     "elapsed": 33.8471428571428,
+     "hp": 140,
+     "bar": "封隙 1/3｜第 2 道 13 秒後開啟・加成 5 秒\n封隙 13 秒後開啟｜第 2 道・封隙上 0 人・需 3",
+     "relay": {
+      "step": 1,
+      "on_seal": 0,
+      "captain_on": false,
+      "settled": 0,
+      "marker": "第 2 道・封隙上 0 人・需 3",
+      "plate": "",
+      "hold": 0,
+      "phase": "waiting",
+      "distance": 178.137466430664,
+      "lesson": {
+       "active": false,
+       "phase": "waiting",
+       "started_at": 10.0348666666667,
+       "until": 16.0348666666667,
+       "verdict": "第 1 道攻勢：楔形正確・1/8 人中招",
+       "warning_left": -1,
+       "warning_left_at_start": 3.96513333333333
+      }
+     }
+    }
+   ],
+   "missing": []
+  },
+  "desktop": {
+   "view": "desktop",
+   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "errors": [],
+   "external_requests": [],
+   "shots": [
+    {
+     "shot": "01-lesson",
+     "file": "desktop-01-lesson.png",
+     "elapsed": 11.9314,
+     "hp": 134,
+     "bar": "楔形封得快回8血，圓陣封得慢回16血，按 Q 或點左下陣形鈕換陣\n重盾正面推進・預警 2.1 秒｜封隙 0/3",
+     "relay": {
+      "step": 0,
+      "on_seal": 0,
+      "captain_on": false,
+      "settled": 0,
+      "marker": "第 1 道・封隙上 0 人・需 3",
+      "plate": "",
+      "hold": 0,
+      "phase": "warning",
+      "distance": 140,
+      "lesson": {
+       "active": true,
+       "phase": "warning",
+       "started_at": 10.0363333333333,
+       "until": 16.0363333333333,
+       "verdict": "",
+       "warning_left": 1.95820000000001,
+       "warning_left_at_start": 3.96366666666668
+      }
+     }
+    },
+    {
+     "shot": "03-on-seal",
+     "file": "desktop-03-on-seal.png",
+     "elapsed": 23.1886666666667,
+     "hp": 139.703284,
+     "bar": "楔形｜封隙 0/3｜隊員傷害 ×2.2\n封隙中・再站 5 秒・快封",
+     "relay": {
+      "step": 0,
+      "on_seal": 8,
+      "captain_on": true,
+      "settled": 7,
+      "marker": "第 1 道・封隙上 8 人・需 3",
+      "plate": "8 人・再站 5 秒",
+      "hold": 1.20631111111111,
+      "phase": "recovery",
+      "distance": 13.8333740234375,
+      "lesson": {
+       "active": false,
+       "phase": "recovery",
+       "started_at": 10.0363333333333,
+       "until": 16.0363333333333,
+       "verdict": "第 1 道攻勢：楔形正確・1/8 人中招",
+       "warning_left": -1,
+       "warning_left_at_start": 3.96366666666668
+      }
+     }
+    }
+   ],
+   "missing": []
+  }
+ },
+ "how": "R52 A line, build 43c2c27: Web export (release preset), headless Chromium + SwiftShader, new browser profile (new save), stage moon via ?cv_r19_test=1&cv_start_stage=moon; touch joystick (phone 844x390 dpr 2) or WASD (desktop 1280x720); bot stands through the lesson, walks away from the seal, then onto its centre and stops; no game state edited."
+}

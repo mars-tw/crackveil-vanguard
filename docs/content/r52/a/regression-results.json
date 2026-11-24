@@ -1,0 +1,648 @@
+{
+ "build": "43c2c27",
+ "mirror": ".github/workflows/deploy-web.yml \"Run Godot regression gates\" (Godot 4.7.2 headless --fixed-fps 60, CV_QA_PROFILE=content_r3_r4_ci unless the line sets one) + content_r52_seal_test.gd (CV_QA_PROFILE=content_r52_seal); working tree converted to LF for the run, exit code and SCRIPT ERROR checked per item",
+ "total": 106,
+ "passed": 106,
+ "seconds": 547.2,
+ "items": [
+  {
+   "name": "R14RegressionTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.0
+  },
+  {
+   "name": "R29MenuModalTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.8
+  },
+  {
+   "name": "TrueAnimationRegressionTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "PoolContractTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.6
+  },
+  {
+   "name": "GameplayCapTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.7
+  },
+  {
+   "name": "SquadSmokeTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 7.9
+  },
+  {
+   "name": "WeaponSmokeTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 7.9
+  },
+  {
+   "name": "EnemyArtRegressionTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "CombatR32RegressionTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "R32LootTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.0
+  },
+  {
+   "name": "CombatR33RegressionTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "R33ExperienceRegressionTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.8
+  },
+  {
+   "name": "R36WorldEliteTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.0
+  },
+  {
+   "name": "R34WorldMapUITest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "AttackVfxR34PoolTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.8
+  },
+  {
+   "name": "IndependentStageR34Probe",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.8
+  },
+  {
+   "name": "R34CampaignTransitionTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 5.5
+  },
+  {
+   "name": "CaptainComboChannelR35Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.8
+  },
+  {
+   "name": "R35EndlessCriticalTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 7.1
+  },
+  {
+   "name": "FirepowerR36Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.4
+  },
+  {
+   "name": "AutoChannelR36Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "ProjectilePerformanceR36Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "R36SummonIntegrationTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.7
+  },
+  {
+   "name": "R36SummonRegressionTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.9
+  },
+  {
+   "name": "ReviewR36RootTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.7
+  },
+  {
+   "name": "RewardSpecialR36Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.7
+  },
+  {
+   "name": "R36TouchClearanceTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.3
+  },
+  {
+   "name": "CombatPolishR37Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "R37WorldPolishTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "R38ContentTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.3
+  },
+  {
+   "name": "R38HeroWeaponTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.8
+  },
+  {
+   "name": "R38MapExpansionTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.0
+  },
+  {
+   "name": "R38ArtGate",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "R39MobileHUDTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 4.1
+  },
+  {
+   "name": "R40FacingAttackTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.1
+  },
+  {
+   "name": "R41RuntimeBudgetTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "SpawnDensityR32Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "R42FormationTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 4.1
+  },
+  {
+   "name": "R43MobileTacticsTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 5.3
+  },
+  {
+   "name": "R44StoreTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.0
+  },
+  {
+   "name": "ContentR1Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 4.1
+  },
+  {
+   "name": "ContentR1NavigationTest",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 24.4
+  },
+  {
+   "name": "ContentR2Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 4.1
+  },
+  {
+   "name": "ContentR21Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.2
+  },
+  {
+   "name": "ContentR3Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 11.0
+  },
+  {
+   "name": "ContentR4Test",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.6
+  },
+  {
+   "name": "content_r5_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r6_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r7_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "content_r8_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r9_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.9
+  },
+  {
+   "name": "content_r10_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.1
+  },
+  {
+   "name": "content_r11_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r12_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "content_r13_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r14_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r15_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "content_r16_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "content_r17_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r18_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r19_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r20_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r21_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r22_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r23_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r24_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r25_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r26_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r27_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r28_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r29_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r30_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r31_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r32_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r33_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "content_r34_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r35_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "content_r36_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r37_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "content_r38_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r39_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "content_r40_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "content_r41_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "content_r42_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "content_r43_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "content_r44_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "content_r45_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "expedition_progress_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "expedition_integration_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.9
+  },
+  {
+   "name": "content_r47_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.5
+  },
+  {
+   "name": "forge_core_integration_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 4.2
+  },
+  {
+   "name": "content_r48_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.6
+  },
+  {
+   "name": "forge_core_r48_integration_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 4.8
+  },
+  {
+   "name": "content_r49_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.6
+  },
+  {
+   "name": "combat_readability_r49_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.4
+  },
+  {
+   "name": "endless_rotation_r49_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.6
+  },
+  {
+   "name": "endless_rotation_r49_test.gd phone",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 2.6
+  },
+  {
+   "name": "endless_practice_r50_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 1.7
+  },
+  {
+   "name": "content_r51_text_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 6.0
+  },
+  {
+   "name": "combat_clarity_r51_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 219.8
+  },
+  {
+   "name": "content_r51_teach_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 26.2
+  },
+  {
+   "name": "R31EndgameGate.tscn --qa-endgame=r31",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 3.1
+  },
+  {
+   "name": "node tools/test_r32_loading_recovery.mjs",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 0.0
+  },
+  {
+   "name": "node tools/test_r36_webgl_state_cache.cjs",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 0.0
+  },
+  {
+   "name": "node tools/test_r41_mobile_startup.cjs",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 0.0
+  },
+  {
+   "name": "content_r52_seal_test.gd",
+   "exit": 0,
+   "script_errors": 0,
+   "seconds": 36.7
+  }
+ ],
+ "extra_local": {
+  "combat_clarity_r51_test.gd -- phone (not in CI)": "COMBAT_CLARITY_R51 status=PASS view=phone checks=45 failures=[]"
+ }
+}

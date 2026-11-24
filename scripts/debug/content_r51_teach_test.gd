@@ -76,13 +76,16 @@ func _initialize() -> void:
 
 func _static_checks() -> void:
 	var lesson: String = RELAY.lesson_text("front", "")
-	check(lesson == "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來", "default lesson wording: " + lesson)
+	# R52: 「選錯扣血重來」 is gone (it read as if one answer was wrong); the bar
+	# line ends with where to switch (lesson_switch_words).
+	check(lesson == "楔形封得快回8血，圓陣封得慢回16血", "default lesson wording: " + lesson)
 	for jargon in ["快封", "慢封", "補", "反噬", "歸零"]:
 		check(not lesson.contains(jargon), "lesson avoids the jargon " + jargon)
 	var texts: Array[String] = []
 	for kind in PRESSURE.KINDS:
 		for build in ["", "spec_prepare", "spec_escort", "spec_collect"]:
-			var text: String = RELAY.lesson_text(kind, build)
+			# R52: measured as the phone bar shows it, with the switch words.
+			var text: String = RELAY.lesson_text(kind, build, "點右下陣形鈕換陣")
 			texts.append(text)
 			var fast := str(CATALOG.PRIMARY[kind])
 			var slow := str(CATALOG.SECONDARY[kind])
@@ -200,7 +203,7 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 		if at_notice.is_empty() and message.contains("｜預警・"):
 			hud._update_tactical_hint()
 			at_notice["line1"] = str(hud.tactical_hint.text).get_slice("\n", 0)
-			at_notice["lesson"] = RELAY.lesson_text(relay.pressure.kind, gm.active_starting_node)
+			at_notice["lesson"] = relay.lesson_line()
 	gm.toast_requested.connect(on_notice)
 	while frames < 3000 and gm.elapsed_time < open_time + 6.5:
 		await process_frame
@@ -212,7 +215,7 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 		var text := str(hud.tactical_hint.text) if hud.tactical_hint.visible else ""
 		var first := text.get_slice("\n", 0)
 		if lesson == "" and relay.pressure.started:
-			lesson = RELAY.lesson_text(relay.pressure.kind, gm.active_starting_node)
+			lesson = relay.lesson_line()
 		var showing: bool = lesson != "" and first == lesson
 		if showing and shown_from < 0.0:
 			shown_from = gm.elapsed_time
@@ -430,7 +433,7 @@ func _endless_run() -> Dictionary:
 	check(summary.contains("無盡段：遇到"), "endless rule line is labelled 無盡段")
 	check(not summary.contains("三道已封") and not summary.contains("・第 1 道"), "the defeat line does not carry the campaign seal state")
 	check(gain.contains("關卡段：封隙攻勢處理成功 8/9 次・錯陣 1 次"), "campaign seal line is labelled 關卡段 and counted like the endless rules")
-	check(not gain.contains("攻勢中對陣") and not gain.contains("封合：快封"), "no unlabelled campaign seal statistics in the endless result")
+	check(not gain.contains("攻勢中對陣") and not gain.contains("封隙：快封"), "no unlabelled campaign seal statistics in the endless result")
 	for line in (summary + "\n" + gain).split("\n"):
 		if line.contains("處理成功"):
 			check(line.begins_with("關卡段：") or line.begins_with("無盡段："), "every 處理成功 line names its part: " + line)

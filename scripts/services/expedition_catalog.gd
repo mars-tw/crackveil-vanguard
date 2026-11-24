@@ -4,7 +4,7 @@ extends RefCounted
 ## never a sum of repeated settlement snapshots or a wall-clock daily grind.
 const STAGES := preload("res://scripts/services/stage_catalog.gd")
 const MISSIONS: Array[Dictionary] = [
-	{"id":"moon_field","stage_id":"moon","name":"空庭重連","description":"單次出擊封合兩道裂隙。","metric":"seals","target":2,"reward":4,"lore":"石碑重新接上巡防路線，失散的小隊有了集合點。"},
+	{"id":"moon_field","stage_id":"moon","name":"空庭重連","description":"一局內完成兩道封隙。","metric":"seals","target":2,"reward":4,"lore":"石碑重新接上巡防路線，失散的小隊有了集合點。"},
 	{"id":"moon_mastery","stage_id":"moon","name":"不破的陣線","description":"沒有錯陣反噬，完成蒼月空庭封隙通關。","metric":"clean_seals","target":1,"reward":6,"lore":"先鋒的陣線成了空庭的新界標。"},
 	{"id":"garden_field","stage_id":"garden","name":"識破荊棘","description":"單次出擊避過至少兩次藤蔓纏繞，全隊無人被纏。","metric":"clean_vines","target":2,"reward":4,"lore":"斥候把藤蔓收束的節奏記進了巡防筆記。"},
 	{"id":"garden_mastery","stage_id":"garden","name":"花園通行線","description":"遭遇至少兩次藤蔓後無人被纏，完成花園通關。","metric":"garden_clear","target":1,"reward":6,"lore":"新的步道繞開狼群巢穴，採集隊終於能通行。"},

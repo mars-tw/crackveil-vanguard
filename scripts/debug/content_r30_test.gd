@@ -11,7 +11,7 @@ func _initialize() -> void:
 	_check(src.contains("func _thorn_vine(") and src.contains("draw_string(FONT, plate.position") and src.contains("\"緩\"") and src.contains("mark_layer.z_index = 120"), "the snare draws thorny vines, a name plate and a slow mark over heroes inside")
 	# every new string must render with the shipped CJK subset (no tofu boxes)
 	var font: FontFile = load("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
-	var strings := [str(snare_script.LABEL), "緩", "荊藤纏地 3 次・隊員被纏 5 下", "出招時腳下纏藤，散開站位", "隊員追擊最高 ×2.4・多打 2310 HP"]
+	var strings := [str(snare_script.LABEL), "緩", "荊藤纏地 3 次・隊員被纏 5 下", "出招時腳下纏藤，散開站位", "隊員傷害加成最高 ×2.4・多打 2310 HP"]
 	var missing := ""
 	for s in strings:
 		for i in range(str(s).length()):

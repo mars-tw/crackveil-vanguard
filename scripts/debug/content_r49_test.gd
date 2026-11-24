@@ -18,9 +18,11 @@ func _initialize() -> void:
 		return
 	var rules: GDScript = load("res://scripts/services/starting_build_catalog.gd")
 	var relay_type: GDScript = load("res://scripts/services/formation_relay.gd")
-	# R51: plain wording (封得快／回 8 血／選錯扣血重來), same heals 8 / 16 / 0.
-	check(relay_type.lesson_text("front", "") == "楔形封得快回8血，圓陣封得慢回16血，選錯扣血重來", "default first-wave comparison")
-	check(relay_type.lesson_text("pincer", "spec_prepare") == "圓陣封得快不回血，散兵封得慢不回血，選錯扣血重來", "prepare forfeits both heals")
+	# R51: plain wording (封得快／回 8 血), same heals 8 / 16 / 0. R52: 「選錯扣血重來」
+	# is gone (it read as if one answer was wrong); the line ends with where to switch.
+	check(relay_type.lesson_text("front", "") == "楔形封得快回8血，圓陣封得慢回16血", "default first-wave comparison")
+	check(relay_type.lesson_text("pincer", "spec_prepare") == "圓陣封得快不回血，散兵封得慢不回血", "prepare forfeits both heals")
+	check(relay_type.lesson_text("front", "", "點右下陣形鈕換陣") == "楔形封得快回8血，圓陣封得慢回16血，點右下陣形鈕換陣", "the lesson ends with where to switch")
 	check(rules.seal_time_source("spec_collect", "pincer", "scatter") == "專精-3秒", "collect shows actual change from base duration")
 	check(rules.seal_time_source("spec_escort", "front", "ring") == "專精-2秒", "escort shows actual change from base duration")
 	check(rules.seal_time_source("spec_escort", "front", "wedge").is_empty(), "unmodified answer has no modifier")
