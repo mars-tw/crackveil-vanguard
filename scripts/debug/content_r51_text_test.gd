@@ -8,6 +8,9 @@ extends SceneTree
 # and endless wave 10 at 12:34). Every visible Label and Button text is
 # measured by content_r51_text_audit.gd; the run fails on any overflow, cut,
 # covered or crossing text. Saves are isolated by CV_QA_PROFILE.
+# R52 C line: every button on the result, preparation, world map and mission
+# pages is also checked whole (audit.exposure), the result pager no longer
+# wraps, and the mission page's map button is pinned under its list.
 const SIZES: Array[Vector2i] = [Vector2i(320, 568), Vector2i(390, 844), Vector2i(430, 932), Vector2i(844, 390), Vector2i(1366, 600)]
 const AUDIT := preload("res://scripts/debug/content_r51_text_audit.gd")
 const FIXTURES := preload("res://scripts/debug/content_r51_fixtures.gd")
@@ -56,9 +59,9 @@ func _initialize() -> void:
 	if not report.is_empty():
 		var out := FileAccess.open(report, FileAccess.WRITE)
 		if out != null:
-			out.store_string(JSON.stringify({"sizes": SIZES.map(func(s): return [s.x, s.y]), "text_boxes": audit.boxes, "scroll_boxes": audit.scrolled, "screens": screens, "checks": checks, "failures": failures, "b_line_pending": pending_b}, "\t") + "\n")
+			out.store_string(JSON.stringify({"sizes": SIZES.map(func(s): return [s.x, s.y]), "text_boxes": audit.boxes, "scroll_boxes": audit.scrolled, "button_boxes": audit.buttons, "screens": screens, "checks": checks, "failures": failures, "b_line_pending": pending_b}, "\t") + "\n")
 			out.close()
-	print("R51_TEXT boxes=%d scroll=%d checks=%d failures=%d b_line_pending=%d" % [audit.boxes, audit.scrolled, checks, failures.size(), pending_b.size()])
+	print("R51_TEXT boxes=%d scroll=%d buttons=%d checks=%d failures=%d b_line_pending=%d" % [audit.boxes, audit.scrolled, audit.buttons, checks, failures.size(), pending_b.size()])
 	for item in pending_b:
 		print("R51_TEXT_PENDING_B " + item)
 	for failure in failures.slice(0, 80):
@@ -128,12 +131,17 @@ func _results(size: Vector2i) -> void:
 			await _settle(2)
 			_check_tabs(screen.tabs, tab, "%s result/%s" % [size, case[0]])
 			var pages: int = screen._page_count()
-			check(screen.controls.previous.disabled == (pages <= 1) and screen.controls.next.disabled == (pages <= 1), "%s/%s tab %d pager is disabled exactly when there is one page (%d)" % [size, case[0], tab, pages])
+			# R52: the pager stopped wrapping. On page 1 上一頁 is off; 下一頁 is
+			# off exactly when there is one page (it was: both off only then).
+			check(screen.controls.previous.disabled and screen.controls.next.disabled == (pages <= 1), "%s/%s tab %d pager on page 1: 上一頁 off, 下一頁 off exactly when there is one page (%d)" % [size, case[0], tab, pages])
 			for page in range(pages):
 				screen.page = page
 				screen._refresh()
 				await _settle(2)
 				_measure([screen], size, "result %s/%s tab%d page%d" % [size, case[0], tab, page])
+				# R52: every button of the page is whole (pager, tabs, footer).
+				audit.exposure([screen], Vector2(size), "result %s/%s tab%d page%d" % [size, case[0], tab, page])
+				check(screen.controls.previous.disabled == (page == 0) and screen.controls.next.disabled == (page == pages - 1), "%s/%s tab %d page %d: only the pager's ends are off" % [size, case[0], tab, page + 1])
 				# Gold lines moved to 紀錄 keep the same 11 px floor there.
 				for card: Label in screen.cards:
 					if card.visible and card.text.begins_with("本局細項"):
@@ -167,6 +175,7 @@ func _preparation(size: Vector2i) -> void:
 			prep._refresh()
 			await _settle(2)
 			_measure([prep], size, "preparation %s tab%d item%d" % [size, tab, index])
+			audit.exposure([prep], Vector2(size), "preparation %s tab%d item%d" % [size, tab, index])
 		_check_tabs(prep.tabs, tab, "%s preparation" % size)
 	prep._close()
 	view.queue_free()
@@ -180,6 +189,7 @@ func _world_map(size: Vector2i) -> void:
 	view.add_child(world)
 	await _settle(3)
 	_measure([world], size, "worldmap %s chapter0" % size)
+	audit.exposure([world], Vector2(size), "worldmap %s chapter0" % size)
 	_check_tabs(world.chapter_buttons, 0, "%s world map" % size)
 	check(world.detail_description.text.begins_with("上次無盡"), "%s map shows the practice advice" % size)
 	# A touch is a press and release at one spot; the browser then leaves its
@@ -248,6 +258,11 @@ func _missions(size: Vector2i) -> void:
 		if tabs.size() == 2:
 			_check_tabs(tabs, 0 if section == "expeditions" else 1, "%s journal/%s" % [size, section])
 		_measure([menu.side_panel, menu.version_label], size, "missions %s %s" % [size, section], [menu])
+		# R52: the page's buttons are whole; the pinned map button is under the
+		# list, not at its end.
+		audit.exposure([menu.side_panel], Vector2(size), "missions %s %s" % [size, section], [menu])
+		if section == "expeditions":
+			check(menu.side_footer_button.is_visible_in_tree() and menu.side_footer_button.text == "在地圖查看此戰場" and not menu.side_scroll.is_ancestor_of(menu.side_footer_button), "%s the map button is pinned under the mission list" % size)
 	view.queue_free()
 	await _settle(1)
 

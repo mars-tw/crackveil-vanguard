@@ -58,7 +58,9 @@ func _initialize() -> void:
 	gm.veil_lances_cast = 3
 	gm.veil_lances_blocked = 1
 	gm.player_died()
-	var missed := {"total": 7, "rule": "veil_lance", "cast": 3, "ok": 1}
+	# R52: the record also keeps the run's handled total (4 vines + 1 lance of
+	# 7 casts), so the map reads 處理成功 5/7 like the result.
+	var missed := {"total": 7, "handled": 5, "rule": "veil_lance", "cast": 3, "ok": 1}
 	check(gm.endless_last_practice.get("garden") == missed and gm.endless_best.garden == old_best, "keep actual failed rule and exclude campaign casts while preserving the older record")
 
 	gm.selected_stage_id = "veil"
@@ -67,7 +69,7 @@ func _initialize() -> void:
 	gm.veil_lances_cast = 5
 	gm.veil_lances_blocked = 5
 	gm.player_died()
-	var cleared := {"total": 5, "rule": "veil_lance", "cast": 5, "ok": 5}
+	var cleared := {"total": 5, "handled": 5, "rule": "veil_lance", "cast": 5, "ok": 5}
 	check(gm.endless_last_practice.garden == missed and gm.endless_last_practice.veil == cleared, "different battlefields retain different practice records")
 	var reader: Node = gm.get_script().new()
 	reader.campaign_save_path = file

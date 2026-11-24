@@ -3,6 +3,8 @@ extends CanvasLayer
 signal restart_requested
 signal continue_requested
 signal main_menu_requested
+# R52: the endless result's 回世界地圖 (the arena sends it to the world map).
+signal world_map_requested
 const FONT:=preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const CATALOG:=preload("res://scripts/services/starting_build_catalog.gd")
 const PROBE:=preload("res://scripts/services/qa_bridge.gd")
@@ -13,6 +15,17 @@ const TAB_STYLE:=preload("res://scripts/ui/tab_style.gd")
 # what still does not fit on the first page moves whole to a 紀錄 card.
 const GOLD_MIN_FONT:=11
 const SUMMARY_MIN_FONT:=12
+# R52: on a portrait page no detail is smaller than the landscape result's
+# body text (its summary floor, 12 px): the gold lines, the cards and the bar
+# legends stop at CARD_MIN_FONT, and a page reserves the room its tallest card
+# needs at that size instead of shrinking it. Landscape keeps R51's floors.
+const CARD_MIN_FONT:=12
+var column_gold_floor:=0
+# R52: portrait text keeps clear of the frame's 14 px band (4 px air), and an
+# 8 px gap separates the summary from the gold detail lines.
+const PORTRAIT_INSET:=18.0
+const PORTRAIT_GAP:=8.0
+const BUTTON_PAD:=6.0
 var victory:=false
 var root: Control
 var panel: Panel
@@ -47,6 +60,9 @@ var page_capacity:=2
 var portrait_single_card:=false
 const PORTRAIT_CARD_MIN_H:=56.0
 var support_rows: Array=[]
+# R52: set while the shown summary is an endless run's end (see show_summary).
+var endless_end:=false
+const ENDLESS_RIM:=Color("bba2ff")
 
 func _ready() -> void:
 	process_mode=PROCESS_MODE_ALWAYS
@@ -99,11 +115,12 @@ func _ready() -> void:
 		panel.add_child(art)
 		panel.move_child(art,cards[number].get_index())
 		card_art.append(art)
-	_button("previous","上一頁").pressed.connect(func():page=posmod(page-1,_page_count());_refresh())
-	_button("next","下一頁").pressed.connect(func():page=posmod(page+1,_page_count());_refresh())
+	_button("previous","上一頁").pressed.connect(func():page=clampi(page-1,0,_page_count()-1);_refresh())
+	_button("next","下一頁").pressed.connect(func():page=clampi(page+1,0,_page_count()-1);_refresh())
 	copy_seed_button=_button("copy","下一關" if victory else "複製種子")
 	copy_seed_button.pressed.connect(func():
 		if victory:GameManager.start_next_stage()
+		elif endless_end:_on_world_map_pressed()
 		else:GameManager.copy_current_run_seed_to_clipboard())
 	main_menu_button=_button("menu","下局整備")
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
@@ -160,8 +177,15 @@ func show_summary(summary: Dictionary) -> void:
 	page=0
 	portrait_single_card=false
 	title_label.text=(str(summary.get("stage_name","封隙出擊"))+"・通關") if victory else "任務失敗"
+	# R52: endless opens only after the stage is cleared, so its end is not a
+	# failed mission: the title says 無盡結束, the frame drops the defeat red, and
+	# the first footer button goes back to the world map (where the practice
+	# advice for the next endless run is shown).
+	endless_end=not victory and is_endless_summary(summary)
+	if endless_end:title_label.text=endless_title(summary)
+	(panel.get_theme_stylebox("panel") as StyleBoxFlat).border_color=Color("77cdda") if victory else ENDLESS_RIM if endless_end else Color("f8a3a1")
 	controls.primary.text="繼續無盡" if victory else "免費整備" if GameManager.active_starting_formal and MetaProgress.starting_vouchers>0 else "重試保存" if not GameManager.pending_starting_settlements.is_empty() else "再來一局"
-	copy_seed_button.text=("下一關" if str(summary.get("next_stage_id",""))!="" else "世界地圖") if victory else "複製種子"
+	copy_seed_button.text=("下一關" if str(summary.get("next_stage_id",""))!="" else "世界地圖") if victory else "回世界地圖" if endless_end else "複製種子"
 	main_menu_button.text="下局整備" if GameManager.active_starting_formal else "世界地圖" if victory else "回主選單"
 	_refresh()
 	root.show()
@@ -387,33 +411,42 @@ func _refresh() -> void:
 			if i>=displayed_rows.size():continue
 			var row: Dictionary=displayed_rows[i]
 			card_data[number]=_card_visual(row,displayed_rows)
-			cards[number].text=str(row.get("name",row.get("id","隊員")))+"\n"
-			if tab==0:cards[number].text+="傷害 %d HP・擊殺 %d\n承傷 %d HP" % [row.get("damage",0),row.get("kills",0),row.get("taken",0)]
-			# One header line keeps the full zero-support roster inside its card.
-			elif str(row.get("id",""))=="support_zero_group":
-				# R12: this card lists members with no support total; it must not
-				# also claim a bond effect, so a formed bond adds nothing here.
-				# A formed bond is already stated in the summary column, so the card
-				# keeps only a head count and the names, at a readable size.
-				# R12: this page counts healing and damage prevention only; say so, so
-				# members of a damage bond are not read as "bond not triggered".
-				var member_names: Array = row.get("member_names",[])
-				var formed := formed_bond_id(_roster_ids())
-				var note := ("・%s計入輸出" % _bond_name(formed)) if formed != "" and formed != "bond_guard_echo" else ""
-				var heading := "無回復／減傷 %d 人%s" % [member_names.size(), note]
-				# The bond condition is already in the summary column; the card keeps
-				# to three lines so it never shrinks or trims a name.
-				var lines := PackedStringArray()
-				for start in range(0, member_names.size(), 5):
-					lines.append("、".join(member_names.slice(start, start + 5)))
-				cards[number].text=heading+"\n"+"\n".join(lines)
-			# R14: two lines, so narrow portrait cards never trim the numbers.
-			else:cards[number].text+="回復 %d・減傷 %d HP（含羈絆）" % [row.get("healing",0),row.get("prevented",0)]
+			cards[number].text=card_text(row,tab)
+
 	for number in range(3):TAB_STYLE.apply(tabs[number],tab==number)
 	# R51: with a single page there is nowhere to turn to.
-	controls.previous.disabled=_page_count()<=1
-	controls.next.disabled=_page_count()<=1
+	# R52: nor before the first page or after the last one; the pager no longer
+	# wraps, so a dimmed 上一頁 on page 1 says this is the start.
+	controls.previous.disabled=_page_count()<=1 or page<=0
+	controls.next.disabled=_page_count()<=1 or page>=_page_count()-1
 	_apply_responsive_layout()
+
+# R52: one hero card's words for the output (0) or support (1) tab, shared by
+# the page and by the room a portrait page keeps for its tallest card.
+func card_text(row: Dictionary,for_tab: int) -> String:
+	var text:=str(row.get("name",row.get("id","隊員")))+"\n"
+	if for_tab==0:text+="傷害 %d HP・擊殺 %d\n承傷 %d HP" % [row.get("damage",0),row.get("kills",0),row.get("taken",0)]
+	# One header line keeps the full zero-support roster inside its card.
+	elif str(row.get("id",""))=="support_zero_group":
+		# R12: this card lists members with no support total; it must not
+		# also claim a bond effect, so a formed bond adds nothing here.
+		# A formed bond is already stated in the summary column, so the card
+		# keeps only a head count and the names, at a readable size.
+		# R12: this page counts healing and damage prevention only; say so, so
+		# members of a damage bond are not read as "bond not triggered".
+		var member_names: Array = row.get("member_names",[])
+		var formed := formed_bond_id(_roster_ids())
+		var note := ("・%s計入輸出" % _bond_name(formed)) if formed != "" and formed != "bond_guard_echo" else ""
+		var heading := "無回復／減傷 %d 人%s" % [member_names.size(), note]
+		# The bond condition is already in the summary column; the card keeps
+		# to three lines so it never shrinks or trims a name.
+		var lines := PackedStringArray()
+		for start in range(0, member_names.size(), 5):
+			lines.append("、".join(member_names.slice(start, start + 5)))
+		text=heading+"\n"+"\n".join(lines)
+	# R14: two lines, so narrow portrait cards never trim the numbers.
+	else:text+="回復 %d・減傷 %d HP（含羈絆）" % [row.get("healing",0),row.get("prevented",0)]
+	return text
 
 func _portrait_size(card_h: float) -> float:
 	return clampf(card_h-14.0,30.0,64.0)
@@ -482,7 +515,7 @@ func _draw_card_art(number: int) -> void:
 	var bar_w:=box.size.x-bar_x-10
 	for i in range(bars.size()):
 		var y:=box.size.y-6-(bars.size()-i)*13.0
-		art.draw_string(FONT,Vector2(size+12,y+8),str(bars[i][2]),HORIZONTAL_ALIGNMENT_LEFT,34,11,Color(bars[i][1],0.95))
+		art.draw_string(FONT,Vector2(size+12,y+8),str(bars[i][2]),HORIZONTAL_ALIGNMENT_LEFT,34,CARD_MIN_FONT,Color(bars[i][1],0.95))
 		art.draw_rect(Rect2(bar_x,y,bar_w,5),Color("1d3244"),true)
 		art.draw_rect(Rect2(bar_x,y,maxf(0,bar_w*clampf(float(bars[i][0]),0,1)),5),bars[i][1],true)
 
@@ -752,8 +785,12 @@ func _apply_responsive_layout() -> void:
 	var size:=Vector2(minf(920,view.x-16),minf(760.0 if view.y>view.x else 620.0,view.y-16))
 	panel.position=(view-size)*0.5
 	panel.size=size
-	var w:=size.x-24
 	var portrait:=view.y>view.x
+	# R52: portrait content (text, tabs, cards, pager, footer) starts
+	# PORTRAIT_INSET from the panel edge, clear of the frame band.
+	var inset:=PORTRAIT_INSET if portrait else 12.0
+	column_gold_floor=CARD_MIN_FONT if portrait else 0
+	var w:=size.x-inset*2
 	var scale:=PlayerSettings.get_ui_scale_multiplier()
 	title_label.add_theme_font_size_override("font_size",roundi(23*scale))
 	summary_label.add_theme_font_size_override("font_size",roundi((12 if portrait and view.x<=360 else 14)*scale))
@@ -761,6 +798,14 @@ func _apply_responsive_layout() -> void:
 	for label in [progress_label,page_label]:label.add_theme_font_size_override("font_size",roundi(12*scale))
 	for id in controls:controls[id].add_theme_font_size_override("font_size",roundi(14*scale))
 	_place(title_label,54,8,w-42,30)
+	# R52: the title stays between the two top corner seals; a long one
+	# (「蒼月空庭・無盡結束」 on a 320 px phone) steps down from 23 px.
+	var title_room:=size.x-54.0-46.0-4.0
+	var title_font:=roundi(23*scale)
+	while title_font>16 and FONT.get_string_size(title_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title_font).x>title_room:
+		title_font-=1
+	title_label.add_theme_font_size_override("font_size",title_font)
+	title_label.size.x=minf(title_label.size.x,title_room)
 	var left_w:=w if portrait else w*0.46-8
 	summary_label.custom_minimum_size=Vector2(left_w,0)
 	var tab_y:=44.0
@@ -771,15 +816,17 @@ func _apply_responsive_layout() -> void:
 		# the tabs may not rise into it; the column above fits that room.
 		var record_room:=_record_need(w)
 		var tab_cap:=minf(size.y-226,size.y-108-4-record_room-50)
+		# R52: the column gives up PORTRAIT_GAP for the air under the summary.
+		tab_cap-=PORTRAIT_GAP
 		_fit_column(left_w,left_w,tab_cap-58.0,0.0,size.y-300)
 		var summary_h:=column_summary_h
 		var gain_h:=column_gain_h
-		_place(summary_scroll,12,50,left_w,summary_h)
-		_place(gain_label,12,52+summary_h,left_w,gain_h)
+		_place(summary_scroll,inset,50,left_w,summary_h)
+		_place(gain_label,inset,52+summary_h+PORTRAIT_GAP,left_w,gain_h)
 		var progress_h:=column_progress_h
 		progress_label.visible=not progress_in_records
-		_place(progress_label,12,54+summary_h+gain_h,left_w,progress_h)
-		tab_y=minf(tab_cap,58+summary_h+gain_h+progress_h)
+		_place(progress_label,inset,54+summary_h+gain_h+PORTRAIT_GAP,left_w,progress_h)
+		tab_y=minf(tab_cap,58+summary_h+gain_h+progress_h)+PORTRAIT_GAP
 		detail_card_room=Vector2(w,(size.y-108-4-tab_y-50)/float(page_capacity)-4)
 	else:
 		# Same real-line stacking in landscape; maximum UI scale needs more
@@ -807,8 +854,14 @@ func _apply_responsive_layout() -> void:
 		_place(progress_label,20,gain_y+gain_h+2,left_w-8,maxf(18.0,progress_line_h))
 		var landscape_cards:=_per_page()
 		detail_card_room=Vector2(w-left_w-12,(size.y-108-94-4)/float(landscape_cards)-6)
-	var right_x:=12.0 if portrait else 24+left_w
+	var right_x:=inset if portrait else 24+left_w
 	var right_w:=w if portrait else w-left_w-12
+	# R52: a button's words keep BUTTON_PAD from its rim; a long one (回世界地圖
+	# at the largest UI size on a 320 px phone) steps down, not below 12 px.
+	# Fitted before placing, so a smaller word never leaves a wider button.
+	for number in range(3):_fit_button(tabs[number],(right_w-8)/3)
+	for id in ["previous","next"]:_fit_button(controls[id],right_w*0.34)
+	for button in [copy_seed_button,main_menu_button,controls.primary]:_fit_button(button,(w-8)/3)
 	for number in range(3):_place(tabs[number],right_x+number*(right_w+4)/3,tab_y,(right_w-8)/3,44)
 	var pager_y:=size.y-108
 	var card_y:=tab_y+50
@@ -852,7 +905,7 @@ func _apply_responsive_layout() -> void:
 	_place(controls.previous,right_x,pager_y,right_w*0.34,44)
 	_place(page_label,right_x+right_w*0.34+4,pager_y+12,right_w*0.32-8,22)
 	_place(controls.next,right_x+right_w*0.66,pager_y,right_w*0.34,44)
-	for number in range(3):_place([copy_seed_button,main_menu_button,controls.primary][number],12+number*(w+4)/3,size.y-56,(w-8)/3,44)
+	for number in range(3):_place([copy_seed_button,main_menu_button,controls.primary][number],inset+number*(w+4)/3,size.y-(58.0 if portrait else 56.0),(w-8)/3,44)
 	# Card font sizes are fitted per-card above so names never wrap.
 	# R51: lines that moved to (or back from) 紀錄 change its cards and pages.
 	if root.visible and not _relaying and moved_before!=[gain_moved,key_moved,progress_in_records,detail_card_room]:
@@ -919,6 +972,12 @@ func _fit_column(summary_w: float,gain_w: float,room: float,gap: float,summary_c
 			column_progress_h=0.0 if progress_in_records else _text_height(progress_label,summary_w)
 			if column_summary_h+column_gain_h+(gap+column_progress_h if not progress_in_records else 0.0)<=room:
 				return
+			# R52: a portrait column stops the gold lines at its own floor.
+			if gain_font<=column_gold_floor:
+				if summary_font>SUMMARY_MIN_FONT:summary_font-=1
+				elif spacing>2:spacing-=1
+				else:break
+				continue
 			if gain_font>GOLD_MIN_FONT:gain_font-=1
 			elif summary_font>SUMMARY_MIN_FONT:summary_font-=1
 			elif spacing>2:spacing-=1
@@ -930,9 +989,19 @@ func _record_need(width: float) -> float:
 	var font: Font=cards[0].get_theme_font("font")
 	var spacing:=float(cards[0].get_theme_constant("line_spacing"))
 	var need:=0.0
+	# R52: measured at CARD_MIN_FONT (was 10 px), and the hero cards of the
+	# 輸出／支援 tabs count too: their text sits right of the portrait.
 	for record in _records(false):
-		need=maxf(need,_lines_height(str(record),font,10,width-4.0,spacing))
+		need=maxf(need,_lines_height(str(record),font,CARD_MIN_FONT,width-4.0,spacing))
+	for row in rows:
+		need=maxf(need,_lines_height(card_text(row,0),font,CARD_MIN_FONT,width-HERO_INDENT-4.0,spacing))
+	for row in support_rows:
+		var group:=str(row.get("id",""))=="support_zero_group"
+		need=maxf(need,_lines_height(card_text(row,1),font,CARD_MIN_FONT,width-(0.0 if group else HERO_INDENT)-4.0,spacing))
 	return need+8.0
+
+# R52: the widest portrait indent of a hero card (64 px portrait + 12).
+const HERO_INDENT:=76.0
 
 static func _lines_height(text: String,font: Font,font_size: int,width: float,spacing: float) -> float:
 	var count:=0
@@ -956,7 +1025,7 @@ func detail_cards() -> Array[String]:
 	for line in moved:
 		var trial:=chunk.duplicate()
 		trial.append(line)
-		if not chunk.is_empty() and detail_card_room.y>0 and _lines_height("本局細項\n"+"\n".join(trial),font,GOLD_MIN_FONT,detail_card_room.x-4.0,spacing)>detail_card_room.y:
+		if not chunk.is_empty() and detail_card_room.y>0 and _lines_height("本局細項\n"+"\n".join(trial),font,maxi(GOLD_MIN_FONT,column_gold_floor),detail_card_room.x-4.0,spacing)>detail_card_room.y:
 			result.append("\n".join(chunk))
 			chunk=PackedStringArray([line])
 		else:
@@ -1004,6 +1073,12 @@ func _text_height(label: Label,width: float) -> float:
 	lines=maxi(lines,wrapped)
 	return lines*(font.get_height(font_size)+spacing)+6.0
 
+func _fit_button(button: Button,width: float) -> void:
+	var button_font:=roundi(14*PlayerSettings.get_ui_scale_multiplier())
+	while button_font>CARD_MIN_FONT and FONT.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button_font).x+BUTTON_PAD*2.0>width:
+		button_font-=1
+	button.add_theme_font_size_override("font_size",button_font)
+
 func _place(control: Control,x: float,y: float,w: float,h: float) -> void:
 	control.position=Vector2(x,y)
 	control.size=Vector2(w,h)
@@ -1031,6 +1106,21 @@ func _on_main_menu_pressed() -> void:
 		get_tree().paused=false
 		get_tree().change_scene_to_file("res://scenes/ui/MainMenu.tscn")
 	else:main_menu_requested.emit()
+
+func _on_world_map_pressed() -> void:
+	root.hide()
+	world_map_requested.emit()
+
+# R52: an endless summary carries the rotation (R49) or says it started as
+# endless; older summaries without either stay a campaign result.
+static func is_endless_summary(summary: Dictionary) -> bool:
+	return not (summary.get("endless_rotation", {}) as Dictionary).is_empty() or str(summary.get("starting_mode", "")) == "endless"
+
+static func endless_title(summary: Dictionary) -> String:
+	var stage := str(summary.get("stage_name", ""))
+	if stage == "":
+		stage = str(GameManager.STAGE_CATALOG.get_stage(GameManager.selected_stage_id).get("name", ""))
+	return (stage + "・無盡結束") if stage != "" else "無盡結束"
 
 func _on_primary_pressed() -> void:
 	root.hide()

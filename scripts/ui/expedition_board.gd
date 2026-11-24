@@ -4,6 +4,10 @@ signal stage_requested(stage_id: String)
 signal content_refreshed
 const STAGES := preload("res://scripts/services/stage_catalog.gd")
 var stage_index := 0
+# R52: the main menu pins the map button under its page (always whole and
+# tappable on a phone); the board then leaves it out of the scrolling list.
+# A board on its own keeps the button at the end of the list.
+var pinned_travel := false
 
 func _ready() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -37,7 +41,9 @@ func refresh() -> void:
 	var complete := 0
 	for row in rows:
 		if row.status == "completed": complete += 1
-	add_child(_text("遠征紀錄 %d／%d\n正式出擊・單局最佳・獎勵限領一次" % [complete, rows.size()], 14))
+	# R52: the stage switch and its missions come first, so on a phone
+	# 上一關／下一關 and the first card show before any scrolling; the overall
+	# record and the rules note follow the cards.
 	if not GameManager.pending_expedition_settlements.is_empty():
 		add_child(_text("上次任務進度尚未存妥，獎勵還未入帳。", 14))
 		var retry := _button("重試保存任務進度")
@@ -79,8 +85,13 @@ func refresh() -> void:
 		body.add_child(progress)
 		if row.status == "completed": body.add_child(_text(str(row.get("lore", "")), 13))
 		add_child(card)
+	add_child(_text("遠征紀錄 %d／%d\n正式出擊・單局最佳・獎勵限領一次" % [complete, rows.size()], 14))
 	add_child(_text("結算時自動保存並領獎。種子練習與無盡不列入。", 13))
-	var travel := _button("在地圖查看此戰場")
-	travel.pressed.connect(func(): stage_requested.emit(str(stage.id)))
-	add_child(travel)
+	if not pinned_travel:
+		var travel := _button("在地圖查看此戰場")
+		travel.pressed.connect(request_stage)
+		add_child(travel)
 	content_refreshed.emit()
+
+func request_stage() -> void:
+	stage_requested.emit(str(STAGES.get_stages()[stage_index].id))

@@ -1,0 +1,38 @@
+{
+	"b_line_pending": [],
+	"button_boxes": 3310,
+	"checks": 1296,
+	"failures": [],
+	"screens": {
+		"hud": 138,
+		"menu": 5,
+		"missions": 152,
+		"preparation": 2604,
+		"result": 3131,
+		"worldmap": 401
+	},
+	"scroll_boxes": 61,
+	"sizes": [
+		[
+			320,
+			568
+		],
+		[
+			390,
+			844
+		],
+		[
+			430,
+			932
+		],
+		[
+			844,
+			390
+		],
+		[
+			1366,
+			600
+		]
+	],
+	"text_boxes": 6431
+}

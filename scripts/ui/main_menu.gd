@@ -59,6 +59,11 @@ var tactical_next_button: Button
 var tactical_detail_label: Label
 var preparation_entry_button: Button
 var journal_section := "expeditions"
+# R52: the expedition page's 在地圖查看此戰場 sits under the scrolling list,
+# always whole; a fade over the list's lower edge says more is below.
+var side_footer_button: Button
+var side_fade: TextureRect
+var expedition_board: Node
 
 
 func _ready() -> void:
@@ -285,6 +290,36 @@ func _build_ui() -> void:
 	side_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side_scroll.add_child(side_content)
 
+	side_fade = TextureRect.new()
+	side_fade.name = "SideFade"
+	side_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side_fade.stretch_mode = TextureRect.STRETCH_SCALE
+	side_fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var fade_colors := Gradient.new()
+	fade_colors.set_color(0, Color(panel_style.bg_color, 0.0))
+	fade_colors.set_color(1, Color(panel_style.bg_color, 0.96))
+	var fade_texture := GradientTexture2D.new()
+	fade_texture.gradient = fade_colors
+	fade_texture.fill_from = Vector2(0.5, 0.0)
+	fade_texture.fill_to = Vector2(0.5, 1.0)
+	fade_texture.width = 4
+	fade_texture.height = 32
+	side_fade.texture = fade_texture
+	side_fade.visible = false
+	side_panel.add_child(side_fade)
+	side_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float): _refresh_side_fade())
+	side_scroll.get_v_scroll_bar().changed.connect(_refresh_side_fade)
+
+	side_footer_button = Button.new()
+	side_footer_button.name = "SideFooterButton"
+	side_footer_button.text = "在地圖查看此戰場"
+	side_footer_button.visible = false
+	_apply_menu_button_style(side_footer_button)
+	side_footer_button.pressed.connect(func():
+		if is_instance_valid(expedition_board):
+			expedition_board.request_stage())
+	side_panel.add_child(side_footer_button)
+
 	version_label = Label.new()
 	version_label.text = _build_version_text()
 	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -367,6 +402,8 @@ func _show_panel(panel_id: String) -> void:
 		child.queue_free()
 	meta_buttons.clear()
 	achievements_grid = null
+	expedition_board = null
+	side_footer_button.visible = false
 	match panel_id:
 		"achievements":
 			side_title.text = "遠征任務" if journal_section == "expeditions" else "成就收藏"
@@ -518,6 +555,9 @@ func _build_achievements_panel() -> void:
 	if journal_section == "expeditions":
 		var board := preload("res://scripts/ui/expedition_board.gd").new()
 		board.name = "ExpeditionBoard"
+		board.pinned_travel = true
+		expedition_board = board
+		side_footer_button.visible = true
 		board.content_refreshed.connect(func(): call_deferred("_apply_responsive_layout"))
 		board.stage_requested.connect(func(stage_id: String): GameManager.select_stage(stage_id); GameManager.return_to_world_map())
 		side_content.add_child(board)
@@ -1040,7 +1080,19 @@ func _apply_responsive_layout() -> void:
 		# R29 P0-1：直向手機面板底部原保留 84px 空帶（無任何控件），縮到 24px 還給設定控制。
 		var scroll_bottom := 0.0 if mobile and not portrait else 24.0 if mobile else 92.0
 		side_scroll.position = Vector2(24.0 if mobile else 28.0, scroll_y)
-		side_scroll.size = Vector2(panel_width - (48.0 if mobile else 56.0), panel_height - scroll_y - scroll_bottom)
+		var scroll_height := panel_height - scroll_y - scroll_bottom
+		if side_footer_button != null and side_footer_button.visible:
+			# R52: the pinned footer button takes the bottom of the page and
+			# keeps the panel's rounded rim (14 px) below it.
+			var footer_bottom := maxf(scroll_bottom, 14.0)
+			side_footer_button.custom_minimum_size = Vector2(0.0, touch_height)
+			side_footer_button.position = Vector2(side_scroll.position.x, panel_height - footer_bottom - touch_height)
+			side_footer_button.size = Vector2(panel_width - (48.0 if mobile else 56.0), touch_height)
+			scroll_height = side_footer_button.position.y - 10.0 - scroll_y
+		side_scroll.size = Vector2(panel_width - (48.0 if mobile else 56.0), scroll_height)
+		side_fade.position = Vector2(side_scroll.position.x, side_scroll.position.y + scroll_height - 32.0)
+		side_fade.size = Vector2(side_scroll.size.x, 32.0)
+		call_deferred("_refresh_side_fade")
 	if side_content != null:
 		# R29.1 R2：雙向 clamp——240px 下限僅在捲動區容得下時生效；極窄視口以
 		# 捲動區內寬與 viewport−48 取小者收口，任何視口不得橫向溢出。
@@ -1173,7 +1225,20 @@ func _fit_scaled_texts(viewport_size: Vector2, margin: float) -> void:
 		# was wider (another section, a larger font) shrinks back.
 		if side_scroll != null:
 			side_scroll.size.x = side_panel.size.x - (48.0 if MOBILE_TUNING.use_mobile_ui(viewport_size) else 56.0)
+		# R52: the pinned map button fits its words like the page's buttons.
+		if side_footer_button != null and side_footer_button.visible:
+			var footer_style := side_footer_button.get_theme_stylebox("normal")
+			_fit_font(side_footer_button, side_scroll.size.x - (footer_style.get_minimum_size().x if footer_style != null else 0.0) - 4.0)
+			side_footer_button.size.x = side_scroll.size.x
 	_refresh_version_visibility()
+
+
+# R52: the fade shows only while the list continues below its lower edge.
+func _refresh_side_fade() -> void:
+	if side_fade == null or side_scroll == null:
+		return
+	var bar := side_scroll.get_v_scroll_bar()
+	side_fade.visible = side_panel.visible and bar.max_value - bar.page > 1.0 and bar.value < bar.max_value - bar.page - 1.0
 
 
 func _fit_font(control: Control, width: float) -> void:

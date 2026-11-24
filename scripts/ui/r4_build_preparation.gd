@@ -7,6 +7,14 @@ const FONT:=preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const PROBE:=preload("res://scripts/services/qa_bridge.gd")
 const TAB_STYLE:=preload("res://scripts/ui/tab_style.gd")
 const ORNAMENT:=preload("res://scripts/ui/rift_frame_ornament.gd")
+# R52: portrait text keeps clear of the frame's 14 px band (4 px air) and no
+# word on the page is smaller than the result's body text (12 px, the
+# landscape result summary's floor). The choice buttons keep air around words.
+const PORTRAIT_INSET:=18.0
+const PORTRAIT_FLOOR:=12
+const CHIP_PAD_X:=6.0
+const CHIP_PAD_Y:=7.0
+const CHIP_GAP:=6.0
 var root: Control
 var panel: Panel
 var heading: Label
@@ -216,6 +224,8 @@ func _refresh() -> void:
 		lineup_textures.append(frames.get_frame_texture(&"idle",0) if frames!=null else null)
 		lineup_names.append(str(hero.get("display_name")))
 	final_label.text="現役・"+str(CATALOG.TEAMS[MetaProgress.starting_team].name)
+	# R52: an unchanged roster is listed once (the 選後 column is hidden).
+	if same_roster():final_label.text="選後名單不變・"+str(CATALOG.TEAMS[MetaProgress.starting_team].name)
 	preview_label.text="選後・"+str(row.name)
 	replaced_ids=[]
 	incoming_ids=[]
@@ -266,94 +276,199 @@ func _layout() -> void:
 	var size:=Vector2(minf(view.x-16,920),minf(view.y-16,640))
 	panel.position=(view-size)*0.5
 	panel.size=size
-	var w:=size.x-24
 	var portrait: bool=view.y>view.x
+	# R52: portrait content keeps PORTRAIT_INSET from the panel edge, clear of
+	# the frame's 14 px band; landscape keeps its 12 px.
+	var x0:=PORTRAIT_INSET if portrait else 12.0
+	var w:=size.x-x0*2
 	var scale:=PlayerSettings.get_ui_scale_multiplier()
+	# R52: a portrait text line's box is as tall as its words at this UI size
+	# (12 px boxes of 17-18 px let the largest size's lines cross).
+	var line_h:=ceilf(FONT.get_height(roundi(12*scale)))+1.0 if portrait else 18.0
 	for label in [rule_label,wallet,progress_label,state_label,final_label,preview_label,swap_label]:label.add_theme_font_size_override("font_size",roundi(12*scale))
 	detail.add_theme_font_size_override("font_size",roundi(13*scale))
 	title.add_theme_font_size_override("font_size",roundi(17*scale))
 	for id in controls:controls[id].add_theme_font_size_override("font_size",roundi((12 if str(id).begins_with("node_") else 14)*scale))
 	# R51: a short landscape top keeps the heading at 18 px so the subtitle
 	# fits under it, right of the corner seal and above the tabs.
-	heading.add_theme_font_size_override("font_size",20 if portrait else 18)
+	# R52: a narrow phone (panel under 360 px) keeps 18 px too, and its 返回 is
+	# 50 px wide, so a four- or five-digit wallet line fits at 12 px.
+	var narrow:=portrait and size.x<360.0
+	heading.add_theme_font_size_override("font_size",20 if portrait and not narrow else 18)
 	var heading_w: float=FONT.get_string_size(heading.text,HORIZONTAL_ALIGNMENT_LEFT,-1,heading.get_theme_font_size("font_size")).x+4.0
 	_place(heading,54,8,heading_w,26)
 	var wallet_x: float=maxf(124.0 if portrait else 240.0,54.0+heading_w+8.0)
-	_place(controls.close,size.x-68,8,56,44)
+	var close_w:=50.0 if narrow else 56.0
+	_place(controls.close,size.x-x0-close_w,8,close_w,44)
 	# R36: starts clear of the frame's corner ornament (it touched 「三」).
 	# R51: x=24 still put 「三」 on the seal at 1366x600; start right of it
 	# (TITLE_SAFE_LEFT + 8, the heading's own x), under the heading.
 	var rule_x:=ORNAMENT.title_safe_left()+8.0
 	var rule_y:=38.0 if portrait else 34.0
-	_place(rule_label,rule_x,rule_y,size.x-68-8-rule_x if portrait else 240.0-8.0-rule_x,18)
+	_place(rule_label,rule_x,rule_y,size.x-x0-close_w-8-rule_x if portrait else 240.0-8.0-rule_x,line_h)
 	if not portrait:
 		var rule_size:=roundi(12*scale)
 		while rule_size>10 and rule_y+FONT.get_height(rule_size)>52.0:
 			rule_size-=1
 		rule_label.add_theme_font_size_override("font_size",rule_size)
-	_place(wallet,wallet_x,12,w-60-wallet_x if portrait else w-60-wallet_x,18)
+	# R52: in portrait the wallet line runs up to the 返回 button.
+	_place(wallet,wallet_x,12,size.x-x0-close_w-6-wallet_x if portrait else w-60-wallet_x,line_h)
 	# Text metrics differ slightly between platforms (the Linux CI measures this
 	# line wider than Windows); shrink the wallet line until it fits its slot.
-	_fit_font(wallet,roundi(12*scale),8)
-	_place(progress_label,12 if portrait else 240,58 if portrait else 32,w if portrait else w-300,18)
-	var tabs_y:=80.0 if portrait else 52.0
-	for number in range(4):_place(tabs[number],12+number*(w+4)/4,tabs_y,(w-12)/4,44)
+	_fit_font(wallet,roundi(12*scale),PORTRAIT_FLOOR if portrait else 8)
+	var progress_y:=rule_y+line_h+1.0 if portrait else 32.0
+	_place(progress_label,x0 if portrait else 240,progress_y,w if portrait else w-300,line_h)
+	var tabs_y:=maxf(80.0,progress_y+line_h+2.0) if portrait else 52.0
+	for number in range(4):_place(tabs[number],x0+number*(w+4)/4,tabs_y,(w-12)/4,44)
 	var overview_y:=tabs_y+50
 	var count:=3 if tab==0 else 5
-	for number in range(count):_place(overview_buttons[number],12+number*(w+4)/count,overview_y,(w-4*(count-1))/count,50)
-	var bottom:=size.y-12
-	_place(controls.clear,12,bottom-44,w*0.36,44)
-	_place(controls.launch,20+w*0.36,bottom-44,w*0.64-8,44)
-	_place(controls.previous,12,bottom-94,w*0.24,44)
-	_place(controls.action,20+w*0.24,bottom-94,w*0.5-16,44)
-	_place(controls.next,12+w*0.76,bottom-94,w*0.24,44)
-	var body_y:=overview_y+54
+	# R52: each choice keeps CHIP_PAD_X / CHIP_PAD_Y of air around its two lines;
+	# the words step down to the page floor first, then take two rows.
+	var chips:=_fit_chips(count,w,portrait,scale)
+	var per_row: int=int(chips.per_row)
+	var chip_h: float=float(chips.h)
+	for number in range(count):
+		var line:=number/per_row
+		var slot:=number%per_row
+		_place(overview_buttons[number],x0+slot*(w+4)/per_row,overview_y+line*(chip_h+CHIP_GAP),(w-4*(per_row-1))/per_row,chip_h)
+		overview_buttons[number].add_theme_font_size_override("font_size",int(chips.size))
+	var chips_h: float=int(chips.rows)*chip_h+(int(chips.rows)-1)*CHIP_GAP
+	var bottom:=size.y-(14.0 if portrait else 12.0)
+	_place(controls.clear,x0,bottom-44,w*0.36,44)
+	_place(controls.launch,x0+8+w*0.36,bottom-44,w*0.64-8,44)
+	_place(controls.previous,x0,bottom-94,w*0.24,44)
+	_place(controls.action,x0+8+w*0.24,bottom-94,w*0.5-16,44)
+	_place(controls.next,x0+w*0.76,bottom-94,w*0.24,44)
+	var body_y:=overview_y+chips_h+4
 	var roster_w:=w if portrait else w*0.52
-	var col: float=(roster_w-8)*0.5
+	# R52: when the roster does not change, one column shows it once.
+	var same:=same_roster()
+	var col: float=roster_w if same else (roster_w-8)*0.5
 	var roster_y:=body_y+32 if portrait else body_y
-	_place(title,12 if portrait else 24+roster_w,body_y,w if portrait else w-roster_w-12,28)
+	_place(title,x0 if portrait else 24+roster_w,body_y,w if portrait else w-roster_w-12,28)
 	var title_size: int = roundi(17*scale)
-	while title_size > 10 and FONT.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title_size).x > title.size.x - 4:
+	while title_size > (PORTRAIT_FLOOR if portrait else 10) and FONT.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title_size).x > title.size.x - 4:
 		title_size -= 1
 	title.add_theme_font_size_override("font_size",title_size)
-	_place(final_label,12,roster_y,col,17)
-	_place(preview_label,20+col,roster_y,col,17)
-	var row_h:=minf(72,maxf(22,(bottom-137-roster_y)/3))
-	if portrait:
+	# R52: the state line keeps the page floor in portrait. The cost it repeats
+	# from the title goes first; then it takes a second line.
+	var state_w:=w if portrait else w-roster_w-12
+	var state_size: int = roundi(12*scale)
+	var state_floor:=PORTRAIT_FLOOR if portrait else 9
+	state_label.autowrap_mode=TextServer.AUTOWRAP_OFF
+	while state_size > state_floor and FONT.get_string_size(state_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,state_size).x > state_w - 4:
+		state_size -= 1
+	var state_extra:=0.0
+	if portrait and FONT.get_string_size(state_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,state_size).x > state_w - 4:
+		state_label.text=short_state(state_label.text)
+	if portrait and FONT.get_string_size(state_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,state_size).x > state_w - 4:
+		state_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		state_extra=ceilf(FONT.get_height(state_size))+2.0
+	var state_h:=maxf(20.0,line_h) if portrait else 20.0
+	state_label.add_theme_font_size_override("font_size",state_size)
+	var foot:=bottom-120-state_extra
+	_place(final_label,x0,roster_y,col,line_h if portrait else 17.0)
+	_place(preview_label,x0+8+col,roster_y,col,line_h if portrait else 17.0)
+	var roster_top:=roster_y+(line_h+2.0 if portrait else 19.0)
+	preview_label.visible=not same
+	# R52: in portrait an unchanged roster is one line of names, which frees two
+	# rows for the benefit/cost text (the lineup shows portraits when it fits).
+	var compact:=same and portrait
+	# A layout from a resize keeps no joined line from a compact page before.
+	if not compact and portrait_names[0].text.contains("・"):_fill_roster(current_ids,portraits,portrait_names,false)
+	var row_h:=minf(72,maxf(22,(foot-17-roster_y)/3))
+	if compact:
+		row_h=line_h
+	elif portrait:
 		# Larger portraits only use space the full benefit/cost text does not need.
 		var text_need:=FONT.get_multiline_string_size(detail.text,HORIZONTAL_ALIGNMENT_LEFT,w-4,roundi(13*scale)).y+8
-		row_h=clampf((bottom-120-text_need-(roster_y+19)-25)/3.0,26.0,40.0)
+		row_h=clampf((foot-text_need-roster_top-(line_h+3.0))/3.0,24.0 if narrow else 26.0,40.0)
 	# Portraits grow only into width the longest roster name does not need.
 	var name_need:=0.0
 	for label in portrait_names+preview_names:
 		name_need=maxf(name_need,FONT.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*scale)).x)
 	var image_cap:=clampf(col-name_need-9,18.0,64.0)
 	for number in range(3):
-		var y:=roster_y+19+number*row_h
+		var y:=roster_top+number*row_h
 		var image_size:=minf(minf(64,row_h-2),image_cap)
-		_place(portraits[number],12,y,image_size,image_size)
-		_place(portrait_names[number],16+image_size,y,col-image_size-5,image_size)
-		_place(preview_portraits[number],20+col,y,image_size,image_size)
-		_place(preview_names[number],24+col+image_size,y,col-image_size-5,image_size)
+		_place(portraits[number],x0,y,image_size,image_size)
+		_place(portrait_names[number],x0+4+image_size,y,col-image_size-5,image_size)
+		_place(preview_portraits[number],x0+8+col,y,image_size,image_size)
+		_place(preview_names[number],x0+12+col+image_size,y,col-image_size-5,image_size)
+		preview_portraits[number].visible=not same
+		preview_names[number].visible=not same
+		portraits[number].visible=not compact
+		portrait_names[number].visible=not compact or number==0
 		for label in [portrait_names[number],preview_names[number]]:label.add_theme_font_size_override("font_size",roundi(12*scale))
-	var swap_y:=roster_y+19+3*row_h
-	_place(swap_label,12,swap_y,w if portrait else roster_w,22)
-	var detail_y:=swap_y+25 if portrait else body_y+32
+	if compact:
+		portrait_names[0].text="・".join(hero_names(current_ids))
+		_place(portrait_names[0],x0,roster_top,w,line_h)
+	var swap_y:=roster_top+(1 if compact else 3)*row_h+(2.0 if compact else 0.0)
+	_place(swap_label,x0,swap_y,w if portrait else roster_w,line_h if portrait else 22.0)
+	var detail_y:=swap_y+line_h+3.0 if portrait else body_y+32
 	var detail_w:=w if portrait else w-roster_w-12
-	var detail_room:=maxf(28,bottom-120-detail_y)
-	var detail_h:=minf(detail_room,FONT.get_multiline_string_size(detail.text,HORIZONTAL_ALIGNMENT_LEFT,detail_w-4,roundi(13*scale)).y+8)
-	_place(detail,12 if portrait else 24+roster_w,detail_y,detail_w,detail_room if detail_room-detail_h<110 else detail_h)
+	var detail_room:=maxf(28,foot-detail_y)
+	# R52: on a portrait page the benefit/cost text steps down to fit its room,
+	# not below the normal UI size's 13 px.
+	var detail_size:=roundi(13*scale)
+	while portrait and detail_size>maxi(13,PORTRAIT_FLOOR) and FONT.get_multiline_string_size(detail.text,HORIZONTAL_ALIGNMENT_LEFT,detail_w-4,detail_size).y+8>detail_room:
+		detail_size-=1
+	detail.add_theme_font_size_override("font_size",detail_size)
+	var detail_h:=minf(detail_room,FONT.get_multiline_string_size(detail.text,HORIZONTAL_ALIGNMENT_LEFT,detail_w-4,detail_size).y+8)
+	_place(detail,x0 if portrait else 24+roster_w,detail_y,detail_w,detail_room if detail_room-detail_h<110 else detail_h)
 	var lineup_y:=detail_y+detail_h+6
-	var lineup_h:=bottom-124-lineup_y
+	var lineup_h:=foot-4-lineup_y
 	lineup.visible=lineup_h>=110
-	_place(lineup,12 if portrait else 24+roster_w,lineup_y,detail_w,minf(lineup_h,220))
+	_place(lineup,x0 if portrait else 24+roster_w,lineup_y,detail_w,minf(lineup_h,220))
 	lineup.queue_redraw()
-	_place(state_label,12 if portrait else 24+roster_w,bottom-118,w if portrait else w-roster_w-12,20)
-	var state_size: int = roundi(12*scale)
-	while state_size > 9 and FONT.get_string_size(state_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,state_size).x > state_label.size.x - 4:
-		state_size -= 1
-	state_label.add_theme_font_size_override("font_size",state_size)
+	_place(state_label,x0 if portrait else 24+roster_w,bottom-118-state_extra,state_w,state_h+state_extra)
 	_publish()
+
+# R52: the choices' size and rows. Landscape keeps one 50 px row at the base
+# size; portrait steps the words down to the floor, then splits into two rows.
+func _fit_chips(count: int,w: float,portrait: bool,scale: float) -> Dictionary:
+	var start:=roundi(12*scale)
+	if not portrait:
+		return {"size":start,"per_row":count,"rows":1,"h":50.0}
+	for per_row: int in [count,ceili(count/2.0)]:
+		var cell: float=(w-4.0*(per_row-1))/per_row
+		var font_size:=start
+		while true:
+			if chips_fit(count,font_size,cell):
+				return {"size":font_size,"per_row":per_row,"rows":ceili(float(count)/per_row),"h":maxf(50.0,ceilf(2.0*FONT.get_height(font_size)+CHIP_PAD_Y*2.0))}
+			if font_size<=PORTRAIT_FLOOR:
+				break
+			font_size-=1
+	var half:=ceili(count/2.0)
+	return {"size":PORTRAIT_FLOOR,"per_row":half,"rows":2,"h":maxf(50.0,ceilf(2.0*FONT.get_height(PORTRAIT_FLOOR)+CHIP_PAD_Y*2.0))}
+
+func chips_fit(count: int,font_size: int,cell: float) -> bool:
+	for number in range(count):
+		for line in overview_buttons[number].text.split("\n"):
+			if FONT.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x+CHIP_PAD_X*2.0>cell:
+				return false
+	return true
+
+func hero_names(ids: Array) -> PackedStringArray:
+	var names:=PackedStringArray()
+	for id in ids:
+		names.append(str(load("res://resources/heroes/%s.tres" % id).get("display_name")))
+	return names
+
+# R52: 現役 and 選後 hold the same three heroes (any order).
+func same_roster() -> bool:
+	if current_ids.size()!=candidate_ids.size():return false
+	for id in candidate_ids:
+		if not current_ids.has(id):return false
+	return true
+
+# R52: 「未解鎖・首次免費（之後 12 殘響）」 repeats the title's cost; a narrow
+# page drops that bracket instead of shrinking the line below the floor.
+static func short_state(text: String) -> String:
+	var open:=text.find("（之後 ")
+	if open<0:return text
+	var close:=text.find("）",open)
+	return text if close<0 else text.substr(0,open)+text.substr(close+1)
 
 func _draw_lineup() -> void:
 	var box:=Rect2(Vector2.ZERO,lineup.size)
