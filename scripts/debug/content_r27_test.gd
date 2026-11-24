@@ -27,7 +27,7 @@ func _initialize() -> void:
 	# (was 10) and whole lines move to 紀錄 instead of going smaller.
 	_check(result_src.contains("var tab_cap:=minf(size.y-226,size.y-108-4-record_room-50)") and result_src.contains("_fit_column(left_w,left_w,tab_cap-58.0,0.0,size.y-300)") and result_src.contains("if gain_font>GOLD_MIN_FONT:gain_font-=1") and int(load("res://scripts/ui/r4_result_screen.gd").GOLD_MIN_FONT) >= 11, "the portrait gain lines shrink to fit instead of running under the tabs")
 	_check(result_src.contains("_fit_column(left_w,left_w-8,column_bottom-56.0,2.0,INF,24.0)") and result_src.contains("elif summary_font>SUMMARY_MIN_FONT:summary_font-=1") and result_src.contains("_place(progress_label,20,gain_y+gain_h+2,left_w-8,maxf(18.0,progress_line_h))"), "the landscape left column shrinks gain then summary until the progress line fits above the footer")
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.80.0-content-r51", "project version is 0.80.0-content-r51")
+	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.81.0-content-r52", "project version is 0.81.0-content-r52")
 	if failures.is_empty():
 		print("R27_REGRESSION status=PASS checks=%d" % checks)
 	else:

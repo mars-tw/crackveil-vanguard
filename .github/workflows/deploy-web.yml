@@ -234,6 +234,12 @@ jobs:
           CV_QA_PROFILE=content_r51_text "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r51_text_test.gd
           CV_QA_PROFILE=combat_clarity_r51 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_clarity_r51_test.gd
           CV_QA_PROFILE=content_r51_teach "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r51_teach_test.gd
+          CV_QA_PROFILE=content_r52_seal "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r52_seal_test.gd
+          CV_QA_PROFILE=content_r52_layout "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r52_layout_test.gd
+          CV_QA_PROFILE=combat_targets_r52 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_targets_r52_test.gd -- only=unit
+          CV_QA_PROFILE=combat_targets_r52 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_targets_r52_test.gd -- only=wedge
+          CV_QA_PROFILE=combat_targets_r52 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_targets_r52_test.gd -- only=forge
+          CV_QA_PROFILE=combat_targets_r52 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_targets_r52_test.gd -- only=bloom
           "${GODOT_BIN}" --headless --fixed-fps 60 --path . res://scenes/debug/R31EndgameGate.tscn -- --qa-endgame=r31
           node tools/test_r32_loading_recovery.mjs
           node tools/test_r36_webgl_state_cache.cjs
