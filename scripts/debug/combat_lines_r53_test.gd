@@ -584,7 +584,7 @@ func _beacon_row(bloom: Node, tokens: Dictionary, early: bool) -> Dictionary:
 
 func _forge_section() -> void:
 	var rows: Array = []
-	var totals := {"core_frames": 0, "hidden_frames": {"near": 0, "far": 0}, "under_top_bar_frames": 0, "unshown_frames": 0, "plate_on_hidden": 0, "plate_off_frames": 0, "hint_off_frames": 0, "cores": 0}
+	var totals := {"core_frames": 0, "hidden_frames": {"near": 0, "far": 0}, "under_top_bar_frames": 0, "unshown_frames": 0, "plate_on_hidden": 0, "plate_off_frames": 0, "hint_off_frames": 0, "hint_overlap_frames": 0, "both_hidden_frames": 0, "cores": 0}
 	for spec in [{"seed": 51010, "walk": "away"}, {"seed": 53110, "walk": "down"}]:
 		var row: Dictionary = await _forge_run(int(spec.seed), str(spec.walk))
 		rows.append(row)
@@ -592,7 +592,7 @@ func _forge_section() -> void:
 		totals.core_frames += int(row.core_frames)
 		totals.hidden_frames.near += int(row.hidden_frames.near)
 		totals.hidden_frames.far += int(row.hidden_frames.far)
-		for key in ["under_top_bar_frames", "unshown_frames", "plate_on_hidden", "plate_off_frames", "hint_off_frames", "cores"]:
+		for key in ["under_top_bar_frames", "unshown_frames", "plate_on_hidden", "plate_off_frames", "hint_off_frames", "hint_overlap_frames", "both_hidden_frames", "cores"]:
 			totals[key] = int(totals[key]) + int(row[key])
 	report["forge"] = {"runs": rows, "totals": totals}
 	_check(int(totals.cores) >= 2 and int(totals.core_frames) > 300, "%s: gear cores were up (%d cores, %d frames)" % [_view_name(), int(totals.cores), int(totals.core_frames)])
@@ -600,11 +600,12 @@ func _forge_section() -> void:
 	_check(int(totals.unshown_frames) == 0, "%s: every frame each socket is whole on screen or its edge hint is (%d frames neither)" % [_view_name(), int(totals.unshown_frames)])
 	_check(int(totals.hint_off_frames) == 0, "%s: a socket's edge hint (icon, arrow, 近座・走N秒) is whole on screen and off the HUD (%d frames not)" % [_view_name(), int(totals.hint_off_frames)])
 	_check(int(totals.plate_on_hidden) == 0, "%s: no plate or tether is drawn toward a socket out of sight (%d frames)" % [_view_name(), int(totals.plate_on_hidden)])
+	_check(int(totals.hint_overlap_frames) == 0, "%s: two socket hints never cover each other (%d frames; both sockets out of sight in %d)" % [_view_name(), int(totals.hint_overlap_frames), int(totals.both_hidden_frames)])
 	_check(int(totals.plate_off_frames) == 0, "%s: a socket plate that is drawn is whole on screen and off the HUD (%d frames not)" % [_view_name(), int(totals.plate_off_frames)])
 
 func _forge_run(seed: int, walk: String) -> Dictionary:
 	await _open("forge", seed)
-	var row := {"seed": seed, "walk": walk, "core_frames": 0, "hidden_frames": {"near": 0, "far": 0}, "under_top_bar_frames": 0, "unshown_frames": 0, "plate_on_hidden": 0, "plate_off_frames": 0, "hint_off_frames": 0, "cores": 0, "labels": {}}
+	var row := {"seed": seed, "walk": walk, "core_frames": 0, "hidden_frames": {"near": 0, "far": 0}, "under_top_bar_frames": 0, "unshown_frames": 0, "plate_on_hidden": 0, "plate_off_frames": 0, "hint_off_frames": 0, "hint_overlap_frames": 0, "both_hidden_frames": 0, "cores": 0, "labels": {}}
 	var picked_at := -1.0
 	var counted := {}
 	var frames := int(75.0 * 60.0 * 1.6)
@@ -649,6 +650,19 @@ func _forge_run(seed: int, walk: String) -> Dictionary:
 		var list: Array = hints.get("target_hints")
 		var marks: Dictionary = core.get("top_marks")
 		var top_bar: Control = hud.root.find_child("TacticalHint", true, false) as Control
+		# two hints (near and far out of sight on one side) never cover each other
+		var hint_rects: Array = []
+		for entry in list:
+			var icon_rect := Rect2(Vector2(entry.at) - Vector2.ONE * (EDGE.TARGET_ICON + 3.0), Vector2.ONE * (EDGE.TARGET_ICON + 3.0) * 2.0)
+			hint_rects.append([icon_rect, entry.label_box])
+		for i in range(hint_rects.size()):
+			for j in range(i + 1, hint_rects.size()):
+				var a: Array = hint_rects[i]
+				var c: Array = hint_rects[j]
+				if (a[0] as Rect2).intersects(c[0]) or (a[0] as Rect2).intersects(c[1]) or (a[1] as Rect2).intersects(c[0]) or (a[1] as Rect2).intersects(c[1]):
+					row.hint_overlap_frames += 1
+		if bool(core.socket_hidden("near")) and bool(core.socket_hidden("far")):
+			row.both_hidden_frames += 1
 		for id in ["near", "far"]:
 			# the last draw: a socket it treated as out of sight got no plate
 			# (nor the tether drawn with it)

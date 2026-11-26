@@ -52,6 +52,7 @@ func _process(_delta: float) -> void:
 	var before := hints.size() + target_hints.size()
 	hints.clear()
 	target_hints.clear()
+	hint_taken.clear()
 	if GameManager.game_running and not get_tree().paused and is_inside_tree():
 		_collect()
 	visible = not hints.is_empty() or not target_hints.is_empty()
@@ -112,7 +113,9 @@ func _collect_targets(to_layout: Transform2D, view: Rect2, blockers: Array[Rect2
 				continue
 			var seconds := walk_seconds(target as Node2D)
 			var label := "走%d秒" % seconds
-			target_hints.append({"center": center, "at": at, "kind": "bloom", "seconds": seconds, "label": label, "label_box": target_label_box(at, at.direction_to(center), label, view, blockers)})
+			var box := target_label_box(at, at.direction_to(center), label, view, blockers)
+			_take(at, center, box)
+			target_hints.append({"center": center, "at": at, "kind": "bloom", "seconds": seconds, "label": label, "label_box": box})
 	# R53: sockets out of sight, near first
 	for core in get_tree().get_nodes_in_group("forge_cores"):
 		if not (core is Node2D) or bool(core.get("done")) or not (core as Node2D).is_inside_tree() or not core.has_method("socket_hidden"):
@@ -122,12 +125,81 @@ func _collect_targets(to_layout: Transform2D, view: Rect2, blockers: Array[Rect2
 				continue
 			var spot: Vector2 = core.socket_global(id)
 			var center: Vector2 = to_layout * spot
-			var at := hint_spot(center, view, blockers)
-			if not at.is_finite():
-				continue
 			var seconds := socket_walk_seconds(spot, bool(core.get("carried")))
 			var label := socket_label(id, seconds)
-			target_hints.append({"center": center, "at": at, "kind": "socket_" + id, "seconds": seconds, "label": label, "label_box": target_label_box(at, at.direction_to(center), label, view, blockers)})
+			var placed := _place_apart(center, label, view, blockers)
+			if placed.is_empty():
+				continue
+			_take(placed.at, center, placed.label_box)
+			target_hints.append({"center": center, "at": placed.at, "kind": "socket_" + id, "seconds": seconds, "label": label, "label_box": placed.label_box})
+
+# R53: both sockets out of sight on the same side landed on one spot, and a
+# phone edge spot could leave the icon in the top bar. A later hint walks the
+# edge until its icon, arrow and label match the forge gate: on screen, off
+# the HUD, and clear of hints already placed.
+var hint_taken: Array[Rect2] = []
+
+func _icon_rect(at: Vector2) -> Rect2:
+	return Rect2(at - Vector2.ONE * (TARGET_ICON + 3.0), Vector2.ONE * (TARGET_ICON + 3.0) * 2.0)
+
+func _take(at: Vector2, _center: Vector2, box: Rect2) -> void:
+	hint_taken.append(_icon_rect(at))
+	hint_taken.append(box)
+
+func _is_taken(at: Vector2, box: Rect2) -> bool:
+	var icon := _icon_rect(at)
+	for rect in hint_taken:
+		if rect.intersects(icon) or rect.intersects(box):
+			return true
+	return false
+
+func _arrow_whole(at: Vector2, center: Vector2) -> Rect2:
+	var direction := at.direction_to(center)
+	if direction == Vector2.ZERO:
+		direction = Vector2.UP
+	var tip := at + direction * (TARGET_ICON + 17.0)
+	return _icon_rect(at).expand(tip + direction * 3.0).expand(tip - direction * 14.0 + direction.orthogonal() * 12.0).expand(tip - direction * 14.0 - direction.orthogonal() * 12.0)
+
+func _hint_clear(at: Vector2, center: Vector2, label: String, view: Rect2, blockers: Array[Rect2]) -> Dictionary:
+	var box := target_label_box(at, at.direction_to(center), label, view, blockers)
+	var icon := _icon_rect(at)
+	var whole := _arrow_whole(at, center)
+	if not view.encloses(whole) or not view.encloses(box):
+		return {}
+	for rect in blockers:
+		if rect.intersects(icon) or rect.intersects(box):
+			return {}
+	if _is_taken(at, box):
+		return {}
+	return {"at": at, "label_box": box}
+
+func _clamp_hint(spot: Vector2, view: Rect2) -> Vector2:
+	var inset := TARGET_ICON + 22.0
+	var room := view.grow(-inset)
+	if not room.has_area():
+		return view.get_center()
+	return Vector2(clampf(spot.x, room.position.x, room.end.x), clampf(spot.y, room.position.y, room.end.y))
+
+func _place_apart(center: Vector2, label: String, view: Rect2, blockers: Array[Rect2]) -> Dictionary:
+	var origin := hint_spot(center, view, blockers)
+	if not origin.is_finite():
+		origin = _clamp_hint(center, view)
+	var text := TARGET_FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, TARGET_LABEL_SIZE)
+	var step := maxf(text.x + 20.0, (TARGET_ICON + 3.0) * 2.0 + 12.0)
+	var direction := origin.direction_to(center)
+	if direction == Vector2.ZERO:
+		direction = Vector2.UP
+	var along := direction.orthogonal()
+	var candidates: Array[Vector2] = [origin]
+	for k in range(1, 16):
+		candidates.append(origin + along * step * float(k))
+		candidates.append(origin - along * step * float(k))
+		candidates.append(origin + direction * (step * 0.45) * float(k))
+	for spot in candidates:
+		var placed := _hint_clear(_clamp_hint(spot, view), center, label, view, blockers)
+		if not placed.is_empty():
+			return placed
+	return {}
 
 static func socket_label(id: String, seconds: int) -> String:
 	return "%s・走%d秒" % [SOCKET_TITLES.get(id, "近座"), seconds]
