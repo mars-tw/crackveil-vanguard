@@ -240,6 +240,13 @@ jobs:
           CV_QA_PROFILE=combat_targets_r52 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_targets_r52_test.gd -- only=wedge
           CV_QA_PROFILE=combat_targets_r52 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_targets_r52_test.gd -- only=forge
           CV_QA_PROFILE=combat_targets_r52 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_targets_r52_test.gd -- only=bloom
+          CV_QA_PROFILE=content_r53_seal_visible "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r53_seal_visible_test.gd
+          CV_QA_PROFILE=content_r53_layout "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r53_layout_test.gd
+          CV_QA_PROFILE=combat_lines_r53 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_lines_r53_test.gd -- only=unit
+          CV_QA_PROFILE=combat_lines_r53 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_lines_r53_test.gd -- only=wedge
+          CV_QA_PROFILE=combat_lines_r53 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_lines_r53_test.gd -- only=bloom
+          CV_QA_PROFILE=combat_lines_r53 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_lines_r53_test.gd -- only=forge
+          CV_QA_PROFILE=combat_lines_r53 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/combat_lines_r53_test.gd -- only=version
           "${GODOT_BIN}" --headless --fixed-fps 60 --path . res://scenes/debug/R31EndgameGate.tscn -- --qa-endgame=r31
           node tools/test_r32_loading_recovery.mjs
           node tools/test_r36_webgl_state_cache.cjs
