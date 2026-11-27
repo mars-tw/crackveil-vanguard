@@ -75,7 +75,7 @@ func _test_plates_and_ring() -> void:
 	_check(esrc.contains("_tick_hit_flash(delta)\r\n\t_place_special_label()") or esrc.contains("_tick_hit_flash(delta)\n\t_place_special_label()"), "plates are still placed every physics frame")
 	_check(esrc.contains("func _clamp_special_label_to_bands"), "a later camera step cannot leave a plate under the bar")
 	var squad: GDScript = load("res://scripts/heroes/squad_manager.gd")
-	_check(squad.RING_INNER_RADIUS >= 120.0 and squad.RING_OUTER_RADIUS > squad.RING_INNER_RADIUS, "ring members stand far enough apart to count")
+	_check(squad.RING_INNER_RADIUS == 96.0 and squad.RING_OUTER_RADIUS == 158.0, "ring radius stays on the frost-gap and cover boundary")
 	var ssrc := FileAccess.get_file_as_string("res://scripts/heroes/squad_manager.gd")
 	_check(ssrc.contains("Color(\"e8fbff\""), "each member has a pale foot dot")
 	var relay := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")

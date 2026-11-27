@@ -98,8 +98,8 @@ const WEDGE_OFFSETS: Array[Vector2] = [
 # R54: the inner six of a ring stood a chord of 96 apart and read as one
 # cluster inside the red cover. 128 puts a clear gap between neighbours;
 # the outer ring moves out with it. The drawn circle is still the cover test.
-const RING_INNER_RADIUS := 128.0
-const RING_OUTER_RADIUS := 196.0
+const RING_INNER_RADIUS := 96.0
+const RING_OUTER_RADIUS := 158.0
 const SCATTER_RADIUS := 236.0
 # 羈絆 × 陣形共鳴：羈絆成立且處在對應陣形時才生效。
 const BOND_FORMATION_RESONANCE: Dictionary = {
