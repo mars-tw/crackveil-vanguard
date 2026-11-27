@@ -638,6 +638,10 @@ func _forge_run(seed: int, walk: String) -> Dictionary:
 			var angle := float(gm.elapsed_time) * 0.45
 			_steer(Vector2(cos(angle), sin(angle)) * 0.7)
 		await process_frame
+		# A level-up pause starts during this frame, after the check at the top
+		# of the loop. Hints are hidden while paused; the next pass dismisses it.
+		if paused:
+			continue
 		var hints := _hints()
 		if hints != null:
 			hints._process(0.0)

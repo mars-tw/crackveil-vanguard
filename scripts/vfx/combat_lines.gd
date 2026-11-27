@@ -52,8 +52,8 @@ static func walk_target_up(context: Node) -> bool:
 				return true
 	return false
 
-# Web QA probe (hud_runtime_probe.gd, cv_r32_test only): the marks of the three
-# kinds as drawn this frame, in viewport px, for the review captures.
+# Web review readout (hud_runtime_probe.gd, review captures only): the marks of the three
+# kinds as drawn this frame, in viewport px.
 static func probe(hud: Node) -> Dictionary:
 	var out := {}
 	if hud == null or not hud.is_inside_tree():
