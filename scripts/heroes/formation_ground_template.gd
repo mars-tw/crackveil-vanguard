@@ -293,7 +293,8 @@ func _draw() -> void:
 		draw_polyline_colors(line, bands, lerpf(BAND_WIDTH, WEDGE_BAND_WIDTH, wedge_taper), true)
 		draw_polyline_colors(line, cores, lerpf(LINE_WIDTH, WEDGE_LINE_WIDTH, wedge_taper), true)
 	var wedge := float(weights.wedge)
-	if wedge > 0.01:
+	# R54: the dart is a direction mark. It waits while the bud's walk hint is up.
+	if wedge > 0.01 and not LINES.bloom_walk_hint_up(self):
 		# the small cap over the tip, just ahead of the captain's feet
 		var dart := dart_points()
 		var closed := dart.duplicate()

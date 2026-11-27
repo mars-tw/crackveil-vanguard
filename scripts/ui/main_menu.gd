@@ -806,9 +806,15 @@ func _open_build_preparation() -> void:
 		add_child(preparation)
 		preparation.launch_requested.connect(func():GameManager.tactical_launch=false;_start_run("",true))
 		# R32: the menu's version string would show half-cut under the page frame.
-		preparation.root.visibility_changed.connect(func():version_label.visible=not preparation.root.visible)
+		preparation.root.visibility_changed.connect(func():
+			version_label.visible=not preparation.root.visible
+			if key_art != null:
+				key_art.modulate.a = _key_art_alpha()
+		)
 	preparation.open()
 	version_label.visible = not preparation.root.visible
+	if key_art != null:
+		key_art.modulate.a = _key_art_alpha()
 	_refresh_version_visibility()
 
 
@@ -944,6 +950,19 @@ func _ui_scale_label(index: int) -> String:
 			return "標準"
 
 
+# R54: the preparation page's right column was fighting the menu portrait.
+# While that page is open the portrait drops back; the page's own veil is
+# raised separately (BACKDROP_ALPHA).
+func _key_art_alpha() -> float:
+	var preparation := get_node_or_null("BuildPreparation")
+	if preparation != null and preparation.get("root") is CanvasItem and (preparation.root as CanvasItem).visible:
+		return 0.26
+	var viewport_size := get_viewport().get_visible_rect().size
+	var portrait := viewport_size.y > viewport_size.x
+	var mobile := MOBILE_TUNING.use_mobile_ui(viewport_size)
+	return 0.96 if mobile and portrait else 1.0
+
+
 func _apply_responsive_layout() -> void:
 	if root == null:
 		return
@@ -967,7 +986,7 @@ func _apply_responsive_layout() -> void:
 		var key_art_path := "res://assets/art/r33/r33_keyart.png"
 		key_art.texture = SPRITE_LOADER.get_texture(key_art_path)
 		key_art.set_offsets_preset(Control.PRESET_FULL_RECT)
-		key_art.modulate = Color(1.0, 1.0, 1.0, 0.96 if mobile and portrait else 1.0)
+		key_art.modulate = Color(1.0, 1.0, 1.0, _key_art_alpha())
 	if rift_accent != null:
 		# R24 key art contains its own identity-locked rift; the legacy procedural
 		# accent stays hidden so it cannot double the focal point on portrait crop.

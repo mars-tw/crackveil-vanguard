@@ -47,6 +47,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	z_index = 20
+	add_to_group("edge_hints")
+
+func bloom_hint_up() -> bool:
+	for row in target_hints:
+		if str(row.get("kind", "")) == "bloom":
+			return true
+	return false
 
 func _process(_delta: float) -> void:
 	var before := hints.size() + target_hints.size()
@@ -320,6 +327,10 @@ func _draw() -> void:
 		draw_colored_polygon(diamond, INK)
 		diamond.append(diamond[0])
 		draw_polyline(diamond, DANGER, 3.4, true)
+		# R54: the bud's "走N秒" hint is the only travel mark. The danger
+		# diamond stays (it is a warning, not a direction); its chevron waits.
+		if bloom_hint_up():
+			continue
 		var tip := at + direction * 30.0
 		var side := direction.orthogonal() * 9.0
 		var chevron := PackedVector2Array([tip - direction * 11.0 - side, tip, tip - direction * 11.0 + side])

@@ -905,6 +905,8 @@ func _off_bodies(local_rect: Rect2) -> Vector2:
 	# well (keep_clear skips the owner's marks for everyone else's sake).
 	var also := Enemy.hud_areas()
 	also.append_array(own_keep_clear())
+	# R54: verdict words also step off elite and boss name plates (月盾).
+	also.append_array(CLARITY.name_plate_rects(self))
 	return CLARITY.local_off_bodies(text_layer, local_rect, also, Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size))
 
 # R53: the marks this relay keeps clear (seal frame, 人數牌, edge pointer), px.
@@ -1392,6 +1394,25 @@ func _pointer_off_blockers(point: Vector2, view: Rect2) -> Vector2:
 			break
 	return point
 
+func _mark_inside_screen(local_point: Vector2) -> bool:
+	if not is_inside_tree():
+		return true
+	var screen: Vector2 = get_viewport().get_canvas_transform() * get_global_transform() * local_point
+	var view := get_viewport().get_visible_rect().size
+	var margin := 36.0
+	return screen.x >= margin and screen.y >= margin and screen.x <= view.x - margin and screen.y <= view.y - margin
+
+# R54: the pointer's arrow stays inside the screen, in this node's local units.
+func _clamp_pointer_tip(local_tip: Vector2) -> Vector2:
+	if not is_inside_tree():
+		return local_tip
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var view := get_viewport().get_visible_rect().size
+	var margin := 36.0
+	var screen: Vector2 = xf * local_tip
+	var clamped := Vector2(clampf(screen.x, margin, maxf(margin, view.x - margin)), clampf(screen.y, margin, maxf(margin, view.y - margin)))
+	return xf.affine_inverse() * clamped
+
 # Runs on the text layer: the edge pointer laid out by _draw, over the units.
 func _draw_pointer_marks() -> void:
 	if pointer_marks.is_empty() or guides_wait:
@@ -1401,7 +1422,8 @@ func _draw_pointer_marks() -> void:
 	var direction: Vector2 = pointer_marks.direction
 	var texture: Texture2D = BADGES.get(str(pointer_marks.badge), BADGES.wedge)
 	text_layer.draw_texture_rect(texture, Rect2(point - Vector2.ONE * 28.0, Vector2.ONE * 56.0), false)
-	text_layer.draw_colored_polygon(PackedVector2Array([tip + direction * 14, tip + direction.orthogonal() * 9, tip - direction.orthogonal() * 9]), Color("ffdcac"))
+	var tip_draw := _clamp_pointer_tip(tip)
+	text_layer.draw_colored_polygon(PackedVector2Array([tip_draw + direction * 14, tip_draw + direction.orthogonal() * 9, tip_draw - direction.orthogonal() * 9]), Color("7fd4ff"))
 	var label := str(pointer_marks.label)
 	if label == "":
 		return
@@ -1892,11 +1914,13 @@ func _draw() -> void:
 					draw_line(guide[0], guide[1], Color(stage_edge, 0.55), 1.5, true)
 					CLARITY.rec_line(self, guide, 4.0, "guide")
 					var guide_dir: Vector2 = guide[0].direction_to(guide[1])
-					draw_line(guide[1], guide[1] - guide_dir.rotated(0.6) * 11.0, Color(stage_edge, 0.95), 2.0, true)
-					draw_line(guide[1], guide[1] - guide_dir.rotated(-0.6) * 11.0, Color(stage_edge, 0.95), 2.0, true)
-					draw_set_transform(guide[1], guide_dir.angle(), Vector2(0.25, 0.25))
-					draw_texture_rect(GUIDE_ARROW, Rect2(-12, -12, 24, 24), false, Color(stage_edge, 0.95))
-					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+					# R54: an arrowhead cut by the screen edge reads as a stray guide.
+					if _mark_inside_screen(guide[1]):
+						draw_line(guide[1], guide[1] - guide_dir.rotated(0.6) * 11.0, Color(stage_edge, 0.95), 2.0, true)
+						draw_line(guide[1], guide[1] - guide_dir.rotated(-0.6) * 11.0, Color(stage_edge, 0.95), 2.0, true)
+						draw_set_transform(guide[1], guide_dir.angle(), Vector2(0.25, 0.25))
+						draw_texture_rect(GUIDE_ARROW, Rect2(-12, -12, 24, 24), false, Color(stage_edge, 0.95))
+						draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if guide_area.has_area() and is_inside_tree():
 		CLARITY.note_center_layer("guide", (get_viewport().get_canvas_transform() * get_global_transform()) * guide_area, self)
 	if wrong_timer > 0:

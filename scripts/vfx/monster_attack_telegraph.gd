@@ -117,12 +117,14 @@ func _draw() -> void:
 			&"dash":
 				for offset in [24.0, 0.0]:
 					var tip := end - Vector2(offset, 0)
-					_stroke(PackedVector2Array([tip + Vector2(-17,-13), tip, tip + Vector2(-17,13)]), stroke)
+					if _mark_inside(tip):
+						_stroke(PackedVector2Array([tip + Vector2(-17,-13), tip, tip + Vector2(-17,13)]), stroke)
 			&"ranged":
 				for x in [0.38, 0.60, 0.82]:
 					var mid: Vector2 = end * x
 					_stroke(PackedVector2Array([mid - Vector2(4,0), mid + Vector2(4,0)]), stroke)
-				_stroke(PackedVector2Array([end+Vector2(-9,-6), end, end+Vector2(-9,6)]), stroke)
+				if _mark_inside(end):
+					_stroke(PackedVector2Array([end+Vector2(-9,-6), end, end+Vector2(-9,6)]), stroke)
 			_:
 				draw_set_transform(Vector2.ZERO)
 				draw_colored_polygon(cone, Color(tint, alpha))
@@ -138,6 +140,17 @@ func _draw() -> void:
 		diamond.append(diamond[0])
 		draw_polyline(diamond, DANGER, 3.4, true)
 		CLARITY.rec_disc(self, badge, 11.0, "threat")
+
+# R54: a chevron whose tip sits on the screen edge reads as a leaked guide
+# arrow. The filled danger zone still draws; only the arrow mark waits until
+# its tip is inside the safe margin. Local point is in the cue's rotated frame.
+func _mark_inside(local_point: Vector2) -> bool:
+	if not is_inside_tree():
+		return true
+	var at: Vector2 = get_viewport().get_canvas_transform() * get_global_transform() * Transform2D(cue_angle, Vector2.ZERO) * local_point
+	var view := get_viewport().get_visible_rect().size
+	var margin := 36.0
+	return at.x >= margin and at.y >= margin and at.x <= view.x - margin and at.y <= view.y - margin
 
 func _stroke(points: PackedVector2Array, color: Color) -> void:
 	CLARITY.rec_line(self, Transform2D(cue_angle, Vector2.ZERO) * points if kind in [&"dash", &"ranged"] else points, 8.0, "threat")

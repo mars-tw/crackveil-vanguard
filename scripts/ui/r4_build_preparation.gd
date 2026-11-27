@@ -20,7 +20,7 @@ const CHIP_GAP:=6.0
 const NARROW_CHIP_SPACING:=2.0
 const CHIP_SPACING:=4.0
 # R53: the menu behind the page (its key art) is dimmed further.
-const BACKDROP_ALPHA:=0.965
+const BACKDROP_ALPHA:=0.992
 # R53: a landscape page with this much height under its title shows the
 # chosen roster once, as the lineup, in the left column (it was listed on the
 # left and drawn again on the right).

@@ -78,7 +78,7 @@ var state_rim: Control
 # than the bars so the thin strokes of 減傷 still read on the dark card.
 const LEGEND_FONT:=13
 const LEGEND_GAP:=5.0
-const LEGEND_COLORS:={"回復":Color("c4ffd0"),"減傷":Color("cdeeff"),"傷害":Color("ffd3a8"),"承傷":Color("ffc4cc")}
+const LEGEND_COLORS:={"回復":Color("c4ffd0"),"減傷":Color("f5fbff"),"傷害":Color("ffd3a8"),"承傷":Color("ffc4cc")}
 # R53: a card's words keep this much air from its left edge (the grouped
 # support card had none and touched its box).
 const CARD_TEXT_PAD:=10.0
@@ -512,7 +512,7 @@ func _card_visual(row: Dictionary,displayed_rows: Array) -> Dictionary:
 	elif str(row.get("id",""))!="support_zero_group":
 		var top:=1.0
 		for other in displayed_rows:top=maxf(top,float(other.get("healing",0))+float(other.get("prevented",0)))
-		bars=[[bar_fraction(float(row.get("healing",0)),top),Color("8ff0a4"),"回復"],[bar_fraction(float(row.get("prevented",0)),top),Color("91dafa"),"減傷"]]
+		bars=[[bar_fraction(float(row.get("healing",0)),top),Color("8ff0a4"),"回復"],[bar_fraction(float(row.get("prevented",0)),top),Color("d7f6ff"),"減傷"]]
 	return {"ids":ids,"bars":bars,"group":str(row.get("id",""))=="support_zero_group"}
 
 func _draw_card_art(number: int) -> void:

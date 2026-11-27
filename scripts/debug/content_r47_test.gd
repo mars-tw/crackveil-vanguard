@@ -32,7 +32,7 @@ func _initialize() -> void:
 	_test_catalog_and_words()
 	_test_positions()
 	await _test_live_core()
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.82.0-content-r53", "current project version is 0.82.0-content-r53")
+	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.83.0-content-r54", "current project version is 0.83.0-content-r54")
 	if failures.is_empty():
 		print("R47_REGRESSION status=PASS checks=%d" % checks)
 	else:

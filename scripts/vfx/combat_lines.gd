@@ -52,6 +52,24 @@ static func walk_target_up(context: Node) -> bool:
 				return true
 	return false
 
+# R54: the bud's own edge hint ("走N秒") is on screen. While it is, it is the
+# only travel mark: the nearest-threat stroke, the wedge dart and other
+# direction chevrons wait. A bud that is already in view has no edge hint,
+# so this stays false and the field marks keep their jobs.
+static func bloom_walk_hint_up(context: Node) -> bool:
+	if context == null or not context.is_inside_tree():
+		return false
+	for node in context.get_tree().get_nodes_in_group("edge_hints"):
+		if not is_instance_valid(node):
+			continue
+		var rows = node.get("target_hints")
+		if rows == null:
+			continue
+		for row in rows:
+			if str(row.get("kind", "")) == "bloom":
+				return true
+	return false
+
 # Web review readout (hud_runtime_probe.gd, review captures only): the marks of the three
 # kinds as drawn this frame, in viewport px.
 static func probe(hud: Node) -> Dictionary:

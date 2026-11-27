@@ -95,8 +95,11 @@ const WEDGE_OFFSETS: Array[Vector2] = [
 	Vector2(-212.0, 34.0),
 	Vector2(212.0, 34.0)
 ]
-const RING_INNER_RADIUS := 96.0
-const RING_OUTER_RADIUS := 158.0
+# R54: the inner six of a ring stood a chord of 96 apart and read as one
+# cluster inside the red cover. 128 puts a clear gap between neighbours;
+# the outer ring moves out with it. The drawn circle is still the cover test.
+const RING_INNER_RADIUS := 128.0
+const RING_OUTER_RADIUS := 196.0
 const SCATTER_RADIUS := 236.0
 # 羈絆 × 陣形共鳴：羈絆成立且處在對應陣形時才生效。
 const BOND_FORMATION_RESONANCE: Dictionary = {
@@ -308,6 +311,7 @@ func start_squad() -> Node:
 # R51: the formation's shape drawn on the ground under the squad
 # (formation_ground_template.gd): V, circle or spread dots, morphing on a switch.
 const GROUND_TEMPLATE := preload("res://scripts/heroes/formation_ground_template.gd")
+const LINES := preload("res://scripts/vfx/combat_lines.gd")
 var ground_template: Node2D = null
 
 func _ensure_ground_template() -> void:
@@ -563,7 +567,8 @@ func _draw() -> void:
 	var color: Color = GROUND_TEMPLATE.COLORS.get(formation_id, get_formation_definition().get("color", Color.WHITE))
 	var origin := to_local(leader.global_position)
 	var forward: Vector2 = leader.get_locomotion_facing_direction()
-	if is_instance_valid(nearest_threat) and nearest_threat.is_active:
+	# R54: while the bud's "走N秒" hint is up, it is the only direction mark.
+	if is_instance_valid(nearest_threat) and nearest_threat.is_active and not LINES.bloom_walk_hint_up(self):
 		var point := to_local(nearest_threat.global_position)
 		draw_arc(point,22,0,TAU,28,Color("ff586f"),2.0,true)
 		draw_polyline(PackedVector2Array([point+Vector2(-9,-42),point+Vector2(0,-32),point+Vector2(9,-42)]),Color("ff8999"),3,true)
@@ -586,6 +591,9 @@ func _draw() -> void:
 		draw_arc(foot, 14.5, 0, TAU, 24, Color(0.01, 0.03, 0.06, 0.92), 3.5, true)
 		draw_circle(foot, 13.0, Color(color, 0.18))
 		draw_arc(foot, 13.0, 0, TAU, 24, Color(color, 0.75), 1.8, true)
+		# R54: one pale dot per member, so a packed ring still counts.
+		draw_circle(foot, 5.5, Color(0.02, 0.05, 0.08, 0.96))
+		draw_circle(foot, 3.2, Color("e8fbff", 0.96))
 		# Captain uses a double diamond, companions a small formation ring.
 		if member == leader:
 			var diamond := PackedVector2Array([point + Vector2(0,-17),point + Vector2(23,0),point + Vector2(0,13),point + Vector2(-23,0),point + Vector2(0,-17)])
@@ -641,12 +649,14 @@ func _draw_formation_switch(origin: Vector2, forward: Vector2, color: Color) -> 
 	var ink := Color("08121f", 0.75 * fade)
 	match formation_id:
 		"wedge":
-			for i in range(3):
-				var tip := origin + forward * (reach - i * 34.0)
-				var side := forward.orthogonal() * (26.0 + i * 8.0)
-				var chevron := PackedVector2Array([tip - forward * 22 + side, tip, tip - forward * 22 - side])
-				draw_polyline(chevron, ink, 7, true)
-				draw_polyline(chevron, Color(color, 0.95 * fade), 3.5, true)
+			# R54: those three chevrons are a second direction while the bud hint is up.
+			if not LINES.bloom_walk_hint_up(self):
+				for i in range(3):
+					var tip := origin + forward * (reach - i * 34.0)
+					var side := forward.orthogonal() * (26.0 + i * 8.0)
+					var chevron := PackedVector2Array([tip - forward * 22 + side, tip, tip - forward * 22 - side])
+					draw_polyline(chevron, ink, 7, true)
+					draw_polyline(chevron, Color(color, 0.95 * fade), 3.5, true)
 		"ring":
 			for i in range(2):
 				var radius := reach * (0.72 + i * 0.28)

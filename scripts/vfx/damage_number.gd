@@ -44,15 +44,19 @@ var value_label: Label = null
 # 爆擊 1046 and 擊破 unreadable on grass and grey floors), and the words step
 # off every member's body box (they lay on the squad in the R51 review).
 const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
-const BACKING_PAD := Vector2(8.0, 2.0)
+const BACKING_PAD := Vector2(10.0, 4.0)
+# R54: neighbouring numbers keep at least this many viewport pixels apart.
+const NUMBER_GAP := 6.0
 const BACKING_COLOR := Color(0.025, 0.035, 0.07)
 # R53: the pill is opaque (R52's 0.56／0.78 let the bright floor through, and
 # 「1034」 on the 月華 grass read grey), so the words keep the same contrast on
 # every floor.
 const BACKING_ALPHA_SMALL := 1.0
 const BACKING_ALPHA_LARGE := 1.0
-# Drawn by this node (z 100 in DamageNumber.tscn, over the units), under its
-# one Label child (z +100): still a single child, so merges stay cheap.
+# Drawn by this node (z 180, above battlefield mark layers at 120) under its
+# one Label child (z +1): still a single child, so merges stay cheap. The
+# mark layers used to sit between the pill and the glyphs, which left the
+# words looking bare.
 var backing_shown := false
 # The words' own extent (local units, centred on the node), cached per text.
 var backing_size := Vector2.ZERO
@@ -63,6 +67,8 @@ static var body_hides: int = 0
 
 
 func _ready() -> void:
+	z_as_relative = false
+	z_index = 180
 	_ensure_labels()
 
 
@@ -178,6 +184,7 @@ func _process(delta: float) -> void:
 			pop_finished = true
 	global_position += velocity * delta
 	velocity = velocity.move_toward(Vector2(0.0, -18.0), 90.0 * delta)
+	_separate_numbers()
 	if age >= lifetime:
 		is_active = false
 		EntityFactory.release_damage_number(self)
@@ -353,7 +360,10 @@ func _ensure_labels() -> void:
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	value_label.z_index = 100
+	z_as_relative = false
+	z_index = 180
+	value_label.z_as_relative = true
+	value_label.z_index = 1
 	value_label.add_theme_color_override("font_outline_color", Color(0.015, 0.025, 0.045, 1.0))
 	_apply_label_font_size()
 
@@ -443,6 +453,38 @@ func _refresh_backing() -> void:
 		if shown:
 			CLARITY.rec_rect(self, Rect2(-backing_size * 0.5, backing_size), "number")
 
+
+# The newer number steps upward until the pills no longer share a row.
+# Setup does not call this, so a merge test still sees the spawn position.
+func _separate_numbers() -> void:
+	if not is_inside_tree() or not is_active or not has_numeric_value:
+		return
+	var mine := get_instance_id()
+	var canvas := get_viewport().get_canvas_transform()
+	for _step in range(4):
+		var rect := backing_screen_rect()
+		var moved := false
+		for other in EntityFactory.active_damage_numbers:
+			if other == self or not is_instance_valid(other) or other.get("is_active") != true:
+				continue
+			if int(other.get_instance_id()) >= mine:
+				continue
+			if not other.has_method("backing_screen_rect"):
+				continue
+			var theirs: Rect2 = other.backing_screen_rect()
+			var grown := theirs.grow(NUMBER_GAP)
+			if not rect.intersects(grown):
+				continue
+			if absf(rect.get_center().x - theirs.get_center().x) > (rect.size.x + theirs.size.x) * 0.45:
+				continue
+			var overlap := minf(rect.end.y, grown.end.y) - maxf(rect.position.y, grown.position.y)
+			if overlap <= 0.0:
+				continue
+			global_position += canvas.affine_inverse().basis_xform(Vector2(0.0, -(overlap + 1.0)))
+			moved = true
+			break
+		if not moved:
+			break
 
 func _draw() -> void:
 	if not backing_shown or backing_size == Vector2.ZERO:

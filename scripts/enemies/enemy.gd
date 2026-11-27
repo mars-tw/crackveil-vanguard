@@ -264,11 +264,33 @@ static func clamp_label_to_screen(rect: Rect2, view: Vector2) -> Rect2:
 	var x := clampf(rect.position.x, ELITE_LABEL_EDGE, maxf(ELITE_LABEL_EDGE, view.x - ELITE_LABEL_EDGE - rect.size.x))
 	return Rect2(Vector2(x, rect.position.y), rect.size)
 
-static func elite_label_slot(above: Rect2, below: Rect2, view: Vector2, taken: Array[Rect2]) -> Rect2:
+# R54: the top band is at least the desktop 175 px, and on a phone it also
+# clears the scaled HUD (stats, notice, combo). The minimap is a corner, not
+# a full-width bar, so it does not push every plate down. css_override is for
+# tests; in game the web layout size is read from the viewport.
+static func elite_label_top_limit(view: Vector2, css_override: Vector2 = Vector2.ZERO) -> float:
+	var css := css_override if css_override.x > 1.0 else MobileTuning.ui_layout_size(view)
+	var to_px := view.x / maxf(1.0, css.x)
+	var phone := MobileTuning.use_mobile_ui(css)
+	var floor_y := ELITE_LABEL_TOP_BAND
+	var regions: Dictionary = BattleLayout.regions(css, phone)
+	for key in ["stats", "score", "pause", "time", "mission", "combo", "notice"]:
+		var region: Rect2 = regions[key]
+		floor_y = maxf(floor_y, region.end.y * to_px + 8.0)
+	return floor_y
+
+static func elite_label_bottom_limit(view: Vector2, css_override: Vector2 = Vector2.ZERO) -> float:
+	var css := css_override if css_override.x > 1.0 else MobileTuning.ui_layout_size(view)
+	var to_px := view.x / maxf(1.0, css.x)
+	return view.y - ELITE_LABEL_BOTTOM_BAND * to_px
+
+static func elite_label_slot(above: Rect2, below: Rect2, view: Vector2, taken: Array[Rect2], css_override: Vector2 = Vector2.ZERO) -> Rect2:
+	var top_limit := elite_label_top_limit(view, css_override)
+	var bottom_limit := elite_label_bottom_limit(view, css_override)
 	var zones := elite_label_hud_zones(view)
 	for candidate in [above, below, below.grow_individual(0, -34, 0, 34)]:
 		var rect: Rect2 = candidate
-		if rect.position.y < ELITE_LABEL_TOP_BAND or rect.end.y > view.y - ELITE_LABEL_BOTTOM_BAND:
+		if rect.position.y < top_limit or rect.end.y > bottom_limit:
 			continue
 		if zones[0].intersects(rect) or zones[1].intersects(rect):
 			continue
@@ -305,9 +327,9 @@ func _place_special_label() -> void:
 		_elite_label_rects.clear()
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
 	var view := get_viewport().get_visible_rect().size
-	# Reserve one name plate on short touch displays; the others keep their
-	# distinctive bodies and their names remain on the encounter HUD.
-	if BattleLayout.compact_battle(view) and not _elite_label_rects.is_empty():
+	# R54: a short touch display keeps two plates (the cover fight's second
+	# elite, 雷爪獵將, was left unnamed). A third still yields to the bodies.
+	if BattleLayout.compact_battle(view) and _elite_label_rects.size() >= 2:
 		special_label.visible = false
 		return
 	var scale_y := absf(xf.get_scale().y)
@@ -378,6 +400,7 @@ var sprite: Sprite2D = null
 var animated_sprite: AnimatedSprite2D = null
 var affix_ring: Line2D = null
 var affix_marker: Line2D = null
+var affix_marker_armed := false
 var hp_bar_bg: Line2D = null
 var hp_bar_fg: Line2D = null
 var attack_cue: Line2D = null
@@ -598,6 +621,11 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 	death_spawn_cap = int(config.get("death_spawn_cap", 150))
 	is_elite = bool(config.get("is_elite", false))
 	is_boss = bool(config.get("is_boss", false))
+	# R54: decorative bloom wisps shrink and darken. The four spirit flowers
+	# spawned by an opened bud keep their size (config spirit_flower).
+	if type_id == "bloom_wisp" and not is_elite and not is_boss and not bool(config.get("spirit_flower", false)):
+		sprite_scale *= 0.55
+		body_color = body_color.darkened(0.45)
 	elite_bonus_xp = int(config.get("elite_bonus_xp", 0))
 	affix_id = str(config.get("affix_id", ""))
 	affix_field_radius = float(config.get("affix_field_radius", 0.0))
@@ -714,6 +742,66 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 func get_hit_token() -> int:
 	return spawn_token
 
+
+func _process(_delta: float) -> void:
+	_clamp_special_label_to_bands()
+	_fit_affix_marker_to_screen()
+
+# R54: the plate is placed in the physics step, then the smoothed camera can
+# slide it under the top bar. Pull it back and keep the reserved rect in step,
+# so verdict words avoid the plate where it is actually drawn.
+func _clamp_special_label_to_bands() -> void:
+	if special_label == null or not special_label.visible or not is_inside_tree():
+		return
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var view := get_viewport().get_visible_rect().size
+	var scale_y := absf(xf.get_scale().y)
+	var drawn := special_label.size * scale_y
+	var screen := Rect2(xf * special_label.position, drawn)
+	var top := elite_label_top_limit(view)
+	var bottom := elite_label_bottom_limit(view)
+	var y := clampf(screen.position.y, top, maxf(top, bottom - drawn.y))
+	if y + drawn.y > bottom:
+		special_label.visible = false
+		_forget_plate_near(screen)
+		return
+	if absf(y - screen.position.y) < 0.5:
+		return
+	var moved := Rect2(Vector2(screen.position.x, y), drawn)
+	_swap_plate_rect(screen, moved)
+	special_label.position = xf.affine_inverse() * moved.position
+
+func _forget_plate_near(screen: Rect2) -> void:
+	for i in range(_elite_label_rects.size() - 1, -1, -1):
+		if _elite_label_rects[i].get_center().distance_to(screen.get_center()) < 96.0:
+			_elite_label_rects.remove_at(i)
+			return
+
+func _swap_plate_rect(old: Rect2, moved: Rect2) -> void:
+	var best := -1
+	var best_d := 96.0
+	for i in range(_elite_label_rects.size()):
+		var d := _elite_label_rects[i].get_center().distance_to(old.get_center())
+		if d < best_d:
+			best_d = d
+			best = i
+	if best >= 0:
+		_elite_label_rects[best] = moved
+
+# R54: a swift double-arrow that crosses the screen edge looks like a guide
+# leaking off the bottom. Hide it until the whole mark is inside the margin.
+func _fit_affix_marker_to_screen() -> void:
+	if affix_marker == null or not affix_marker_armed or not is_inside_tree():
+		return
+	var view := get_viewport().get_visible_rect().size
+	var margin := 36.0
+	var inside := true
+	for point in affix_marker.points:
+		var at: Vector2 = get_viewport().get_canvas_transform() * affix_marker.to_global(point)
+		if at.x < margin or at.y < margin or at.x > view.x - margin or at.y > view.y - margin:
+			inside = false
+			break
+	affix_marker.visible = inside
 
 func _physics_process(delta: float) -> void:
 	if not is_active:
@@ -1541,7 +1629,7 @@ func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO) -> floa
 		EntityFactory.spawn_damage_number(final_amount, number_position, Color("ffd57a"), 22, "爆擊 ", false, get_instance_id())
 		GameManager.record_critical_hit(global_position, source_position, final_amount)
 	else:
-		EntityFactory.spawn_damage_number(final_amount, number_position, Color("ccd9e0") if heavy_hit else Color("8ea4b0"), 17 if heavy_hit else 13, "", false, get_instance_id())
+		EntityFactory.spawn_damage_number(final_amount, number_position, Color("f4fbff"), 17 if heavy_hit else 13, "", false, get_instance_id())
 	last_hit_was_critical = last_hit_critical
 	COMBAT_FEEDBACK.report_hit(global_position, source_position, severity, hp <= 0.0, is_elite or is_boss, last_hit_critical)
 	if elite_frame_visible() and not elite_armor_broken and hp > 0.0 and hp <= max_hp * 0.5:
@@ -2410,6 +2498,7 @@ func _apply_affix_visuals() -> void:
 	affix_ring.visible = false
 	if affix_marker != null:
 		affix_marker.visible = false
+	affix_marker_armed = false
 	if hp_bar_fg != null:
 		hp_bar_fg.default_color = Color(0.9, 0.16, 0.16, 0.96)
 
@@ -2434,7 +2523,9 @@ func _apply_affix_visuals() -> void:
 			ring_color = Color(0.36, 0.92, 1.0, 0.42)
 			marker_points = _square_marker_points(radius * 0.7)
 		"affix_swift":
-			ring_color = Color(1.0, 0.66, 0.24, 0.74)
+			# R54: the old orange double arrow read as a guide when it was cut
+			# by the screen edge. Cyan is outside the enemy-warning family.
+			ring_color = Color(0.45, 0.92, 1.0, 0.9)
 			marker_points = _double_arrow_marker_points(radius * 0.78)
 			marker_closed = false
 		_:
@@ -2448,7 +2539,8 @@ func _apply_affix_visuals() -> void:
 		affix_marker.default_color = Color(ring_color.r, ring_color.g, ring_color.b, 0.96)
 		affix_marker.closed = marker_closed
 		affix_marker.points = marker_points
-		affix_marker.visible = not marker_points.is_empty()
+		affix_marker_armed = not marker_points.is_empty()
+		affix_marker.visible = affix_marker_armed
 	if hp_bar_fg != null:
 		hp_bar_fg.default_color = Color(ring_color.r, ring_color.g, ring_color.b, 0.96)
 

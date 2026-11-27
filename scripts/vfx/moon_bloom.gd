@@ -217,6 +217,8 @@ func _finish(ok: bool) -> void:
 	var wisp: Dictionary = R38_ENEMIES.get_config("bloom_wisp")
 	wisp["xp"] = 1
 	wisp["gold"] = 1
+	# R54: these four are the objective. Decorative bloom_wisp stay smaller.
+	wisp["spirit_flower"] = true
 	for i in range(SPROUTS):
 		if EntityFactory.get_enemy_live_count() >= SPROUT_CAP:
 			break
@@ -356,14 +358,13 @@ func _draw_aftermath() -> void:
 				for k in range(6):
 					var d := Vector2.RIGHT.rotated(TAU * float(k) / 6.0 + done_age * 2.0)
 					mark_layer.draw_line(at + d * 26.0, at + d * 34.0 + d.orthogonal() * 6.0, Color(VINE, hold), 3.0, true)
+	# R54: no pink petals under the spirit flowers. Those read as more blossoms
+	# beside the four columns (image 20). The column is the only flower mark.
 	var fade := clampf(1.0 - done_age / RESULT_SECONDS, 0.0, 1.0)
 	for sprout in sprouts:
 		if is_instance_valid(sprout):
 			var at2: Vector2 = (sprout as Node2D).global_position - global_position
-			for k in range(5):
-				var d2 := Vector2.UP.rotated(TAU * float(k) / 5.0)
-				mark_layer.draw_circle(at2 + d2 * 16.0, 7.0, Color(HAZARD, 0.85 * fade))
-			mark_layer.draw_circle(at2, 6.0, Color("fff3d6", fade))
+			mark_layer.draw_arc(at2, 10.0, 0.0, TAU, 16, Color("062028", 0.35 * fade), 2.0, true)
 
 func _draw_marks() -> void:
 	Enemy.clear_label_areas(mark_layer)
