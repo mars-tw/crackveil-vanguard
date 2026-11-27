@@ -1538,10 +1538,10 @@ func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO) -> floa
 	var severity := final_amount / maxf(1.0, max_hp)
 	var heavy_hit := severity >= 0.4
 	if last_hit_critical:
-		EntityFactory.spawn_damage_number(final_amount, number_position, Color("ffd57a"), 22, "爆擊 ")
+		EntityFactory.spawn_damage_number(final_amount, number_position, Color("ffd57a"), 22, "爆擊 ", false, get_instance_id())
 		GameManager.record_critical_hit(global_position, source_position, final_amount)
 	else:
-		EntityFactory.spawn_damage_number(final_amount, number_position, Color("ccd9e0") if heavy_hit else Color("8ea4b0"), 17 if heavy_hit else 13)
+		EntityFactory.spawn_damage_number(final_amount, number_position, Color("ccd9e0") if heavy_hit else Color("8ea4b0"), 17 if heavy_hit else 13, "", false, get_instance_id())
 	last_hit_was_critical = last_hit_critical
 	COMBAT_FEEDBACK.report_hit(global_position, source_position, severity, hp <= 0.0, is_elite or is_boss, last_hit_critical)
 	if elite_frame_visible() and not elite_armor_broken and hp > 0.0 and hp <= max_hp * 0.5:

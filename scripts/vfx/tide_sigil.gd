@@ -288,6 +288,7 @@ func _place_plate(rect: Rect2) -> Rect2:
 		return Rect2(Vector2.INF, Vector2.ZERO)
 	placed.position += off
 	Enemy.reserve_label_area(xf * placed, mark_layer)
+	CLARITY.note_word(mark_layer, xf * placed, "tide_verdict")
 	return placed
 
 func _draw_marks() -> void:

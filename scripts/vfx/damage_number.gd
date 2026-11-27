@@ -32,6 +32,11 @@ var applied_alpha: float = 1.0
 var pop_finished := false
 # Optional label prefix (e.g. critical hits) kept through numeric merges.
 var prefix: String = ""
+# R53: the enemy this number belongs to (instance id, 0 = none): every hit on
+# one target adds to one number (entity_factory.gd), and priority numbers (the
+# squad's own damage, 破甲, 擊破) keep showing while an attack wave is up.
+var source_id: int = 0
+var priority: bool = false
 
 var shadow_label: Label = null
 var value_label: Label = null
@@ -41,8 +46,11 @@ var value_label: Label = null
 const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 const BACKING_PAD := Vector2(8.0, 2.0)
 const BACKING_COLOR := Color(0.025, 0.035, 0.07)
-const BACKING_ALPHA_SMALL := 0.56
-const BACKING_ALPHA_LARGE := 0.78
+# R53: the pill is opaque (R52's 0.56／0.78 let the bright floor through, and
+# 「1034」 on the 月華 grass read grey), so the words keep the same contrast on
+# every floor.
+const BACKING_ALPHA_SMALL := 1.0
+const BACKING_ALPHA_LARGE := 1.0
 # Drawn by this node (z 100 in DamageNumber.tscn, over the units), under its
 # one Label child (z +100): still a single child, so merges stay cheap.
 var backing_shown := false
@@ -73,6 +81,8 @@ func pool_on_release() -> void:
 	age = 0.0
 	text_value = "0"
 	prefix = ""
+	source_id = 0
+	priority = false
 	numeric_total = 0.0
 	has_numeric_value = true
 	font_size = 18
@@ -109,12 +119,31 @@ func pool_reset(args: Dictionary) -> void:
 	var override_size := int(args.get("font_size", 0))
 	font_size = override_size if override_size > 0 else 18
 	prefix = str(args.get("prefix", ""))
+	source_id = int(args.get("source_id", 0))
+	priority = bool(args.get("priority", false))
 	setup(args.get("value", 0), args.get("position", Vector2.ZERO), args.get("color", Color.WHITE))
 	_apply_label_font_size()
 
 
 func can_merge(world_position: Vector2, merge_radius: float, max_age: float) -> bool:
 	return is_active and has_numeric_value and age <= max_age and global_position.distance_squared_to(world_position) <= merge_radius * merge_radius
+
+
+func can_merge_source(id: int, max_age: float) -> bool:
+	return id != 0 and is_active and has_numeric_value and source_id == id and age <= max_age
+
+# R53: a critical hit landing on a target that already shows a plain number
+# turns that number into the critical one (prefix, size and colour), so the
+# target still shows one number.
+func promote(next_prefix: String, next_font_size: int, color_value: Color) -> void:
+	if next_prefix == prefix:
+		return
+	prefix = next_prefix
+	font_size = maxi(font_size, next_font_size)
+	number_color = color_value
+	text_value = prefix + str(int(round(numeric_total)))
+	_apply_label_font_size()
+	_update_labels()
 
 
 func merge_value(value: Variant, world_position: Vector2, color_value: Color) -> void:
@@ -132,6 +161,9 @@ func merge_value(value: Variant, world_position: Vector2, color_value: Color) ->
 	applied_alpha = 1.0
 	modulate = Color.WHITE
 	_update_labels()
+	# R53: a merge moves the words toward the new hit; they step off the bodies
+	# and the kept-clear marks again at once, not on their next frame.
+	_update_hud_visibility()
 
 
 func _process(delta: float) -> void:
@@ -201,7 +233,7 @@ func _update_hud_visibility() -> void:
 		text_rect.position.x -= shift
 		screen.x -= shift / ratio
 		global_position = canvas.affine_inverse() * screen
-	var obscures := false
+	var obscures := focus_hidden()
 	for key in ["stats","score","time","mission","combo","notice","minimap"]:
 		if text_rect.intersects(zones[key]):
 			obscures = true
@@ -245,6 +277,13 @@ func _update_hud_visibility() -> void:
 	# aside instead of being written over; small numbers do not, so plates stay put.
 	if value_label.visible and font_size >= PLATE_YIELD_FONT_SIZE:
 		Enemy.reserve_label_area(screen_rect, self)
+
+
+# R53: while an attack wave is warned or active (focus_dim), plain numbers on
+# enemies step back by not showing; critical hits, the squad's own damage
+# (priority) and event words stay.
+func focus_hidden() -> bool:
+	return focus_dim and prefix == "" and has_numeric_value and not priority
 
 
 static func on_screen(center: Vector2, view: Vector2) -> bool:
@@ -315,7 +354,7 @@ func _ensure_labels() -> void:
 	value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	value_label.z_index = 100
-	value_label.add_theme_color_override("font_outline_color", Color(0.015, 0.025, 0.045, 0.95))
+	value_label.add_theme_color_override("font_outline_color", Color(0.015, 0.025, 0.045, 1.0))
 	_apply_label_font_size()
 
 
@@ -347,10 +386,12 @@ func _update_labels() -> void:
 
 
 func _update_alpha() -> void:
-	# Hold the readable value through the initial impact, then fade at the tail.
-	var alpha: float = 1.0 - smoothstep(0.42, 1.0, clampf(age / lifetime, 0.0, 1.0))
-	if focus_dim and prefix == "":
-		alpha *= FOCUS_DIM_ALPHA
+	# R53: opaque words. Full strength for the whole life and gone over the
+	# last CLARITY.WORD_EXIT_SECONDS (R52 faded from 42 % of the life and dimmed
+	# plain numbers to FOCUS_DIM_ALPHA during a wave; both left grey half-read
+	# words). While a wave is up (focus_dim) plain numbers stand down instead:
+	# they are not shown at all (see focus_hidden).
+	var alpha: float = CLARITY.word_alpha(lifetime - age)
 	if absf(alpha - applied_alpha) > 0.001:
 		applied_alpha = alpha
 		alpha_updates += 1

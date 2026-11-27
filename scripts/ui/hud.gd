@@ -191,6 +191,7 @@ func _layout_equipment_panel() -> void:
 
 
 func _ready() -> void:
+	tree_exiting.connect(_drop_ground_marks)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(true)
 	_build_ui()
@@ -2519,7 +2520,10 @@ func _update_tactical_hint() -> void:
 		var lesson: String = relay.first_seal_lesson() if is_instance_valid(relay) and not relay.completed else ""
 		_point_formation_button(lesson != "")
 		if lesson != "":
-			var second: String = relay.pressure.status_text()
+			# R53: the lesson's second line says who stands on the seal and how
+			# long is left (the 人數牌's numbers), not the wave status: the guard
+			# panel and the red frame carry the attack, and the bar did not hold both.
+			var second: String = relay.lesson_seal_line()
 			if stage_instruction != "":
 				second = stage_instruction
 			elif has_urgent_toast() and not seal_notice and merges_urgent_notice(view, MOBILE_TUNING.use_mobile_ui(view), true):
@@ -2652,6 +2656,13 @@ func _reserve_hud_areas() -> void:
 			while reserved_hud_rects.has(key):
 				key += "+"
 			reserved_hud_rects[key] = button.get_global_rect()
+	# R53: the joystick ring is a HUD control too: verdicts, plates and the
+	# 人數牌 keep off it (R52 review 23: 楔形正確・無人中招 sat on the ring).
+	if is_instance_valid(virtual_joystick) and virtual_joystick.is_visible_in_tree():
+		Enemy.reserve_label_area(virtual_joystick.get_global_rect(), root)
+		reserved_hud_rects["VirtualJoystick"] = virtual_joystick.get_global_rect()
+		CLARITY.keep_clear_begin(virtual_joystick)
+		CLARITY.keep_clear(virtual_joystick, virtual_joystick.get_canvas_transform() * virtual_joystick.get_global_rect(), "joystick")
 	for panel_name in PLATE_BLOCKING_PANELS:
 		var panel := root.find_child(panel_name, true, false) as Control
 		if panel != null and panel.is_visible_in_tree():
@@ -3475,16 +3486,55 @@ func is_low_hp_warning_shown() -> bool:
 	return low_hp_warning_active(low_hp_ratio)
 
 
+func _drop_ground_marks() -> void:
+	if is_instance_valid(captain_hurt_marker) and captain_hurt_marker.get_parent() != root:
+		captain_hurt_marker.queue_free()
+
 func show_captain_hurt(from_direction: Vector2, hp_ratio: float) -> void:
 	captain_hurt_direction = from_direction.normalized() if from_direction.length_squared() > 0.001 else Vector2.RIGHT
 	low_hp_ratio = clampf(hp_ratio, 0.0, 1.0)
 	captain_hurt_timer = 1.2
 	_refresh_low_hp_warning()
 	if is_instance_valid(captain_hurt_marker):
-		var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size) if is_inside_tree() else Vector2(1280, 720)
-		captain_hurt_marker.position = view * 0.5 + captain_hurt_direction * 92.0
-		captain_hurt_marker.rotation = captain_hurt_direction.angle() + PI * 0.5
+		_place_captain_hurt_marker()
 		captain_hurt_marker.visible = true
+
+# R53: the red arrow that shows where the captain was hit from lies on the
+# ground at the captain's feet, under every body, pointing toward the attacker.
+# Until R52 it floated on the HUD 92 px from the screen centre, where it sat on
+# a member (review 16 and 17: an unexplained red triangle on a member's body).
+# Without a captain in the world (a bare HUD in tests) it stays on the HUD.
+const HURT_MARKER_REACH := 46.0
+const HURT_MARKER_SCALE := 0.8
+func _place_captain_hurt_marker() -> void:
+	var captain: Node2D = GameManager.player as Node2D if is_instance_valid(GameManager.player) else null
+	if captain != null and captain.is_inside_tree():
+		if captain_hurt_marker.get_parent() != captain:
+			if captain_hurt_marker.get_parent() != null:
+				captain_hurt_marker.get_parent().remove_child(captain_hurt_marker)
+			captain.add_child(captain_hurt_marker)
+			captain_hurt_marker.z_as_relative = false
+			captain_hurt_marker.z_index = CLARITY.GROUND_Z
+		# on the ground: the foot ring's edge, flattened like the floor
+		captain_hurt_marker.position = Vector2(0, 14) + Vector2(captain_hurt_direction.x, captain_hurt_direction.y * 0.5) * HURT_MARKER_REACH
+		captain_hurt_marker.rotation = captain_hurt_direction.angle() + PI * 0.5
+		captain_hurt_marker.scale = Vector2.ONE * HURT_MARKER_SCALE
+		return
+	if captain_hurt_marker.get_parent() != root and is_instance_valid(root):
+		if captain_hurt_marker.get_parent() != null:
+			captain_hurt_marker.get_parent().remove_child(captain_hurt_marker)
+		root.add_child(captain_hurt_marker)
+		captain_hurt_marker.z_as_relative = true
+		captain_hurt_marker.z_index = 40
+		captain_hurt_marker.scale = Vector2.ONE
+	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size) if is_inside_tree() else Vector2(1280, 720)
+	captain_hurt_marker.position = view * 0.5 + captain_hurt_direction * 92.0
+	captain_hurt_marker.rotation = captain_hurt_direction.angle() + PI * 0.5
+
+func captain_hurt_probe() -> Dictionary:
+	if not is_instance_valid(captain_hurt_marker):
+		return {}
+	return {"visible": captain_hurt_marker.is_visible_in_tree(), "on_captain": is_instance_valid(GameManager.player) and captain_hurt_marker.get_parent() == GameManager.player, "z": CLARITY.absolute_z(captain_hurt_marker)}
 
 
 func _refresh_low_hp_warning() -> void:

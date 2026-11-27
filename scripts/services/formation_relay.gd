@@ -377,11 +377,33 @@ func _keep_lesson_clear(captain: Node2D) -> void:
 		if not (enemy is Node2D) or not is_instance_valid(enemy) or enemy.get("is_active") == false:
 			continue
 		var body := enemy as Node2D
-		for centre in centres:
+		for i in range(centres.size()):
+			var centre: Vector2 = centres[i]
+			var radius := lesson_clear_radius(enemy, i == 1)
 			var offset: Vector2 = body.global_position - centre
-			if offset.length() < LESSON_CLEAR_RADIUS:
+			if offset.length() < radius:
 				var away: Vector2 = offset.normalized() if offset.length() > 0.5 else Vector2.RIGHT.rotated(float(body.get_instance_id() % 628) / 100.0)
-				body.global_position = centre + away * LESSON_CLEAR_RADIUS
+				body.global_position = centre + away * radius
+
+# R53: a shield guard's red slam ring (SLAM_RING, enemy.gd) stays LESSON_RING_GAP
+# clear of the seal's rim and of the captain during the lesson, so 「站進封隙」
+# never sits beside 「躲出紅框」 (R52 review 22: the seal touched the ring).
+const SLAM_RING := 145.0
+const LESSON_RING_GAP := 40.0
+static func lesson_clear_radius(enemy: Object, from_seal: bool) -> float:
+	if enemy == null or str(enemy.get("special_skill")) != "shield_slam":
+		return LESSON_CLEAR_RADIUS
+	return maxf(LESSON_CLEAR_RADIUS, SLAM_RING + LESSON_RING_GAP + ((CAPTAIN_RADIUS + 9.0) if from_seal else 0.0))
+
+# R53: the lesson's own count for the top bar's second line: who stands on the
+# seal and how long is still to stand (the same numbers as the 人數牌).
+# While the wave is warned or active the line starts with its live status
+# (「重盾正面推進・預警 1.6 秒」, R21/R51: the countdown stays on the bar).
+func lesson_seal_line() -> String:
+	var count := "封隙上 %d 人・還要站 %d 秒" % [on_seal, seal_seconds_left()]
+	if is_instance_valid(pressure) and pressure.started and pressure.phase in ["warning", "active"]:
+		return "%s｜%s" % [pressure.status_text(), count]
+	return count
 
 # Started before the pressure begins: its warning notice reaches the top bar
 # inside begin(), and the bar must already show the lesson on that frame.
@@ -540,6 +562,20 @@ func _update_label() -> void:
 	Enemy.reserve_label_area(marker_label.get_global_rect(), marker_label)
 	# R45: a boss or elite plate under the marker steps aside this frame.
 	var marker_area: Rect2 = marker_label.get_canvas_transform() * marker_label.get_global_rect()
+	# R53: floating words keep off the marker too.
+	CLARITY.keep_clear_begin(marker_label)
+	CLARITY.keep_clear(marker_label, marker_area, "seal_marker")
+	var marks: Array = [marker_area]
+	# and off the marker's line to its seal (small squares along it)
+	if marker_link.size() == 2 and not CLARITY.r50_layout:
+		var a: Vector2 = marker_link[0]
+		var b: Vector2 = marker_link[1].move_toward(marker_link[0], 40.0)
+		var steps := maxi(1, ceili(a.distance_to(b) / 18.0))
+		for k in range(steps + 1):
+			var dot := Rect2(a.lerp(b, float(k) / float(steps)) - Vector2(5, 5), Vector2(10, 10))
+			CLARITY.keep_clear(marker_label, dot, "seal_marker_link")
+			marks.append(dot)
+	refit_numbers(marks)
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy is Enemy and enemy.special_label_wanted:
 			enemy.reseat_label_off(marker_area)
@@ -559,6 +595,12 @@ func _ready() -> void:
 	text_layer.z_index = TEXT_LAYER_Z
 	add_child(text_layer)
 	text_layer.draw.connect(_draw_text_layer)
+	plate_layer = Node2D.new()
+	plate_layer.name = "SealPlateLayer"
+	plate_layer.z_as_relative = false
+	plate_layer.z_index = PLATE_Z
+	add_child(plate_layer)
+	plate_layer.draw.connect(_draw_plate_layer)
 	marker_label = Label.new()
 	marker_label.add_theme_font_size_override("font_size",14)
 	marker_label.add_theme_color_override("font_color",Color("ffdcac"))
@@ -591,6 +633,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if is_instance_valid(text_layer):
 		text_layer.queue_redraw()
+	if is_instance_valid(plate_layer):
+		plate_layer.queue_redraw()
 
 func _tick_feedback(delta: float) -> void:
 	wrong_timer = maxf(0,wrong_timer-delta)
@@ -852,7 +896,21 @@ func _reserve_for_plates(local_rect: Rect2) -> void:
 func _off_bodies(local_rect: Rect2) -> Vector2:
 	if not is_inside_tree() or not is_instance_valid(text_layer):
 		return Vector2.ZERO
-	return CLARITY.local_off_bodies(text_layer, local_rect, Enemy.hud_areas(), Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size))
+	# R53: this relay's own words keep off its 人數牌 and its seal frame as
+	# well (keep_clear skips the owner's marks for everyone else's sake).
+	var also := Enemy.hud_areas()
+	also.append_array(own_keep_clear())
+	return CLARITY.local_off_bodies(text_layer, local_rect, also, Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size))
+
+# R53: the marks this relay keeps clear (seal frame, 人數牌, edge pointer), px.
+func own_keep_clear() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var entry: Dictionary = CLARITY._keep_clear.get(get_instance_id(), {})
+	for row in entry.get("rows", []):
+		out.append((row.rect as Rect2).grow(CLARITY.TEXT_BODY_GAP))
+	if seal_plate_bounds.has_area() and out.is_empty():
+		out.append(seal_plate_bounds.grow(CLARITY.TEXT_BODY_GAP))
+	return out
 
 func _keep_on_screen(local_at: Vector2, width: float) -> Vector2:
 	if not is_inside_tree():
@@ -873,6 +931,9 @@ func _verdict_off_hud(local_at: Vector2, box_width: float) -> Vector2:
 	var box := xf * Rect2(local_at + Vector2(140.0 - box_width / 2.0, -22.0), Vector2(box_width, 54.0))
 	var blockers := Enemy.hud_areas()
 	blockers.append(seal_ring_area(xf * Rect2(anchor - Vector2.ONE * CAPTAIN_RADIUS, Vector2.ONE * CAPTAIN_RADIUS * 2.0)))
+	# R53: nor on the 人數牌 (on top of everything now, so nothing may lie under it)
+	if seal_plate_bounds.has_area() and not CLARITY.r50_layout:
+		blockers.append(seal_plate_bounds)
 	var view := get_viewport().get_visible_rect().size
 	for core in get_tree().get_nodes_in_group("forge_cores"):
 		for id in ["near", "far"]:
@@ -996,6 +1057,79 @@ func _draw_glyph(center: Vector2, id: String, color: Color, size: float) -> void
 
 func hint() -> String:
 	return "封隙 3/3・完成" if completed else "封隙 %d/3｜第 %d 道・%s" % [step,step+1,next_action()]
+
+# R53: what the seal's readouts share the screen with, in viewport px, for the
+# R53 test and the Web capture: the 人數牌 and what lies on it, the keep-clear
+# marks, every floating word (damage numbers and the words other nodes placed)
+# and the overlaps between them. Measurement only.
+func floating_words() -> Array:
+	var rows: Array = []
+	if not is_inside_tree():
+		return rows
+	for number in EntityFactory.active_damage_numbers:
+		if is_instance_valid(number) and number.is_inside_tree() and number.get("value_label") is Label and (number.value_label as Label).is_visible_in_tree() and bool(number.get("is_active")):
+			rows.append({"kind": "number", "rect": number.backing_screen_rect(), "text": str(number.value_label.text)})
+	for word in CLARITY.noted_words():
+		rows.append({"kind": str(word.kind), "rect": word.rect, "text": str(word.kind)})
+	return rows
+
+func visibility_probe() -> Dictionary:
+	if not is_inside_tree():
+		return {}
+	var view := get_viewport_rect().size
+	var unit := view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x)
+	var keep := CLARITY.keep_clear_rows(self)
+	# this relay's own marks count too (keep_clear_rows skips the caller)
+	var own: Dictionary = CLARITY._keep_clear.get(get_instance_id(), {})
+	keep.append_array(own.get("rows", []))
+	var words := floating_words()
+	var overlaps: Array = []
+	for word in words:
+		for mark in keep:
+			var area: Rect2 = (word.rect as Rect2).intersection(mark.rect as Rect2)
+			if area.has_area() and not (str(mark.kind) == "socket" and str(word.kind) == "forge_verdict"):
+				overlaps.append({"word": word.get("text", word.get("source", "")), "mark": mark.kind, "px": snappedf(area.get_area(), 0.1)})
+	# words against words (and the elite name plates), for the centre count
+	var plates := CLARITY.name_plate_rects(self)
+	var texts: Array = []
+	for word in words:
+		texts.append(word.rect)
+	texts.append_array(plates)
+	if seal_plate_bounds.has_area():
+		texts.append(seal_plate_bounds)
+	var word_overlaps := 0
+	for i in range(texts.size()):
+		for j in range(i + 1, texts.size()):
+			if (texts[i] as Rect2).intersection(texts[j] as Rect2).has_area():
+				word_overlaps += 1
+	var plate_hud := 0.0
+	var plate_bodies := 0.0
+	if seal_plate_bounds.has_area():
+		for area in Enemy.hud_areas():
+			plate_hud += seal_plate_bounds.intersection(area).get_area()
+		for body in CLARITY.body_screen_rects(self):
+			plate_bodies += seal_plate_bounds.intersection(body).get_area()
+	var keep_rows: Array = []
+	for mark in keep:
+		keep_rows.append({"kind": mark.kind, "rect": CLARITY._row(mark.rect)})
+	var word_rows: Array = []
+	for word in words:
+		word_rows.append({"kind": word.kind, "rect": CLARITY._row(word.rect), "text": word.get("text", word.get("source", ""))})
+	return {
+		"unit": unit,
+		"plate": CLARITY._row(seal_plate_bounds) if seal_plate_bounds.has_area() else [],
+		"plate_text": seal_plate_text() if is_open() else "",
+		"plate_z": CLARITY.absolute_z(plate_layer) if is_instance_valid(plate_layer) else 0,
+		"plate_cover_px": snappedf(plate_cover, 0.1),
+		"plate_hud_px": snappedf(plate_hud, 0.1),
+		"plate_body_px": snappedf(plate_bodies, 0.1),
+		"plate_link": plate_link.size() == 2,
+		"keep_clear": keep_rows,
+		"words": word_rows,
+		"word_mark_overlaps": overlaps,
+		"word_overlaps": word_overlaps,
+		"lesson_line": lesson_seal_line() if lesson_active() else "",
+	}
 
 func probe() -> Dictionary:
 	var screen := get_viewport().get_canvas_transform() * anchor
@@ -1167,6 +1301,8 @@ func _draw_offscreen_pointer() -> void:
 	# it; owned by this node, whose _draw clears its areas first.
 	if is_inside_tree():
 		Enemy.reserve_label_area((get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(point + Vector2(-50, -40), Vector2(100, 96)), self)
+		# R53: and every floating word keeps off it (花蕾斬開 covered it in R52).
+		CLARITY.keep_clear(self, (get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(point - Vector2.ONE * POINTER_REACH, Vector2.ONE * POINTER_REACH * 2.0), "seal_pointer")
 	# R51: the 第N道 marker beside the pointer already names the seal; the
 	# ordinal under the badge was a third plate in the same corner. Shown only
 	# while the marker is hidden, at the first side clear of the HUD.
@@ -1318,71 +1454,166 @@ func _answer_mark_rects() -> Array[Rect2]:
 		rects.append(xf * (row[0] as Rect2))
 	return rects
 
+# R53: the 人數牌 lies on its own layer above every world mark (monsters,
+# arrows, red rings, halos, damage words), so nothing on the field can cover
+# its pips, count or seconds. Because it is on top it must not cover a member:
+# it takes the first spot around the seal that is clear of the members'
+# bodies, the HUD (the joystick ring too), the other words and plates and the
+# wave's answer badges, nearest first, keeping last frame's spot while it stays
+# clear. A spot away from the seal gets a leader line (on the ground) to the
+# seal's rim. Its area is kept clear of every floating word (keep_clear).
+const PLATE_Z := 2000
+const PLATE_RINGS := [0.0, 40.0, 90.0, 150.0, 220.0]
+const PLATE_DIRECTIONS := 16
+const PLATE_LINK_GAP := 26.0
+var plate_layer: Node2D
+var plate_box := Rect2()
+var plate_link := PackedVector2Array()
+var plate_offset := Vector2.INF
+# Viewport px of the plate's area that a member, the HUD or other words share
+# (0 when a clear spot was found), for the probe and the R53 test.
+var plate_cover := 0.0
+
+func _plate_options(size: Vector2) -> Array[Vector2]:
+	var edge := CAPTAIN_RADIUS
+	var options: Array[Vector2] = [anchor + Vector2(edge + 12.0, -size.y * 0.5), anchor + Vector2(-edge - 12.0 - size.x, -size.y * 0.5), anchor + Vector2(-size.x * 0.5, edge + 20.0), anchor + Vector2(-size.x * 0.5, -edge - 22.0 - size.y)]
+	for ring in PLATE_RINGS:
+		if float(ring) <= 0.0:
+			continue
+		for k in range(PLATE_DIRECTIONS):
+			var dir := Vector2.from_angle(TAU * float(k) / float(PLATE_DIRECTIONS))
+			# the plate's centre sits so its nearest side is `ring` past the rim
+			var reach := edge + 12.0 + float(ring) + absf(dir.x) * size.x * 0.5 + absf(dir.y) * size.y * 0.5
+			options.append(anchor + dir * reach - size * 0.5)
+	return options
+
+func _plate_cost(tried: Rect2, xf: Transform2D, room: Rect2, blockers: Array[Rect2], seal_area: Rect2, adjacent: bool) -> float:
+	var on_screen: Rect2 = xf * tried
+	var cover := on_screen.get_area() - on_screen.intersection(room).get_area()
+	for area in blockers:
+		cover += on_screen.intersection(area).get_area()
+	# a spot away from the seal keeps off the seal's own frame
+	if not adjacent:
+		cover += on_screen.intersection(seal_area).get_area()
+	# nor across the 第N道 marker's line to this seal (laid out this frame)
+	if marker_link.size() == 2 and segment_hits_rect(marker_link[0], marker_link[1].move_toward(marker_link[0], 40.0), on_screen.grow(2.0)):
+		cover += on_screen.get_area()
+	return cover
+
 func _draw_seal_count() -> void:
 	seal_plate_bounds = Rect2()
+	plate_box = Rect2()
+	plate_link = PackedVector2Array()
+	plate_cover = 0.0
+	if is_instance_valid(plate_layer):
+		Enemy.clear_label_areas(plate_layer)
+		plate_layer.queue_redraw()
 	# A seal off screen or under the controls is shown by the edge pointer and
 	# the marker or top bar, which carry the same count.
 	if not is_open() or not is_inside_tree() or pointer_needed():
+		plate_offset = Vector2.INF
 		return
 	var text := seal_plate_text()
 	var text_width: float = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE).x
 	var size := Vector2(float(SEAL_NEED) * SEAL_PIP_STEP + text_width + 22.0, 34.0)
-	var edge := CAPTAIN_RADIUS
-	var options: Array[Vector2] = [anchor + Vector2(edge + 12.0, -size.y * 0.5), anchor + Vector2(-edge - 12.0 - size.x, -size.y * 0.5), anchor + Vector2(-size.x * 0.5, edge + 20.0), anchor + Vector2(-size.x * 0.5, -edge - 22.0 - size.y)]
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
-	var screen := Rect2(Vector2.ZERO, get_viewport_rect().size)
-	var bodies := CLARITY.body_screen_rects(self)
-	var hud := Enemy.hud_areas()
-	# Words already placed this frame (the verdict, the 第N道 marker, plates),
-	# and the wave's answer badges and 楔快／圓慢 tags beside the seal.
-	var words := Enemy.active_label_areas()
-	words.append_array(_answer_mark_rects())
-	# The first side with nothing under it; else the side covering least.
+	var view := get_viewport_rect().size
+	var unit := view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x)
+	var room := Rect2(Vector2.ZERO, view).grow(-8.0 * unit)
+	var blockers: Array[Rect2] = []
+	for body in CLARITY.body_screen_rects(self):
+		blockers.append((body as Rect2).grow(4.0 * unit))
+	for area in Enemy.hud_areas():
+		blockers.append(area.grow(6.0 * unit))
+	# Words already placed (the verdict, the 第N道 marker, plates), the enemy
+	# name plates and the wave's answer badges and 楔快／圓慢 tags.
+	for area in Enemy.active_label_areas_except(plate_layer):
+		blockers.append(area.grow(4.0 * unit))
+	for area in CLARITY.name_plate_rects(self):
+		blockers.append(area.grow(4.0 * unit))
+	for area in _answer_mark_rects():
+		blockers.append(area.grow(4.0 * unit))
+	var seal_area: Rect2 = xf * Rect2(anchor - Vector2.ONE * (CAPTAIN_RADIUS + 12.0), Vector2.ONE * (CAPTAIN_RADIUS + 12.0) * 2.0)
+	var options := _plate_options(size)
 	var box := Rect2(options[0], size)
 	var least := INF
-	for option in options:
-		var tried := Rect2(option, size)
-		var on_screen: Rect2 = xf * tried
-		var cover := on_screen.get_area() - on_screen.intersection(screen).get_area()
-		for area in hud:
-			cover += on_screen.intersection(area.grow(6.0)).get_area()
-		for area in words:
-			cover += on_screen.intersection(area.grow(4.0)).get_area()
-		for body in bodies:
-			cover += on_screen.intersection(body).get_area()
-		# Nor across the 第N道 marker's line to this seal (laid out this frame).
-		if marker_link.size() == 2 and segment_hits_rect(marker_link[0], marker_link[1].move_toward(marker_link[0], 40.0), on_screen.grow(2.0)):
-			cover += on_screen.get_area()
-		if cover < least:
-			least = cover
-			box = tried
-		if cover <= 0.0:
-			break
+	# last frame's spot first while it stays clear, so the plate does not hop
+	if plate_offset.is_finite():
+		var kept := Rect2(anchor + plate_offset, size)
+		if _plate_cost(kept, xf, room, blockers, seal_area, false) <= 0.0:
+			box = kept
+			least = 0.0
+	if least > 0.0:
+		for i in range(options.size()):
+			var tried := Rect2(options[i], size)
+			var cover := _plate_cost(tried, xf, room, blockers, seal_area, i < 4)
+			if cover < least:
+				least = cover
+				box = tried
+			if cover <= 0.0:
+				break
+	plate_offset = box.position - anchor
+	plate_cover = least
+	plate_box = box
 	seal_plate_bounds = xf * box
-	# R52: part of the seal's ground decal, under the units (on a phone the
-	# squad stands all around the seal and a plate above them hid bodies); the
-	# top bar and the 第N道 marker carry the same number above everything.
-	# Being ground, it claims no label space: verdicts and plates above the
-	# units keep their body-free spots and may pass over it.
-	CLARITY.rec_rect(self, box, "seal")
+	# a plate off to the side points back at the seal's rim
+	var near := Vector2(clampf(anchor.x, box.position.x, box.end.x), clampf(anchor.y, box.position.y, box.end.y))
+	if near.distance_to(anchor) > CAPTAIN_RADIUS + 12.0 + PLATE_LINK_GAP:
+		plate_link = PackedVector2Array([near, anchor + anchor.direction_to(near) * (CAPTAIN_RADIUS + 9.0)])
+		draw_line(plate_link[0], plate_link[1], Color("08121f", 0.8), 5.0, true)
+		draw_line(plate_link[0], plate_link[1], Color("ffdcac", 0.95), 2.0, true)
+		draw_circle(plate_link[1], 4.0, Color("ffdcac"))
+		CLARITY.rec_line(self, plate_link, 5.0, "seal")
+	# The plate holds its spot: elite plates and damage numbers step off it,
+	# every floating word keeps clear of it.
+	Enemy.reserve_label_area(seal_plate_bounds, plate_layer)
+	CLARITY.keep_clear(self, seal_plate_bounds, "seal_plate")
+	refit_numbers([seal_plate_bounds])
+
+# R53: damage numbers placed earlier this frame step off a mark that was laid
+# out after them (the 人數牌 taking a new spot, the 第N道 marker following the
+# camera) before the frame is drawn, instead of on their next frame.
+func refit_numbers(marks: Array) -> void:
+	if CLARITY.r50_layout or not is_inside_tree():
+		return
+	for number in EntityFactory.active_damage_numbers:
+		if not is_instance_valid(number) or not number.is_inside_tree() or not bool(number.get("is_active")):
+			continue
+		var label = number.get("value_label")
+		if not (label is Label) or not (label as Label).visible:
+			continue
+		var words: Rect2 = number.backing_screen_rect()
+		for mark in marks:
+			if (mark as Rect2).has_area() and words.intersects((mark as Rect2).grow(CLARITY.TEXT_BODY_GAP)):
+				number._update_hud_visibility()
+				break
+
+func _draw_plate_layer() -> void:
+	CLARITY.begin_covers(plate_layer)
+	if not plate_box.has_area() or completed:
+		return
+	var box := plate_box
+	var text := seal_plate_text()
 	var full := on_seal >= SEAL_NEED
 	var ink := Color("bdf5a8") if full else Color("ffdcac")
-	draw_rect(box, Color(0.03, 0.05, 0.09, 0.86), true)
-	draw_rect(box, Color(ink, 0.9), false, 1.5, true)
+	# opaque: no floor, monster or flash shows through the count
+	plate_layer.draw_rect(box, Color(0.03, 0.05, 0.09, 1.0), true)
+	plate_layer.draw_rect(box, ink, false, 2.0, true)
 	for i in range(SEAL_NEED):
-		var pip := box.position + Vector2(14.0 + float(i) * SEAL_PIP_STEP, size.y * 0.5)
+		var pip := box.position + Vector2(14.0 + float(i) * SEAL_PIP_STEP, box.size.y * 0.5)
 		if i < on_seal:
-			draw_circle(pip, 6.0, ink)
+			plate_layer.draw_circle(pip, 6.0, ink)
 		else:
-			draw_arc(pip, 5.5, 0.0, TAU, 16, Color(ink, 0.75), 2.0, true)
-	draw_string(FONT, box.position + Vector2(float(SEAL_NEED) * SEAL_PIP_STEP + 14.0, 24.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE, ink)
+			plate_layer.draw_arc(pip, 5.5, 0.0, TAU, 16, ink, 2.0, true)
+	plate_layer.draw_string(FONT, box.position + Vector2(float(SEAL_NEED) * SEAL_PIP_STEP + 14.0, 24.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE, ink)
+	CLARITY.rec_rect(plate_layer, box, "seal_plate")
 
 func _draw_switch_card() -> void:
 	if switch_card_time >= SWITCH_CARD_SECONDS or switch_card_text == "" or not is_instance_valid(GameManager.player):
 		return
 	if BattleLayout.compact_battle(get_viewport_rect().size):
 		return
-	var fade := clampf((SWITCH_CARD_SECONDS - switch_card_time) / 0.4, 0.0, 1.0)
+	var fade := CLARITY.word_alpha(SWITCH_CARD_SECONDS - switch_card_time)
 	var lift := 12.0 * minf(1.0, switch_card_time / 0.3)
 	var head := to_local(GameManager.player.global_position)
 	# The draw width follows the text, so the card is never cut short.
@@ -1406,8 +1637,9 @@ func _draw_switch_card() -> void:
 	at += card_off
 	box.position += card_off
 	_reserve_for_plates(box)
+	CLARITY.note_word(text_layer, (get_viewport().get_canvas_transform() * get_global_transform()) * box, "switch_card")
 	CLARITY.rec_rect(text_layer, box, "text")
-	text_layer.draw_rect(box, Color(0.02, 0.07, 0.05, 0.86 * fade), true)
+	text_layer.draw_rect(box, Color(0.02, 0.07, 0.05, fade), true)
 	text_layer.draw_rect(box, Color(0.56, 0.94, 0.64, 0.9 * fade), false, 2, true)
 	text_layer.draw_string_outline(FONT, at, switch_card_text, HORIZONTAL_ALIGNMENT_CENTER, span, 18, 6, Color(0.02, 0.04, 0.03, 0.9 * fade))
 	text_layer.draw_string(FONT, at, switch_card_text, HORIZONTAL_ALIGNMENT_CENTER, span, 18, Color(0.82, 1.0, 0.84, fade))
@@ -1416,7 +1648,9 @@ func _draw_verdict() -> void:
 	var edge := CAPTAIN_RADIUS
 	if is_instance_valid(pressure) and pressure.result_age < 2.4 and not pressure.last_result.is_empty() and seal_flash_time >= SEAL_FLASH_SECONDS:
 		var verdict := result_text(pressure.last_result)
-		var fade := clampf((2.4 - pressure.result_age) / 0.5, 0.0, 1.0)
+		# R53: opaque words and plates, gone over the last WORD_EXIT_SECONDS
+		# (R52 faded over 0.5 s on a 0.84／0.66 plate; 19 caught it half-read).
+		var fade := CLARITY.word_alpha(2.4 - pressure.result_age)
 		var lift := 14.0 * minf(1.0, pressure.result_age / 0.4)
 		var at := anchor + (Vector2(-140, edge + 44 - lift) if _label_below(anchor) else Vector2(-140, -edge - 34 - lift))
 		at = _keep_on_screen(at, 280.0)
@@ -1437,15 +1671,16 @@ func _draw_verdict() -> void:
 		box.position += verdict_off
 		verdict_bounds = get_viewport().get_canvas_transform() * get_global_transform() * box
 		_reserve_for_plates(box)
+		CLARITY.note_word(text_layer, verdict_bounds, "seal_verdict")
 		CLARITY.rec_rect(text_layer, box, "text")
-		text_layer.draw_rect(Rect2(at+Vector2(140-text_width/2-10,-22),Vector2(text_width+20,30)),Color(0.03,0.05,0.09,0.84*fade),true)
+		text_layer.draw_rect(Rect2(at+Vector2(140-text_width/2-10,-22),Vector2(text_width+20,30)),Color(0.03,0.05,0.09,fade),true)
 		text_layer.draw_string_outline(FONT,at,verdict,HORIZONTAL_ALIGNMENT_CENTER,280,20,7,Color(0.03,0.05,0.09,0.9*fade))
 		text_layer.draw_string(FONT,at,verdict,HORIZONTAL_ALIGNMENT_CENTER,280,20,Color(verdict_color(pressure.last_result),fade))
 		# Second line: what this verdict means for the seal under the same rule.
 		if compact:
 			return
 		var sub_at := at + Vector2(0, 26)
-		text_layer.draw_rect(Rect2(sub_at+Vector2(140-sub_width/2-8,-17),Vector2(sub_width+16,23)),Color(0.03,0.05,0.09,0.66*fade),true)
+		text_layer.draw_rect(Rect2(sub_at+Vector2(140-sub_width/2-8,-17),Vector2(sub_width+16,23)),Color(0.03,0.05,0.09,fade),true)
 		text_layer.draw_string_outline(FONT,sub_at,consequence,HORIZONTAL_ALIGNMENT_CENTER,280,16,6,Color(0.03,0.05,0.09,0.9*fade))
 		text_layer.draw_string(FONT,sub_at,consequence,HORIZONTAL_ALIGNMENT_CENTER,280,16,Color(Color("e8f7d8") if bool(pressure.last_result.correct) else Color("ffd0a0"),fade))
 
@@ -1517,7 +1752,10 @@ func _draw_seal_flash() -> void:
 		at += banner_off
 	_reserve_for_plates(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)))
 	CLARITY.rec_rect(text_layer, Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)), "text")
-	text_layer.draw_rect(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)),Color(0.05,0.04,0.02,0.82*fade),true)
+	CLARITY.note_word(text_layer, (get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)), "seal_banner")
+	# R53: the banner's words and plate are opaque (the flash shape keeps its cap).
+	fade = fade if CLARITY.r50_layout else CLARITY.word_alpha(SEAL_FLASH_SECONDS - seal_flash_time)
+	text_layer.draw_rect(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)),Color(0.05,0.04,0.02,fade),true)
 	text_layer.draw_rect(Rect2(at+Vector2(230-width/2-12,-25),Vector2(width+24,34)),Color(gold,0.9*fade),false,2,true)
 	text_layer.draw_string_outline(FONT,at,seal_flash_text,HORIZONTAL_ALIGNMENT_CENTER,460,22,7,Color(0.03,0.03,0.02,0.9*fade))
 	text_layer.draw_string(FONT,at,seal_flash_text,HORIZONTAL_ALIGNMENT_CENTER,460,22,Color(gold,fade))
@@ -1537,15 +1775,23 @@ func _draw_seal_flash() -> void:
 			return
 		box_c.position += callout_off
 		_reserve_for_plates(box_c)
+		CLARITY.note_word(text_layer, (get_viewport().get_canvas_transform() * get_global_transform()) * box_c, "member_callout")
 		CLARITY.rec_rect(text_layer, box_c, "text")
-		text_layer.draw_rect(box_c, Color(0.03, 0.06, 0.05, 0.9 * fade), true)
+		text_layer.draw_rect(box_c, Color(0.03, 0.06, 0.05, fade), true)
 		text_layer.draw_rect(box_c, Color(0.56, 0.94, 0.64, fade), false, 2.0, true)
 		text_layer.draw_string(FONT, box_c.position + Vector2(10, 20), member_callout, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 1.0, 0.92, fade))
 
 func _draw() -> void:
 	Enemy.clear_label_areas(self)
 	CLARITY.begin_covers(self)
+	CLARITY.keep_clear_begin(self)
 	pointer_marks = {}
+	if completed:
+		# the last seal is closed: its 人數牌 and the space it held are gone
+		plate_box = Rect2()
+		seal_plate_bounds = Rect2()
+		if is_instance_valid(plate_layer):
+			Enemy.clear_label_areas(plate_layer)
 	if not is_instance_valid(GameManager.player):
 		return
 	if not CLARITY.r50_layout and seal_flash_time < SEAL_FLASH_SECONDS and seal_flash_text != "":
@@ -1667,6 +1913,11 @@ func _draw() -> void:
 			draw_line(tip, tip - direction.rotated(0.65) * 12, tone, width, true)
 			draw_line(tip, tip - direction.rotated(-0.65) * 12, tone, width, true)
 		CLARITY.rec_line(self, PackedVector2Array([tip - direction * 18, tip]), 3.0, "seal")
+	# R53: the seal's frame and rim stay clear of floating words.
+	if is_open() and is_inside_tree():
+		var seal_mark: Rect2 = (get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(anchor - Vector2.ONE * (edge + 12.0), Vector2.ONE * (edge + 12.0) * 2.0)
+		CLARITY.keep_clear(self, seal_mark, "seal")
+		refit_numbers([seal_mark])
 	_draw_seal_count()
 	_draw_offscreen_pointer()
 

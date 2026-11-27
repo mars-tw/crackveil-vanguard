@@ -186,6 +186,11 @@ static func clear_shift(rect: Rect2, blockers: Array, room: Rect2 = Rect2(), rea
 
 # Members' bodies grown by the gap, for clear_shift (viewport px); built once
 # per frame with the body rects. Callers that add to it get a copy.
+# R53: the marks a player reads the seal and the controls by (the seal frame,
+# its 人數牌, the 第N道 marker, its edge pointer, the gear sockets, the joystick
+# ring) are kept clear the same way: every floating word that steps off the
+# bodies steps off these too (keep_clear_rects), except the words their own
+# owner draws beside them.
 static var _blocker_generation := -1
 static var _blockers: Array = []
 static func body_blockers(context: Node) -> Array:
@@ -195,7 +200,110 @@ static func body_blockers(context: Node) -> Array:
 		_blockers = []
 		for body in bodies:
 			_blockers.append((body as Rect2).grow(TEXT_BODY_GAP * _body_unit))
-	return _blockers
+	if r50_layout:
+		return _blockers
+	var keep := keep_clear_rects(context)
+	if keep.is_empty():
+		return _blockers
+	var all := _blockers.duplicate()
+	for rect in keep:
+		all.append((rect as Rect2).grow(TEXT_BODY_GAP * _body_unit))
+	return all
+
+# ---- keep-clear marks (R53) ------------------------------------------------
+# Viewport-pixel rects keyed by the node that drew them; an owner clears its
+# own at each draw (keep_clear_begin), and a hidden or freed owner's rects
+# lapse. Kinds: "seal" (frame and rim), "seal_plate", "seal_marker",
+# "seal_pointer", "socket", "joystick".
+static var _keep_clear: Dictionary = {}
+
+static func keep_clear_begin(owner: Object) -> void:
+	if owner != null:
+		_keep_clear.erase(owner.get_instance_id())
+
+static func keep_clear(owner: Object, rect: Rect2, kind: String) -> void:
+	if owner == null or not rect.has_area():
+		return
+	var key := owner.get_instance_id()
+	if not _keep_clear.has(key):
+		_keep_clear[key] = {"owner": weakref(owner), "rows": []}
+	_keep_clear[key].rows.append({"rect": rect, "kind": kind})
+
+# Every live keep-clear mark (viewport px) except those whose owner is
+# `context` or one of its ancestors' direct relatives (a mark layer and the
+# node it belongs to count as one owner). The gear sockets are read from the
+# forge cores themselves, so forge_core.gd needs no change.
+static func keep_clear_rows(context: Node = null) -> Array:
+	var rows: Array = []
+	var skip: Array = []
+	if context != null:
+		skip.append(context.get_instance_id())
+		if context.get_parent() != null:
+			skip.append(context.get_parent().get_instance_id())
+	for key in _keep_clear.keys():
+		var entry: Dictionary = _keep_clear[key]
+		var node = entry.owner.get_ref()
+		if node == null:
+			_keep_clear.erase(key)
+			continue
+		if skip.has(key):
+			continue
+		if node is CanvasItem and (not (node as CanvasItem).is_inside_tree() or not (node as CanvasItem).is_visible_in_tree()):
+			continue
+		rows.append_array(entry.rows)
+	if context != null and context.is_inside_tree():
+		var canvas := context.get_viewport().get_canvas_transform()
+		for core in context.get_tree().get_nodes_in_group("forge_cores"):
+			if not (core is Node2D) or skip.has(core.get_instance_id()) or not (core as Node2D).is_visible_in_tree() or bool(core.get("done")):
+				continue
+			for id in ["near", "far"]:
+				if not core.has_method("socket_global") or not core.has_method("socket_half"):
+					continue
+				var half := Vector2.ONE * float(core.socket_half(id))
+				var at: Vector2 = core.socket_global(id)
+				rows.append({"rect": canvas * Rect2(at - half, half * 2.0), "kind": "socket"})
+	return rows
+
+static func keep_clear_rects(context: Node = null) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for row in keep_clear_rows(context):
+		out.append(row.rect)
+	return out
+
+# R53 (measurement): the floating words drawn this frame (verdict plates, the
+# lance stamp, the bond words), keyed by the node that drew them and kept for
+# the frame they were drawn in, so the probe can tell them from the marks they
+# must keep off. Damage numbers are read from EntityFactory directly.
+static var _words: Dictionary = {}
+static func note_word(owner: Object, rect: Rect2, kind: String) -> void:
+	if owner == null or not rect.has_area():
+		return
+	var key := owner.get_instance_id()
+	var frame := Engine.get_process_frames()
+	if not _words.has(key) or int(_words[key].frame) != frame:
+		_words[key] = {"owner": weakref(owner), "frame": frame, "rows": []}
+	_words[key].rows.append({"rect": rect, "kind": kind})
+
+static func noted_words() -> Array:
+	var rows: Array = []
+	var now := Engine.get_process_frames()
+	for key in _words.keys():
+		var entry: Dictionary = _words[key]
+		var node = entry.owner.get_ref()
+		if node == null or now - int(entry.frame) > 1:
+			_words.erase(key)
+			continue
+		if node is CanvasItem and not (node as CanvasItem).is_visible_in_tree():
+			continue
+		rows.append_array(entry.rows)
+	return rows
+
+# R53: floating words are opaque. A word shows at full strength for its whole
+# life and leaves over the last WORD_EXIT_SECONDS (three frames); its plate
+# is opaque too.
+const WORD_EXIT_SECONDS := 0.05
+static func word_alpha(left: float) -> float:
+	return clampf(left / WORD_EXIT_SECONDS, 0.0, 1.0)
 
 # A local rect drawn by `item` moved off the members' bodies: the shift in the
 # item's own units, Vector2.ZERO when it is already clear or the R50 layout is
@@ -259,6 +367,8 @@ static func reset_for_tests() -> void:
 	_body_frame = -1
 	_blocker_generation = -1
 	_covers.clear()
+	_keep_clear.clear()
+	_words.clear()
 
 # ---- cover recorder (measurement only) ------------------------------------
 # While `recording` is on (the R51 test), every mark drawn over the units
