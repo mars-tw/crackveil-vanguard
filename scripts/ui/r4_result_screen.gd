@@ -63,6 +63,27 @@ var support_rows: Array=[]
 # R52: set while the shown summary is an endless run's end (see show_summary).
 var endless_end:=false
 const ENDLESS_RIM:=Color("bba2ff")
+# R53: the panel's own 2 px border sits under the frame ornament, whose 14 px
+# edge band is opaque, so R52's purple (and the defeat red) never showed. The
+# state rim is drawn over the ornament, under every word: a 3 px line on the
+# outer edge and a 2 px line over the band's gold strips.
+const DEFEAT_RIM:=Color("f8a3a1")
+const RIM_OUTER_INSET:=1.0
+const RIM_OUTER_WIDTH:=3.0
+const RIM_INNER_INSET:=9.0
+const RIM_INNER_WIDTH:=2.0
+const ENDLESS_TITLE:=Color("e4daff")
+var state_rim: Control
+# R53: support-card legends sit one per row with air between them, brighter
+# than the bars so the thin strokes of 減傷 still read on the dark card.
+const LEGEND_FONT:=13
+const LEGEND_GAP:=5.0
+const LEGEND_COLORS:={"回復":Color("c4ffd0"),"減傷":Color("cdeeff"),"傷害":Color("ffd3a8"),"承傷":Color("ffc4cc")}
+# R53: a card's words keep this much air from its left edge (the grouped
+# support card had none and touched its box).
+const CARD_TEXT_PAD:=10.0
+# R53: portrait gold lines start with this much line spacing (landscape 4).
+const PORTRAIT_GOLD_SPACING:=8
 
 func _ready() -> void:
 	process_mode=PROCESS_MODE_ALWAYS
@@ -83,6 +104,12 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel",style)
 	root.add_child(panel)
 	preload("res://scripts/ui/rift_frame_ornament.gd").attach(panel,true,Color("6fc4cf") if victory else Color("f8a3a1"),22.0)
+	state_rim=Control.new()
+	state_rim.name="StateRim"
+	state_rim.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	state_rim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	state_rim.draw.connect(_draw_state_rim)
+	panel.add_child(state_rim)
 	title_label=_label(23)
 	summary_scroll=ScrollContainer.new()
 	summary_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -184,6 +211,10 @@ func show_summary(summary: Dictionary) -> void:
 	endless_end=not victory and is_endless_summary(summary)
 	if endless_end:title_label.text=endless_title(summary)
 	(panel.get_theme_stylebox("panel") as StyleBoxFlat).border_color=Color("77cdda") if victory else ENDLESS_RIM if endless_end else Color("f8a3a1")
+	# R53: the rim colour is drawn over the frame (see _draw_state_rim).
+	if endless_end:title_label.add_theme_color_override("font_color",ENDLESS_TITLE)
+	else:title_label.remove_theme_color_override("font_color")
+	state_rim.queue_redraw()
 	controls.primary.text="繼續無盡" if victory else "免費整備" if GameManager.active_starting_formal and MetaProgress.starting_vouchers>0 else "重試保存" if not GameManager.pending_starting_settlements.is_empty() else "再來一局"
 	copy_seed_button.text=("下一關" if str(summary.get("next_stage_id",""))!="" else "世界地圖") if victory else "回世界地圖" if endless_end else "複製種子"
 	main_menu_button.text="下局整備" if GameManager.active_starting_formal else "世界地圖" if victory else "回主選單"
@@ -511,18 +542,33 @@ func _draw_card_art(number: int) -> void:
 			if texture!=null:art.draw_texture_rect(texture,frame.grow(-1),false,Color(1,1,1,0.55))
 	var bars: Array=data.get("bars",[]) if bool(data.get("show_bars",false)) else []
 	# Short legend before each bar; the scale is the top value on this screen.
-	var bar_x:=size+48.0
+	# R53: one legend per row (LEGEND_GAP apart, they touched at 13 px rows),
+	# centred on its bar, in a light tint of the bar colour.
+	var legend_w:=FONT.get_string_size("減傷",HORIZONTAL_ALIGNMENT_LEFT,-1,LEGEND_FONT).x
+	var bar_x:=size+12.0+legend_w+10.0
 	var bar_w:=box.size.x-bar_x-10
+	var row:=legend_row_height()
+	var ascent:=FONT.get_ascent(LEGEND_FONT)
+	var glyph_h:=FONT.get_height(LEGEND_FONT)
 	for i in range(bars.size()):
-		var y:=box.size.y-6-(bars.size()-i)*13.0
-		art.draw_string(FONT,Vector2(size+12,y+8),str(bars[i][2]),HORIZONTAL_ALIGNMENT_LEFT,34,CARD_MIN_FONT,Color(bars[i][1],0.95))
+		var top:=box.size.y-4-(bars.size()-i)*row
+		var word:=str(bars[i][2])
+		art.draw_string(FONT,Vector2(size+12,top+ascent),word,HORIZONTAL_ALIGNMENT_LEFT,legend_w+2,LEGEND_FONT,LEGEND_COLORS.get(word,Color(bars[i][1],1.0)))
+		var y:=top+glyph_h*0.5-2.5
 		art.draw_rect(Rect2(bar_x,y,bar_w,5),Color("1d3244"),true)
 		art.draw_rect(Rect2(bar_x,y,maxf(0,bar_w*clampf(float(bars[i][0]),0,1)),5),bars[i][1],true)
+
+# R53: one legend row: the legend's line height plus LEGEND_GAP.
+static func legend_row_height() -> float:
+	return ceilf(FONT.get_height(LEGEND_FONT))+LEGEND_GAP
 
 # One concrete next-run hint from the real seal state; nothing is invented.
 # R19: the first line of a defeat says what ended the run and where.
 static func defeat_cause(summary: Dictionary) -> String:
-	var cause := "失敗原因：隊長倒下" if bool(summary.get("captain_dead", false)) else "失敗原因：先鋒的殘響耗盡"
+	# R53: an endless run that ends is not a failed mission (the title says
+	# 無盡結束), so its first line says why it ended, not why it failed.
+	var head := "結束原因：" if is_endless_summary(summary) else "失敗原因："
+	var cause := head + ("隊長倒下" if bool(summary.get("captain_dead", false)) else "先鋒的殘響耗盡")
 	var seal: Dictionary = summary.get("seal_state", {})
 	if bool(summary.get("boss_active", false)):
 		return cause + "・首領戰"
@@ -881,9 +927,11 @@ func _apply_responsive_layout() -> void:
 		_place(card_art[number],card_rect.position.x,card_rect.position.y,card_rect.size.x,card_rect.size.y)
 		card_art[number].visible=cards[number].visible and not card_data[number].is_empty()
 		var group: bool=bool(card_data[number].get("group",false))
-		var indent:=_portrait_size(card_rect.size.y)+12.0 if card_art[number].visible and not group else 0.0
+		# R53: a card drawn as a box keeps CARD_TEXT_PAD between its words and
+		# its left edge (the grouped support card had none).
+		var indent:=_portrait_size(card_rect.size.y)+12.0 if card_art[number].visible and not group else CARD_TEXT_PAD if card_art[number].visible else 0.0
 		# Bars need a wide card; narrow portrait cards keep the full text instead.
-		var bars_h:=float(card_data[number].get("bars",[]).size())*13.0+4.0 if card_art[number].visible else 0.0
+		var bars_h:=float(card_data[number].get("bars",[]).size())*legend_row_height()+4.0 if card_art[number].visible else 0.0
 		# Bars only where the real wrapped text still fits above them.
 		if bars_h>0 and _text_height(cards[number],card_rect.size.x-indent-4)+bars_h>card_rect.size.y-2:bars_h=0.0
 		card_data[number]["show_bars"]=bars_h>0
@@ -904,6 +952,8 @@ func _apply_responsive_layout() -> void:
 		card_art[number].queue_redraw()
 	_place(controls.previous,right_x,pager_y,right_w*0.34,44)
 	_place(page_label,right_x+right_w*0.34+4,pager_y+12,right_w*0.32-8,22)
+	# R53: 「1 / 1 頁」 sits centred between the two pager buttons.
+	page_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	_place(controls.next,right_x+right_w*0.66,pager_y,right_w*0.34,44)
 	for number in range(3):_place([copy_seed_button,main_menu_button,controls.primary][number],inset+number*(w+4)/3,size.y-(58.0 if portrait else 56.0),(w-8)/3,44)
 	# Card font sizes are fitted per-card above so names never wrap.
@@ -961,7 +1011,8 @@ func _fit_column(summary_w: float,gain_w: float,room: float,gap: float,summary_c
 		key_moved=step-1>gain_lines.size()
 		var gain_font:=maxi(GOLD_MIN_FONT,roundi(14*scale))
 		var summary_font:=summary_start
-		var spacing:=4
+		# R53: a portrait page starts the gold lines further apart.
+		var spacing:=PORTRAIT_GOLD_SPACING if column_gold_floor>0 else 4
 		while true:
 			gain_label.add_theme_font_size_override("font_size",gain_font)
 			gain_label.add_theme_constant_override("line_spacing",spacing)
@@ -997,7 +1048,7 @@ func _record_need(width: float) -> float:
 		need=maxf(need,_lines_height(card_text(row,0),font,CARD_MIN_FONT,width-HERO_INDENT-4.0,spacing))
 	for row in support_rows:
 		var group:=str(row.get("id",""))=="support_zero_group"
-		need=maxf(need,_lines_height(card_text(row,1),font,CARD_MIN_FONT,width-(0.0 if group else HERO_INDENT)-4.0,spacing))
+		need=maxf(need,_lines_height(card_text(row,1),font,CARD_MIN_FONT,width-(CARD_TEXT_PAD if group else HERO_INDENT)-4.0,spacing))
 	return need+8.0
 
 # R52: the widest portrait indent of a hero card (64 px portrait + 12).
@@ -1041,7 +1092,8 @@ static func wrap_parts(prefix: String,parts: PackedStringArray,font: Font,font_s
 	for index in range(1,parts.size()):
 		var candidate := line + "・" + parts[index]
 		if font != null and font.get_string_size(candidate,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x > width:
-			lines.append(line + "・")
+			# R53: the break replaces the 「・」; no row ends on a dangling dot.
+			lines.append(line)
 			line = parts[index]
 		else:
 			line = candidate
@@ -1115,6 +1167,32 @@ func _on_world_map_pressed() -> void:
 # endless; older summaries without either stay a campaign result.
 static func is_endless_summary(summary: Dictionary) -> bool:
 	return not (summary.get("endless_rotation", {}) as Dictionary).is_empty() or str(summary.get("starting_mode", "")) == "endless"
+
+# R53: the frame colour a player sees: none on a victory (the frame's own
+# teal and gold), purple for an endless end, red for a campaign defeat.
+func rim_color() -> Color:
+	if victory:return Color(0,0,0,0)
+	return ENDLESS_RIM if endless_end else DEFEAT_RIM
+
+func _draw_state_rim() -> void:
+	var color:=rim_color()
+	if color.a<=0.0:return
+	var box:=Rect2(Vector2.ZERO,state_rim.size)
+	state_rim.draw_rect(box.grow(-RIM_OUTER_INSET-RIM_OUTER_WIDTH*0.5),color,false,RIM_OUTER_WIDTH)
+	# The inner line runs between the corner seals (the frame's 48 px corners),
+	# over the gold strips of the band, never into the content.
+	var corner:=48.0
+	var y_top:=RIM_INNER_INSET+RIM_INNER_WIDTH*0.5
+	var y_bottom:=box.size.y-y_top
+	var x_left:=y_top
+	var x_right:=box.size.x-y_top
+	var inner:=Color(color,0.9)
+	if box.size.x>corner*2.0:
+		state_rim.draw_line(Vector2(corner,y_top),Vector2(box.size.x-corner,y_top),inner,RIM_INNER_WIDTH)
+		state_rim.draw_line(Vector2(corner,y_bottom),Vector2(box.size.x-corner,y_bottom),inner,RIM_INNER_WIDTH)
+	if box.size.y>corner*2.0:
+		state_rim.draw_line(Vector2(x_left,corner),Vector2(x_left,box.size.y-corner),inner,RIM_INNER_WIDTH)
+		state_rim.draw_line(Vector2(x_right,corner),Vector2(x_right,box.size.y-corner),inner,RIM_INNER_WIDTH)
 
 static func endless_title(summary: Dictionary) -> String:
 	var stage := str(summary.get("stage_name", ""))

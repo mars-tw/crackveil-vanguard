@@ -16,13 +16,27 @@ class RouteCanvas extends Control:
 	var points: Array[Vector2] = []
 	var cleared: Array[bool] = []
 	var selected: int = -1
+	# R53: the route is drawn between the cards, never through them: each leg
+	# is a polyline from one card's edge to the next card's edge, ending in an
+	# arrowhead that points at the next stage.
+	var legs: Array = []
+	const ARROW := 8.0
 	func _draw() -> void:
-		for index in range(points.size() - 1):
-			var color := Color(0.86, 0.73, 0.44, 0.6)
+		for index in range(legs.size()):
+			var leg: PackedVector2Array = legs[index]
+			if leg.size() < 2:
+				continue
+			var color := Color(0.86, 0.73, 0.44, 0.75)
 			if index < cleared.size() and cleared[index]:
 				color = Color(0.99, 0.86, 0.55, 0.95)
-			draw_line(points[index], points[index + 1], Color(0.025, 0.035, 0.065, 0.8), 7.0, true)
-			draw_line(points[index], points[index + 1], color, 2.2, true)
+			draw_polyline(leg, Color(0.025, 0.035, 0.065, 0.85), 7.0, true)
+			draw_polyline(leg, color, 2.4, true)
+			var tip: Vector2 = leg[leg.size() - 1]
+			var along := (tip - leg[leg.size() - 2]).normalized()
+			var side := Vector2(-along.y, along.x)
+			var head := PackedVector2Array([tip, tip - along * ARROW * 1.4 + side * ARROW * 0.8, tip - along * ARROW * 1.4 - side * ARROW * 0.8])
+			draw_colored_polygon(head, Color(0.025, 0.035, 0.065, 0.85))
+			draw_colored_polygon(PackedVector2Array([tip - along * 1.5, tip - along * ARROW * 1.2 + side * ARROW * 0.6, tip - along * ARROW * 1.2 - side * ARROW * 0.6]), color)
 		for index in range(points.size()):
 			if index == selected:
 				draw_arc(points[index], 29.0, 0.0, TAU, 32, Color(1.0, 0.87, 0.52, 0.85), 2.0, true)
@@ -375,12 +389,17 @@ func _apply_layout() -> void:
 			var stage: Dictionary = stages[index]
 			var norm: Vector2 = stage.get("node_position", Vector2(0.5, 0.5))
 			positions.append(Vector2(clampf(norm.x * graph.size.x, node_size.x * 0.5, graph.size.x - node_size.x * 0.5), clampf(norm.y * graph.size.y, node_size.y * 0.5, graph.size.y - node_size.y * 0.5)))
-		if _positions_overlap(positions, node_size):
-			positions.clear()
-			var columns := ceili(float(visible_indices.size()) / 2.0)
-			for index in range(visible_indices.size()):
-				positions.append(Vector2(graph.size.x * (float(index / 2) + 0.5) / float(columns), graph.size.y * (0.75 if index % 2 == 0 else 0.25)))
+		var legs := route_legs(positions, node_size)
+		# R53: when the designed spots overlap, or a leg of the route would cross
+		# a card, the stages wind from the bottom row (left to right) up to the
+		# top row (right to left), so 01 sits bottom left and the next stage is
+		# always the neighbour the arrow points at. (R52 stacked them in columns
+		# with 02 above 01, and the route ran through the cards.)
+		if _positions_overlap(positions, node_size) or legs.is_empty() and positions.size() > 1:
+			positions = snake_positions(visible_indices.size(), graph.size, node_size)
+			legs = route_legs(positions, node_size, true)
 		route.points = positions
+		route.legs = legs
 		for local_index in range(visible_indices.size()):
 			var index := visible_indices[local_index]
 			var button := node_buttons[index]
@@ -389,6 +408,82 @@ func _apply_layout() -> void:
 			button.position = positions[local_index] - node_size * 0.5
 			_layout_node_content(button, node_size)
 	call_deferred("_publish_probe")
+
+
+# R53: two rows from the bottom up: the bottom row left to right, then the top
+# row right to left. Rows sit at the graph's top and bottom edges.
+static func snake_positions(count: int, area: Vector2, node_size: Vector2) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var columns := maxi(1, ceili(float(count) / 2.0))
+	var bottom_y := area.y - node_size.y * 0.5
+	var top_y := node_size.y * 0.5
+	for index in range(count):
+		var column := index if index < columns else columns - 1 - (index - columns)
+		var y := bottom_y if index < columns else top_y
+		out.append(Vector2(area.x * (float(column) + 0.5) / float(columns), y))
+	return out
+
+
+# R53: one leg per pair of stages, from the edge of a card to the edge of the
+# next one. A straight leg is used when it crosses no other card; otherwise
+# (or for the turn of the snake) the leg steps out beside the cards. Returns
+# [] when some leg cannot avoid a card (the caller then winds the stages).
+static func route_legs(positions: Array[Vector2], node_size: Vector2, allow_elbow: bool = false) -> Array:
+	var rects: Array[Rect2] = []
+	for point in positions:
+		rects.append(Rect2(point - node_size * 0.5, node_size))
+	var legs: Array = []
+	for index in range(positions.size() - 1):
+		var from := rects[index]
+		var to := rects[index + 1]
+		var leg := PackedVector2Array()
+		var start := _edge_point(from, to.get_center(), 4.0)
+		var finish := _edge_point(to, from.get_center(), 4.0)
+		if start.distance_to(finish) >= 18.0 and not _leg_hits(PackedVector2Array([start, finish]), rects, [index, index + 1]):
+			leg = PackedVector2Array([start, finish])
+		elif allow_elbow:
+			# Out of the right edges (the turn of the snake), up, and back in.
+			var side := maxf(from.end.x, to.end.x) + 22.0
+			var a := Vector2(from.end.x + 4.0, from.get_center().y)
+			var d := Vector2(to.end.x + 4.0, to.get_center().y)
+			leg = PackedVector2Array([a, Vector2(side, a.y), Vector2(side, d.y), d])
+			if _leg_hits(leg, rects, [index, index + 1]):
+				return []
+		else:
+			return []
+		legs.append(leg)
+	return legs
+
+
+# Where the line from the card's centre toward `target` leaves the card,
+# `gap` px outside its edge.
+static func _edge_point(rect: Rect2, target: Vector2, gap: float) -> Vector2:
+	var center := rect.get_center()
+	var direction := target - center
+	if direction.length() < 0.001:
+		return center
+	var half := rect.size * 0.5 + Vector2(gap, gap)
+	var scale := minf(half.x / maxf(0.0001, absf(direction.x)), half.y / maxf(0.0001, absf(direction.y)))
+	return center + direction * scale
+
+
+static func _leg_hits(leg: PackedVector2Array, rects: Array[Rect2], _skip: Array) -> bool:
+	for index in range(rects.size()):
+		var rect := rects[index].grow(-1.0)
+		for part in range(leg.size() - 1):
+			if _segment_hits_rect(leg[part], leg[part + 1], rect):
+				return true
+	return false
+
+
+static func _segment_hits_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	if rect.has_point(a) or rect.has_point(b):
+		return true
+	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	for side in range(4):
+		if Geometry2D.segment_intersects_segment(a, b, corners[side], corners[(side + 1) % 4]) != null:
+			return true
+	return false
 
 
 func _positions_overlap(points: Array[Vector2], node_size: Vector2) -> bool:

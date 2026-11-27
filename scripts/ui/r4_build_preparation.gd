@@ -15,6 +15,16 @@ const PORTRAIT_FLOOR:=12
 const CHIP_PAD_X:=6.0
 const CHIP_PAD_Y:=7.0
 const CHIP_GAP:=6.0
+# R53: on a narrow phone (panel under 360 px) the five choices sit 2 px apart
+# (4 elsewhere), which gives their words the most air one row allows.
+const NARROW_CHIP_SPACING:=2.0
+const CHIP_SPACING:=4.0
+# R53: the menu behind the page (its key art) is dimmed further.
+const BACKDROP_ALPHA:=0.965
+# R53: a landscape page with this much height under its title shows the
+# chosen roster once, as the lineup, in the left column (it was listed on the
+# left and drawn again on the right).
+const LINEUP_LEFT_MIN_H:=150.0
 var root: Control
 var panel: Panel
 var heading: Label
@@ -45,6 +55,16 @@ var current_ids: Array=[]
 var candidate_ids: Array=[]
 var replaced_ids: Array=[]
 var incoming_ids: Array=[]
+# R53: set by _layout when the landscape lineup holds the roster (left column);
+# the heroes it replaces are named under it.
+var lineup_left:=false
+var node_card: Panel
+# R53: the node card's inner padding.
+const CARD_PAD:=12.0
+# R53: set by _layout for a narrow phone's unchanged roster (see strip).
+var strip:=false
+const STRIP_MAX:=48.0
+var lineup_replaced:=PackedStringArray()
 
 func _ready() -> void:
 	process_mode=PROCESS_MODE_ALWAYS
@@ -53,7 +73,7 @@ func _ready() -> void:
 	root.add_theme_font_override("font",FONT)
 	add_child(root)
 	var backdrop:=ColorRect.new()
-	backdrop.color=Color(0.015,0.025,0.045,0.90)
+	backdrop.color=Color(0.015,0.025,0.045,BACKDROP_ALPHA)
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(backdrop)
 	panel=Panel.new()
@@ -103,6 +123,17 @@ func _ready() -> void:
 	lineup.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	lineup.draw.connect(_draw_lineup)
 	panel.add_child(lineup)
+	# R53: beside the landscape lineup, the node's words sit on a card as tall
+	# as the lineup (drawn under them, over the frame).
+	node_card=Panel.new()
+	node_card.name="NodeCard"
+	node_card.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var card_style:=_style(Color("0b1626"),Color("355a6e"),1)
+	card_style.set_corner_radius_all(4)
+	node_card.add_theme_stylebox_override("panel",card_style)
+	node_card.visible=false
+	panel.add_child(node_card)
+	panel.move_child(node_card,1)
 	MetaProgress.progress_changed.connect(_refresh)
 	PlayerSettings.settings_changed.connect(_layout)
 	get_viewport().size_changed.connect(_layout)
@@ -324,14 +355,18 @@ func _layout() -> void:
 	var count:=3 if tab==0 else 5
 	# R52: each choice keeps CHIP_PAD_X / CHIP_PAD_Y of air around its two lines;
 	# the words step down to the page floor first, then take two rows.
-	var chips:=_fit_chips(count,w,portrait,scale)
+	# R53: a narrow phone keeps its choices 2 px apart, and each choice gets its
+	# font before it is placed (placed first, a 14 px minimum width pushed two
+	# choices past the right edge at the largest UI size).
+	var chip_spacing:=NARROW_CHIP_SPACING if narrow else CHIP_SPACING
+	var chips:=_fit_chips(count,w,portrait,scale,chip_spacing)
 	var per_row: int=int(chips.per_row)
 	var chip_h: float=float(chips.h)
 	for number in range(count):
 		var line:=number/per_row
 		var slot:=number%per_row
-		_place(overview_buttons[number],x0+slot*(w+4)/per_row,overview_y+line*(chip_h+CHIP_GAP),(w-4*(per_row-1))/per_row,chip_h)
 		overview_buttons[number].add_theme_font_size_override("font_size",int(chips.size))
+		_place(overview_buttons[number],x0+slot*(w+chip_spacing)/per_row,overview_y+line*(chip_h+CHIP_GAP),(w-chip_spacing*(per_row-1))/per_row,chip_h)
 	var chips_h: float=int(chips.rows)*chip_h+(int(chips.rows)-1)*CHIP_GAP
 	var bottom:=size.y-(14.0 if portrait else 12.0)
 	_place(controls.clear,x0,bottom-44,w*0.36,44)
@@ -344,7 +379,12 @@ func _layout() -> void:
 	# R52: when the roster does not change, one column shows it once.
 	var same:=same_roster()
 	var col: float=roster_w if same else (roster_w-8)*0.5
-	var roster_y:=body_y+32 if portrait else body_y
+	# R53: a narrow phone drops the title row: the node's name is in the 選後
+	# heading and the 起始節點 line, its price in the choice and the state
+	# line. The row goes to the roster portraits.
+	var title_shown:=not narrow
+	title.visible=title_shown
+	var roster_y:=(body_y+32 if title_shown else body_y) if portrait else body_y
 	_place(title,x0 if portrait else 24+roster_w,body_y,w if portrait else w-roster_w-12,28)
 	var title_size: int = roundi(17*scale)
 	while title_size > (PORTRAIT_FLOOR if portrait else 10) and FONT.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title_size).x > title.size.x - 4:
@@ -352,6 +392,7 @@ func _layout() -> void:
 	title.add_theme_font_size_override("font_size",title_size)
 	# R52: the state line keeps the page floor in portrait. The cost it repeats
 	# from the title goes first; then it takes a second line.
+	# R53: without the title row the state line keeps its cost and wraps.
 	var state_w:=w if portrait else w-roster_w-12
 	var state_size: int = roundi(12*scale)
 	var state_floor:=PORTRAIT_FLOOR if portrait else 9
@@ -359,7 +400,7 @@ func _layout() -> void:
 	while state_size > state_floor and FONT.get_string_size(state_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,state_size).x > state_w - 4:
 		state_size -= 1
 	var state_extra:=0.0
-	if portrait and FONT.get_string_size(state_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,state_size).x > state_w - 4:
+	if portrait and title_shown and FONT.get_string_size(state_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,state_size).x > state_w - 4:
 		state_label.text=short_state(state_label.text)
 	if portrait and FONT.get_string_size(state_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,state_size).x > state_w - 4:
 		state_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -367,15 +408,33 @@ func _layout() -> void:
 	var state_h:=maxf(20.0,line_h) if portrait else 20.0
 	state_label.add_theme_font_size_override("font_size",state_size)
 	var foot:=bottom-120-state_extra
-	_place(final_label,x0,roster_y,col,line_h if portrait else 17.0)
+	# R53: the landscape lineup takes the left column when it has the room.
+	lineup_left=not portrait and foot-roster_y>=LINEUP_LEFT_MIN_H
+	lineup_replaced=hero_names(replaced_ids) if lineup_left else PackedStringArray()
+	_place(final_label,x0,roster_y,roster_w if lineup_left else col,line_h if portrait else 17.0)
 	_place(preview_label,x0+8+col,roster_y,col,line_h if portrait else 17.0)
 	var roster_top:=roster_y+(line_h+2.0 if portrait else 19.0)
-	preview_label.visible=not same
+	preview_label.visible=not same and not lineup_left
+	if lineup_left and not same:final_label.text="選後・"+str(_current().name)
 	# R52: in portrait an unchanged roster is one line of names, which frees two
 	# rows for the benefit/cost text (the lineup shows portraits when it fits).
-	var compact:=same and portrait
-	# A layout from a resize keeps no joined line from a compact page before.
-	if not compact and portrait_names[0].text.contains("・"):_fill_roster(current_ids,portraits,portrait_names,false)
+	# R53: not on a narrow phone, where the lineup never fits: there the three
+	# keep their portrait rows.
+	var compact:=same and portrait and not narrow
+	# R53: ...and only while the lineup below it still draws the three at least
+	# STRIP_MAX px (a long benefit text left a 390 px phone 31 px cells).
+	if compact:
+		var lineup_room:=minf(220.0,foot-4.0-(roster_top+2.0*line_h+11.0+_detail_height(w,roundi(13*scale),0)))
+		var lineup_font:=roundi(12*scale)
+		compact=lineup_room>=110.0 and minf((lineup_room-16.0-lineup_font-8.0-lineup_font)*0.62,w*0.24)-6.0>=STRIP_MAX
+	# R53: on a narrow phone (or when the lineup would be small) an unchanged
+	# roster is one strip of three cells, portrait over name: one row, and the
+	# portraits stay large.
+	strip=same and portrait and not compact
+	# A layout from a resize keeps no joined line (compact) or bare name (strip)
+	# from a page before.
+	if not compact:_fill_roster(current_ids,portraits,portrait_names,false)
+	for label in portrait_names:label.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
 	var row_h:=minf(72,maxf(22,(foot-17-roster_y)/3))
 	if compact:
 		row_h=line_h
@@ -384,54 +443,116 @@ func _layout() -> void:
 		var text_need:=FONT.get_multiline_string_size(detail.text,HORIZONTAL_ALIGNMENT_LEFT,w-4,roundi(13*scale)).y+8
 		row_h=clampf((foot-text_need-roster_top-(line_h+3.0))/3.0,24.0 if narrow else 26.0,40.0)
 	# Portraits grow only into width the longest roster name does not need.
-	var name_need:=0.0
-	for label in portrait_names+preview_names:
-		name_need=maxf(name_need,FONT.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(12*scale)).x)
-	var image_cap:=clampf(col-name_need-9,18.0,64.0)
+	# R53: in portrait the names step down (not below the page floor) before
+	# the portraits give up width: R52's 18 px inset left a 320 px phone at the
+	# largest UI size with 19 px portraits (R51: 25).
+	var name_size:=roundi(12*scale)
+	var name_need:=_name_need(name_size,same)
+	# R53: 3 px between a portrait and its name, 4 px to the column's end.
+	while portrait and not compact and name_size>PORTRAIT_FLOOR and col-name_need-7<minf(64.0,row_h-2):
+		name_size-=1
+		name_need=_name_need(name_size,same)
+	var image_cap:=clampf(col-name_need-7,18.0,64.0)
 	for number in range(3):
 		var y:=roster_top+number*row_h
 		var image_size:=minf(minf(64,row_h-2),image_cap)
 		_place(portraits[number],x0,y,image_size,image_size)
-		_place(portrait_names[number],x0+4+image_size,y,col-image_size-5,image_size)
+		_place(portrait_names[number],x0+3+image_size,y,col-image_size-4,image_size)
 		_place(preview_portraits[number],x0+8+col,y,image_size,image_size)
-		_place(preview_names[number],x0+12+col+image_size,y,col-image_size-5,image_size)
-		preview_portraits[number].visible=not same
-		preview_names[number].visible=not same
-		portraits[number].visible=not compact
-		portrait_names[number].visible=not compact or number==0
-		for label in [portrait_names[number],preview_names[number]]:label.add_theme_font_size_override("font_size",roundi(12*scale))
+		_place(preview_names[number],x0+11+col+image_size,y,col-image_size-4,image_size)
+		preview_portraits[number].visible=not same and not lineup_left
+		preview_names[number].visible=not same and not lineup_left
+		portraits[number].visible=not compact and not lineup_left
+		portrait_names[number].visible=(not compact or number==0) and not lineup_left
+		for label in [portrait_names[number],preview_names[number]]:label.add_theme_font_size_override("font_size",name_size)
 	if compact:
 		portrait_names[0].text="・".join(hero_names(current_ids))
 		_place(portrait_names[0],x0,roster_top,w,line_h)
-	var swap_y:=roster_top+(1 if compact else 3)*row_h+(2.0 if compact else 0.0)
+	var strip_h:=0.0
+	if strip:
+		var area:=foot-_detail_height(w,roundi(13*scale),0)-roster_top-(line_h+3.0)
+		var image:=clampf(area-line_h-4.0,24.0,STRIP_MAX)
+		var cell_w:=w/3.0
+		var names:=hero_names(current_ids)
+		var strip_size:=roundi(12*scale)
+		while strip_size>PORTRAIT_FLOOR and Array(names).any(func(n):return FONT.get_string_size(n,HORIZONTAL_ALIGNMENT_LEFT,-1,strip_size).x>cell_w-8):
+			strip_size-=1
+		for number in range(3):
+			_place(portraits[number],x0+number*cell_w+(cell_w-image)*0.5,roster_top,image,image)
+			portrait_names[number].text=names[number]
+			portrait_names[number].horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			portrait_names[number].add_theme_font_size_override("font_size",strip_size)
+			_place(portrait_names[number],x0+number*cell_w,roster_top+image+2.0,cell_w,line_h)
+		strip_h=image+2.0+line_h+2.0
+	var swap_y:=roster_top+strip_h if strip else roster_top+(1 if compact else 3)*row_h+(2.0 if compact else 0.0)
 	_place(swap_label,x0,swap_y,w if portrait else roster_w,line_h if portrait else 22.0)
 	var detail_y:=swap_y+line_h+3.0 if portrait else body_y+32
 	var detail_w:=w if portrait else w-roster_w-12
 	var detail_room:=maxf(28,foot-detail_y)
 	# R52: on a portrait page the benefit/cost text steps down to fit its room,
 	# not below the normal UI size's 13 px.
-	var detail_size:=roundi(13*scale)
-	while portrait and detail_size>maxi(13,PORTRAIT_FLOOR) and FONT.get_multiline_string_size(detail.text,HORIZONTAL_ALIGNMENT_LEFT,detail_w-4,detail_size).y+8>detail_room:
+	# R53: beside a landscape lineup the text column has the room for 15 px.
+	var detail_size:=roundi((17 if lineup_left else 13)*scale)
+	var detail_gap:=10 if lineup_left else 0
+	detail.add_theme_constant_override("line_spacing",detail_gap)
+	var detail_text_w:=detail_w-CARD_PAD*2.0 if lineup_left else detail_w
+	while (portrait or lineup_left) and detail_size>maxi(13,PORTRAIT_FLOOR) and _detail_height(detail_text_w,detail_size,detail_gap)+(30 if lineup_left else 0)>detail_room:
 		detail_size-=1
 	detail.add_theme_font_size_override("font_size",detail_size)
-	var detail_h:=minf(detail_room,FONT.get_multiline_string_size(detail.text,HORIZONTAL_ALIGNMENT_LEFT,detail_w-4,detail_size).y+8)
-	_place(detail,x0 if portrait else 24+roster_w,detail_y,detail_w,detail_room if detail_room-detail_h<110 else detail_h)
-	var lineup_y:=detail_y+detail_h+6
-	var lineup_h:=foot-4-lineup_y
-	lineup.visible=lineup_h>=110
-	_place(lineup,x0 if portrait else 24+roster_w,lineup_y,detail_w,minf(lineup_h,220))
+	var detail_h:=minf(detail_room,_detail_height(detail_text_w,detail_size,detail_gap))
+	_place(detail,x0 if portrait else 24+roster_w,detail_y,detail_w,detail_room if detail_room-detail_h<110 and not lineup_left else detail_h)
+	node_card.visible=lineup_left
+	if lineup_left:
+		# The node card runs as tall as the lineup; its words sit CARD_PAD in.
+		var card_x:=24+roster_w
+		var card_h:=foot-4-body_y
+		_place(node_card,card_x,body_y,detail_w,card_h)
+		# The title, the benefit/cost text and the 起始節點 line sit as one
+		# block, centred in the card.
+		var block_h:=34.0+detail_h+10.0+22.0
+		var block_y:=body_y+maxf(CARD_PAD*0.5,(card_h-block_h)*0.5)
+		title.add_theme_font_size_override("font_size",roundi(19*scale))
+		_place(title,card_x+CARD_PAD,block_y,detail_w-CARD_PAD*2.0,30)
+		while title.get_theme_font_size("font_size")>10 and FONT.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,title.get_theme_font_size("font_size")).x>title.size.x-4:
+			title.add_theme_font_size_override("font_size",title.get_theme_font_size("font_size")-1)
+		_place(detail,card_x+CARD_PAD,block_y+34.0,detail_w-CARD_PAD*2.0,detail_h)
+		_place(swap_label,card_x+CARD_PAD,block_y+34.0+detail_h+10.0,detail_w-CARD_PAD*2.0,22.0)
+		_place(lineup,x0,roster_top,roster_w,foot-4-roster_top)
+		lineup.visible=true
+	else:
+		var lineup_y:=detail_y+detail_h+6
+		var lineup_h:=foot-4-lineup_y
+		# R53: the lineup is the only drawing of the chosen three: in portrait
+		# it shows only beside the one-line roster (compact).
+		lineup.visible=lineup_h>=110 and (compact or not portrait and same)
+		_place(lineup,x0 if portrait else 24+roster_w,lineup_y,detail_w,minf(lineup_h,220))
 	lineup.queue_redraw()
 	_place(state_label,x0 if portrait else 24+roster_w,bottom-118-state_extra,state_w,state_h+state_extra)
 	_publish()
 
+# R53: the widest roster name at this size (the 選後 column only when shown).
+func _name_need(font_size: int,same: bool) -> float:
+	var need:=0.0
+	var labels: Array[Label]=portrait_names.duplicate()
+	if not same:labels.append_array(preview_names)
+	for label in labels:
+		need=maxf(need,FONT.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x)
+	return need
+
+# R53: the benefit/cost text's height at this size and line gap.
+func _detail_height(width: float,font_size: int,gap: int) -> float:
+	var text_size:=FONT.get_multiline_string_size(detail.text,HORIZONTAL_ALIGNMENT_LEFT,width-4,font_size)
+	var lines:=maxi(1,roundi(text_size.y/maxf(1.0,FONT.get_height(font_size))))
+	return text_size.y+8.0+float((lines-1)*gap)
+
 # R52: the choices' size and rows. Landscape keeps one 50 px row at the base
 # size; portrait steps the words down to the floor, then splits into two rows.
-func _fit_chips(count: int,w: float,portrait: bool,scale: float) -> Dictionary:
+func _fit_chips(count: int,w: float,portrait: bool,scale: float,spacing: float=CHIP_SPACING) -> Dictionary:
 	var start:=roundi(12*scale)
 	if not portrait:
 		return {"size":start,"per_row":count,"rows":1,"h":50.0}
 	for per_row: int in [count,ceili(count/2.0)]:
-		var cell: float=(w-4.0*(per_row-1))/per_row
+		var cell: float=(w-spacing*(per_row-1))/per_row
 		var font_size:=start
 		while true:
 			if chips_fit(count,font_size,cell):
@@ -477,9 +598,10 @@ func _draw_lineup() -> void:
 	var scale:=PlayerSettings.get_ui_scale_multiplier()
 	var font_size:=roundi(12*scale)
 	lineup.draw_string(FONT,Vector2(10,8+font_size),"選後站位（隊長在前，下一場實際先發）",HORIZONTAL_ALIGNMENT_LEFT,box.size.x-20,font_size,Color("9fc6d4"))
-	var top:=16.0+font_size
-	var cell:=minf((box.size.y-top-8-font_size)*0.62,box.size.x*0.24)
-	var centers:=[Vector2(box.size.x*0.5,top+cell*0.5),Vector2(box.size.x*0.5-cell*1.15,top+cell*0.95),Vector2(box.size.x*0.5+cell*1.15,top+cell*0.95)]
+	# R53: beside the lineup the heroes it replaces are named on its last line.
+	var replaced_room:=float(font_size)+8.0 if not lineup_replaced.is_empty() else 0.0
+	var cell:=lineup_cell(box.size,font_size)
+	var centers:=lineup_centers(box.size,font_size)
 	for number in range(mini(3,lineup_textures.size())):
 		var center: Vector2=centers[number]
 		var incoming:=not current_ids.has(candidate_ids[number])
@@ -489,7 +611,28 @@ func _draw_lineup() -> void:
 		if lineup_textures[number]!=null:
 			lineup.draw_texture_rect(lineup_textures[number],frame.grow(-3),false)
 		var tag:=("先發 " if incoming else "")+lineup_names[number]
-		lineup.draw_string(FONT,Vector2(frame.position.x-20,frame.end.y+font_size+2),tag,HORIZONTAL_ALIGNMENT_CENTER,cell+40,font_size,Color("ffdc82") if incoming else Color("eaf2f3"))
+		# R53: the left-column lineup names its heroes at 14 px.
+		var name_size:=roundi((14 if lineup_left else 12)*scale)
+		lineup.draw_string(FONT,Vector2(frame.position.x-20,frame.end.y+name_size+2),tag,HORIZONTAL_ALIGNMENT_CENTER,cell+40,name_size,Color("ffdc82") if incoming else Color("eaf2f3"))
+	if replaced_room>0.0:
+		lineup.draw_string(FONT,Vector2(10,box.size.y-8),"換下："+"、".join(lineup_replaced),HORIZONTAL_ALIGNMENT_LEFT,box.size.x-20,font_size,Color("f8a3a1"))
+
+# R53: the lineup's cell size and centres (shared by the drawing and tests).
+func lineup_cell(box_size: Vector2,font_size: int) -> float:
+	var top:=16.0+font_size
+	var replaced_room:=float(font_size)+8.0 if not lineup_replaced.is_empty() else 0.0
+	# R53: the left-column lineup may use more of its width (the formation is
+	# 3.3 cells wide).
+	return minf((box_size.y-top-8-font_size-replaced_room)*0.62,box_size.x*(0.27 if lineup_left else 0.24))
+
+# R53: the formation sits centred between the caption and the bottom line.
+func lineup_centers(box_size: Vector2,font_size: int) -> Array:
+	var top:=16.0+font_size
+	var cell:=lineup_cell(box_size,font_size)
+	var replaced_room:=float(font_size)+8.0 if not lineup_replaced.is_empty() else 0.0
+	var formation_h:=cell*1.45+font_size+4.0
+	top+=maxf(0.0,(box_size.y-8.0-replaced_room-top-formation_h)*0.5)
+	return [Vector2(box_size.x*0.5,top+cell*0.5),Vector2(box_size.x*0.5-cell*1.15,top+cell*0.95),Vector2(box_size.x*0.5+cell*1.15,top+cell*0.95)]
 
 func _fit_font(label: Label,start: int,minimum: int) -> void:
 	var font_size:=start
