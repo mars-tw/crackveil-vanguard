@@ -107,6 +107,8 @@ static func publish(hud: Node, stats: Dictionary) -> void:
 		r53a["hurt"] = hud.captain_hurt_probe()
 		r53a["clarity"] = (load("res://scripts/vfx/combat_clarity.gd") as GDScript).call("probe", hud)
 		payload["r53a"] = r53a
+		# R53 (B line): formation, enemy cues and walk-to hints as drawn.
+		payload["r53_lines"] = (load("res://scripts/vfx/combat_lines.gd") as GDScript).call("probe", hud)
 	JavaScriptBridge.eval("window.__cvR32Runtime = %s" % JSON.stringify(payload), true)
 
 static func _layout_box(rect: Rect2, units: float) -> Array:

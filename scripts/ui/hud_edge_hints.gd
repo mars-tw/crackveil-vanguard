@@ -33,6 +33,14 @@ const TARGET_INSET := 10.0
 const TARGET_LABEL_SIZE := 13
 const TARGET_FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 var target_hints: Array[Dictionary] = []
+# R53 (B4): a 時輪工坊 socket out of sight (forge_core.socket_hidden: past the
+# edge or under the top bar) gets the same kind of hint: the socket's colour
+# ring with gear teeth, an arrow at the socket and 「近座・走N秒」. In the R52
+# review the near socket sat under the top bar and its plate's tether ran up
+# under the bar, so the player saw a line into the HUD and no socket.
+const SOCKET_TITLES := {"near": "近座", "far": "遠座"}
+const SOCKET_TONES := {"near": Color("9fe3ff"), "far": Color("f2c66d")}
+const SOCKET_INK := Color("0d1426")
 
 func _ready() -> void:
 	name = "EdgeHints"
@@ -44,6 +52,7 @@ func _process(_delta: float) -> void:
 	var before := hints.size() + target_hints.size()
 	hints.clear()
 	target_hints.clear()
+	hint_taken.clear()
 	if GameManager.game_running and not get_tree().paused and is_inside_tree():
 		_collect()
 	visible = not hints.is_empty() or not target_hints.is_empty()
@@ -104,7 +113,109 @@ func _collect_targets(to_layout: Transform2D, view: Rect2, blockers: Array[Rect2
 				continue
 			var seconds := walk_seconds(target as Node2D)
 			var label := "走%d秒" % seconds
-			target_hints.append({"center": center, "at": at, "kind": "bloom", "seconds": seconds, "label": label, "label_box": target_label_box(at, at.direction_to(center), label, view, blockers)})
+			var box := target_label_box(at, at.direction_to(center), label, view, blockers)
+			_take(at, center, box)
+			target_hints.append({"center": center, "at": at, "kind": "bloom", "seconds": seconds, "label": label, "label_box": box})
+	# R53: sockets out of sight, near first
+	for core in get_tree().get_nodes_in_group("forge_cores"):
+		if not (core is Node2D) or bool(core.get("done")) or not (core as Node2D).is_inside_tree() or not core.has_method("socket_hidden"):
+			continue
+		for id in ["near", "far"]:
+			if not bool(core.socket_hidden(id)):
+				continue
+			var spot: Vector2 = core.socket_global(id)
+			var center: Vector2 = to_layout * spot
+			var seconds := socket_walk_seconds(spot, bool(core.get("carried")))
+			var label := socket_label(id, seconds)
+			var placed := _place_apart(center, label, view, blockers)
+			if placed.is_empty():
+				continue
+			_take(placed.at, center, placed.label_box)
+			target_hints.append({"center": center, "at": placed.at, "kind": "socket_" + id, "seconds": seconds, "label": label, "label_box": placed.label_box})
+
+# R53: both sockets out of sight on the same side landed on one spot, and a
+# phone edge spot could leave the icon in the top bar. A later hint walks the
+# edge until its icon, arrow and label match the forge gate: on screen, off
+# the HUD, and clear of hints already placed.
+var hint_taken: Array[Rect2] = []
+
+func _icon_rect(at: Vector2) -> Rect2:
+	return Rect2(at - Vector2.ONE * (TARGET_ICON + 3.0), Vector2.ONE * (TARGET_ICON + 3.0) * 2.0)
+
+func _take(at: Vector2, _center: Vector2, box: Rect2) -> void:
+	hint_taken.append(_icon_rect(at))
+	hint_taken.append(box)
+
+func _is_taken(at: Vector2, box: Rect2) -> bool:
+	var icon := _icon_rect(at)
+	for rect in hint_taken:
+		if rect.intersects(icon) or rect.intersects(box):
+			return true
+	return false
+
+func _arrow_whole(at: Vector2, center: Vector2) -> Rect2:
+	var direction := at.direction_to(center)
+	if direction == Vector2.ZERO:
+		direction = Vector2.UP
+	var tip := at + direction * (TARGET_ICON + 17.0)
+	return _icon_rect(at).expand(tip + direction * 3.0).expand(tip - direction * 14.0 + direction.orthogonal() * 12.0).expand(tip - direction * 14.0 - direction.orthogonal() * 12.0)
+
+func _hint_clear(at: Vector2, center: Vector2, label: String, view: Rect2, blockers: Array[Rect2]) -> Dictionary:
+	var box := target_label_box(at, at.direction_to(center), label, view, blockers)
+	var icon := _icon_rect(at)
+	var whole := _arrow_whole(at, center)
+	if not view.encloses(whole) or not view.encloses(box):
+		return {}
+	for rect in blockers:
+		if rect.intersects(icon) or rect.intersects(box):
+			return {}
+	if _is_taken(at, box):
+		return {}
+	return {"at": at, "label_box": box}
+
+func _clamp_hint(spot: Vector2, view: Rect2) -> Vector2:
+	var inset := TARGET_ICON + 22.0
+	var room := view.grow(-inset)
+	if not room.has_area():
+		return view.get_center()
+	return Vector2(clampf(spot.x, room.position.x, room.end.x), clampf(spot.y, room.position.y, room.end.y))
+
+func _place_apart(center: Vector2, label: String, view: Rect2, blockers: Array[Rect2]) -> Dictionary:
+	var origin := hint_spot(center, view, blockers)
+	if not origin.is_finite():
+		origin = _clamp_hint(center, view)
+	var text := TARGET_FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, TARGET_LABEL_SIZE)
+	var step := maxf(text.x + 20.0, (TARGET_ICON + 3.0) * 2.0 + 12.0)
+	var direction := origin.direction_to(center)
+	if direction == Vector2.ZERO:
+		direction = Vector2.UP
+	var along := direction.orthogonal()
+	var candidates: Array[Vector2] = [origin]
+	for k in range(1, 16):
+		candidates.append(origin + along * step * float(k))
+		candidates.append(origin - along * step * float(k))
+		candidates.append(origin + direction * (step * 0.45) * float(k))
+	for spot in candidates:
+		var placed := _hint_clear(_clamp_hint(spot, view), center, label, view, blockers)
+		if not placed.is_empty():
+			return placed
+	return {}
+
+static func socket_label(id: String, seconds: int) -> String:
+	return "%s・走%d秒" % [SOCKET_TITLES.get(id, "近座"), seconds]
+
+# Seconds of walking from the captain into the socket's ring (slower while
+# carrying the core, as forge_core.gd slows the captain).
+static func socket_walk_seconds(spot: Vector2, carried: bool) -> int:
+	var captain: Node2D = GameManager.player
+	if not is_instance_valid(captain):
+		return 1
+	var forge: GDScript = load("res://scripts/vfx/forge_core.gd")
+	var distance := maxf(0.0, captain.global_position.distance_to(spot) - float(forge.SOCKET_RADIUS) * 0.6)
+	var speed := maxf(60.0, float(captain.get("move_speed")) if captain.get("move_speed") != null else 220.0)
+	if carried:
+		speed *= 1.0 - float(forge.CARRY_SLOW)
+	return maxi(1, ceili(distance / speed))
 
 static func target_in_sight(center: Vector2, view: Rect2, blockers: Array[Rect2]) -> bool:
 	if not view.grow(-TARGET_INSET).has_point(center):
@@ -221,6 +332,9 @@ func _draw_target(target: Dictionary) -> void:
 	var direction: Vector2 = at.direction_to(target.center)
 	if direction == Vector2.ZERO:
 		direction = Vector2.UP
+	if str(target.kind).begins_with("socket_"):
+		_draw_socket_target(target, at, direction)
+		return
 	draw_circle(at, TARGET_ICON + 3.0, BLOOM_INK)
 	draw_arc(at, TARGET_ICON, 0.0, TAU, 32, BLOOM_VIOLET, 4.0, true)
 	for i in range(6):
@@ -238,3 +352,25 @@ func _draw_target(target: Dictionary) -> void:
 	draw_rect(box, Color(BLOOM_INK, 0.94), true)
 	draw_rect(box, BLOOM_VIOLET, false, 1.5)
 	draw_string(TARGET_FONT, box.position + Vector2(6.0, float(TARGET_LABEL_SIZE) + 3.0), str(target.label), HORIZONTAL_ALIGNMENT_LEFT, -1, TARGET_LABEL_SIZE, BLOOM_WHITE)
+
+# R53: a socket's hint: its colour ring with eight gear teeth on a dark disc,
+# a chevron at the socket and 「近座・走N秒」 in a plate of the same colour.
+func _draw_socket_target(target: Dictionary, at: Vector2, direction: Vector2) -> void:
+	var tone: Color = SOCKET_TONES.get(str(target.kind).trim_prefix("socket_"), SOCKET_TONES.near)
+	draw_circle(at, TARGET_ICON + 3.0, SOCKET_INK)
+	for i in range(8):
+		var tooth := Vector2.RIGHT.rotated(TAU * float(i) / 8.0)
+		var side := tooth.orthogonal() * 2.6
+		draw_colored_polygon(PackedVector2Array([at + tooth * 9.0 - side, at + tooth * 9.0 + side, at + tooth * 14.0 + side, at + tooth * 14.0 - side]), tone)
+	draw_arc(at, 8.5, 0.0, TAU, 24, tone, 3.0, true)
+	draw_circle(at, 3.0, tone)
+	draw_arc(at, TARGET_ICON + 1.5, 0.0, TAU, 32, tone, 2.0, true)
+	var tip := at + direction * (TARGET_ICON + 17.0)
+	var side2 := direction.orthogonal() * 10.0
+	var chevron := PackedVector2Array([tip - direction * 12.0 - side2, tip, tip - direction * 12.0 + side2])
+	draw_polyline(chevron, SOCKET_INK, 9.0, true)
+	draw_polyline(chevron, tone, 5.0, true)
+	var box: Rect2 = target.label_box
+	draw_rect(box, Color(SOCKET_INK, 0.94), true)
+	draw_rect(box, tone, false, 1.5)
+	draw_string(TARGET_FONT, box.position + Vector2(6.0, float(TARGET_LABEL_SIZE) + 3.0), str(target.label), HORIZONTAL_ALIGNMENT_LEFT, -1, TARGET_LABEL_SIZE, Color("fff3d6"))

@@ -3,7 +3,9 @@ extends Node2D
 const MOBILE := preload("res://scripts/services/mobile_tuning.gd")
 const REDRAW_INTERVAL := 1.0 / 30.0
 const DANGER := Color("ff4569")
-const ORDINARY := Color("e59468")
+# R53 (B1): ordinary cues join the enemy's red family (combat_lines.gd); the
+# R49 salmon e59468 sat next to the orange-red wedge arrow of R52.
+const ORDINARY := Color("e8707e")
 const INK := Color("321628")
 const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 var active := false

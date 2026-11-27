@@ -101,6 +101,11 @@ var _hud_buttons: Array[Control] = []
 # readable over enemies at the screen edge, is laid out in _draw and painted on
 # the text layer. pointer_marks holds that layout for the text layer's draw.
 const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
+# R53 (B2): one walk-to hint at a time. While a bud or a gear core is up, the
+# seal's edge pointer, the line from the 第N道 marker and the arrow beside the
+# captain wait (layouts unchanged; only those three marks are not drawn).
+const LINES := preload("res://scripts/vfx/combat_lines.gd")
+var guides_wait := false
 var pointer_marks := {}
 
 func required_formation() -> String:
@@ -1251,7 +1256,7 @@ static func link_points(marker: Rect2, seal: Vector2) -> PackedVector2Array:
 	return PackedVector2Array([near, seal + near.direction_to(seal) * -34.0])
 
 func _draw_marker_link() -> void:
-	if marker_link.size() != 2 or not is_instance_valid(marker_label) or not marker_label.visible:
+	if marker_link.size() != 2 or not is_instance_valid(marker_label) or not marker_label.visible or guides_wait:
 		return
 	var to_local := (get_viewport().get_canvas_transform() * get_global_transform()).affine_inverse()
 	var a: Vector2 = to_local * marker_link[0]
@@ -1389,7 +1394,7 @@ func _pointer_off_blockers(point: Vector2, view: Rect2) -> Vector2:
 
 # Runs on the text layer: the edge pointer laid out by _draw, over the units.
 func _draw_pointer_marks() -> void:
-	if pointer_marks.is_empty():
+	if pointer_marks.is_empty() or guides_wait:
 		return
 	var point: Vector2 = pointer_marks.point
 	var tip: Vector2 = pointer_marks.tip
@@ -1792,6 +1797,7 @@ func _draw() -> void:
 		seal_plate_bounds = Rect2()
 		if is_instance_valid(plate_layer):
 			Enemy.clear_label_areas(plate_layer)
+	guides_wait = LINES.walk_target_up(self)
 	if not is_instance_valid(GameManager.player):
 		return
 	if not CLARITY.r50_layout and seal_flash_time < SEAL_FLASH_SECONDS and seal_flash_text != "":
@@ -1900,7 +1906,7 @@ func _draw() -> void:
 		CLARITY.rec_line(self, PackedVector2Array([anchor+Vector2(23,-23),anchor+Vector2(-23,23)]), 5.0, "seal")
 	var captain: Node2D = GameManager.player
 	var direction := captain.global_position.direction_to(anchor)
-	if captain.global_position.distance_to(anchor) > CAPTAIN_RADIUS:
+	if captain.global_position.distance_to(anchor) > CAPTAIN_RADIUS and not guides_wait:
 		# R52: drawn in the seal's own edge colour on a dark line. In the R51
 		# review the formation-orange chevron beside the captain read as the
 		# captain's travel arrow, so the wedge's tip looked like it pointed the

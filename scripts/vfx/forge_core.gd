@@ -539,6 +539,43 @@ func socket_global(id: String) -> Vector2:
 func socket_half(id: String) -> float:
 	return SOCKET_RADIUS * (1.2 if textures.has(id) else 1.0)
 
+# R53 (B4): a socket the player cannot see whole (past the screen edge, or
+# under the top bar or another HUD box, as the camera follows the captain) is
+# shown by an edge hint instead (hud_edge_hints.gd: the socket's icon, an
+# arrow and 「近座・走N秒」). Its plate, its tether and its dashed route are
+# then not drawn, so no line runs under the top bar (R52 image 23). Decided
+# once per frame for every caller; it comes back only once the whole socket
+# clears the edge and the HUD by SOCKET_CLEAR layout px (no flicker).
+const SOCKET_CLEAR := 8.0
+var _hidden := {"near": false, "far": false}
+# what the last draw of the marks used, for the probe and tests
+var marks_hidden := {"near": false, "far": false}
+var _hidden_frame := -1
+
+func socket_hidden(id: String) -> bool:
+	if done or not is_inside_tree():
+		return false
+	var frame := Engine.get_process_frames()
+	if frame != _hidden_frame:
+		_hidden_frame = frame
+		var xf := get_viewport().get_canvas_transform() * get_global_transform()
+		var size := get_viewport().get_visible_rect().size
+		var unit := size.x / maxf(1.0, MobileTuning.ui_layout_size(size).x)
+		var view := Rect2(Vector2.ZERO, size)
+		var hud := Enemy.hud_areas()
+		for key in ["near", "far"]:
+			var half := socket_half(key)
+			var area: Rect2 = xf * Rect2(Vector2(sockets[key]) - Vector2.ONE * half, Vector2.ONE * half * 2.0)
+			if bool(_hidden[key]):
+				var grown: Array[Rect2] = []
+				for rect in hud:
+					grown.append(rect.grow(SOCKET_CLEAR * unit))
+				_hidden[key] = not (view.grow(-SOCKET_CLEAR * unit).encloses(area) and covered(area, grown) <= 0.0)
+			else:
+				# (the R52 drop rule allows 0.5 px² of HUD edge, so does this)
+				_hidden[key] = not (view.grow(0.5).encloses(area) and covered(area, hud) <= 0.5)
+	return bool(_hidden.get(id, false))
+
 func socket_under(at: Vector2) -> String:
 	for id in ["far", "near"]:
 		if at.distance_to(socket_global(id)) <= SOCKET_RADIUS:
@@ -786,7 +823,8 @@ func _draw() -> void:
 	for id in ["near", "far"]:
 		var to: Vector2 = sockets[id]
 		var tone: Color = BRASS if id == "far" else NEAR_TONE
-		if from.distance_to(to) > SOCKET_RADIUS + 30.0:
+		# R53: no route into a socket out of sight (its edge hint shows the way)
+		if from.distance_to(to) > SOCKET_RADIUS + 30.0 and not socket_hidden(id):
 			var dir := from.direction_to(to)
 			draw_dashed_line(from + dir * 30.0, to - dir * (SOCKET_RADIUS + 4.0), Color(tone, 0.55), 2.0, 10.0, true)
 		_socket(id, to, 1.0)
@@ -987,7 +1025,10 @@ func _draw_marks() -> void:
 			var at: Vector2 = sockets[id]
 			if is_inside_tree():
 				Enemy.reserve_label_area(xf * Rect2(at - Vector2.ONE * socket_half(id), Vector2.ONE * socket_half(id) * 2.0), mark_layer)
-			_draw_socket_plate(id, at, xf)
+			# R53: a socket out of sight has its edge hint instead of a plate
+			marks_hidden[id] = socket_hidden(id)
+			if not socket_hidden(id):
+				_draw_socket_plate(id, at, xf)
 		var from := to_local(core_global())
 		if carried:
 			_timer_ring(mark_layer, from)

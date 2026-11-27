@@ -130,7 +130,10 @@ func _static_checks() -> void:
 	for point in wedge:
 		tip = maxf(tip, point.x)
 		lateral += point.y
-	check(tip > 150.0 and absf(lateral) < 1.0 and wedge[0].x < 0.0 and wedge[0].y < -180.0 and wedge[TEMPLATE.POINTS - 1].y > 180.0, "wedge is a forward V from back-left to back-right (tip %.0f)" % tip)
+	# R53 (B1) rule change: the wedge V is small with the captain at its point
+	# (R51 traced the slots: tip > 150, arms past ±180); still a forward V
+	# from back-left to back-right.
+	check(tip > 0.0 and absf(lateral) < 1.0 and wedge[0].x < 0.0 and wedge[0].y < 0.0 and wedge[TEMPLATE.POINTS - 1].y > 0.0, "wedge is a forward V from back-left to back-right (tip %.0f)" % tip)
 	for point in ring:
 		check(absf(point.length() - SQUAD.RING_INNER_RADIUS) < 0.5, "ring point on the inner ring")
 	var slots: Array = TEMPLATE.scatter_slots()

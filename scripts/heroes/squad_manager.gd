@@ -557,7 +557,10 @@ func _draw() -> void:
 	bond_text_layer.queue_redraw()
 	if leader == null or not is_instance_valid(leader) or not GameManager.game_running:
 		return
-	var color: Color = get_formation_definition().get("color", Color.WHITE)
+	# R53 (B1): the marks on the ground take the ground template's colour (the
+	# wedge's pale lemon, not the HUD's orange-red), so nothing of ours on the
+	# field shares the enemy cues' red family (combat_lines.gd).
+	var color: Color = GROUND_TEMPLATE.COLORS.get(formation_id, get_formation_definition().get("color", Color.WHITE))
 	var origin := to_local(leader.global_position)
 	var forward: Vector2 = leader.get_locomotion_facing_direction()
 	if is_instance_valid(nearest_threat) and nearest_threat.is_active:
@@ -571,10 +574,10 @@ func _draw() -> void:
 		for angle in range(8):
 			var point := origin + Vector2.from_angle(angle * TAU / 8) * RING_INNER_RADIUS
 			draw_line(point - Vector2(4, 0), point + Vector2(4, 0), color, 2, true)
-	elif formation_id == "wedge":
-		var tip := origin + forward * 135
-		var side := forward.orthogonal() * 70
-		draw_polyline(PackedVector2Array([origin + side, tip, origin - side]), Color(color, formation_link_alpha()), 2.0, true)
+	# R53 (B1): no second wedge V here. The R42 thin V (tip 135 px ahead, the
+	# captain at its open end) doubled the ground template's V; the template
+	# now draws the wedge as a small V with the captain at its point. The small
+	# chevrons at each member's feet went too (more arrows); foot rings stay.
 	for member in get_members():
 		if not is_instance_valid(member) or not member.is_alive:
 			continue
@@ -595,9 +598,6 @@ func _draw() -> void:
 			var radius: float = member.get_pickup_radius()
 			for segment in range(12):
 				draw_arc(point, radius, segment * TAU / 12, (segment + 0.55) * TAU / 12, 4, Color(color, scatter_ring_alpha()), 1.8, true)
-		elif formation_id == "wedge":
-			var tip := point + forward * 36
-			draw_polyline(PackedVector2Array([tip-forward.rotated(-0.65)*12,tip,tip-forward.rotated(0.65)*12]),Color(color,0.9),2,true)
 	if formation_indicator_timer > 0.0:
 		_draw_formation_switch(origin, forward, color)
 	if bond_reveal_timer > 0:
