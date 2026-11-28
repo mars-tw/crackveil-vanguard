@@ -91,8 +91,15 @@ def main():
         raise ValueError("Official Editor executable missing")
     if os.name != "nt":
         godot.chmod(0o755)
-    (godot.parent / "_sc_").write_text("")
-    templates = godot.parent / "editor_data/export_templates/4.7.2.stable"
+    if platform.system() == "Darwin":
+        # Beside the .app, not inside it. Godot then reads editor/editor_data.
+        app = editor / "Godot.app"
+        (app.parent / "_sc_").write_text("")
+        template_root = app.parent / "editor_data"
+    else:
+        (godot.parent / "_sc_").write_text("")
+        template_root = godot.parent / "editor_data"
+    templates = template_root / "export_templates/4.7.2.stable"
     templates.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output / names[1]) as archive:
         for name in archive.namelist():
@@ -100,16 +107,7 @@ def main():
             if leaf in {"android_debug.apk", "android_release.apk", "android_source.zip", "ios.zip", "version.txt"}:
                 (templates / leaf).write_bytes(archive.read(name))
     if platform.system() == "Darwin":
-        # _sc_ inside the .app breaks the signature, so also mark the folder
-        # beside the bundle and copy templates to the default macOS data path.
-        app = editor / "Godot.app"
-        (app.parent / "_sc_").write_text("")
-        user_templates = pathlib.Path.home() / "Library/Application Support/Godot/export_templates/4.7.2.stable"
-        user_templates.mkdir(parents=True, exist_ok=True)
-        for leaf in templates.iterdir():
-            if leaf.is_file():
-                (user_templates / leaf.name).write_bytes(leaf.read_bytes())
-        subprocess.run(["xattr", "-cr", str(app)], check=False)
+        subprocess.run(["xattr", "-cr", str(editor / "Godot.app")], check=False)
     bundletool = output / "bundletool-1.18.3.jar"
     fetch("https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar", bundletool, BUNDLETOOL_SHA)
     android_build_tools = None
