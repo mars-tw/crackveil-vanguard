@@ -16,6 +16,14 @@ on:
         description: Approved SHA256 of that release's SHA256SUMS file
         required: true
         type: string
+      marketing_version:
+        description: Marketing version in the approved unsigned source zip name
+        required: false
+        type: choice
+        options:
+          - "1.0.0"
+          - "1.0.1"
+        default: "1.0.0"
 
 permissions:
   contents: read
@@ -37,12 +45,13 @@ jobs:
           PROJECT_ID: ${{ inputs.project_id }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           SUMS_SHA256: ${{ inputs.sums_sha256 }}
+          MARKETING_VERSION: ${{ inputs.marketing_version }}
         run: |
           python3 - <<'PY'
           import hashlib,json,os,pathlib,re,subprocess
           projects={'crackveil-vanguard':'CrackveilVanguard','seven-district-reckoning':'SevenDistrict'}
-          project=os.environ['PROJECT_ID'];tag=os.environ['RELEASE_TAG'];pin=os.environ['SUMS_SHA256'].lower()
-          if project not in projects or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}',tag) or not re.fullmatch(r'[0-9a-f]{64}',pin):raise SystemExit('Invalid approved project/tag/checksum pin')
+          project=os.environ['PROJECT_ID'];tag=os.environ['RELEASE_TAG'];pin=os.environ['SUMS_SHA256'].lower();version=os.environ['MARKETING_VERSION']
+          if project not in projects or version not in ('1.0.0','1.0.1') or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}',tag) or not re.fullmatch(r'[0-9a-f]{64}',pin):raise SystemExit('Invalid approved project/tag/checksum pin')
           repo=os.environ['GITHUB_REPOSITORY']
           if repo!='mars-tw/crackveil-vanguard':raise SystemExit('Source release must belong to the calling trusted repository')
           try:
@@ -57,7 +66,7 @@ jobs:
           except Exception:raise SystemExit('Cannot verify the same-repository draft release') from None
           if release.get('draft') is not True or release.get('tag_name')!=tag:raise SystemExit('Expected an actual DRAFT release')
           base=pathlib.Path(os.environ['RUNNER_TEMP'])/'godot-ios-input';base.mkdir(mode=0o700)
-          name=projects[project]+'-1.0.0-unsigned-source.zip'
+          name=projects[project]+'-'+version+'-unsigned-source.zip'
           metadata=project+'-source-verification.json'
           files=['SHA256SUMS',name,metadata,'ci_godot_ios_export.sh','ci_verify_godot_ios.py']
           assets={a.get('name') for a in release.get('assets',[])}
@@ -107,12 +116,13 @@ jobs:
           PROJECT_ID: ${{ inputs.project_id }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           SUMS_SHA256: ${{ inputs.sums_sha256 }}
+          MARKETING_VERSION: ${{ inputs.marketing_version }}
         run: |
           python3 - <<'PY'
           import hashlib,json,os,pathlib,re,subprocess
           names={'crackveil-vanguard':'CrackveilVanguard','seven-district-reckoning':'SevenDistrict'}
-          project=os.environ['PROJECT_ID'];base=pathlib.Path(os.environ['RUNNER_TEMP'])/'godot-ios-input';pin=os.environ['SUMS_SHA256'].lower()
-          if project not in names or not re.fullmatch('[0-9a-f]{64}',pin):raise SystemExit('Invalid approved pin/project')
+          project=os.environ['PROJECT_ID'];base=pathlib.Path(os.environ['RUNNER_TEMP'])/'godot-ios-input';pin=os.environ['SUMS_SHA256'].lower();version=os.environ['MARKETING_VERSION']
+          if project not in names or version not in ('1.0.0','1.0.1') or not re.fullmatch('[0-9a-f]{64}',pin):raise SystemExit('Invalid approved pin/project')
           sums=base/'SHA256SUMS'
           if hashlib.sha256(sums.read_bytes()).hexdigest()!=pin:raise SystemExit('Relay checksum manifest mismatch')
           entries={}
@@ -121,7 +131,7 @@ jobs:
               match=re.fullmatch(r'([0-9a-fA-F]{64})\s+\*?([A-Za-z0-9._-]+)',line)
               if not match or match[2] in entries:raise SystemExit('Invalid checksum entry')
               entries[match[2]]=match[1].lower()
-          name=names[project]+'-1.0.0-unsigned-source.zip';metadata=project+'-source-verification.json'
+          name=names[project]+'-'+version+'-unsigned-source.zip';metadata=project+'-source-verification.json'
           for file in [name,metadata,'ci_godot_ios_export.sh','ci_verify_godot_ios.py']:
               if entries.get(file)!=hashlib.sha256((base/file).read_bytes()).hexdigest():raise SystemExit('Relay asset/hash mismatch')
           provenance=json.loads((base/'input-provenance.json').read_text())
@@ -157,7 +167,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: godot-ios-${{ inputs.project_id }}-1.0.0-${{ github.run_id }}
+          name: godot-ios-${{ inputs.project_id }}-${{ inputs.marketing_version }}-${{ github.run_id }}
           path: |
             output/godot-ios/signed.ipa
             output/godot-ios/input-provenance.json

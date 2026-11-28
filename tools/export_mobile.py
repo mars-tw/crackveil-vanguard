@@ -26,6 +26,13 @@ def run(arguments, log=None, timeout=900, env=None):
     return output
 
 
+def marketing_version(config):
+    version = config.get("nativeVersion")
+    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise ValueError("nativeVersion must be a numeric dotted version")
+    return version
+
+
 def verify_android(apk, aab, config, sdk, jdk, bundletool):
     tools = sdk / "build-tools" / "36.1.0"
     binary = tools / ("aapt.exe" if os.name == "nt" else "aapt")
@@ -34,7 +41,8 @@ def verify_android(apk, aab, config, sdk, jdk, bundletool):
     apk_argument = apk.relative_to(ROOT) if apk.is_relative_to(ROOT) else apk
     aab_argument = aab.relative_to(ROOT) if aab.is_relative_to(ROOT) else aab
     badging = run([binary, "dump", "badging", apk_argument])
-    identity = "package: name='%s' versionCode='%d' versionName='1.0.0'" % (config["appId"], int(config["nativeBuild"]))
+    version_name = marketing_version(config)
+    identity = "package: name='%s' versionCode='%d' versionName='%s'" % (config["appId"], int(config["nativeBuild"]), version_name)
     if identity not in badging or "targetSdkVersion:'36'" not in badging or "application-debuggable" in badging:
         raise ValueError("APK identity/version/target/release mismatch")
     if "uses-permission: name='android.permission.INTERNET'" in badging:
@@ -42,7 +50,7 @@ def verify_android(apk, aab, config, sdk, jdk, bundletool):
     java = jdk / "bin" / ("java.exe" if os.name == "nt" else "java")
     xml = ET.fromstring(run([java, "-jar", bundletool, "dump", "manifest", "--bundle=" + str(aab_argument), "--module=base"]))
     ns = "{http://schemas.android.com/apk/res/android}"
-    if xml.get("package") != config["appId"] or xml.get(ns + "versionCode") != str(config["nativeBuild"]) or xml.get(ns + "versionName") != "1.0.0":
+    if xml.get("package") != config["appId"] or xml.get(ns + "versionCode") != str(config["nativeBuild"]) or xml.get(ns + "versionName") != version_name:
         raise ValueError("AAB identity/version mismatch")
     uses = xml.find("uses-sdk")
     if uses is None or uses.get(ns + "targetSdkVersion") != "36":
@@ -82,7 +90,8 @@ def main():
     if not project.is_relative_to(ROOT) or not output.is_relative_to(ROOT):
         raise ValueError("Native paths must remain in this repository")
     output.mkdir(parents=True, exist_ok=True)
-    report = {"appId": config["appId"], "nativeVersion": "1.0.0", "nativeBuild": int(config["nativeBuild"]),
+    version_name = marketing_version(config)
+    report = {"appId": config["appId"], "nativeVersion": version_name, "nativeBuild": int(config["nativeBuild"]),
               "engineVersion": "4.7.2", "sourceVersion": config["sourceVersion"], "target": args.target,
               "signed": False, "uploaded": False, "physicalDeviceTested": False,
               "sourceSha": run(["git", "rev-parse", "HEAD"]).strip(),
@@ -143,7 +152,7 @@ def main():
                 if len(apps) != 1:
                     raise ValueError("Expected one unsigned iOS device application")
                 info = plistlib.loads((apps[0] / "Info.plist").read_bytes())
-                if (info.get("CFBundleIdentifier") != config["appId"] or info.get("CFBundleShortVersionString") != "1.0.0"
+                if (info.get("CFBundleIdentifier") != config["appId"] or info.get("CFBundleShortVersionString") != version_name
                         or str(info.get("CFBundleVersion")) != str(config["nativeBuild"]) or info.get("CFBundleSupportedPlatforms") != ["iPhoneOS"]):
                     raise ValueError("Archived iOS identity/version/platform mismatch")
                 report["status"] = "unsigned-ios-archive-created"
