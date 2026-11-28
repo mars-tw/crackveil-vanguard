@@ -402,9 +402,16 @@ func _place_special_label() -> void:
 			away = Vector2.LEFT
 		away = away.normalized()
 		var origin := slot.get_center() + away * fitted_px.x * 0.35 - fitted_px * 0.5
-		slot = clamp_label_to_screen(Rect2(origin, fitted_px), view)
-		plate_size = fitted_name
-		compact = false
+		var promoted := clamp_label_to_screen(Rect2(origin, fitted_px), view)
+		var blocked := false
+		for area in taken:
+			if promoted.intersects(area):
+				blocked = true
+				break
+		if not blocked:
+			slot = promoted
+			plate_size = fitted_name
+			compact = false
 	special_label.visible = slot.size != Vector2.ZERO
 	special_label.text = compact_elite_mark(special_elite_name) if compact else special_elite_name
 	special_label.size = (ELITE_MARK_SIZE if compact else plate_size)
