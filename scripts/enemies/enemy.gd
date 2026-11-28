@@ -390,6 +390,21 @@ func _place_special_label() -> void:
 		var mark_size2 := ELITE_MARK_SIZE * scale_y
 		slot = elite_label_slot(clamp_label_to_screen(Rect2(xf * Vector2(side_x, -18), mark_size2), view), clamp_label_to_screen(Rect2(xf * Vector2(-side_x - ELITE_MARK_SIZE.x, -18), mark_size2), view), view, taken)
 		compact = slot.size != Vector2.ZERO
+	# R55: the gap that used to hold two characters now holds the whole name,
+	# grown away from the body so the orange orb does not cover the glyphs.
+	# The two-character mark remains only when no gap was found.
+	if compact and slot.size != Vector2.ZERO and special_elite_name != "":
+		var fitted_name := fitted_elite_plate_size(special_elite_name)
+		var fitted_px := fitted_name * scale_y
+		var body_at: Vector2 = xf * Vector2.ZERO
+		var away := slot.get_center() - body_at
+		if away.length() < 1.0:
+			away = Vector2.LEFT
+		away = away.normalized()
+		var origin := slot.get_center() + away * fitted_px.x * 0.35 - fitted_px * 0.5
+		slot = clamp_label_to_screen(Rect2(origin, fitted_px), view)
+		plate_size = fitted_name
+		compact = false
 	special_label.visible = slot.size != Vector2.ZERO
 	special_label.text = compact_elite_mark(special_elite_name) if compact else special_elite_name
 	special_label.size = (ELITE_MARK_SIZE if compact else plate_size)
