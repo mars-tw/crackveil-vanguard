@@ -54,6 +54,7 @@ func _test_elite_plates() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/enemies/enemy.gd")
 	_check(src.contains("special_label.text = compact_elite_mark(special_elite_name) if compact else special_elite_name"), "compact text assignment stays")
 	_check(src.contains("func fitted_elite_plate_size") and src.contains("var x := clampf(screen.position.x, ELITE_LABEL_EDGE"), "full names are tried before the short mark, and X is clamped every frame")
+	_check(src.contains("_elite_label_rects.size() >= 2") and src.contains("_elite_label_rects.size() >= 3"), "a compact fight keeps the second plate and still tries a third")
 	_check(enemy.ELITE_LABEL_Z < 100, "plates stay under the old damage-number cap")
 
 func _test_tide() -> void:

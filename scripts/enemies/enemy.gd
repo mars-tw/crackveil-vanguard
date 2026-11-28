@@ -329,10 +329,14 @@ func _place_special_label() -> void:
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
 	var view := get_viewport().get_visible_rect().size
 	# R54: a short touch display keeps two plates (the cover fight's second
-	# elite, 雷爪獵將, was left unnamed). A third still yields to the bodies.
+	# elite, 雷爪獵將, was left unnamed).
+	# R55: the boss plate was taking that second seat, so the other 雷爪獵將
+	# vanished. A third plate is placed only when the search below finds room
+	# off the bodies; a fourth still yields.
 	if BattleLayout.compact_battle(view) and _elite_label_rects.size() >= 2:
-		special_label.visible = false
-		return
+		if _elite_label_rects.size() >= 3:
+			special_label.visible = false
+			return
 	var scale_y := absf(xf.get_scale().y)
 	var above_local := Vector2(-100, -64 * animated_sprite.scale.y - 34)
 	var below_local := Vector2(-100, 30 * animated_sprite.scale.y + 6)
@@ -403,10 +407,29 @@ func _place_special_label() -> void:
 		away = away.normalized()
 		var origin := slot.get_center() + away * fitted_px.x * 0.35 - fitted_px * 0.5
 		var promoted := clamp_label_to_screen(Rect2(origin, fitted_px), view)
-		var blocked := false
-		for area in taken:
-			if promoted.intersects(area):
-				blocked = true
+		# Bodies, the HUD and plates already placed this frame block a full
+		# name. A passing damage number or callout does not, or the second
+		# 雷爪獵將 stays stuck on two characters beside the boss plate.
+		var blockers: Array[Rect2] = []
+		blockers.append_array(_elite_label_rects)
+		blockers.append_array(hud_panel_rects(view))
+		if not CLARITY.r50_layout:
+			blockers.append_array(CLARITY.body_screen_rects(self))
+		var blocked := true
+		for step_value in [0.35, 0.7, 1.05]:
+			var step := float(step_value)
+			var nudged_origin: Vector2 = slot.get_center() + away * fitted_px.x * step - fitted_px * 0.5
+			var nudged := clamp_label_to_screen(Rect2(nudged_origin, fitted_px), view)
+			if nudged.get_center().distance_to(body_at) > ELITE_LABEL_MAX_DRIFT * scale_y:
+				continue
+			var hits := false
+			for area in blockers:
+				if nudged.intersects(area.grow(ELITE_LABEL_GAP)):
+					hits = true
+					break
+			if not hits:
+				promoted = nudged
+				blocked = false
 				break
 		if not blocked:
 			slot = promoted
