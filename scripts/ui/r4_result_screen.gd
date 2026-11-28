@@ -79,6 +79,10 @@ var state_rim: Control
 const LEGEND_FONT:=13
 const LEGEND_GAP:=5.0
 const LEGEND_COLORS:={"回復":Color("c4ffd0"),"減傷":Color("f5fbff"),"傷害":Color("ffd3a8"),"承傷":Color("ffc4cc")}
+# R55: an empty 減傷 bar still reads. The track is a light slate, and the legend
+# is outlined so the pale word does not antialias into the card.
+const BAR_TRACK:=Color("8eb6cc")
+const LEGEND_OUTLINE:=Color("061018")
 # R53: a card's words keep this much air from its left edge (the grouped
 # support card had none and touched its box).
 const CARD_TEXT_PAD:=10.0
@@ -553,9 +557,12 @@ func _draw_card_art(number: int) -> void:
 	for i in range(bars.size()):
 		var top:=box.size.y-4-(bars.size()-i)*row
 		var word:=str(bars[i][2])
-		art.draw_string(FONT,Vector2(size+12,top+ascent),word,HORIZONTAL_ALIGNMENT_LEFT,legend_w+2,LEGEND_FONT,LEGEND_COLORS.get(word,Color(bars[i][1],1.0)))
+		var legend_color: Color=LEGEND_COLORS.get(word,Color(bars[i][1],1.0))
+		art.draw_string_outline(FONT,Vector2(size+12,top+ascent),word,HORIZONTAL_ALIGNMENT_LEFT,legend_w+2,LEGEND_FONT,3,LEGEND_OUTLINE)
+		art.draw_string(FONT,Vector2(size+12,top+ascent),word,HORIZONTAL_ALIGNMENT_LEFT,legend_w+2,LEGEND_FONT,legend_color)
 		var y:=top+glyph_h*0.5-2.5
-		art.draw_rect(Rect2(bar_x,y,bar_w,5),Color("1d3244"),true)
+		art.draw_rect(Rect2(bar_x,y,bar_w,5),BAR_TRACK,true)
+		art.draw_rect(Rect2(bar_x-0.5,y-0.5,bar_w+1.0,6),Color("c5dcea"),false,1.0)
 		art.draw_rect(Rect2(bar_x,y,maxf(0,bar_w*clampf(float(bars[i][0]),0,1)),5),bars[i][1],true)
 
 # R53: one legend row: the legend's line height plus LEGEND_GAP.

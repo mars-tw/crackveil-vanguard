@@ -18,7 +18,11 @@ const SLOW := 0.55
 const MAX_ACTIVE := 1
 const MIN_GAP_SECONDS := 12.0
 const WATER := Color("5fd0ea")
-const FOAM := Color("e9fbff")
+# R55: the traveling wall is red-orange / magenta. WATER stays the friendly
+# target ring (bright cyan-blue) so danger and the landing read apart.
+const WALL := Color("ff4b6a")
+const WALL_HOT := Color("ff7a3a")
+const WALL_FOAM := Color("ffd0e4")
 const HAZARD := Color("ff9a8a")
 const SAFE := Color("8ff0a4")
 const LABEL_FORMAT := "潮紋%s・浪到前換成%s"
@@ -185,10 +189,10 @@ func _wave(front: Vector2, alpha: float) -> void:
 	var b := front + along * BAND_HALF
 	for k in range(3):
 		var back := -travel_dir * (BAND + 30.0 * float(k + 1))
-		draw_line(a + back, b + back, Color(WATER, (0.16 - 0.04 * float(k)) * alpha), 30.0, true)
+		draw_line(a + back, b + back, Color(WALL, (0.22 - 0.05 * float(k)) * alpha), 30.0, true)
 	draw_line(a, b, Color("0d1426", 0.85 * alpha), BAND + 8.0, true)
-	draw_line(a, b, Color("2c8fb0", 0.95 * alpha), BAND, true)
-	draw_line(a + travel_dir * (BAND * 0.22), b + travel_dir * (BAND * 0.22), Color(WATER, alpha), BAND * 0.45, true)
+	draw_line(a, b, Color(WALL, 0.95 * alpha), BAND, true)
+	draw_line(a + travel_dir * (BAND * 0.22), b + travel_dir * (BAND * 0.22), Color(WALL_HOT, alpha), BAND * 0.45, true)
 	# a curling foam crest
 	var crest := PackedVector2Array()
 	var steps := 40
@@ -196,7 +200,7 @@ func _wave(front: Vector2, alpha: float) -> void:
 		var t := float(i) / float(steps)
 		crest.append(a.lerp(b, t) + travel_dir * (BAND * 0.5 + 8.0 * sin(t * 26.0 + age * 7.0)))
 	draw_polyline(crest, Color("0d1426", 0.8 * alpha), 8.0, true)
-	draw_polyline(crest, Color(FOAM, alpha), 4.0, true)
+	draw_polyline(crest, Color(WALL_FOAM, alpha), 4.0, true)
 
 func _draw() -> void:
 	if not done:
@@ -210,7 +214,7 @@ func _draw() -> void:
 		var part := 90.0 + 260.0 * done_age
 		for side in [-1.0, 1.0]:
 			var center: Vector2 = along * side * (part + BAND_HALF * 0.5)
-			draw_line(center - along * BAND_HALF * 0.5, center + along * BAND_HALF * 0.5, Color(WATER, 0.7 * fade), BAND * 0.6, true)
+			draw_line(center - along * BAND_HALF * 0.5, center + along * BAND_HALF * 0.5, Color(WALL, 0.7 * fade), BAND * 0.6, true)
 		draw_arc(Vector2.ZERO, 90.0 + 40.0 * done_age, 0.0, TAU, 48, Color(SAFE, 0.9 * fade), 4.0, true)
 	else:
 		_wave(travel_dir * 240.0 * done_age, fade)
@@ -327,7 +331,8 @@ func _draw_marks() -> void:
 		var w := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		_plate(_place_plate(Rect2(Vector2(-w * 0.5 - 10, 74), Vector2(w + 20, 28))), text, tone, 18)
 		return
-	var verdict := verdict_text(matched, hits)
+	# The top bar already says the long sentence. The field card is the short cue.
+	var field := "浪頭分開！" if matched else verdict_text(matched, hits)
 	var tone2: Color = SAFE if matched else HAZARD
-	var w2 := FONT.get_string_size(verdict, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	_plate(_place_plate(Rect2(Vector2(-w2 * 0.5 - 10, -116), Vector2(w2 + 20, 30))), verdict, tone2, 20)
+	var w2 := FONT.get_string_size(field, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	_plate(_place_plate(Rect2(Vector2(-w2 * 0.5 - 10, -116), Vector2(w2 + 20, 30))), field, tone2, 20)

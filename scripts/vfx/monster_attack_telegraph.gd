@@ -99,6 +99,8 @@ func _draw() -> void:
 	var alpha := 0.07 + progress * 0.07
 	var stroke := Color(tint, 0.72 + progress * 0.20)
 	if kind == &"ring":
+		if not _ring_on_screen(reach):
+			return
 		draw_circle(Vector2.ZERO, reach, Color(tint, alpha))
 		# The danger boundary stays fixed; only the faint inner cue advances.
 		var boundary_width := clampf(reach * 0.05, 3.5, 8.0)
@@ -144,6 +146,25 @@ func _draw() -> void:
 # R54: a chevron whose tip sits on the screen edge reads as a leaked guide
 # arrow. The filled danger zone still draws; only the arrow mark waits until
 # its tip is inside the safe margin. Local point is in the cue's rotated frame.
+# R55: a circle cut by the viewport reads as a half ring. Screen radius is
+# returned only when the whole circle sits inside the margin; otherwise 0.
+static func clipped_ring_radius(center: Vector2, radius: float, view: Vector2) -> float:
+	var edge := 18.0
+	if center.x < edge or center.y < edge or center.x > view.x - edge or center.y > view.y - edge:
+		return 0.0
+	var room := minf(minf(center.x, view.x - center.x), minf(center.y, view.y - center.y)) - 8.0
+	if room < edge or radius > room:
+		return 0.0
+	return radius
+
+func _ring_on_screen(world_radius: float) -> bool:
+	if not is_inside_tree():
+		return true
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var center: Vector2 = get_viewport().get_canvas_transform() * global_position
+	var scale := maxf(0.01, absf(xf.get_scale().x))
+	return clipped_ring_radius(center, world_radius * scale, get_viewport().get_visible_rect().size) > 0.0
+
 func _mark_inside(local_point: Vector2) -> bool:
 	if not is_inside_tree():
 		return true

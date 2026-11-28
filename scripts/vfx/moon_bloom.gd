@@ -58,6 +58,9 @@ var reason := ""
 var sprouts: Array = []
 const FAIL_TIPS := {"energy": "下次留能量旋斬", "walk": "下次先走到花蕾旁", "spin": "下次在花蕾旁按住旋斬"}
 var mark_layer: Node2D = null
+# R55: the open-bloom sentence sits above the spirit-flower columns (badge z 148).
+var verdict_layer: Node2D = null
+const VERDICT_Z := 168
 
 static func too_soon(now: float, last: float) -> bool:
 	return now >= last and now - last < MIN_GAP_SECONDS
@@ -175,6 +178,11 @@ func _ready() -> void:
 	mark_layer.z_index = 120
 	mark_layer.draw.connect(_draw_marks)
 	add_child(mark_layer)
+	verdict_layer = Node2D.new()
+	verdict_layer.z_as_relative = false
+	verdict_layer.z_index = VERDICT_Z
+	verdict_layer.draw.connect(_draw_bloom_verdict)
+	add_child(verdict_layer)
 
 func _process(delta: float) -> void:
 	if get_tree().paused:
@@ -197,6 +205,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if is_instance_valid(mark_layer):
 		mark_layer.queue_redraw()
+	if is_instance_valid(verdict_layer):
+		verdict_layer.queue_redraw()
 
 func _finish(ok: bool) -> void:
 	done = true
@@ -303,15 +313,17 @@ func _draw() -> void:
 	if cut > 0.0:
 		draw_arc(Vector2.ZERO, CUT_RADIUS - 12.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(cut / CUT_SECONDS, 0.0, 1.0), 40, Color(SAFE, 1.0), 7.0, true)
 
-func _plate(plate: Rect2, text: String, tone: Color, size: int) -> void:
-	if not plate.position.is_finite():
+func _plate(plate: Rect2, text: String, tone: Color, size: int, canvas: Node2D = null) -> void:
+	var target := canvas if canvas != null else mark_layer
+	if target == null or not plate.position.is_finite():
 		return
-	CLARITY.rec_rect(mark_layer, plate, "text")
-	mark_layer.draw_rect(plate, Color("0d1426", 0.92), true)
-	mark_layer.draw_rect(plate, Color(tone, 0.95), false, 2.0)
-	mark_layer.draw_string(FONT, plate.position + Vector2(10, size + 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff3fb"))
+	CLARITY.rec_rect(target, plate, "text")
+	target.draw_rect(plate, Color("0d1426", 0.92), true)
+	target.draw_rect(plate, Color(tone, 0.95), false, 2.0)
+	target.draw_string(FONT, plate.position + Vector2(10, size + 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff3fb"))
 
-func _place_plate(rect: Rect2) -> Rect2:
+func _place_plate(rect: Rect2, owner: Node2D = null) -> Rect2:
+	var layer := owner if owner != null else mark_layer
 	if not is_inside_tree():
 		return rect
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
@@ -321,7 +333,7 @@ func _place_plate(rect: Rect2) -> Rect2:
 	var unit := view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x)
 	var shift := Vector2(clampf(screen.position.x, 12.0 * unit, view.x - screen.size.x - 140.0 * unit) - screen.position.x, clampf(screen.position.y, 120.0 * unit, view.y - screen.size.y - 110.0 * unit) - screen.position.y)
 	rect.position += shift / maxf(0.01, xf.get_scale().x)
-	var taken := Enemy.active_label_areas_except(mark_layer)
+	var taken := Enemy.active_label_areas_except(layer)
 	# R51: and a gap, so the bloom plate, the 第N道 marker and the seal verdict
 	# no longer sit edge to edge in one stack.
 	if not CLARITY.r50_layout:
@@ -331,13 +343,13 @@ func _place_plate(rect: Rect2) -> Rect2:
 	var placed: Rect2 = TIDE.first_clear(rect, xf, taken)
 	# R52: when no listed step clears a member, the shortest move that does.
 	if not CLARITY.r50_layout:
-		var off := CLARITY.local_off_bodies(mark_layer, placed, Enemy.hud_areas(), Rect2(Vector2.ZERO, view))
+		var off := CLARITY.local_off_bodies(layer, placed, Enemy.hud_areas(), Rect2(Vector2.ZERO, view))
 		if not off.is_finite():
 			# nowhere clear this frame: skipped rather than drawn on a member
 			return Rect2(Vector2.INF, rect.size)
 		placed.position += off
-	Enemy.reserve_label_area(xf * placed, mark_layer)
-	CLARITY.note_word(mark_layer, xf * placed, "bloom_verdict")
+	Enemy.reserve_label_area(xf * placed, layer)
+	CLARITY.note_word(layer, xf * placed, "bloom_verdict")
 	return placed
 
 const TIDE := preload("res://scripts/vfx/tide_sigil.gd")
@@ -396,6 +408,15 @@ func _draw_marks() -> void:
 		return
 	if not solved:
 		_draw_aftermath()
+
+func _draw_bloom_verdict() -> void:
+	if verdict_layer == null:
+		return
+	Enemy.clear_label_areas(verdict_layer)
+	if not done:
+		return
 	var verdict := verdict_text(solved, sprouted)
 	var w2 := FONT.get_string_size(verdict, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	_plate(_place_plate(Rect2(Vector2(-w2 * 0.5 - 10, -CUT_RADIUS - 52), Vector2(w2 + 20, 30))), verdict, SAFE if solved else HAZARD, 20)
+	# Lifted clear of the four columns, and drawn on VERDICT_Z above them.
+	var placed := _place_plate(Rect2(Vector2(-w2 * 0.5 - 10, -CUT_RADIUS - 96), Vector2(w2 + 20, 30)), verdict_layer)
+	_plate(placed, verdict, SAFE if solved else HAZARD, 20, verdict_layer)

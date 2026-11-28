@@ -935,7 +935,7 @@ func _verdict_off_hud(local_at: Vector2, box_width: float) -> Vector2:
 	if not is_inside_tree():
 		return local_at
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
-	var box := xf * Rect2(local_at + Vector2(140.0 - box_width / 2.0, -22.0), Vector2(box_width, 54.0))
+	var box := xf * Rect2(local_at + Vector2(140.0 - box_width / 2.0, -22.0), Vector2(box_width, 88.0))
 	var blockers := Enemy.hud_areas()
 	blockers.append(seal_ring_area(xf * Rect2(anchor - Vector2.ONE * CAPTAIN_RADIUS, Vector2.ONE * CAPTAIN_RADIUS * 2.0)))
 	# R53: nor on the 人數牌 (on top of everything now, so nothing may lie under it)
@@ -1689,7 +1689,8 @@ func _draw_verdict() -> void:
 		if not at.is_finite():
 			return
 		var width := (text_width if compact else maxf(text_width, sub_width)) + 20.0
-		var box := Rect2(at + Vector2(140.0 - width * 0.5, -22), Vector2(width, 30.0 if compact else 54.0))
+		# R55: the second line sits 52 px down, so the reserved box covers both plates.
+		var box := Rect2(at + Vector2(140.0 - width * 0.5, -22), Vector2(width, 30.0 if compact else 88.0))
 		# R52: the verdict (both lines) steps off the members standing on the seal.
 		var verdict_off := _off_bodies(box)
 		if not verdict_off.is_finite():
@@ -1706,7 +1707,8 @@ func _draw_verdict() -> void:
 		# Second line: what this verdict means for the seal under the same rule.
 		if compact:
 			return
-		var sub_at := at + Vector2(0, 26)
+		# First plate ends at y=8; this plate starts at y=35, so the outlines do not meet.
+		var sub_at := at + Vector2(0, 52)
 		text_layer.draw_rect(Rect2(sub_at+Vector2(140-sub_width/2-8,-17),Vector2(sub_width+16,23)),Color(0.03,0.05,0.09,fade),true)
 		text_layer.draw_string_outline(FONT,sub_at,consequence,HORIZONTAL_ALIGNMENT_CENTER,280,16,6,Color(0.03,0.05,0.09,0.9*fade))
 		text_layer.draw_string(FONT,sub_at,consequence,HORIZONTAL_ALIGNMENT_CENTER,280,16,Color(Color("e8f7d8") if bool(pressure.last_result.correct) else Color("ffd0a0"),fade))

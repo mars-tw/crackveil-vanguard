@@ -8,6 +8,7 @@ extends Node2D
 const WARN_SECONDS := 1.1
 const ACTIVE_SECONDS := 2.4
 const RADIUS := 96.0
+const TELEGRAPH := preload("res://scripts/vfx/monster_attack_telegraph.gd")
 const SLOW_STRENGTH := 0.45
 const TICK_SECONDS := 0.4
 const TICK_DAMAGE := 3.0
@@ -182,20 +183,29 @@ func shows_plate() -> bool:
 			return false
 	return true
 
+func _ring_on_screen(world_radius: float) -> bool:
+	if not is_inside_tree():
+		return true
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var center: Vector2 = get_viewport().get_canvas_transform() * global_position
+	var scale := maxf(0.01, absf(xf.get_scale().x))
+	return TELEGRAPH.clipped_ring_radius(center, world_radius * scale, get_viewport().get_visible_rect().size) > 0.0
+
 func _draw() -> void:
 	var active := age >= WARN_SECONDS
 	var fade := 1.0 if not active else clampf(1.0 - (age - WARN_SECONDS) / ACTIVE_SECONDS, 0.3, 1.0)
-	draw_circle(Vector2.ZERO, RADIUS, Color(HAZARD, (0.10 if not active else 0.22) * fade))
-	var spin := age * (0.4 if not active else 0.8)
-	for i in range(6):
-		var a := TAU * float(i) / 6.0 + spin
-		_thorn_vine(Vector2.from_angle(a) * RADIUS * 0.15, Vector2.from_angle(a + 0.7) * RADIUS * 0.92, (0.55 if not active else 0.95) * fade)
-	draw_arc(Vector2.ZERO, RADIUS, 0.0, TAU, 48, Color("101b30", 0.9), 8.0, true)
-	draw_arc(Vector2.ZERO, RADIUS, 0.0, TAU, 48, Color(HAZARD, 0.95 * fade), 3.5, true)
-	if not active:
-		var left := clampf(1.0 - age / WARN_SECONDS, 0.0, 1.0)
-		draw_arc(Vector2.ZERO, RADIUS + 11.0, -PI * 0.5, -PI * 0.5 + TAU * left, 40, Color("101b30", 0.9), 8.0, true)
-		draw_arc(Vector2.ZERO, RADIUS + 11.0, -PI * 0.5, -PI * 0.5 + TAU * left, 40, Color(HAZARD, 0.95), 4.0, true)
+	if _ring_on_screen(RADIUS + 11.0):
+		draw_circle(Vector2.ZERO, RADIUS, Color(HAZARD, (0.10 if not active else 0.22) * fade))
+		var spin := age * (0.4 if not active else 0.8)
+		for i in range(6):
+			var a := TAU * float(i) / 6.0 + spin
+			_thorn_vine(Vector2.from_angle(a) * RADIUS * 0.15, Vector2.from_angle(a + 0.7) * RADIUS * 0.92, (0.55 if not active else 0.95) * fade)
+		draw_arc(Vector2.ZERO, RADIUS, 0.0, TAU, 48, Color("101b30", 0.9), 8.0, true)
+		draw_arc(Vector2.ZERO, RADIUS, 0.0, TAU, 48, Color(HAZARD, 0.95 * fade), 3.5, true)
+		if not active:
+			var left := clampf(1.0 - age / WARN_SECONDS, 0.0, 1.0)
+			draw_arc(Vector2.ZERO, RADIUS + 11.0, -PI * 0.5, -PI * 0.5 + TAU * left, 40, Color("101b30", 0.9), 8.0, true)
+			draw_arc(Vector2.ZERO, RADIUS + 11.0, -PI * 0.5, -PI * 0.5 + TAU * left, 40, Color(HAZARD, 0.95), 4.0, true)
 	# Overlapping snares share one name plate (the oldest draws it), and the
 	# plate hangs under the ring, away from the seal answer caption above it.
 	var plate := plate_slot(FONT.get_string_size(LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x) if shows_plate() else Rect2()

@@ -95,9 +95,9 @@ const WEDGE_OFFSETS: Array[Vector2] = [
 	Vector2(-212.0, 34.0),
 	Vector2(212.0, 34.0)
 ]
-# R54: the inner six of a ring stood a chord of 96 apart and read as one
-# cluster inside the red cover. 128 puts a clear gap between neighbours;
-# the outer ring moves out with it. The drawn circle is still the cover test.
+# R55: inner 96 / outer 158 stay the frost-wall and cover radii (R35, R42, R51).
+# Countability comes from the high foot dots and a small follower push, not a
+# wider ring.
 const RING_INNER_RADIUS := 96.0
 const RING_OUTER_RADIUS := 158.0
 const SCATTER_RADIUS := 236.0
@@ -122,6 +122,8 @@ var bond_flash_text := ""
 var bond_flash_bond_id := ""
 var bond_flash_line: Line2D = null
 const BOND_TEXT_Z := 104
+# R55: above member sprites, under the captain crown (z 95) and elite plates (z 96).
+const FOOT_MARKER_Z := 94
 const CLARITY_R52 := preload("res://scripts/vfx/combat_clarity.gd")
 var bond_text_layer: Node2D = null
 var bond_text_at := Vector2.ZERO
@@ -344,6 +346,7 @@ func clear_squad() -> void:
 
 
 func _process(delta: float) -> void:
+	_ensure_foot_layer()
 	tactical_draw_clock += delta
 	bond_reveal_timer = maxf(0.0, bond_reveal_timer - delta)
 	bond_flash_timer = maxf(0.0, bond_flash_timer - delta)
@@ -364,6 +367,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(leader) and GameManager.game_running:
 			nearest_threat = EntityFactory.find_nearest_enemy(leader.global_position,420.0)
 		queue_redraw()
+		if is_instance_valid(foot_layer):
+			foot_layer.queue_redraw()
 	if formation_cooldown > 0.0:
 		formation_cooldown = maxf(0.0, formation_cooldown - delta)
 	if formation_indicator_timer > 0.0:
@@ -402,9 +407,35 @@ func _tick_formation_resonance(delta: float) -> void:
 
 const FOOT_GLOW_RADIUS := 13.0
 const FOOT_GLOW_ALPHA := 0.18
+var foot_layer: Node2D = null
 
 func foot_glow_radius() -> float:
 	return FOOT_GLOW_RADIUS
+
+# R55: one pale-cyan disc with a white-gold rim per living member, drawn above
+# the sprites so a packed ring can be counted in a glance. The ground dots in
+# _draw stay (they sit under bodies). Radii 96 / 158 are not involved.
+func _ensure_foot_layer() -> void:
+	if is_instance_valid(foot_layer):
+		return
+	foot_layer = Node2D.new()
+	foot_layer.name = "FootMarkers"
+	foot_layer.z_as_relative = false
+	foot_layer.z_index = FOOT_MARKER_Z
+	foot_layer.draw.connect(_draw_foot_markers)
+	add_child(foot_layer)
+
+func _draw_foot_markers() -> void:
+	if leader == null or not is_instance_valid(leader) or not GameManager.game_running:
+		return
+	for member in get_members():
+		if not is_instance_valid(member) or not bool(member.get("is_alive")):
+			continue
+		var foot: Vector2 = foot_layer.to_local(member.global_position) + Vector2(0, 18)
+		var radius := 13.0 if member == leader else 10.0
+		foot_layer.draw_circle(foot, radius + 3.2, Color(0.02, 0.04, 0.07, 0.96))
+		foot_layer.draw_arc(foot, radius, 0.0, TAU, 28, Color("f6e7b8"), 2.8, true)
+		foot_layer.draw_circle(foot, radius - 2.2, Color("e8fbff", 0.98))
 
 func get_formation_id() -> String:
 	return formation_id

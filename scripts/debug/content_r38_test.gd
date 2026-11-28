@@ -38,7 +38,7 @@ func _initialize() -> void:
 			if c > 0x7f and not font.has_char(c):
 				missing += char(c)
 	_check(missing == "", "every new string is covered by the CJK subset font (missing: %s)" % missing)
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.83.0-content-r54", "project version is 0.83.0-content-r54")
+	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.84.0-content-r55", "project version is 0.84.0-content-r55")
 	if failures.is_empty():
 		print("R38_REGRESSION status=PASS checks=%d" % checks)
 	else:

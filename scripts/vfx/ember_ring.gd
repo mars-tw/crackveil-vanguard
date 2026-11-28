@@ -16,6 +16,7 @@ const HAZARD := Color("ff8a3d")
 const LABEL := "熔火環爆・往中心集合"
 const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const VINE_SNARE := preload("res://scripts/vfx/vine_snare.gd")
+const TELEGRAPH := preload("res://scripts/vfx/monster_attack_telegraph.gd")
 # R32: heroes caught by the burst wear a 燒 mark for MARK_SECONDS on the top
 # layer, and the band burns with flame tongues instead of a flat orange disc.
 const MARK_SECONDS := 1.2
@@ -136,32 +137,43 @@ func _flames(radius: float, count: int, height: float, alpha: float) -> void:
 		draw_colored_polygon(PackedVector2Array([base + Vector2(-6, 0), tip, base + Vector2(6, 0)]), Color(HAZARD, alpha))
 		draw_colored_polygon(PackedVector2Array([base + Vector2(-3, 0), base.lerp(tip, 0.6), base + Vector2(3, 0)]), Color(FLAME, alpha))
 
+func _ring_on_screen(world_radius: float) -> bool:
+	if not is_inside_tree():
+		return true
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var center: Vector2 = get_viewport().get_canvas_transform() * global_position
+	var scale := maxf(0.01, absf(xf.get_scale().x))
+	return TELEGRAPH.clipped_ring_radius(center, world_radius * scale, get_viewport().get_visible_rect().size) > 0.0
+
 func _draw() -> void:
 	var bursting := age >= WARN_SECONDS
 	var fade := 1.0 if not bursting else clampf(1.0 - (age - WARN_SECONDS) / BURST_SECONDS, 0.0, 1.0)
 	var band := Color(HAZARD, (0.18 if not bursting else 0.55) * fade)
-	draw_arc(Vector2.ZERO, (INNER + OUTER) * 0.5, 0.0, TAU, 64, band, OUTER - INNER, true)
-	if not bursting:
-		_flames(OUTER - 4.0, 28, 16.0, 0.75)
-	elif fade > 0.0:
-		_flames(INNER + 24.0, 14, 30.0, 0.9 * fade)
-		_flames((INNER + OUTER) * 0.5, 22, 38.0, 0.9 * fade)
-		_flames(OUTER - 16.0, 30, 30.0, 0.9 * fade)
-	for r in [INNER, OUTER]:
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 56, Color("101b30", 0.85 * fade), 7.0, true)
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 56, Color(HAZARD, 0.95 * fade), 3.0, true)
-	if not bursting:
-		var left := clampf(1.0 - age / WARN_SECONDS, 0.0, 1.0)
-		draw_arc(Vector2.ZERO, OUTER + 11.0, -PI * 0.5, -PI * 0.5 + TAU * left, 48, Color("101b30", 0.9), 8.0, true)
-		draw_arc(Vector2.ZERO, OUTER + 11.0, -PI * 0.5, -PI * 0.5 + TAU * left, 48, Color(HAZARD, 0.95), 4.0, true)
-		# safe centre: a calm ring with inward chevrons
-		draw_arc(Vector2.ZERO, INNER - 8.0, 0.0, TAU, 32, Color("ffe6a6", 0.9), 2.0, true)
-		for i in range(4):
-			var a := TAU * float(i) / 4.0 + PI * 0.25
-			var tip := Vector2.from_angle(a) * (INNER + 8.0)
-			var back := Vector2.from_angle(a) * (INNER + 26.0)
-			var side := Vector2.from_angle(a).orthogonal() * 9.0
-			draw_polyline(PackedVector2Array([back + side, tip, back - side]), Color("ffe6a6", 0.95), 3.0, true)
+	var show_ring := _ring_on_screen(OUTER + 11.0)
+	if show_ring:
+		draw_arc(Vector2.ZERO, (INNER + OUTER) * 0.5, 0.0, TAU, 64, band, OUTER - INNER, true)
+	if show_ring:
+		if not bursting:
+			_flames(OUTER - 4.0, 28, 16.0, 0.75)
+		elif fade > 0.0:
+			_flames(INNER + 24.0, 14, 30.0, 0.9 * fade)
+			_flames((INNER + OUTER) * 0.5, 22, 38.0, 0.9 * fade)
+			_flames(OUTER - 16.0, 30, 30.0, 0.9 * fade)
+		for r in [INNER, OUTER]:
+			draw_arc(Vector2.ZERO, r, 0.0, TAU, 56, Color("101b30", 0.85 * fade), 7.0, true)
+			draw_arc(Vector2.ZERO, r, 0.0, TAU, 56, Color(HAZARD, 0.95 * fade), 3.0, true)
+		if not bursting:
+			var left := clampf(1.0 - age / WARN_SECONDS, 0.0, 1.0)
+			draw_arc(Vector2.ZERO, OUTER + 11.0, -PI * 0.5, -PI * 0.5 + TAU * left, 48, Color("101b30", 0.9), 8.0, true)
+			draw_arc(Vector2.ZERO, OUTER + 11.0, -PI * 0.5, -PI * 0.5 + TAU * left, 48, Color(HAZARD, 0.95), 4.0, true)
+			# safe centre: a calm ring with inward chevrons
+			draw_arc(Vector2.ZERO, INNER - 8.0, 0.0, TAU, 32, Color("ffe6a6", 0.9), 2.0, true)
+			for i in range(4):
+				var a := TAU * float(i) / 4.0 + PI * 0.25
+				var tip := Vector2.from_angle(a) * (INNER + 8.0)
+				var back := Vector2.from_angle(a) * (INNER + 26.0)
+				var side := Vector2.from_angle(a).orthogonal() * 9.0
+				draw_polyline(PackedVector2Array([back + side, tip, back - side]), Color("ffe6a6", 0.95), 3.0, true)
 	var plate := plate_slot(FONT.get_string_size(LABEL, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x) if not bursting else Rect2()
 	if plate.size != Vector2.ZERO:
 		var size := 18

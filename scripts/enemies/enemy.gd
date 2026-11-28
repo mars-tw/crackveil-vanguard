@@ -262,7 +262,8 @@ static func elite_plate_rects() -> Array[Rect2]:
 
 static func clamp_label_to_screen(rect: Rect2, view: Vector2) -> Rect2:
 	var x := clampf(rect.position.x, ELITE_LABEL_EDGE, maxf(ELITE_LABEL_EDGE, view.x - ELITE_LABEL_EDGE - rect.size.x))
-	return Rect2(Vector2(x, rect.position.y), rect.size)
+	var y := clampf(rect.position.y, ELITE_LABEL_EDGE, maxf(ELITE_LABEL_EDGE, view.y - ELITE_LABEL_EDGE - rect.size.y))
+	return Rect2(Vector2(x, y), rect.size)
 
 # R54: the top band is at least the desktop 175 px, and on a phone it also
 # clears the scaled HUD (stats, notice, combo). The minimap is a corner, not
@@ -353,6 +354,25 @@ func _place_special_label() -> void:
 	if slot.size == Vector2.ZERO:
 		# R12: then beside the body, left and right, at mid height.
 		slot = elite_label_slot(clamp_label_to_screen(Rect2(xf * Vector2(side_x, -18), ELITE_LABEL_SIZE * scale_y), view), clamp_label_to_screen(Rect2(xf * Vector2(-side_x - ELITE_LABEL_SIZE.x, -18), ELITE_LABEL_SIZE * scale_y), view), view, taken)
+	# R55: a full name that is only as wide as its glyphs, tried before the
+	# two-character mark. Both 「雷爪獵將」 in a compact fight keep the full name
+	# when a 200 px plate cannot find a second free slot.
+	var plate_size := ELITE_LABEL_SIZE
+	if slot.size == Vector2.ZERO and special_elite_name != "":
+		var fitted := fitted_elite_plate_size(special_elite_name)
+		var fitted_screen := fitted * scale_y
+		var fit_above := Vector2(-fitted.x * 0.5, above_local.y)
+		var fit_below := Vector2(-fitted.x * 0.5, below_local.y)
+		slot = elite_label_slot(clamp_label_to_screen(Rect2(xf * fit_above, fitted_screen), view), clamp_label_to_screen(Rect2(xf * fit_below, fitted_screen), view), view, taken)
+		if slot.size == Vector2.ZERO:
+			slot = elite_label_slot(clamp_label_to_screen(Rect2(xf * Vector2(side_x, -18), fitted_screen), view), clamp_label_to_screen(Rect2(xf * Vector2(-side_x - fitted.x, -18), fitted_screen), view), view, taken)
+		if slot.size == Vector2.ZERO:
+			for lift in [-36.0, 42.0]:
+				slot = elite_label_slot(clamp_label_to_screen(Rect2(xf * (fit_above + Vector2(0, lift)), fitted_screen), view), clamp_label_to_screen(Rect2(xf * (fit_below + Vector2(0, lift)), fitted_screen), view), view, taken)
+				if slot.size != Vector2.ZERO:
+					break
+		if slot.size != Vector2.ZERO:
+			plate_size = fitted
 	var compact := false
 	if slot.size == Vector2.ZERO:
 		# R12: no room for the name; keep a small elite mark over the head so the
@@ -372,7 +392,7 @@ func _place_special_label() -> void:
 		compact = slot.size != Vector2.ZERO
 	special_label.visible = slot.size != Vector2.ZERO
 	special_label.text = compact_elite_mark(special_elite_name) if compact else special_elite_name
-	special_label.size = (ELITE_MARK_SIZE if compact else ELITE_LABEL_SIZE)
+	special_label.size = (ELITE_MARK_SIZE if compact else plate_size)
 	CLARITY.begin_covers(special_label)
 	if special_label.visible:
 		_elite_label_rects.append(slot)
@@ -760,14 +780,18 @@ func _clamp_special_label_to_bands() -> void:
 	var screen := Rect2(xf * special_label.position, drawn)
 	var top := elite_label_top_limit(view)
 	var bottom := elite_label_bottom_limit(view)
+	var x := clampf(screen.position.x, ELITE_LABEL_EDGE, maxf(ELITE_LABEL_EDGE, view.x - ELITE_LABEL_EDGE - drawn.x))
 	var y := clampf(screen.position.y, top, maxf(top, bottom - drawn.y))
 	if y + drawn.y > bottom:
 		special_label.visible = false
 		_forget_plate_near(screen)
 		return
-	if absf(y - screen.position.y) < 0.5:
+	# R55: the smoothed camera can slide a plate off the left or right after
+	# the physics placement (「月焰術士」). Pull X in; do not hide for an edge.
+	y = clampf(y, ELITE_LABEL_EDGE, maxf(ELITE_LABEL_EDGE, view.y - ELITE_LABEL_EDGE - drawn.y))
+	if absf(y - screen.position.y) < 0.5 and absf(x - screen.position.x) < 0.5:
 		return
-	var moved := Rect2(Vector2(screen.position.x, y), drawn)
+	var moved := Rect2(Vector2(x, y), drawn)
 	_swap_plate_rect(screen, moved)
 	special_label.position = xf.affine_inverse() * moved.position
 
@@ -1669,9 +1693,18 @@ static var _live_elite_names: Dictionary = {}
 # R28: a compact plate keeps the elite's own name (its first two characters,
 # e.g. 藤爪), so the same elite never reads as "菁英" in one shot and by name in
 # another. Unnamed elites keep the generic mark.
+const ELITE_NAME_FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
+const ELITE_NAME_POINT := 19
+
 static func compact_elite_mark(name: String) -> String:
 	var base := name.get_slice("・", 0)
 	return base.substr(0, 2) if base.length() >= 2 else ELITE_MARK_TEXT
+
+# Width of the full name plus the plate's horizontal padding, never wider than
+# the 200 px plate. Compact marks stay a last resort.
+static func fitted_elite_plate_size(elite_name: String) -> Vector2:
+	var text_w := ELITE_NAME_FONT.get_string_size(elite_name, HORIZONTAL_ALIGNMENT_LEFT, -1, ELITE_NAME_POINT).x
+	return Vector2(clampf(text_w + 28.0, 96.0, ELITE_LABEL_SIZE.x), ELITE_LABEL_SIZE.y)
 
 static func numbered_elite_name(base: String, owner_id: int) -> String:
 	for key in _live_elite_names.keys():
