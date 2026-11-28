@@ -21,11 +21,19 @@ THEME_PRELOAD = re.compile(
 
 def diagnostic_lines(output):
     lines = []
+    capture_following = 0
     for line in output.splitlines():
         if re.search(r"token|password|secret|private.?key|authorization|BEGIN ", line, re.I):
             continue
-        if re.search(r"SCRIPT ERROR:|Parse Error:|Project export.*failed|ERROR:", line):
-            lines.append(line.strip()[:240])
+        stripped = line.strip()[:240]
+        if re.search(r"SCRIPT ERROR:|Parse Error:|Project export.*failed|ERROR:|No export template|configuration error", line, re.I):
+            lines.append(stripped)
+            if re.search(r"configuration error|No export template", line, re.I):
+                capture_following = 6
+            continue
+        if capture_following and stripped:
+            lines.append(stripped)
+            capture_following -= 1
     return lines
 
 

@@ -6,6 +6,7 @@ import os
 import pathlib
 import platform
 import stat
+import subprocess
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -98,6 +99,17 @@ def main():
             leaf = pathlib.PurePosixPath(name).name
             if leaf in {"android_debug.apk", "android_release.apk", "android_source.zip", "ios.zip", "version.txt"}:
                 (templates / leaf).write_bytes(archive.read(name))
+    if platform.system() == "Darwin":
+        # _sc_ inside the .app breaks the signature, so also mark the folder
+        # beside the bundle and copy templates to the default macOS data path.
+        app = editor / "Godot.app"
+        (app.parent / "_sc_").write_text("")
+        user_templates = pathlib.Path.home() / "Library/Application Support/Godot/export_templates/4.7.2.stable"
+        user_templates.mkdir(parents=True, exist_ok=True)
+        for leaf in templates.iterdir():
+            if leaf.is_file():
+                (user_templates / leaf.name).write_bytes(leaf.read_bytes())
+        subprocess.run(["xattr", "-cr", str(app)], check=False)
     bundletool = output / "bundletool-1.18.3.jar"
     fetch("https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar", bundletool, BUNDLETOOL_SHA)
     android_build_tools = None
