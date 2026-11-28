@@ -22,7 +22,15 @@ def run(arguments, log=None, timeout=900, env=None):
     if log:
         log.write_text(output, encoding="utf-8")
     if result.returncode or re.search(r"SCRIPT ERROR:|Parse Error:|Project export.*failed", output):
-        raise RuntimeError("Native command failed; inspect the local build log")
+        lines = []
+        for line in output.splitlines():
+            if re.search(r"token|password|secret|private.?key|authorization|BEGIN ", line, re.I):
+                continue
+            if re.search(r"SCRIPT ERROR:|Parse Error:|Project export.*failed|ERROR:", line):
+                lines.append(line.strip()[:240])
+        if not lines:
+            lines = [line.strip()[:240] for line in output.splitlines() if line.strip()][-8:]
+        raise RuntimeError("Native command failed: " + " | ".join(lines)[:900])
     return output
 
 

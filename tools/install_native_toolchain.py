@@ -6,6 +6,7 @@ import os
 import pathlib
 import platform
 import stat
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
@@ -14,13 +15,22 @@ TAG = "4.7.2-stable"
 BUNDLETOOL_SHA = "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
 
 
+def open_url(url, timeout):
+    request = urllib.request.Request(url)
+    token = os.environ.get("GITHUB_TOKEN", "")
+    if token and urllib.parse.urlparse(url).hostname == "api.github.com":
+        request.add_header("Authorization", "Bearer " + token)
+        request.add_header("Accept", "application/vnd.github+json")
+    return urllib.request.urlopen(request, timeout=timeout)
+
+
 def fetch(url, path, digest, size=None, algorithm="sha256"):
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_file() and (size is None or path.stat().st_size == size):
         if hashlib.new(algorithm, path.read_bytes()).hexdigest() == digest:
             return
     temporary = path.with_suffix(path.suffix + ".download")
-    with urllib.request.urlopen(url, timeout=180) as source, temporary.open("wb") as out:
+    with open_url(url, 180) as source, temporary.open("wb") as out:
         while chunk := source.read(1024 * 1024):
             out.write(chunk)
     if (size is not None and temporary.stat().st_size != size) or hashlib.new(algorithm, temporary.read_bytes()).hexdigest() != digest:
@@ -58,7 +68,7 @@ def main():
     suffix = {"Windows": "win64.exe.zip", "Linux": "linux.x86_64.zip", "Darwin": "macos.universal.zip"}.get(platform.system())
     if not suffix:
         raise ValueError("Unsupported official Editor host")
-    with urllib.request.urlopen("https://api.github.com/repos/godotengine/godot/releases/tags/" + TAG, timeout=60) as response:
+    with open_url("https://api.github.com/repos/godotengine/godot/releases/tags/" + TAG, 60) as response:
         release = json.load(response)
     names = ["Godot_v" + TAG + "_" + suffix, "Godot_v" + TAG + "_export_templates.tpz"]
     for name in names:

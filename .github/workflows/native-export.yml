@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with: {distribution: temurin, java-version: '21'}
       - name: Install pinned official tools without credentials
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/install_native_toolchain.py --output "$RUNNER_TEMP/godot-native" --android-sdk "$ANDROID_HOME"
       - name: Export and verify unsigned APK and AAB
         run: |
@@ -38,6 +40,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with: {persist-credentials: false}
       - name: Install pinned official tools without credentials
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/install_native_toolchain.py --output "$RUNNER_TEMP/godot-native"
       - name: Export Xcode source and archive without signing
         run: |
