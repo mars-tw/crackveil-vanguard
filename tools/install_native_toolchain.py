@@ -100,23 +100,33 @@ def main():
                 (templates / leaf).write_bytes(archive.read(name))
     bundletool = output / "bundletool-1.18.3.jar"
     fetch("https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar", bundletool, BUNDLETOOL_SHA)
+    android_build_tools = None
     if args.android_sdk:
-        host = {"Windows": "windows", "Linux": "linux", "Darwin": "macosx"}[platform.system()]
-        with urllib.request.urlopen("https://dl.google.com/android/repository/repository2-3.xml", timeout=60) as response:
-            xml = ET.fromstring(response.read())
-        package = next(p for p in xml.iter("remotePackage") if p.get("path") == "build-tools;36.1.0")
-        item = next(a for a in package.findall("./archives/archive") if a.findtext("host-os") == host).find("complete")
-        filename = item.findtext("url")
-        archive_path = output / filename
-        fetch("https://dl.google.com/android/repository/" + filename, archive_path, item.findtext("checksum"), int(item.findtext("size")), "sha1")
-        unpacked = output / "build-tools"
-        extract(archive_path, unpacked)
-        folders = [p for p in unpacked.iterdir() if p.is_dir()]
-        if len(folders) != 1:
-            raise ValueError("Expected one official Build Tools directory")
-        import shutil
-        shutil.copytree(folders[0], args.android_sdk / "build-tools/36.1.0", dirs_exist_ok=True)
+        destination = args.android_sdk / "build-tools" / "36.1.0"
+        # Hosted runner images already contain this release and reject overwrites.
+        tool_names = ["aapt.exe", "aapt2.exe"] if os.name == "nt" else ["aapt", "aapt2"]
+        if all((destination / name).is_file() for name in tool_names):
+            android_build_tools = "preinstalled"
+        else:
+            host = {"Windows": "windows", "Linux": "linux", "Darwin": "macosx"}[platform.system()]
+            with urllib.request.urlopen("https://dl.google.com/android/repository/repository2-3.xml", timeout=60) as response:
+                xml = ET.fromstring(response.read())
+            package = next(p for p in xml.iter("remotePackage") if p.get("path") == "build-tools;36.1.0")
+            item = next(a for a in package.findall("./archives/archive") if a.findtext("host-os") == host).find("complete")
+            filename = item.findtext("url")
+            archive_path = output / filename
+            fetch("https://dl.google.com/android/repository/" + filename, archive_path, item.findtext("checksum"), int(item.findtext("size")), "sha1")
+            unpacked = output / "build-tools"
+            extract(archive_path, unpacked)
+            folders = [p for p in unpacked.iterdir() if p.is_dir()]
+            if len(folders) != 1:
+                raise ValueError("Expected one official Build Tools directory")
+            import shutil
+            shutil.copytree(folders[0], destination, dirs_exist_ok=True)
+            android_build_tools = "installed"
     report = {"godot": str(godot), "godotVersion": "4.7.2", "bundletool": str(bundletool), "publisherDigestsVerified": True}
+    if android_build_tools:
+        report["androidBuildTools"] = android_build_tools
     (output / "toolchain.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report, indent=2))
 

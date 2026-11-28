@@ -13,24 +13,36 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# First headless startup loads the UI theme before Godot has written font data.
+THEME_PRELOAD = re.compile(
+    r"NotoSansCJKtc-Regular-UI-Subset|default_theme\.tres|Error loading custom project theme|res://\.godot/imported/"
+)
 
 
-def run(arguments, log=None, timeout=900, env=None):
+def diagnostic_lines(output):
+    lines = []
+    for line in output.splitlines():
+        if re.search(r"token|password|secret|private.?key|authorization|BEGIN ", line, re.I):
+            continue
+        if re.search(r"SCRIPT ERROR:|Parse Error:|Project export.*failed|ERROR:", line):
+            lines.append(line.strip()[:240])
+    return lines
+
+
+def run(arguments, log=None, timeout=900, env=None, tolerate_theme_preload=False):
     result = subprocess.run([str(a) for a in arguments], capture_output=True, text=True,
                             encoding="utf-8", errors="replace", timeout=timeout, env=env, cwd=ROOT)
     output = result.stdout + result.stderr
     if log:
         log.write_text(output, encoding="utf-8")
     if result.returncode or re.search(r"SCRIPT ERROR:|Parse Error:|Project export.*failed", output):
-        lines = []
-        for line in output.splitlines():
-            if re.search(r"token|password|secret|private.?key|authorization|BEGIN ", line, re.I):
-                continue
-            if re.search(r"SCRIPT ERROR:|Parse Error:|Project export.*failed|ERROR:", line):
-                lines.append(line.strip()[:240])
+        lines = diagnostic_lines(output)
+        preload_only = bool(lines) and all(THEME_PRELOAD.search(line) for line in lines)
+        if tolerate_theme_preload and preload_only and "Traceback (most recent call last)" not in output:
+            return output
         if not lines:
             lines = [line.strip()[:240] for line in output.splitlines() if line.strip()][-8:]
-        raise RuntimeError("Native command failed: " + " | ".join(lines)[:900])
+        raise RuntimeError("Native command failed (exit " + str(result.returncode) + "): " + " | ".join(lines)[:900])
     return output
 
 
@@ -132,6 +144,11 @@ def main():
         if args.doctor:
             report["status"] = "toolchain-present-not-exported"
         else:
+            font = project / "assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf"
+            if not font.is_file():
+                raise ValueError("UI font subset is missing from the project")
+            # Web deploy imports twice so the theme can load after font data exists.
+            run([godot, "--headless", "--path", project, "--import"], output / "import-preload.log", tolerate_theme_preload=True)
             run([godot, "--headless", "--path", project, "--import"], output / "import.log")
             if args.target == "android":
                 apk, aab = output / "native-unsigned.apk", output / "native-unsigned.aab"
