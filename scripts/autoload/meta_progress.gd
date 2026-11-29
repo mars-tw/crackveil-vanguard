@@ -13,6 +13,10 @@ const TACTICAL := preload("res://scripts/services/tactical_catalog.gd")
 const STARTING := preload("res://scripts/services/starting_build_catalog.gd")
 const ECHO_SHARDS := preload("res://scripts/services/echo_shard_breakdown.gd")
 const EXPEDITIONS := preload("res://scripts/services/expedition_catalog.gd")
+const GACHA := preload("res://scripts/services/gacha_catalog.gd")
+const DUNGEON := preload("res://scripts/services/dungeon_catalog.gd")
+const BOUNTY := preload("res://scripts/services/bounty_catalog.gd")
+const BONUS_STAGE := preload("res://scripts/services/bonus_stage_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -72,6 +76,18 @@ var starting_vouchers := 1
 var starting_settlements: Array[String] = []
 var starting_second_granted := false
 var starting_ready := true
+var summon_tickets: int = 3
+var gacha_pity_sr: int = 0
+var gacha_pity_ssr: int = 0
+var gacha_total_pulls: int = 0
+var relic_levels: Dictionary = {}
+var relic_equipped: Array[String] = []
+var dungeon_best_floor: int = 0
+var dungeon_clears: int = 0
+var bonus_clears: int = 0
+var bounty_progress: Dictionary = {}
+var bounty_claimed: Dictionary = {}
+var bounty_cycle: int = 1
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -127,6 +143,29 @@ func load_progress() -> void:
 			0,
 			int(track.get("max_level", 1))
 		)
+	summon_tickets = maxi(0, int(config.get_value("r56", "summon_tickets", 3)))
+	gacha_pity_sr = clampi(int(config.get_value("r56", "gacha_pity_sr", 0)), 0, GACHA.PITY_SR)
+	gacha_pity_ssr = clampi(int(config.get_value("r56", "gacha_pity_ssr", 0)), 0, GACHA.PITY_SSR)
+	gacha_total_pulls = maxi(0, int(config.get_value("r56", "gacha_total_pulls", 0)))
+	var saved_relics: Variant = config.get_value("r56", "relic_levels", {})
+	if saved_relics is Dictionary:
+		for rid in saved_relics.keys():
+			if not GACHA.relic(str(rid)).is_empty():
+				var lv := clampi(int(saved_relics[rid]), 0, GACHA.MAX_STAR)
+				if lv > 0:
+					relic_levels[str(rid)] = lv
+	for rid in config.get_value("r56", "relic_equipped", []):
+		var sid := str(rid)
+		if int(relic_levels.get(sid, 0)) > 0 and not relic_equipped.has(sid) and relic_equipped.size() < GACHA.MAX_EQUIPPED:
+			relic_equipped.append(sid)
+	dungeon_best_floor = clampi(int(config.get_value("r56", "dungeon_best_floor", 0)), 0, DUNGEON.MAX_FLOOR)
+	dungeon_clears = maxi(0, int(config.get_value("r56", "dungeon_clears", 0)))
+	bonus_clears = maxi(0, int(config.get_value("r56", "bonus_clears", 0)))
+	bounty_cycle = maxi(1, int(config.get_value("r56", "bounty_cycle", 1)))
+	for b in BOUNTY.BOUNTIES:
+		var bid := str(b.id)
+		bounty_claimed[bid] = bool(config.get_value("r56_bounty_claimed", bid, false))
+		bounty_progress[bid] = clampi(int(config.get_value("r56_bounty_progress", bid, 0)), 0, int(b.target))
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -158,6 +197,20 @@ func save_progress() -> bool:
 	for track in TRACKS:
 		var track_id := str(track.get("id", ""))
 		config.set_value("upgrades", track_id, get_upgrade_level(track_id))
+	config.set_value("r56", "summon_tickets", summon_tickets)
+	config.set_value("r56", "gacha_pity_sr", gacha_pity_sr)
+	config.set_value("r56", "gacha_pity_ssr", gacha_pity_ssr)
+	config.set_value("r56", "gacha_total_pulls", gacha_total_pulls)
+	config.set_value("r56", "relic_levels", relic_levels)
+	config.set_value("r56", "relic_equipped", relic_equipped)
+	config.set_value("r56", "dungeon_best_floor", dungeon_best_floor)
+	config.set_value("r56", "dungeon_clears", dungeon_clears)
+	config.set_value("r56", "bonus_clears", bonus_clears)
+	config.set_value("r56", "bounty_cycle", bounty_cycle)
+	for b in BOUNTY.BOUNTIES:
+		var bid := str(b.id)
+		config.set_value("r56_bounty_progress", bid, int(bounty_progress.get(bid, 0)))
+		config.set_value("r56_bounty_claimed", bid, bool(bounty_claimed.get(bid, false)))
 	return _save_verified_transaction(config)
 
 
@@ -255,15 +308,38 @@ func get_starting_upgrade_choice_bonus(run_level: int) -> int:
 
 
 func get_max_hp_multiplier() -> float:
-	return 1.0 + float(get_upgrade_level("echo_vitality")) * 0.02
+	var relic := get_relic_bonuses()
+	return (1.0 + float(get_upgrade_level("echo_vitality")) * 0.02) * (1.0 + float(relic.get("max_hp", 0.0)))
 
 
 func get_pickup_radius_bonus() -> float:
-	return float(get_upgrade_level("echo_magnetism")) * 6.0
+	var relic := get_relic_bonuses()
+	return float(get_upgrade_level("echo_magnetism")) * 6.0 + float(relic.get("pickup", 0.0))
 
 
 func get_damage_multiplier() -> float:
-	return (1.0 + float(get_upgrade_level("echo_focus")) * 0.015) * (1.0 + get_tactical_damage_bonus())
+	var relic := get_relic_bonuses()
+	return (1.0 + float(get_upgrade_level("echo_focus")) * 0.015) * (1.0 + get_tactical_damage_bonus()) * (1.0 + float(relic.get("damage", 0.0)))
+
+
+func get_relic_bonuses() -> Dictionary:
+	return GACHA.aggregate_bonuses(relic_equipped, relic_levels)
+
+
+func get_crit_rate_bonus() -> float:
+	return float(get_relic_bonuses().get("crit", 0.0))
+
+
+func get_move_speed_multiplier() -> float:
+	return 1.0 + float(get_relic_bonuses().get("move_speed", 0.0))
+
+
+func get_seal_speed_multiplier() -> float:
+	return 1.0 + float(get_relic_bonuses().get("seal_speed", 0.0))
+
+
+func get_shard_bonus_multiplier() -> float:
+	return 1.0 + float(get_relic_bonuses().get("shard_bonus", 0.0))
 
 
 func award_tactical_medal(stage_id: String, medal_id: String) -> int:
@@ -440,6 +516,21 @@ func _reset_runtime_defaults() -> void:
 	starting_settlements.clear()
 	starting_second_granted=false
 	starting_ready=true
+	summon_tickets = 3
+	gacha_pity_sr = 0
+	gacha_pity_ssr = 0
+	gacha_total_pulls = 0
+	relic_levels.clear()
+	relic_equipped.clear()
+	dungeon_best_floor = 0
+	dungeon_clears = 0
+	bonus_clears = 0
+	bounty_progress.clear()
+	bounty_claimed.clear()
+	bounty_cycle = 1
+	for b in BOUNTY.BOUNTIES:
+		bounty_progress[str(b.id)] = 0
+		bounty_claimed[str(b.id)] = false
 	for track in TRACKS:
 		upgrades[str(track.get("id", ""))] = 0
 
@@ -637,3 +728,214 @@ func _save_verified_transaction(config: ConfigFile) -> bool:
 	else: starting_ready=false
 	_queue_save_failure()
 	return false
+
+
+func can_pull_gacha(count: int) -> bool:
+	if count != 1 and count != 10:
+		return false
+	if summon_tickets >= count:
+		return true
+	var need_tickets := count - summon_tickets
+	var shard_cost := GACHA.TEN_SHARD_COST if (count == 10 and summon_tickets == 0) else need_tickets * GACHA.SINGLE_SHARD_COST
+	return shards >= shard_cost
+
+
+func gacha_cost_text(count: int) -> String:
+	if summon_tickets >= count:
+		return "契約券 ×%d" % count
+	if count == 10 and summon_tickets == 0:
+		return "殘響 %d" % GACHA.TEN_SHARD_COST
+	var need := count - summon_tickets
+	if summon_tickets > 0:
+		return "券×%d＋殘響 %d" % [summon_tickets, need * GACHA.SINGLE_SHARD_COST]
+	return "殘響 %d" % (need * GACHA.SINGLE_SHARD_COST)
+
+
+func pull_gacha(count: int, rng: RandomNumberGenerator = null) -> Dictionary:
+	var out := {"ok": false, "results": [], "refund_shards": 0, "tickets_used": 0, "shards_used": 0}
+	if not can_pull_gacha(count):
+		return out
+	var tickets_used := mini(summon_tickets, count)
+	var need_tickets := count - tickets_used
+	var shards_used := GACHA.TEN_SHARD_COST if (count == 10 and tickets_used == 0) else need_tickets * GACHA.SINGLE_SHARD_COST
+	var gen := rng
+	if gen == null:
+		gen = RandomNumberGenerator.new()
+		gen.randomize()
+	var before := {
+		"shards": shards, "lifetime_shards": lifetime_shards, "summon_tickets": summon_tickets,
+		"gacha_pity_sr": gacha_pity_sr, "gacha_pity_ssr": gacha_pity_ssr, "gacha_total_pulls": gacha_total_pulls,
+		"relic_levels": relic_levels.duplicate(true), "relic_equipped": relic_equipped.duplicate(),
+	}
+	summon_tickets -= tickets_used
+	shards -= shards_used
+	var results: Array[Dictionary] = []
+	var refund := 0
+	for _i in range(count):
+		var rarity := GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
+		if rarity == "SSR":
+			gacha_pity_ssr = 0
+			gacha_pity_sr = 0
+		elif rarity == "SR":
+			gacha_pity_sr = 0
+			gacha_pity_ssr += 1
+		else:
+			gacha_pity_sr += 1
+			gacha_pity_ssr += 1
+		gacha_total_pulls += 1
+		var pool := GACHA.by_rarity(rarity)
+		var picked: Dictionary = pool[gen.randi_range(0, pool.size() - 1)]
+		var rid := str(picked.id)
+		var old_lv := int(relic_levels.get(rid, 0))
+		var is_new := old_lv == 0
+		var new_lv := mini(GACHA.MAX_STAR, old_lv + 1)
+		relic_levels[rid] = new_lv
+		var dup_refund := 0
+		if not is_new:
+			dup_refund = int(GACHA.DUPLICATE_REFUND.get(rarity, 8))
+			refund += dup_refund
+		elif relic_equipped.size() < GACHA.MAX_EQUIPPED:
+			relic_equipped.append(rid)
+		results.append({
+			"id": rid,
+			"name": str(picked.name),
+			"rarity": rarity,
+			"is_new": is_new,
+			"level": new_lv,
+			"refund": dup_refund,
+			"desc": str(picked.desc),
+		})
+	shards += refund
+	lifetime_shards += refund
+	_add_bounty_progress_raw("gacha_pulls", count)
+	if not save_progress():
+		for k in before:
+			set(k, before[k])
+		return out
+	progress_changed.emit()
+	out["ok"] = true
+	out["results"] = results
+	out["refund_shards"] = refund
+	out["tickets_used"] = tickets_used
+	out["shards_used"] = shards_used
+	return out
+
+
+func toggle_equip_relic(relic_id: String) -> bool:
+	if int(relic_levels.get(relic_id, 0)) <= 0:
+		return false
+	var before := relic_equipped.duplicate()
+	if relic_equipped.has(relic_id):
+		relic_equipped.erase(relic_id)
+	else:
+		if relic_equipped.size() >= GACHA.MAX_EQUIPPED:
+			relic_equipped.remove_at(0)
+		relic_equipped.append(relic_id)
+	if not save_progress():
+		relic_equipped = before
+		return false
+	progress_changed.emit()
+	return true
+
+
+func _add_bounty_progress_raw(event_kind: String, delta: int) -> bool:
+	if delta <= 0:
+		return false
+	var changed := false
+	for b in BOUNTY.BOUNTIES:
+		if str(b.event) != event_kind:
+			continue
+		var bid := str(b.id)
+		if bool(bounty_claimed.get(bid, false)):
+			continue
+		var prev := int(bounty_progress.get(bid, 0))
+		var next_val := mini(int(b.target), prev + delta)
+		if next_val > prev:
+			bounty_progress[bid] = next_val
+			changed = true
+	return changed
+
+
+func record_bounty_event(event_kind: String, delta: int) -> bool:
+	if not _add_bounty_progress_raw(event_kind, delta):
+		return false
+	save_progress()
+	progress_changed.emit()
+	return true
+
+
+func get_bounty_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for b in BOUNTY.all_bounties():
+		var bid := str(b.id)
+		var prog := clampi(int(bounty_progress.get(bid, 0)), 0, int(b.target))
+		var claimed := bool(bounty_claimed.get(bid, false))
+		b["progress"] = prog
+		b["claimed"] = claimed
+		b["claimable"] = (not claimed) and prog >= int(b.target)
+		rows.append(b)
+	return rows
+
+
+func claim_bounty(bounty_id: String) -> Dictionary:
+	var b := BOUNTY.bounty(bounty_id)
+	if b.is_empty() or bool(bounty_claimed.get(bounty_id, false)):
+		return {"ok": false}
+	if int(bounty_progress.get(bounty_id, 0)) < int(b.target):
+		return {"ok": false}
+	var sr := int(b.shard_reward)
+	var tr := int(b.ticket_reward)
+	bounty_claimed[bounty_id] = true
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	if not save_progress():
+		bounty_claimed[bounty_id] = false
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		return {"ok": false}
+	progress_changed.emit()
+	return {"ok": true, "shards": sr, "tickets": tr}
+
+
+func refresh_bounties() -> bool:
+	bounty_cycle += 1
+	for b in BOUNTY.BOUNTIES:
+		bounty_progress[str(b.id)] = 0
+		bounty_claimed[str(b.id)] = false
+	if not save_progress():
+		return false
+	progress_changed.emit()
+	return true
+
+
+func record_dungeon_floor_clear(floor_num: int, blessing_ids: Array = []) -> Dictionary:
+	var fdef := DUNGEON.floor_def(floor_num)
+	var bl := DUNGEON.aggregate_blessings(blessing_ids)
+	var mult := get_shard_bonus_multiplier() + float(bl.get("shard_bonus", 0.0))
+	var sr := int(round(float(int(fdef.shard_reward)) * mult))
+	var tr := int(fdef.ticket_reward) + (int(bl.get("extra_ticket", 0)) if floor_num >= DUNGEON.MAX_FLOOR else 0)
+	dungeon_best_floor = maxi(dungeon_best_floor, clampi(floor_num, 1, DUNGEON.MAX_FLOOR))
+	if floor_num >= DUNGEON.MAX_FLOOR:
+		dungeon_clears += 1
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	_add_bounty_progress_raw("dungeon_floors", 1)
+	save_progress()
+	progress_changed.emit()
+	return {"floor": floor_num, "shards": sr, "tickets": tr}
+
+
+func record_bonus_stage_clear(kills: int) -> Dictionary:
+	var sr := BONUS_STAGE.calculate_shards(kills, get_shard_bonus_multiplier())
+	var tr := BONUS_STAGE.TICKET_REWARD
+	bonus_clears += 1
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	_add_bounty_progress_raw("bonus_clears", 1)
+	save_progress()
+	progress_changed.emit()
+	return {"shards": sr, "tickets": tr}

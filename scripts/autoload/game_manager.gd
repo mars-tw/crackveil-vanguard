@@ -32,6 +32,12 @@ const COMBO_MILESTONES: Array[int] = [25, 50, 100]
 const COMBO_FIRE_RATE_BUFF_DURATION := 5.0
 const STAGE_CATALOG := preload("res://scripts/services/stage_catalog.gd")
 var selected_stage_id: String = "moon"
+var special_mode: String = ""
+var dungeon_floor: int = 1
+var dungeon_blessings: Array[String] = []
+var special_stage_settled: bool = false
+const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
+const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
 var campaign_clears: Array[String] = []
 var campaign_save_path: String = "user://campaign.cfg"
 var run_mode: String = "campaign"
@@ -320,6 +326,8 @@ func _start_stage(stage_id: String, mode: String) -> bool:
 		push_error("Cannot open Arena for %s (%s): %s" % [stage_id, mode, error_string(err)])
 		return false
 	selected_stage_id = stage_id
+	special_mode = ""
+	special_stage_settled = false
 	forced_run_seed = 0
 	prepare_starting_build()
 	run_mode = "endless" if mode == "endless" else "campaign"
@@ -335,6 +343,59 @@ func _start_stage(stage_id: String, mode: String) -> bool:
 func start_endless_stage(stage_id: String = "") -> bool:
 	var target := selected_stage_id if stage_id == "" else stage_id
 	return campaign_clears.has(target) and _start_stage(target, "endless")
+
+
+func start_dungeon_run(floor_num: int = 1, keep_blessings: bool = false) -> bool:
+	var fdef := DUNGEON_CATALOG.floor_def(floor_num)
+	var ok := _start_stage(str(fdef.stage_id), "campaign")
+	if not ok:
+		return false
+	special_mode = "dungeon"
+	dungeon_floor = int(fdef.floor)
+	if not keep_blessings:
+		dungeon_blessings.clear()
+	special_stage_settled = false
+	queue_toast("進入裂隙地宮：%s（目標 %d 擊殺）" % [str(fdef.name), int(fdef.target_kills)])
+	return true
+
+
+func advance_dungeon_floor(blessing_id: String = "") -> bool:
+	if blessing_id != "" and not dungeon_blessings.has(blessing_id):
+		dungeon_blessings.append(blessing_id)
+	if dungeon_floor >= DUNGEON_CATALOG.MAX_FLOOR:
+		return false
+	return start_dungeon_run(dungeon_floor + 1, true)
+
+
+func start_bonus_stage_run() -> bool:
+	var cfg := BONUS_STAGE_CATALOG.config()
+	var ok := _start_stage(str(cfg.stage_id), "campaign")
+	if not ok:
+		return false
+	special_mode = "bonus"
+	dungeon_blessings.clear()
+	special_stage_settled = false
+	queue_toast("進入獎勵關卡：%s（限時 %d 秒）" % [str(cfg.name), int(cfg.time_limit)])
+	return true
+
+
+func get_special_mode_damage_multiplier() -> float:
+	if special_mode == "dungeon":
+		var bl := DUNGEON_CATALOG.aggregate_blessings(dungeon_blessings)
+		return 1.0 + float(bl.get("damage", 0.0))
+	return 1.0
+
+
+func get_special_mode_banner_text() -> String:
+	if special_mode == "dungeon":
+		var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
+		var rem := maxi(0, int(fdef.target_kills) - kills)
+		return "地宮 %d/%d 層・剩 %d 擊殺" % [dungeon_floor, DUNGEON_CATALOG.MAX_FLOOR, rem]
+	if special_mode == "bonus":
+		var cfg := BONUS_STAGE_CATALOG.config()
+		var left := maxf(0.0, float(cfg.time_limit) - elapsed_time)
+		return "星輝金庫・剩 %.0f 秒・擊殺 %d" % [left, kills]
+	return ""
 
 
 func get_endless_wave() -> int:
@@ -544,6 +605,74 @@ func _process(delta: float) -> void:
 		if elapsed_time >= next_shop_time:
 			if _request_shop("timed"):
 				_schedule_next_shop_after(next_shop_time)
+		_tick_special_mode()
+
+
+func _tick_special_mode() -> void:
+	if special_mode == "" or special_stage_settled or stage_victory_pending or is_game_over:
+		return
+	if special_mode == "bonus":
+		if elapsed_time >= BONUS_STAGE_CATALOG.TIME_LIMIT:
+			_complete_special_mode_victory()
+		return
+	if special_mode == "dungeon":
+		var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
+		if kills >= int(fdef.target_kills):
+			if dungeon_floor < DUNGEON_CATALOG.MAX_FLOOR:
+				var reward := MetaProgress.record_dungeon_floor_clear(dungeon_floor, dungeon_blessings) if MetaProgress != null and MetaProgress.has_method("record_dungeon_floor_clear") else {}
+				var rng := RandomNumberGenerator.new()
+				rng.seed = int(current_run_seed) + dungeon_floor * 7919
+				var picks := DUNGEON_CATALOG.pick_blessings(dungeon_blessings, rng, 1)
+				var b_note := ""
+				if not picks.is_empty():
+					dungeon_blessings.append(str(picks[0].id))
+					b_note = "・賜福：%s" % str(picks[0].name)
+				dungeon_floor += 1
+				var next_fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
+				if is_instance_valid(squad_manager) and squad_manager.has_method("heal_all"):
+					squad_manager.heal_all(25)
+				show_toast("通關第 %d 層（+%d 殘響%s）→ 進入 %s！" % [
+					dungeon_floor - 1,
+					int(reward.get("shards", 0)),
+					b_note,
+					str(next_fdef.name),
+				], "verdict", true)
+				emit_stats()
+			else:
+				_complete_special_mode_victory()
+
+
+func _complete_special_mode_victory() -> void:
+	if stage_victory_pending or is_game_over:
+		return
+	waiting_for_upgrade = false
+	waiting_for_shop = false
+	waiting_for_contract = false
+	system_pause_owners.clear()
+	stage_victory_pending = true
+	_request_system_pause("stage_victory")
+	emit_stats()
+	var mode_title := "裂隙地宮全通關" if special_mode == "dungeon" else "星輝金庫滿載而歸"
+	var summary := {
+		"elapsed_time": elapsed_time,
+		"kills": kills,
+		"gold": gold,
+		"gold_earned": gold_earned,
+		"level": level,
+		"elites_spawned": elites_spawned,
+		"elites_killed": elites_killed,
+		"boss_spawned": boss_spawned,
+		"boss_active": false,
+		"boss_phase_two_reached": boss_phase_two_time >= 0.0,
+		"boss_killed": true,
+		"contract_name": active_contract_name,
+		"stage_id": selected_stage_id,
+		"stage_name": mode_title,
+		"boss_name": mode_title,
+		"next_stage_id": ""
+	}
+	summary["settlement_reason"] = "victory"
+	stage_victory_requested.emit(_summary_with_echo(summary))
 
 
 func _schedule_survival_achievement_timer(token: int) -> void:
@@ -2036,6 +2165,22 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 	enriched["stage_id"] = selected_stage_id
 	var expedition_eligible := active_starting_formal and run_mode == "campaign" and not expedition_seeded and not tactical_launch
 	enriched["expedition_result"] = _record_expedition_settlement(starting_run_id, enriched, expedition_eligible)
+	if MetaProgress.has_method("record_bounty_event"):
+		MetaProgress.record_bounty_event("kills", kills)
+		MetaProgress.record_bounty_event("elites", elites_killed + boss_kills_total)
+		var seal_st: Dictionary = enriched.get("seal_state", {})
+		var seals_done := int(seal_st.get("fast_seals", 0)) + int(seal_st.get("slow_seals", 0))
+		if seals_done > 0:
+			MetaProgress.record_bounty_event("seals", seals_done)
+	if special_mode != "" and not special_stage_settled:
+		special_stage_settled = true
+		enriched["special_mode"] = special_mode
+		if special_mode == "dungeon":
+			var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
+			if kills >= int(fdef.target_kills) or stage_victory_pending:
+				enriched["special_reward"] = MetaProgress.record_dungeon_floor_clear(dungeon_floor, dungeon_blessings)
+		elif special_mode == "bonus":
+			enriched["special_reward"] = MetaProgress.record_bonus_stage_clear(kills)
 	# Mission rewards use the same saved echo wallet; report the balance after both awards.
 	enriched["echo_progress"] = MetaProgress.get_progress_summary()
 	return enriched

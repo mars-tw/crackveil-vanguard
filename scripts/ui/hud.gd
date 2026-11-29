@@ -2118,12 +2118,17 @@ func _on_stats_changed(stats: Dictionary) -> void:
 	var theme_name := str(stats.get("run_theme_name", ""))
 	var bond_names: PackedStringArray = stats.get("active_bond_names", PackedStringArray())
 	if theme_label != null:
+		var special_banner := GameManager.get_special_mode_banner_text() if GameManager != null and GameManager.has_method("get_special_mode_banner_text") else ""
 		var bond_text := "　羈絆 %d/4　%s" % [bond_names.size(), " · ".join(bond_names)] if not bond_names.is_empty() else "　羈絆 0/4"
-		theme_label.text = ("地圖：%s" % theme_name if theme_name != "" else "") + bond_text + _formation_status_text().replace("
-", "　")
+		var base_theme := ("【%s】" % special_banner) if special_banner != "" else ("地圖：%s" % theme_name if theme_name != "" else "")
+		theme_label.text = base_theme + bond_text + _formation_status_text().replace("\n", "　")
 		theme_label.visible = not MOBILE_TUNING.use_mobile_ui(get_viewport().get_visible_rect().size)
 	var clock := GameManager.format_time(float(stats.get("elapsed_time", 0.0)))
 	var time_text := ("波%d %s" % [int(stats.get("endless_wave", 1)), clock]) if str(stats.get("run_mode", "campaign")) == "endless" else clock
+	if GameManager != null and str(GameManager.special_mode) == "dungeon":
+		time_text = "地宮%dF %s" % [int(GameManager.dungeon_floor), clock]
+	elif GameManager != null and str(GameManager.special_mode) == "bonus":
+		time_text = "金庫 %s" % clock
 	_set_time_text(time_text)
 	var mobile := MOBILE_TUNING.use_mobile_ui(get_viewport().get_visible_rect().size)
 	var kills := int(stats.get("kills", 0))

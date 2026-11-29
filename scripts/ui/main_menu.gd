@@ -20,7 +20,10 @@ var navigation_row: HBoxContainer
 var guide_button: Button
 var meta_button: Button
 var achievements_button: Button
+var bottom_row: HBoxContainer
+var realm_button: Button
 var settings_button: Button
+var realm_board: Node
 var seed_row: HBoxContainer
 var seed_input: LineEdit
 var seed_start_button: Button
@@ -223,9 +226,22 @@ func _build_ui() -> void:
 	achievements_button.pressed.connect(_show_panel.bind("achievements"))
 	menu_box.add_child(achievements_button)
 
+	bottom_row = HBoxContainer.new()
+	bottom_row.name = "BottomRow"
+	bottom_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom_row.add_theme_constant_override("separation", 8)
+	menu_box.add_child(bottom_row)
+
+	realm_button = _make_menu_button("地宮祈願")
+	realm_button.name = "RealmHubButton"
+	realm_button.clip_text = true
+	realm_button.pressed.connect(_show_panel.bind("realm"))
+	bottom_row.add_child(realm_button)
+
 	settings_button = _make_menu_button("設定")
+	settings_button.clip_text = true
 	settings_button.pressed.connect(_show_panel.bind("settings"))
-	menu_box.add_child(settings_button)
+	bottom_row.add_child(settings_button)
 
 	seed_row = HBoxContainer.new()
 	seed_row.name = "SeedRow"
@@ -403,8 +419,12 @@ func _show_panel(panel_id: String) -> void:
 	meta_buttons.clear()
 	achievements_grid = null
 	expedition_board = null
+	realm_board = null
 	side_footer_button.visible = false
 	match panel_id:
+		"realm":
+			side_title.text = "地宮・秘境・祈願"
+			_build_realm_panel()
 		"achievements":
 			side_title.text = "遠征任務" if journal_section == "expeditions" else "成就收藏"
 			_build_achievements_panel()
@@ -533,6 +553,16 @@ func _unlock_text() -> String:
 			int(unlock.get("required_lifetime_shards", 0))
 		])
 	return "\n".join(lines)
+
+
+func _build_realm_panel() -> void:
+	var board := preload("res://scripts/ui/realm_hub_board.gd").new()
+	board.name = "RealmHubBoard"
+	realm_board = board
+	board.content_refreshed.connect(func(): call_deferred("_apply_responsive_layout"))
+	board.dungeon_launch_requested.connect(func(floor_num: int): GameManager.start_dungeon_run(floor_num))
+	board.bonus_launch_requested.connect(func(): GameManager.start_bonus_stage_run())
+	side_content.add_child(board)
 
 
 func _build_achievements_panel() -> void:
@@ -1032,10 +1062,15 @@ func _apply_responsive_layout() -> void:
 		if child is Button:
 			(child as Button).custom_minimum_size = Vector2(menu_width, button_height)
 			(child as Button).add_theme_font_size_override("font_size", int(round(float(22 if mobile else 20) * ui_multiplier)))
+	bottom_row.custom_minimum_size = Vector2(menu_width, button_height)
 	for button in [world_button, guide_button]:
 		button.custom_minimum_size = Vector2((menu_width - 8.0) * 0.5, button_height)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 22 if mobile and portrait else 16 if mobile else 18)
+		button.add_theme_font_size_override("font_size", 20 if mobile and portrait else 16 if mobile else 18)
+	for button in [realm_button, settings_button]:
+		button.custom_minimum_size = Vector2(0.0, button_height)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 18 if mobile and portrait else 15 if mobile else 17)
 
 	var seed_height := 56.0 if mobile and not portrait else touch_height
 	var seed_gap: float = float(ceil(MOBILE_TUNING.BASE_CONTAINER_SEPARATION * MOBILE_TUNING.spacing_scale(viewport_size)))
