@@ -44,7 +44,7 @@ const BOUNTIES: Array[Dictionary] = [
 		"target": 2,
 		"shard_reward": 60,
 		"ticket_reward": 1,
-		"desc": "累積完成 2 道裂隙封合。",
+		"desc": "累積關閉 2 道裂隙。",
 	},
 	{
 		"id": "bounty_gacha_3",
