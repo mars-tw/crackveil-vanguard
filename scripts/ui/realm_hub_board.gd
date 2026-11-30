@@ -19,6 +19,7 @@ const RELIC_SETS := preload("res://scripts/services/relic_set_catalog.gd")
 const SKINS := preload("res://scripts/services/skin_catalog.gd")
 const SEASON := preload("res://scripts/services/season_trial_catalog.gd")
 const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
+const QUEST_CAMPAIGN := preload("res://scripts/services/quest_campaign_catalog.gd")
 
 const ART_PATHS := {
 	"banner_dungeon": "res://assets/art/r58/banner_dungeon.webp",
@@ -133,6 +134,24 @@ func refresh() -> void:
 	], 13, Color("ffdc82"))
 	wallet.name = "RealmWallet"
 	add_child(wallet)
+
+	if not MetaProgress.newbie_pack_claimed:
+		var nb := _card(Color("ffcf5c"))
+		nb.name = "NewbiePackBanner"
+		var nbox := VBoxContainer.new()
+		nbox.add_theme_constant_override("separation", 4)
+		nb.add_child(nbox)
+		nbox.add_child(_text("★ %s ★" % str(QUEST_CAMPAIGN.NEWBIE_PACK.name), 15, Color("ffe38a")))
+		nbox.add_child(_text(str(QUEST_CAMPAIGN.NEWBIE_PACK.desc), 12, Color("e6f4ff")))
+		var nbtn := _button("一鍵領取 100 抽新手大禮包！", 44.0)
+		nbtn.name = "ClaimNewbie100Pack"
+		nbtn.pressed.connect(func():
+			var res := MetaProgress.claim_newbie_100_pack()
+			if bool(res.get("ok", false)):
+				last_action_note = "新手百抽大禮包已入袋！獲得 100 張契約券＋1,000 殘響＋10 鍛造核心！"
+			refresh())
+		nbox.add_child(nbtn)
+		add_child(nb)
 
 	var tabs := GridContainer.new()
 	tabs.name = "RealmTabs"
@@ -300,6 +319,17 @@ func _build_world_boss_tab() -> void:
 		add_child(card)
 
 func _build_bounty_tab() -> void:
+	# 1. 新手教學引導任務線（5 步）
+	add_child(_text("新手教學引導任務（完成每步領取大量契約券與殘響）", 14, Color("ffe38a")))
+	for q in MetaProgress.get_campaign_quest_rows("tutorial"):
+		_add_campaign_quest_card(q, Color("ffcf5c"))
+
+	# 2. 長線終局里程碑任務（6 項大目標）
+	add_child(_text("長線終局里程碑任務（跨輪累積・高額大獎）", 14, Color("c98bff")))
+	for q in MetaProgress.get_campaign_quest_rows("long"):
+		_add_campaign_quest_card(q, Color("c98bff"))
+
+	# 3. 刷寶懸賞（可無限刷新）
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	header.add_child(_text("刷寶懸賞・第 %d 輪（完成領取殘響與契約券）" % MetaProgress.bounty_cycle, 14, Color("9fe3ff")))
@@ -337,12 +367,41 @@ func _build_bounty_tab() -> void:
 		box.add_child(claim)
 		add_child(card)
 
+func _add_campaign_quest_card(row: Dictionary, accent: Color) -> void:
+	var claimed := bool(row.claimed)
+	var claimable := bool(row.claimable)
+	var card := _card(Color("8ae0b2") if claimable else (Color("415568") if claimed else accent))
+	card.name = "Quest_" + str(row.id)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	card.add_child(box)
+	box.add_child(_text("%s　%d／%d" % [str(row.name), int(row.progress), int(row.target)], 14, Color("ffffff") if not claimed else Color("8fa6b8")))
+	box.add_child(_text("%s　獎勵：殘響 +%d・券 +%d・核心 +%d" % [str(row.desc), int(row.shards), int(row.tickets), int(row.cores)], 12, Color("b9d3e3")))
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size.y = 8
+	bar.max_value = maxf(1.0, float(row.target))
+	bar.value = float(row.progress)
+	bar.show_percentage = false
+	box.add_child(bar)
+	var qid := str(row.id)
+	var btn := _button("已領取" if claimed else ("領取任務大獎" if claimable else "進行中"), 38.0)
+	btn.name = "ClaimQuest_" + qid
+	btn.disabled = not claimable
+	btn.pressed.connect(func():
+		var res := MetaProgress.claim_campaign_quest(qid)
+		if bool(res.get("ok", false)):
+			last_action_note = "任務完成「%s」：殘響 +%d・券 +%d・核心 +%d" % [str(res.name), int(res.shards), int(res.tickets), int(res.cores)]
+		refresh())
+	box.add_child(btn)
+	add_child(card)
+
+
 func _build_gacha_tab() -> void:
 	add_child(_banner(
 		"banner_gacha",
 		"emblem_gacha",
 		"裂隙祈願・隨從／技能／裝備／聖物全卡池",
-		"祈願隨從與神裝遠超關卡掉落！SSR 2%・SR 10%・R 28%・N 60%",
+		"爽玩機率 UP！SSR 6%・SR 20%・R 34%・N 40%｜5抽必SR+・15抽必SSR",
 		Color("c98bff")
 	))
 	var pool_grid := GridContainer.new()

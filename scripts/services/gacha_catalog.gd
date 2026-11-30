@@ -2,8 +2,8 @@ extends RefCounted
 
 const SINGLE_SHARD_COST := 60
 const TEN_SHARD_COST := 540
-const PITY_SR := 10
-const PITY_SSR := 30
+const PITY_SR := 5
+const PITY_SSR := 15
 const MAX_EQUIPPED := 3
 const MAX_EQUIPPED_FOLLOWERS := 2
 const MAX_EQUIPPED_SKILLS := 2
@@ -18,10 +18,10 @@ const CATEGORY_LABELS := {
 }
 
 const RARITY_RATES := {
-	"SSR": 2,
-	"SR": 10,
-	"R": 28,
-	"N": 60,
+	"SSR": 6,
+	"SR": 20,
+	"R": 34,
+	"N": 40,
 }
 
 const RARITY_LABELS := {

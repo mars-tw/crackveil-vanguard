@@ -26,6 +26,7 @@ const RELIC_SETS := preload("res://scripts/services/relic_set_catalog.gd")
 const SKINS := preload("res://scripts/services/skin_catalog.gd")
 const SEASON_TRIAL := preload("res://scripts/services/season_trial_catalog.gd")
 const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
+const QUEST_CAMPAIGN := preload("res://scripts/services/quest_campaign_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -117,6 +118,9 @@ var ad_rewards_by_id: Dictionary = {}
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
+var newbie_pack_claimed: bool = false
+var relic_reforge_total: int = 0
+var campaign_quests_claimed: Array[String] = []
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -245,6 +249,13 @@ func load_progress() -> void:
 		var s := str(gid)
 		if int(relic_levels.get(s, 0)) > 0 and GACHA.category_of(s) == "gear" and not gacha_gear_equipped.has(s) and gacha_gear_equipped.size() < GACHA.MAX_EQUIPPED_GEAR:
 			gacha_gear_equipped.append(s)
+	newbie_pack_claimed = bool(config.get_value("r61", "newbie_pack_claimed", false))
+	relic_reforge_total = maxi(0, int(config.get_value("r61", "relic_reforge_total", 0)))
+	campaign_quests_claimed.clear()
+	for qid in config.get_value("r61", "campaign_quests_claimed", []):
+		var s := str(qid)
+		if s != "" and not campaign_quests_claimed.has(s):
+			campaign_quests_claimed.append(s)
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -310,6 +321,9 @@ func save_progress() -> bool:
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
+	config.set_value("r61", "newbie_pack_claimed", newbie_pack_claimed)
+	config.set_value("r61", "relic_reforge_total", relic_reforge_total)
+	config.set_value("r61", "campaign_quests_claimed", campaign_quests_claimed)
 	return _save_verified_transaction(config)
 
 
@@ -700,6 +714,9 @@ func _reset_runtime_defaults() -> void:
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
+	newbie_pack_claimed = false
+	relic_reforge_total = 0
+	campaign_quests_claimed.clear()
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -1200,6 +1217,7 @@ func reforge_relic(relic_id: String, rng: RandomNumberGenerator = null) -> Dicti
 		shards -= RELIC_REFORGE.SHARD_COST
 	var rolled := RELIC_REFORGE.roll_affix(rng)
 	relic_affixes[relic_id] = rolled
+	relic_reforge_total += 1
 	_add_bounty_progress_raw("relic_reforges", 1)
 	if not save_progress():
 		forge_cores = prev_cores
@@ -1370,3 +1388,90 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 		"season_xp": xp,
 		"claimed_count": prev_count + 1,
 	}
+
+
+func claim_newbie_100_pack() -> Dictionary:
+	if newbie_pack_claimed:
+		return {"ok": false}
+	var pack := QUEST_CAMPAIGN.NEWBIE_PACK
+	var tr := int(pack.tickets)
+	var sr := int(pack.shards)
+	var cr := int(pack.cores)
+	newbie_pack_claimed = true
+	summon_tickets += tr
+	shards += sr
+	lifetime_shards += sr
+	forge_cores += cr
+	if not save_progress():
+		newbie_pack_claimed = false
+		summon_tickets -= tr
+		shards -= sr
+		lifetime_shards -= sr
+		forge_cores -= cr
+		return {"ok": false}
+	progress_changed.emit()
+	return {"ok": true, "tickets": tr, "shards": sr, "cores": cr}
+
+
+func get_campaign_quest_progress(quest: Dictionary) -> int:
+	var m := str(quest.get("metric", ""))
+	var target := int(quest.get("target", 1))
+	var val := 0
+	match m:
+		"newbie_pack":
+			val = 1 if newbie_pack_claimed else 0
+		"gacha_pulls":
+			val = gacha_total_pulls
+		"relic_reforges":
+			val = relic_reforge_total
+		"dungeon_or_tower":
+			val = maxi(dungeon_best_floor, spire_best_floor)
+		"world_boss_clears":
+			val = world_boss_clears
+		"spire_best_floor":
+			val = spire_best_floor
+		"breakthrough_rank":
+			val = breakthrough_rank
+	return clampi(val, 0, target)
+
+
+func get_campaign_quest_rows(kind_filter: String = "") -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for q in QUEST_CAMPAIGN.all_quests():
+		if kind_filter != "" and str(q.get("kind", "")) != kind_filter:
+			continue
+		var qid := str(q.id)
+		var prog := get_campaign_quest_progress(q)
+		var claimed := campaign_quests_claimed.has(qid)
+		q["progress"] = prog
+		q["claimed"] = claimed
+		q["claimable"] = (not claimed) and prog >= int(q.target)
+		rows.append(q)
+	return rows
+
+
+func claim_campaign_quest(quest_id: String) -> Dictionary:
+	var q := QUEST_CAMPAIGN.quest_def(quest_id)
+	if q.is_empty() or campaign_quests_claimed.has(quest_id):
+		return {"ok": false}
+	if get_campaign_quest_progress(q) < int(q.target):
+		return {"ok": false}
+	var sr := int(q.shards)
+	var tr := int(q.tickets)
+	var cr := int(q.cores)
+	campaign_quests_claimed.append(quest_id)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	season_xp += 80
+	if not save_progress():
+		campaign_quests_claimed.erase(quest_id)
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		season_xp -= 80
+		return {"ok": false}
+	progress_changed.emit()
+	return {"ok": true, "id": quest_id, "name": str(q.name), "shards": sr, "tickets": tr, "cores": cr}

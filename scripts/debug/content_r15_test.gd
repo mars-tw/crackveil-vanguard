@@ -110,4 +110,4 @@ func _test_choice_and_result() -> void:
 	_check(gm.contains("\"fast_seals\": relay_node.history.filter(") and gm.contains("\"slow_seals\": relay_node.history.filter("), "the counts come from the real seal history")
 
 func _test_version() -> void:
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.89.0-content-r60", "project version is 0.89.0-content-r60")
+	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.90.0-content-r61", "project version is 0.90.0-content-r61")
