@@ -4,6 +4,7 @@ signal dungeon_launch_requested(floor_num: int)
 signal bonus_launch_requested
 signal world_boss_launch_requested(boss_id: String)
 signal spire_launch_requested(floor_num: int)
+signal pvp_launch_requested(opp_id: String)
 signal content_refreshed
 
 const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
@@ -20,6 +21,8 @@ const SKINS := preload("res://scripts/services/skin_catalog.gd")
 const SEASON := preload("res://scripts/services/season_trial_catalog.gd")
 const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 const QUEST_CAMPAIGN := preload("res://scripts/services/quest_campaign_catalog.gd")
+const LEADERBOARD := preload("res://scripts/services/leaderboard_catalog.gd")
+const PVP_ARENA := preload("res://scripts/services/pvp_arena_catalog.gd")
 
 const ART_PATHS := {
 	"banner_dungeon": "res://assets/art/r58/banner_dungeon.webp",
@@ -35,6 +38,7 @@ const ART_PATHS := {
 
 var active_tab: String = "dungeon"
 var gacha_pool_filter: String = "all"
+var leaderboard_filter: String = "total"
 var last_pull_results: Array = []
 var last_pull_note: String = ""
 var last_action_note: String = ""
@@ -116,7 +120,7 @@ func _banner(art_key: String, emblem_key: String, title: String, subtitle: Strin
 	return card
 
 func set_tab(tab_id: String) -> void:
-	if tab_id in ["dungeon", "tower", "boss", "bonus", "bounty", "gacha", "growth", "ads"]:
+	if tab_id in ["dungeon", "tower", "boss", "bonus", "bounty", "gacha", "growth", "ads", "pvp"]:
 		active_tab = tab_id
 		refresh()
 
@@ -180,7 +184,7 @@ func refresh() -> void:
 
 	var sub_row := HBoxContainer.new()
 	sub_row.add_theme_constant_override("separation", 6)
-	var growth_btn := _button("簽到・突破・塗裝・賽季（%d XP）" % MetaProgress.season_xp, 42.0)
+	var growth_btn := _button("簽到・突破・賽季", 42.0)
 	growth_btn.name = "Tab_growth"
 	TAB_STYLE.apply(growth_btn, active_tab == "growth")
 	growth_btn.pressed.connect(func():
@@ -188,7 +192,15 @@ func refresh() -> void:
 			active_tab = "growth"
 			last_action_note = ""
 			refresh())
-	var ads_btn := _button("百倍廣告補給 ×100", 42.0)
+	var pvp_btn := _button("刷怪榜・PvP", 42.0)
+	pvp_btn.name = "Tab_pvp"
+	TAB_STYLE.apply(pvp_btn, active_tab == "pvp")
+	pvp_btn.pressed.connect(func():
+		if active_tab != "pvp":
+			active_tab = "pvp"
+			last_action_note = ""
+			refresh())
+	var ads_btn := _button("百倍補給×100", 42.0)
 	ads_btn.name = "Tab_ads"
 	TAB_STYLE.apply(ads_btn, active_tab == "ads")
 	ads_btn.pressed.connect(func():
@@ -197,6 +209,7 @@ func refresh() -> void:
 			last_action_note = ""
 			refresh())
 	sub_row.add_child(growth_btn)
+	sub_row.add_child(pvp_btn)
 	sub_row.add_child(ads_btn)
 	add_child(sub_row)
 
@@ -220,6 +233,8 @@ func refresh() -> void:
 			_build_growth_tab()
 		"ads":
 			_build_ads_tab()
+		"pvp":
+			_build_pvp_tab()
 	content_refreshed.emit()
 
 func _build_dungeon_tab() -> void:
@@ -702,6 +717,96 @@ func _build_ads_tab() -> void:
 			refresh())
 		box.add_child(btn)
 		add_child(card)
+
+func _build_pvp_tab() -> void:
+	var power := MetaProgress.get_squad_combat_power()
+	var tier := PVP_ARENA.tier_for_rating(MetaProgress.pvp_rating)
+	add_child(_banner(
+		"banner_world_boss",
+		"emblem_boss",
+		"先鋒 PvP 競技場・%s（積分 %d｜戰力 %d）" % [str(tier.name), MetaProgress.pvp_rating, power],
+		"勝 %d／敗 %d｜目前連勝 %d｜可選即時對決或 60 秒實戰刷怪競速！" % [MetaProgress.pvp_wins, MetaProgress.pvp_losses, MetaProgress.pvp_streak],
+		Color(str(tier.color))
+	))
+	for opp in PVP_ARENA.match_opponents(power, MetaProgress.pvp_rating):
+		var oid := str(opp.id)
+		var card := _card(Color("ff8a65"))
+		card.name = "PvpOpp_" + oid
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 4)
+		card.add_child(box)
+		box.add_child(_text("[%s] %s（戰力 %d｜積分 %d）" % [str(opp.tag), str(opp.name), int(opp.power), int(opp.rating)], 14, Color("ffe38a")))
+		box.add_child(_text("勝場獎勵：積分 +%d・殘響 +%d・券 +%d・核心 +%d（實戰目標 %d 擊殺）" % [int(opp.win_rating), int(opp.win_shards), int(opp.win_tickets), int(opp.win_cores), int(opp.target_kills)], 12, Color("d4e9f7")))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var instant_btn := _button("即時戰力對決", 40.0)
+		instant_btn.name = "PvpInstant_" + oid
+		instant_btn.pressed.connect(func():
+			var res := MetaProgress.run_pvp_instant_duel(oid)
+			var verb := "勝出！" if bool(res.won) else "惜敗"
+			last_action_note = "PvP %s（%d vs %d）積分 %+d｜殘響 +%d・券 +%d・核心 +%d" % [
+				verb, int(res.player_score), int(res.opp_score), int(res.rating_delta),
+				int(res.shards), int(res.tickets), int(res.cores)
+			]
+			refresh())
+		var live_btn := _button("60秒實戰競速", 40.0)
+		live_btn.name = "PvpLive_" + oid
+		live_btn.pressed.connect(func(): pvp_launch_requested.emit(oid))
+		row.add_child(instant_btn)
+		row.add_child(live_btn)
+		box.add_child(row)
+		add_child(card)
+
+	# 玩家刷怪榜（3 榜單切換）
+	var lb_card := _card(Color("6fd4ff"))
+	lb_card.name = "LeaderboardCard"
+	var lbox := VBoxContainer.new()
+	lbox.add_theme_constant_override("separation", 5)
+	lb_card.add_child(lbox)
+	lbox.add_child(_text("玩家刷怪榜（累計擊殺 %d｜單局最高 %d）" % [MetaProgress.total_lifetime_kills, MetaProgress.best_run_kills], 15, Color("ffe38a")))
+	var lb_tabs := HBoxContainer.new()
+	lb_tabs.add_theme_constant_override("separation", 6)
+	for entry in [["total", "累計刷怪"], ["best", "單局最高"], ["pvp", "PvP 積分"]]:
+		var b := _button(entry[1], 36.0)
+		b.name = "LbTab_" + entry[0]
+		TAB_STYLE.apply(b, leaderboard_filter == entry[0])
+		b.pressed.connect(func():
+			if leaderboard_filter != entry[0]:
+				leaderboard_filter = entry[0]
+				refresh())
+		lb_tabs.add_child(b)
+	lbox.add_child(lb_tabs)
+
+	var board := MetaProgress.get_leaderboard_data(leaderboard_filter)
+	lbox.add_child(_text("你的目前排名：第 %d 名（分數 %d）" % [int(board.player_rank), int(board.player_score)], 13, Color("8ae0b2")))
+	for item in (board.entries as Array).slice(0, 10):
+		var is_p := bool(item.is_player)
+		var line := "#%d　%s%s　—　%d" % [int(item.rank), str(item.name), "（你）" if is_p else "", int(item.score)]
+		lbox.add_child(_text(line, 13, Color("ffcf5c") if is_p else Color("d8eaf5")))
+
+	# 衝榜里程碑獎勵
+	var total_rank := int(MetaProgress.get_leaderboard_data("total").player_rank)
+	for rdef in LEADERBOARD.RANK_REWARDS:
+		var rid := str(rdef.id)
+		var claimed := MetaProgress.leaderboard_rewards_claimed.has(rid)
+		var ready := (not claimed) and total_rank <= int(rdef.max_rank)
+		var rrow := HBoxContainer.new()
+		rrow.add_theme_constant_override("separation", 6)
+		rrow.add_child(_text("%s：殘響+%d 券+%d 核心+%d" % [str(rdef.name), int(rdef.shards), int(rdef.tickets), int(rdef.cores)], 12, Color("8ae0b2") if ready else Color("b9d3e3")))
+		var cbtn := _button("已領" if claimed else ("領取" if ready else "未達"), 34.0)
+		cbtn.name = "ClaimLb_" + rid
+		cbtn.size_flags_horizontal = Control.SIZE_SHRINK_END
+		cbtn.custom_minimum_size = Vector2(72.0, 34.0)
+		cbtn.disabled = not ready
+		cbtn.pressed.connect(func():
+			var res := MetaProgress.claim_leaderboard_reward(rid)
+			if bool(res.get("ok", false)):
+				last_action_note = "領取衝榜獎勵「%s」！" % str(res.name)
+			refresh())
+		rrow.add_child(cbtn)
+		lbox.add_child(rrow)
+	add_child(lb_card)
+
 
 func _do_pull(count: int) -> void:
 	var res := MetaProgress.pull_gacha(count, null, gacha_pool_filter)

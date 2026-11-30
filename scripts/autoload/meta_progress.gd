@@ -27,6 +27,8 @@ const SKINS := preload("res://scripts/services/skin_catalog.gd")
 const SEASON_TRIAL := preload("res://scripts/services/season_trial_catalog.gd")
 const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 const QUEST_CAMPAIGN := preload("res://scripts/services/quest_campaign_catalog.gd")
+const LEADERBOARD := preload("res://scripts/services/leaderboard_catalog.gd")
+const PVP_ARENA := preload("res://scripts/services/pvp_arena_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -121,6 +123,14 @@ var gacha_gear_equipped: Array[String] = []
 var newbie_pack_claimed: bool = false
 var relic_reforge_total: int = 0
 var campaign_quests_claimed: Array[String] = []
+var player_callsign: String = "先鋒隊長"
+var total_lifetime_kills: int = 0
+var best_run_kills: int = 0
+var pvp_rating: int = 1000
+var pvp_wins: int = 0
+var pvp_losses: int = 0
+var pvp_streak: int = 0
+var leaderboard_rewards_claimed: Array[String] = []
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -256,6 +266,18 @@ func load_progress() -> void:
 		var s := str(qid)
 		if s != "" and not campaign_quests_claimed.has(s):
 			campaign_quests_claimed.append(s)
+	player_callsign = str(config.get_value("r63", "player_callsign", "先鋒隊長"))
+	total_lifetime_kills = maxi(0, int(config.get_value("r63", "total_lifetime_kills", 0)))
+	best_run_kills = maxi(0, int(config.get_value("r63", "best_run_kills", 0)))
+	pvp_rating = maxi(600, int(config.get_value("r63", "pvp_rating", 1000)))
+	pvp_wins = maxi(0, int(config.get_value("r63", "pvp_wins", 0)))
+	pvp_losses = maxi(0, int(config.get_value("r63", "pvp_losses", 0)))
+	pvp_streak = maxi(0, int(config.get_value("r63", "pvp_streak", 0)))
+	leaderboard_rewards_claimed.clear()
+	for lid in config.get_value("r63", "leaderboard_rewards_claimed", []):
+		var s := str(lid)
+		if s != "" and not leaderboard_rewards_claimed.has(s):
+			leaderboard_rewards_claimed.append(s)
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -324,6 +346,14 @@ func save_progress() -> bool:
 	config.set_value("r61", "newbie_pack_claimed", newbie_pack_claimed)
 	config.set_value("r61", "relic_reforge_total", relic_reforge_total)
 	config.set_value("r61", "campaign_quests_claimed", campaign_quests_claimed)
+	config.set_value("r63", "player_callsign", player_callsign)
+	config.set_value("r63", "total_lifetime_kills", total_lifetime_kills)
+	config.set_value("r63", "best_run_kills", best_run_kills)
+	config.set_value("r63", "pvp_rating", pvp_rating)
+	config.set_value("r63", "pvp_wins", pvp_wins)
+	config.set_value("r63", "pvp_losses", pvp_losses)
+	config.set_value("r63", "pvp_streak", pvp_streak)
+	config.set_value("r63", "leaderboard_rewards_claimed", leaderboard_rewards_claimed)
 	return _save_verified_transaction(config)
 
 
@@ -717,6 +747,14 @@ func _reset_runtime_defaults() -> void:
 	newbie_pack_claimed = false
 	relic_reforge_total = 0
 	campaign_quests_claimed.clear()
+	player_callsign = "先鋒隊長"
+	total_lifetime_kills = 0
+	best_run_kills = 0
+	pvp_rating = 1000
+	pvp_wins = 0
+	pvp_losses = 0
+	pvp_streak = 0
+	leaderboard_rewards_claimed.clear()
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -1488,3 +1526,108 @@ func claim_campaign_quest(quest_id: String) -> Dictionary:
 		return {"ok": false}
 	progress_changed.emit()
 	return {"ok": true, "id": quest_id, "name": str(q.name), "shards": sr, "tickets": tr, "cores": cr}
+
+
+func get_squad_combat_power() -> int:
+	return PVP_ARENA.compute_power(
+		get_damage_multiplier(),
+		get_max_hp_multiplier(),
+		get_crit_rate_bonus(),
+		get_move_speed_multiplier(),
+		breakthrough_rank
+	)
+
+
+func record_leaderboard_run(run_kills: int) -> void:
+	if run_kills <= 0:
+		return
+	total_lifetime_kills += run_kills
+	best_run_kills = maxi(best_run_kills, run_kills)
+	save_progress()
+	progress_changed.emit()
+
+
+func get_leaderboard_data(board_id: String = "total") -> Dictionary:
+	return LEADERBOARD.build_board(board_id, player_callsign, total_lifetime_kills, best_run_kills, pvp_rating)
+
+
+func claim_leaderboard_reward(reward_id: String) -> Dictionary:
+	var rdef := LEADERBOARD.reward_def(reward_id)
+	if rdef.is_empty() or leaderboard_rewards_claimed.has(reward_id):
+		return {"ok": false}
+	var board := get_leaderboard_data("total")
+	if int(board.player_rank) > int(rdef.max_rank):
+		return {"ok": false}
+	var sr := int(rdef.shards)
+	var tr := int(rdef.tickets)
+	var cr := int(rdef.cores)
+	leaderboard_rewards_claimed.append(reward_id)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	if not save_progress():
+		leaderboard_rewards_claimed.erase(reward_id)
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		return {"ok": false}
+	progress_changed.emit()
+	return {"ok": true, "id": reward_id, "name": str(rdef.name), "shards": sr, "tickets": tr, "cores": cr}
+
+
+func run_pvp_instant_duel(opp_id: String, rng: RandomNumberGenerator = null) -> Dictionary:
+	var power := get_squad_combat_power()
+	var opp := PVP_ARENA.opponent_by_id(opp_id, power, pvp_rating)
+	var res := PVP_ARENA.resolve_instant_duel(power, opp, rng)
+	var won := bool(res.won)
+	var delta := int(res.rating_delta)
+	var sr := int(res.shards)
+	var tr := int(res.tickets)
+	var cr := int(res.cores)
+	pvp_rating = maxi(600, pvp_rating + delta)
+	if won:
+		pvp_wins += 1
+		pvp_streak += 1
+		if pvp_streak >= 3:
+			sr += 60
+			res["shards"] = sr
+	else:
+		pvp_losses += 1
+		pvp_streak = 0
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	season_xp += 45 if won else 20
+	save_progress()
+	progress_changed.emit()
+	res["pvp_rating"] = pvp_rating
+	res["pvp_streak"] = pvp_streak
+	return res
+
+
+func record_pvp_arena_run(opp_id: String, run_kills: int) -> Dictionary:
+	var power := get_squad_combat_power()
+	var opp := PVP_ARENA.opponent_by_id(opp_id, power, pvp_rating)
+	var won := run_kills >= int(opp.target_kills)
+	var delta := (int(opp.win_rating) + 12) if won else -8
+	var sr := int(opp.win_shards) * 2 if won else 80
+	var tr := int(opp.win_tickets) + (1 if won else 0)
+	var cr := int(opp.win_cores) if won else 1
+	pvp_rating = maxi(600, pvp_rating + delta)
+	if won:
+		pvp_wins += 1
+		pvp_streak += 1
+	else:
+		pvp_losses += 1
+		pvp_streak = 0
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	season_xp += 90 if won else 35
+	save_progress()
+	progress_changed.emit()
+	return {"won": won, "kills": run_kills, "target_kills": int(opp.target_kills), "rating_delta": delta, "pvp_rating": pvp_rating, "shards": sr, "tickets": tr, "cores": cr}

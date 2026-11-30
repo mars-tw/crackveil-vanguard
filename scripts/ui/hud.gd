@@ -2133,6 +2133,8 @@ func _on_stats_changed(stats: Dictionary) -> void:
 		time_text = "世界王 %s" % clock
 	elif GameManager != null and str(GameManager.special_mode) == "spire":
 		time_text = "高塔%dF %s" % [int(GameManager.spire_floor), clock]
+	elif GameManager != null and str(GameManager.special_mode) == "pvp":
+		time_text = "PvP %s" % clock
 	_set_time_text(time_text)
 	var mobile := MOBILE_TUNING.use_mobile_ui(get_viewport().get_visible_rect().size)
 	var kills := int(stats.get("kills", 0))

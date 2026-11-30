@@ -37,11 +37,13 @@ var dungeon_floor: int = 1
 var dungeon_blessings: Array[String] = []
 var world_boss_id: String = ""
 var spire_floor: int = 1
+var pvp_opponent_id: String = ""
 var special_stage_settled: bool = false
 const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
 const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
 const WORLD_BOSS_CATALOG := preload("res://scripts/services/world_boss_catalog.gd")
 const SPIRE_TOWER_CATALOG := preload("res://scripts/services/spire_tower_catalog.gd")
+const PVP_ARENA_CATALOG := preload("res://scripts/services/pvp_arena_catalog.gd")
 var campaign_clears: Array[String] = []
 var campaign_save_path: String = "user://campaign.cfg"
 var run_mode: String = "campaign"
@@ -406,8 +408,25 @@ func start_spire_run(floor_num: int = 1) -> bool:
 	spire_floor = int(fdef.floor)
 	dungeon_blessings.clear()
 	world_boss_id = ""
+	pvp_opponent_id = ""
 	special_stage_settled = false
 	queue_toast("進入裂隙高塔：%s（目標 %d 擊殺）" % [str(fdef.name), int(fdef.target_kills)])
+	return true
+
+
+func start_pvp_duel_run(opp_id: String = "pvp_even") -> bool:
+	var power := MetaProgress.get_squad_combat_power() if MetaProgress != null and MetaProgress.has_method("get_squad_combat_power") else 1000
+	var rating := int(MetaProgress.pvp_rating) if MetaProgress != null else 1000
+	var opp := PVP_ARENA_CATALOG.opponent_by_id(opp_id, power, rating)
+	var ok := _start_stage(str(opp.stage_id), "campaign")
+	if not ok:
+		return false
+	special_mode = "pvp"
+	pvp_opponent_id = str(opp.id)
+	dungeon_blessings.clear()
+	world_boss_id = ""
+	special_stage_settled = false
+	queue_toast("PvP 60 秒刷怪競速：%s（目標 %d 擊殺）" % [str(opp.name), int(opp.target_kills)])
 	return true
 
 
@@ -471,6 +490,9 @@ func get_special_mode_banner_text() -> String:
 		var fdef := SPIRE_TOWER_CATALOG.floor_def(spire_floor)
 		var rem := maxi(0, int(fdef.target_kills) - kills)
 		return "高塔 %d/%d 層・剩 %d 擊殺" % [spire_floor, SPIRE_TOWER_CATALOG.MAX_FLOOR, rem]
+	if special_mode == "pvp":
+		var left := maxf(0.0, PVP_ARENA_CATALOG.DUEL_TIME_LIMIT - elapsed_time)
+		return "PvP 對決・剩 %.0f 秒・擊殺 %d" % [left, kills]
 	return ""
 
 
@@ -699,6 +721,10 @@ func _tick_special_mode() -> void:
 	if special_mode == "spire":
 		var fdef := SPIRE_TOWER_CATALOG.floor_def(spire_floor)
 		if kills >= int(fdef.target_kills):
+			_complete_special_mode_victory()
+		return
+	if special_mode == "pvp":
+		if elapsed_time >= PVP_ARENA_CATALOG.DUEL_TIME_LIMIT:
 			_complete_special_mode_victory()
 		return
 	if special_mode == "dungeon":
@@ -2272,6 +2298,8 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 		var seals_done := int(seal_st.get("fast_seals", 0)) + int(seal_st.get("slow_seals", 0))
 		if seals_done > 0:
 			MetaProgress.record_bounty_event("seals", seals_done)
+	if MetaProgress != null and MetaProgress.has_method("record_leaderboard_run") and kills > 0:
+		MetaProgress.record_leaderboard_run(kills)
 	if special_mode != "" and not special_stage_settled:
 		special_stage_settled = true
 		enriched["special_mode"] = special_mode
@@ -2287,6 +2315,8 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 			var sf := SPIRE_TOWER_CATALOG.floor_def(spire_floor)
 			if kills >= int(sf.target_kills) or stage_victory_pending:
 				enriched["special_reward"] = MetaProgress.record_spire_floor_clear(spire_floor)
+		elif special_mode == "pvp":
+			enriched["special_reward"] = MetaProgress.record_pvp_arena_run(pvp_opponent_id, kills)
 	# Mission rewards use the same saved echo wallet; report the balance after both awards.
 	enriched["echo_progress"] = MetaProgress.get_progress_summary()
 	return enriched
