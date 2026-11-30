@@ -422,17 +422,17 @@ func get_starting_upgrade_choice_bonus(run_level: int) -> int:
 
 func get_max_hp_multiplier() -> float:
 	var relic := get_relic_bonuses()
-	return (1.0 + float(get_upgrade_level("echo_vitality")) * 0.02) * (1.0 + float(relic.get("max_hp", 0.0)))
+	return minf(4.0, (1.0 + float(get_upgrade_level("echo_vitality")) * 0.02) * (1.0 + float(relic.get("max_hp", 0.0))))
 
 
 func get_pickup_radius_bonus() -> float:
 	var relic := get_relic_bonuses()
-	return float(get_upgrade_level("echo_magnetism")) * 6.0 + float(relic.get("pickup", 0.0))
+	return minf(260.0, float(get_upgrade_level("echo_magnetism")) * 6.0 + float(relic.get("pickup", 0.0)))
 
 
 func get_damage_multiplier() -> float:
 	var relic := get_relic_bonuses()
-	return (1.0 + float(get_upgrade_level("echo_focus")) * 0.015) * (1.0 + get_tactical_damage_bonus()) * (1.0 + float(relic.get("damage", 0.0)))
+	return minf(5.5, (1.0 + float(get_upgrade_level("echo_focus")) * 0.015) * (1.0 + get_tactical_damage_bonus()) * (1.0 + float(relic.get("damage", 0.0))))
 
 
 func get_all_equipped_gacha_ids() -> Array[String]:
@@ -493,11 +493,11 @@ func get_active_relic_sets() -> Array:
 
 
 func get_crit_rate_bonus() -> float:
-	return float(get_relic_bonuses().get("crit", 0.0))
+	return minf(0.75, float(get_relic_bonuses().get("crit", 0.0)))
 
 
 func get_move_speed_multiplier() -> float:
-	return 1.0 + float(get_relic_bonuses().get("move_speed", 0.0))
+	return minf(1.65, 1.0 + float(get_relic_bonuses().get("move_speed", 0.0)))
 
 
 func get_seal_speed_multiplier() -> float:
@@ -995,7 +995,7 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 		if not is_new:
 			dup_refund = int(GACHA.DUPLICATE_REFUND.get(rarity, 8))
 			refund += dup_refund
-		else:
+		elif cat != "trash":
 			var slot_arr := _equip_array_for_category(cat)
 			if slot_arr.size() < GACHA.max_equipped_for(cat) and not slot_arr.has(rid):
 				slot_arr.append(rid)
@@ -1036,6 +1036,19 @@ func _equip_array_for_category(cat: String) -> Array[String]:
 			return gacha_gear_equipped
 		_:
 			return relic_equipped
+
+
+func get_collection_summary() -> Dictionary:
+	var all_items := GACHA.all_pool_items()
+	var owned := 0
+	var trash_owned := 0
+	for item in all_items:
+		var iid := str(item.id)
+		if int(relic_levels.get(iid, 0)) > 0:
+			owned += 1
+			if str(item.get("category", "relic")) == "trash":
+				trash_owned += 1
+	return {"owned": owned, "total": all_items.size(), "trash_owned": trash_owned}
 
 
 func toggle_equip_relic(relic_id: String) -> bool:

@@ -651,6 +651,8 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 	kill_credit_finalized=false
 	unattributed_damage_pending=0
 	max_hp = float(config.get("max_hp", max_hp))
+	if GameManager != null and GameManager.has_method("get_special_mode_enemy_hp_multiplier"):
+		max_hp = roundf(max_hp * float(GameManager.get_special_mode_enemy_hp_multiplier()))
 	tactical_min_cycles = int(config.get("tactical_min_cycles",0))
 	tactical_recoveries = 0
 	tactical_telegraph_timer = 0
@@ -659,6 +661,8 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 	hp = max_hp
 	speed = float(config.get("speed", speed))
 	damage = float(config.get("damage", damage))
+	if GameManager != null and GameManager.has_method("get_special_mode_enemy_damage_multiplier"):
+		damage = maxf(1.0, roundf(damage * float(GameManager.get_special_mode_enemy_damage_multiplier())))
 	xp_value = int(config.get("xp", xp_value))
 	gold_value = int(config.get("gold", gold_value))
 	radius = float(config.get("radius", radius))

@@ -15,7 +15,10 @@ const CATEGORY_LABELS := {
 	"follower": "祈願隨從",
 	"skill": "祈願技能",
 	"gear": "祈願裝備",
+	"trash": "小廢物",
 }
+
+const TRASH_CATALOG := preload("res://scripts/services/gacha_trash_catalog.gd")
 
 const RARITY_RATES := {
 	"SSR": 6,
@@ -84,9 +87,14 @@ const RELICS: Array[Dictionary] = [
 static func all_relics() -> Array[Dictionary]:
 	return RELICS.duplicate(true)
 
+static func all_pool_items() -> Array[Dictionary]:
+	var combined := RELICS.duplicate(true)
+	combined.append_array(TRASH_CATALOG.all_items())
+	return combined
+
 static func by_category(cat: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for item in RELICS:
+	for item in all_pool_items():
 		if str(item.get("category", "relic")) == cat:
 			result.append(item.duplicate(true))
 	return result
@@ -110,14 +118,14 @@ static func max_equipped_for(cat: String) -> int:
 			return MAX_EQUIPPED
 
 static func relic(relic_id: String) -> Dictionary:
-	for item in RELICS:
+	for item in all_pool_items():
 		if str(item.get("id", "")) == relic_id:
 			return item.duplicate(true)
 	return {}
 
 static func by_rarity(rarity: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for item in RELICS:
+	for item in all_pool_items():
 		if str(item.get("rarity", "")) == rarity:
 			result.append(item.duplicate(true))
 	return result

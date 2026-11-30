@@ -130,7 +130,7 @@ func _test_interface() -> void:
 	_check(relay.contains("var tone: Color = Color(\"08121f\", 0.75) if pass_index == 0 else stage_edge"), "the seal arrow beside the captain still uses the seal colour")
 
 func _test_version() -> void:
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.90.0-content-r61", "project version is 0.90.0-content-r61")
+	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.91.0-content-r62", "project version is 0.91.0-content-r62")
 
 func _contrast(a: Color, b: Color) -> float:
 	var l1 := _lum(a)

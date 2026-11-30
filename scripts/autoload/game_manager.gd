@@ -418,6 +418,41 @@ func get_special_mode_damage_multiplier() -> float:
 	return 1.0
 
 
+func get_special_mode_enemy_hp_multiplier() -> float:
+	match special_mode:
+		"bonus":
+			return 0.85
+		"dungeon":
+			return 1.25 if dungeon_floor <= 1 else (1.85 if dungeon_floor == 2 else 2.60)
+		"spire":
+			var f := clampi(spire_floor, 1, SPIRE_TOWER_CATALOG.MAX_FLOOR)
+			var base_m := 1.15 + float(f - 1) * 0.14
+			return base_m * (1.15 if (f % 5) == 0 else 1.0)
+		"world_boss":
+			var bdef := WORLD_BOSS_CATALOG.boss_def(world_boss_id)
+			var tier := int(bdef.get("tier", 1))
+			return 2.0 if tier <= 1 else (3.0 if tier == 2 else 4.2)
+		_:
+			return 1.0
+
+
+func get_special_mode_enemy_damage_multiplier() -> float:
+	match special_mode:
+		"bonus":
+			return 0.75
+		"dungeon":
+			return 1.10 if dungeon_floor <= 1 else (1.30 if dungeon_floor == 2 else 1.55)
+		"spire":
+			var f := clampi(spire_floor, 1, SPIRE_TOWER_CATALOG.MAX_FLOOR)
+			return 1.05 + float(f - 1) * 0.04
+		"world_boss":
+			var bdef := WORLD_BOSS_CATALOG.boss_def(world_boss_id)
+			var tier := int(bdef.get("tier", 1))
+			return 1.30 if tier <= 1 else (1.55 if tier == 2 else 1.80)
+		_:
+			return 1.0
+
+
 func get_special_mode_banner_text() -> String:
 	if special_mode == "dungeon":
 		var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)

@@ -26,11 +26,11 @@ const ART_PATHS := {
 	"banner_world_boss": "res://assets/art/r58/banner_world_boss.webp",
 	"banner_gacha": "res://assets/art/r58/banner_gacha.webp",
 	"banner_tower": "res://assets/art/r58/banner_tower.webp",
-	"emblem_tower": "res://assets/art/r58/emblem_tower.svg",
-	"emblem_boss": "res://assets/art/r58/emblem_boss.svg",
-	"emblem_gacha": "res://assets/art/r58/emblem_gacha.svg",
-	"emblem_season": "res://assets/art/r58/emblem_season.svg",
-	"emblem_ad100x": "res://assets/art/r58/emblem_ad100x.svg",
+	"emblem_tower": "res://assets/art/r58/icon_tower.webp",
+	"emblem_boss": "res://assets/art/r58/icon_boss.webp",
+	"emblem_gacha": "res://assets/art/r58/icon_gacha.webp",
+	"emblem_season": "res://assets/art/r58/icon_dungeon.webp",
+	"emblem_ad100x": "res://assets/art/r58/icon_ad100x.webp",
 }
 
 var active_tab: String = "dungeon"
@@ -420,6 +420,20 @@ func _build_gacha_tab() -> void:
 		pool_grid.add_child(pbtn)
 	add_child(pool_grid)
 
+	var col_sum := MetaProgress.get_collection_summary()
+	var trash_btn := _button("小廢物圖鑑（已收集 %d／84 件｜總圖鑑 %d／%d 張）" % [
+		int(col_sum.trash_owned),
+		int(col_sum.owned),
+		int(col_sum.total),
+	], 38.0)
+	trash_btn.name = "Pool_trash"
+	TAB_STYLE.apply(trash_btn, gacha_pool_filter == "trash")
+	trash_btn.pressed.connect(func():
+		if gacha_pool_filter != "trash":
+			gacha_pool_filter = "trash"
+			refresh())
+	add_child(trash_btn)
+
 	var info := _card(Color("c98bff"))
 	info.name = "GachaBanner"
 	var ibox := VBoxContainer.new()
@@ -492,7 +506,8 @@ func _build_gacha_tab() -> void:
 	], 13, Color("9fe3ff")))
 
 	var owned_count := 0
-	for def in GACHA.all_relics():
+	var display_pool := GACHA.all_pool_items() if gacha_pool_filter == "trash" else GACHA.all_relics()
+	for def in display_pool:
 		var rid := str(def.id)
 		var lv := int(MetaProgress.relic_levels.get(rid, 0))
 		if lv <= 0:
