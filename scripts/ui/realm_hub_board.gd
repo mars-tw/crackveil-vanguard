@@ -3,6 +3,7 @@ extends VBoxContainer
 signal dungeon_launch_requested(floor_num: int)
 signal bonus_launch_requested
 signal world_boss_launch_requested(boss_id: String)
+signal spire_launch_requested(floor_num: int)
 signal content_refreshed
 
 const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
@@ -13,6 +14,21 @@ const DAILY := preload("res://scripts/services/daily_checkin_catalog.gd")
 const WORLD_BOSS := preload("res://scripts/services/world_boss_catalog.gd")
 const REFORGE := preload("res://scripts/services/relic_reforge_catalog.gd")
 const BREAKTHROUGH := preload("res://scripts/services/hero_breakthrough_catalog.gd")
+const SPIRE := preload("res://scripts/services/spire_tower_catalog.gd")
+const RELIC_SETS := preload("res://scripts/services/relic_set_catalog.gd")
+const SKINS := preload("res://scripts/services/skin_catalog.gd")
+const SEASON := preload("res://scripts/services/season_trial_catalog.gd")
+
+const ART_PATHS := {
+	"banner_dungeon": "res://assets/art/r58/banner_dungeon.webp",
+	"banner_world_boss": "res://assets/art/r58/banner_world_boss.webp",
+	"banner_gacha": "res://assets/art/r58/banner_gacha.webp",
+	"banner_tower": "res://assets/art/r58/banner_tower.webp",
+	"emblem_tower": "res://assets/art/r58/emblem_tower.svg",
+	"emblem_boss": "res://assets/art/r58/emblem_boss.svg",
+	"emblem_gacha": "res://assets/art/r58/emblem_gacha.svg",
+	"emblem_season": "res://assets/art/r58/emblem_season.svg",
+}
 
 var active_tab: String = "dungeon"
 var last_pull_results: Array = []
@@ -57,8 +73,46 @@ func _card(border: Color = Color("5c8fb0")) -> PanelContainer:
 	panel.add_theme_stylebox_override("panel", style)
 	return panel
 
+func _banner(art_key: String, emblem_key: String, title: String, subtitle: String, border: Color) -> PanelContainer:
+	var card := _card(border)
+	card.name = "Banner_" + art_key
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	card.add_child(box)
+	var art_path := str(ART_PATHS.get(art_key, ""))
+	if art_path != "" and ResourceLoader.exists(art_path):
+		var tex := load(art_path) as Texture2D
+		if tex != null:
+			var tr := TextureRect.new()
+			tr.name = "Art_" + art_key
+			tr.texture = tex
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.custom_minimum_size = Vector2(0.0, 92.0)
+			tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			box.add_child(tr)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	var emb_path := str(ART_PATHS.get(emblem_key, ""))
+	if emb_path != "" and ResourceLoader.exists(emb_path):
+		var etex := load(emb_path) as Texture2D
+		if etex != null:
+			var er := TextureRect.new()
+			er.texture = etex
+			er.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			er.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			er.custom_minimum_size = Vector2(36.0, 36.0)
+			head.add_child(er)
+	var txt_col := VBoxContainer.new()
+	txt_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt_col.add_child(_text(title, 15, Color("ffe38a")))
+	txt_col.add_child(_text(subtitle, 12, Color("c9e3f5")))
+	head.add_child(txt_col)
+	box.add_child(head)
+	return card
+
 func set_tab(tab_id: String) -> void:
-	if tab_id in ["dungeon", "bonus", "boss", "bounty", "gacha", "growth"]:
+	if tab_id in ["dungeon", "tower", "boss", "bonus", "bounty", "gacha", "growth"]:
 		active_tab = tab_id
 		refresh()
 
@@ -67,10 +121,11 @@ func refresh() -> void:
 		remove_child(child)
 		child.queue_free()
 
-	var wallet := _text("殘響 %d｜契約券 %d 張｜鍛造核心 %d｜突破 %s" % [
+	var wallet := _text("殘響 %d｜契約券 %d｜核心 %d｜高塔 %dF｜%s" % [
 		MetaProgress.shards,
 		MetaProgress.summon_tickets,
 		MetaProgress.forge_cores,
+		MetaProgress.spire_best_floor,
 		BREAKTHROUGH.current_title(MetaProgress.breakthrough_rank),
 	], 13, Color("ffdc82"))
 	wallet.name = "RealmWallet"
@@ -84,13 +139,13 @@ func refresh() -> void:
 	tabs.add_theme_constant_override("v_separation", 6)
 	for entry in [
 		["dungeon", "地宮"],
-		["bonus", "金庫"],
+		["tower", "裂隙高塔"],
 		["boss", "世界王"],
-		["bounty", "懸賞"],
-		["gacha", "祈願精煉"],
-		["growth", "簽到突破"],
+		["bonus", "星輝金庫"],
+		["bounty", "刷寶懸賞"],
+		["gacha", "祈願套裝"],
 	]:
-		var btn := _button(entry[1], 44.0)
+		var btn := _button(entry[1], 42.0)
 		btn.name = "Tab_" + entry[0]
 		TAB_STYLE.apply(btn, active_tab == entry[0])
 		btn.pressed.connect(func():
@@ -101,12 +156,24 @@ func refresh() -> void:
 		tabs.add_child(btn)
 	add_child(tabs)
 
+	var growth_btn := _button("簽到・突破・塗裝・賽季通行證（賽季 %d XP）" % MetaProgress.season_xp, 42.0)
+	growth_btn.name = "Tab_growth"
+	TAB_STYLE.apply(growth_btn, active_tab == "growth")
+	growth_btn.pressed.connect(func():
+		if active_tab != "growth":
+			active_tab = "growth"
+			last_action_note = ""
+			refresh())
+	add_child(growth_btn)
+
 	if last_action_note != "":
 		add_child(_text(last_action_note, 13, Color("8ae0b2")))
 
 	match active_tab:
 		"dungeon":
 			_build_dungeon_tab()
+		"tower":
+			_build_tower_tab()
 		"bonus":
 			_build_bonus_tab()
 		"boss":
@@ -120,7 +187,13 @@ func refresh() -> void:
 	content_refreshed.emit()
 
 func _build_dungeon_tab() -> void:
-	add_child(_text("裂隙地宮・三層連戰（最高到達 第 %d 層・通關 %d 次）" % [MetaProgress.dungeon_best_floor, MetaProgress.dungeon_clears], 14, Color("9fe3ff")))
+	add_child(_banner(
+		"banner_dungeon",
+		"emblem_season",
+		"裂隙地宮・三層連戰（最高 第 %d 層・通關 %d 次）" % [MetaProgress.dungeon_best_floor, MetaProgress.dungeon_clears],
+		"逐層推進取得地宮賜福與高額殘響、契約券獎勵。",
+		Color("6fd4ff")
+	))
 	for fdef in DUNGEON.FLOORS:
 		var floor_num := int(fdef.floor)
 		var unlocked := floor_num == 1 or MetaProgress.dungeon_best_floor >= floor_num - 1
@@ -135,6 +208,35 @@ func _build_dungeon_tab() -> void:
 		go.name = "StartDungeon_%d" % floor_num
 		go.disabled = not unlocked
 		go.pressed.connect(func(): dungeon_launch_requested.emit(floor_num))
+		box.add_child(go)
+		add_child(card)
+
+func _build_tower_tab() -> void:
+	var next_floor := clampi(MetaProgress.spire_best_floor + 1, 1, SPIRE.MAX_FLOOR)
+	add_child(_banner(
+		"banner_tower",
+		"emblem_tower",
+		"無盡裂隙高塔（目前進度 %d／%d 層・累計通關 %d 場）" % [MetaProgress.spire_best_floor, SPIRE.MAX_FLOOR, MetaProgress.spire_clears],
+		"每 5 層設里程碑頭目王，必得契約券與鍛造核心！",
+		Color("5ec8ff")
+	))
+	var floors_to_show: Array[int] = [next_floor]
+	for milestone in [5, 10, 15, 20, 25, 30]:
+		if milestone <= next_floor and not floors_to_show.has(milestone):
+			floors_to_show.append(milestone)
+	for fnum in floors_to_show:
+		var fdef := SPIRE.floor_def(fnum)
+		var card := _card(Color("ffcf5c") if bool(fdef.is_milestone) else Color("5ec8ff"))
+		card.name = "SpireFloor_%d" % fnum
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 4)
+		card.add_child(box)
+		box.add_child(_text("%s（目標 %d 擊殺）" % [str(fdef.name), int(fdef.target_kills)], 15, Color("ffffff")))
+		box.add_child(_text("獎勵：殘響 +%d・契約券 +%d・核心 +%d・賽季 +60 XP" % [int(fdef.shards), int(fdef.tickets), int(fdef.cores)], 13, Color("9fe3ff")))
+		box.add_child(_text(str(fdef.desc), 12, Color("b9d3e3")))
+		var go := _button("攀登高塔第 %d 層" % fnum, 44.0)
+		go.name = "StartSpire_%d" % fnum
+		go.pressed.connect(func(): spire_launch_requested.emit(fnum))
 		box.add_child(go)
 		add_child(card)
 
@@ -155,7 +257,13 @@ func _build_bonus_tab() -> void:
 	add_child(card)
 
 func _build_world_boss_tab() -> void:
-	add_child(_text("世界王討伐戰（已通關 %d 場｜掉落殘響、契約券與聖物鍛造核心）" % MetaProgress.world_boss_clears, 14, Color("ff9e80")))
+	add_child(_banner(
+		"banner_world_boss",
+		"emblem_boss",
+		"世界王討伐戰（已通關 %d 場）" % MetaProgress.world_boss_clears,
+		"90 秒極限輸出評級 C/B/A/S，掉落高額殘響、契約券與鍛造核心。",
+		Color("ff8a65")
+	))
 	for bdef in WORLD_BOSS.all_bosses():
 		var bid := str(bdef.id)
 		var best_rank := str(MetaProgress.world_boss_best_rank.get(bid, "未挑戰"))
@@ -167,7 +275,7 @@ func _build_world_boss_tab() -> void:
 		card.add_child(box)
 		box.add_child(_text("%s（最高評級：%s｜分數 %d）" % [str(bdef.name), best_rank, best_score], 15, Color("ffe38a")))
 		box.add_child(_text(str(bdef.desc), 13, Color("d4e9f7")))
-		box.add_child(_text("基礎報酬：殘響 +%d・鍛造核心 +%d・契約券 +1～2" % [int(bdef.base_shards), int(bdef.base_cores)], 13, Color("9fe3ff")))
+		box.add_child(_text("基礎報酬：殘響 +%d・鍛造核心 +%d・契約券 +1～2・賽季 +70 XP" % [int(bdef.base_shards), int(bdef.base_cores)], 13, Color("9fe3ff")))
 		var go := _button("討伐 %s" % str(bdef.name), 44.0)
 		go.name = "StartWorldBoss_" + bid
 		go.pressed.connect(func(): world_boss_launch_requested.emit(bid))
@@ -213,13 +321,18 @@ func _build_bounty_tab() -> void:
 		add_child(card)
 
 func _build_gacha_tab() -> void:
+	add_child(_banner(
+		"banner_gacha",
+		"emblem_gacha",
+		"裂隙祈願・聖物召喚與套裝共鳴",
+		"完全免費局內貨幣（無付費內購）｜SSR 2%・SR 10%・R 28%・N 60%",
+		Color("c98bff")
+	))
 	var info := _card(Color("c98bff"))
 	info.name = "GachaBanner"
 	var ibox := VBoxContainer.new()
 	ibox.add_theme_constant_override("separation", 6)
 	info.add_child(ibox)
-	ibox.add_child(_text("裂隙祈願・聖物召喚（完全免費局內貨幣，無付費內購）", 15, Color("ffe38a")))
-	ibox.add_child(_text("機率公示：傳說 SSR 2%%｜史詩 SR 10%%｜精良 R 28%%｜普通 N 60%%" % [], 13, Color("d4e9f7")))
 	ibox.add_child(_text("保底進度：距必出 SR 以上還差 %d 抽｜距必出 SSR 還差 %d 抽（累計 %d 抽）" % [
 		maxi(1, GACHA.PITY_SR - MetaProgress.gacha_pity_sr),
 		maxi(1, GACHA.PITY_SSR - MetaProgress.gacha_pity_ssr),
@@ -262,8 +375,17 @@ func _build_gacha_tab() -> void:
 		rbox.add_child(grid)
 		add_child(res_card)
 
+	var active_sets := MetaProgress.get_active_relic_sets()
+	if not active_sets.is_empty():
+		var set_parts: PackedStringArray = []
+		for s in active_sets:
+			set_parts.append("【%s %d件】%s" % [str(s.name), int(s.count), str(s.desc)])
+		add_child(_text("已啟動套裝共鳴：" + "｜".join(set_parts), 13, Color("ffcf5c")))
+	else:
+		add_child(_text("套裝共鳴：裝備 2 件以上同套裝聖物（星輝／熾焰／虛空／守護）即可啟動額外加成！", 12, Color("b9d3e3")))
+
 	var bonuses := MetaProgress.get_relic_bonuses()
-	add_child(_text("聖物裝備與精煉詞條（總加成：傷害 +%d%%・生命 +%d%%・爆擊 +%d%%・移速 +%d%%）" % [
+	add_child(_text("總加成：傷害 +%d%%・生命 +%d%%・爆擊 +%d%%・移速 +%d%%" % [
 		roundi(float(bonuses.damage) * 100.0),
 		roundi(float(bonuses.max_hp) * 100.0),
 		roundi(float(bonuses.crit) * 100.0),
@@ -280,12 +402,13 @@ func _build_gacha_tab() -> void:
 		var equipped := MetaProgress.relic_equipped.has(rid)
 		var af: Variant = MetaProgress.relic_affixes.get(rid, {})
 		var af_text := str(af.get("label", "尚未精煉詞條")) if af is Dictionary and not af.is_empty() else "尚未精煉詞條"
+		var set_name := RELIC_SETS.set_name_for_relic(rid)
 		var card := _card(GACHA.rarity_color(str(def.rarity)) if equipped else Color("49657a"))
 		card.name = "Relic_" + rid
 		var vbox := VBoxContainer.new()
 		vbox.add_theme_constant_override("separation", 4)
 		card.add_child(vbox)
-		vbox.add_child(_text("[%s] %s Lv.%d｜%s" % [def.rarity, def.name, lv, def.desc], 13, GACHA.rarity_color(str(def.rarity)) if equipped else Color("d8eaf5")))
+		vbox.add_child(_text("[%s] %s Lv.%d（%s）｜%s" % [def.rarity, def.name, lv, set_name, def.desc], 13, GACHA.rarity_color(str(def.rarity)) if equipped else Color("d8eaf5")))
 		vbox.add_child(_text("精煉詞條：%s" % af_text, 12, Color(str(af.get("color", "9fb7c9"))) if af is Dictionary and not af.is_empty() else Color("8fa6b8")))
 		var btn_row := HBoxContainer.new()
 		btn_row.add_theme_constant_override("separation", 6)
@@ -311,7 +434,7 @@ func _build_gacha_tab() -> void:
 		add_child(_text("尚未擁有聖物，點上方「單抽」即可使用免費新手契約券體驗！", 13, Color("b9d3e3")))
 
 func _build_growth_tab() -> void:
-	# 1. Daily 7-day check-in card
+	# 1. Daily 7-day check-in
 	var checkin_card := _card(Color("8ae0b2"))
 	checkin_card.name = "DailyCheckinCard"
 	var cbox := VBoxContainer.new()
@@ -333,7 +456,7 @@ func _build_growth_tab() -> void:
 	cbox.add_child(checkin_btn)
 	add_child(checkin_card)
 
-	# 2. Hero Breakthrough card
+	# 2. Hero Breakthrough
 	var bt_card := _card(Color("ffcf5c"))
 	bt_card.name = "BreakthroughCard"
 	var bbox := VBoxContainer.new()
@@ -353,7 +476,7 @@ func _build_growth_tab() -> void:
 		bbox.add_child(_text("已達最高突破階級「裂隙主宰」！", 14, Color("8ae0b2")))
 	else:
 		bbox.add_child(_text("下一階「%s」消耗：殘響 %d＋鍛造核心 %d" % [str(nxt.title), int(nxt.shard_cost), int(nxt.core_cost)], 13, Color("d4e9f7")))
-		var bt_btn := _button("突破至 Lv.%d・%s" % [int(nxt.rank), str(nxt.title)], 46.0)
+		var bt_btn := _button("突破至 Lv.%d・%s" % [int(nxt.rank), str(nxt.title)], 44.0)
 		bt_btn.name = "PerformBreakthrough"
 		bt_btn.disabled = not MetaProgress.can_breakthrough()
 		bt_btn.pressed.connect(func():
@@ -363,6 +486,62 @@ func _build_growth_tab() -> void:
 			refresh())
 		bbox.add_child(bt_btn)
 	add_child(bt_card)
+
+	# 3. Free Season Trial Track (5 tiers)
+	var season_card := _card(Color("6fd4ff"))
+	season_card.name = "SeasonTrialCard"
+	var sbox := VBoxContainer.new()
+	sbox.add_theme_constant_override("separation", 5)
+	season_card.add_child(sbox)
+	sbox.add_child(_text("免費賽季挑戰通行證（目前賽季經驗：%d XP）" % MetaProgress.season_xp, 15, Color("ffe38a")))
+	for tdef in SEASON.all_tiers():
+		var tnum := int(tdef.tier)
+		var claimed := MetaProgress.season_claimed_tiers.has(tnum)
+		var ready := (not claimed) and MetaProgress.season_xp >= int(tdef.xp)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		row.add_child(_text("第%d階 %s（%d XP）殘響+%d 券+%d 核心+%d" % [tnum, str(tdef.name), int(tdef.xp), int(tdef.shards), int(tdef.tickets), int(tdef.cores)], 12, Color("8ae0b2") if ready else Color("d4e9f7")))
+		var cbtn := _button("已領" if claimed else ("領取" if ready else "未達"), 34.0)
+		cbtn.name = "ClaimSeason_%d" % tnum
+		cbtn.size_flags_horizontal = Control.SIZE_SHRINK_END
+		cbtn.custom_minimum_size = Vector2(72.0, 34.0)
+		cbtn.disabled = not ready
+		cbtn.pressed.connect(func():
+			var res := MetaProgress.claim_season_tier(tnum)
+			if bool(res.get("ok", false)):
+				last_action_note = "已領取賽季第 %d 階獎勵！" % tnum
+			refresh())
+		row.add_child(cbtn)
+		sbox.add_child(row)
+	add_child(season_card)
+
+	# 4. Vanguard Skins
+	var skin_card := _card(Color("c98bff"))
+	skin_card.name = "VanguardSkinCard"
+	var kbox := VBoxContainer.new()
+	kbox.add_theme_constant_override("separation", 5)
+	skin_card.add_child(kbox)
+	kbox.add_child(_text("先鋒外觀塗裝（目前：%s）" % str(MetaProgress.get_equipped_skin().name), 15, Color("ffe38a")))
+	for sdef in SKINS.all_skins():
+		var sid := str(sdef.id)
+		var owned := MetaProgress.skins_owned.has(sid)
+		var equipped := MetaProgress.skin_equipped == sid
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		row.add_child(_text("%s｜%s" % [str(sdef.name), str(sdef.desc)], 12, Color(str(sdef.aura))))
+		var sbtn := _button("已套用" if equipped else ("套用" if owned else "解鎖 %d 殘響" % int(sdef.cost_shards)), 36.0)
+		sbtn.name = "Skin_" + sid
+		sbtn.size_flags_horizontal = Control.SIZE_SHRINK_END
+		sbtn.custom_minimum_size = Vector2(106.0, 36.0)
+		sbtn.disabled = equipped or (not owned and MetaProgress.shards < int(sdef.cost_shards))
+		sbtn.pressed.connect(func():
+			var res := MetaProgress.unlock_or_equip_skin(sid)
+			if bool(res.get("ok", false)):
+				last_action_note = "塗裝已切換為「%s」" % str(sdef.name)
+			refresh())
+		row.add_child(sbtn)
+		kbox.add_child(row)
+	add_child(skin_card)
 
 func _do_pull(count: int) -> void:
 	var res := MetaProgress.pull_gacha(count)

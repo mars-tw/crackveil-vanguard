@@ -36,10 +36,12 @@ var special_mode: String = ""
 var dungeon_floor: int = 1
 var dungeon_blessings: Array[String] = []
 var world_boss_id: String = ""
+var spire_floor: int = 1
 var special_stage_settled: bool = false
 const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
 const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
 const WORLD_BOSS_CATALOG := preload("res://scripts/services/world_boss_catalog.gd")
+const SPIRE_TOWER_CATALOG := preload("res://scripts/services/spire_tower_catalog.gd")
 var campaign_clears: Array[String] = []
 var campaign_save_path: String = "user://campaign.cfg"
 var run_mode: String = "campaign"
@@ -395,6 +397,20 @@ func start_world_boss_run(boss_id: String = "wb_abyss_wyrm") -> bool:
 	return true
 
 
+func start_spire_run(floor_num: int = 1) -> bool:
+	var fdef := SPIRE_TOWER_CATALOG.floor_def(floor_num)
+	var ok := _start_stage(str(fdef.stage_id), "campaign")
+	if not ok:
+		return false
+	special_mode = "spire"
+	spire_floor = int(fdef.floor)
+	dungeon_blessings.clear()
+	world_boss_id = ""
+	special_stage_settled = false
+	queue_toast("進入裂隙高塔：%s（目標 %d 擊殺）" % [str(fdef.name), int(fdef.target_kills)])
+	return true
+
+
 func get_special_mode_damage_multiplier() -> float:
 	if special_mode == "dungeon":
 		var bl := DUNGEON_CATALOG.aggregate_blessings(dungeon_blessings)
@@ -416,6 +432,10 @@ func get_special_mode_banner_text() -> String:
 		var left := maxf(0.0, WORLD_BOSS_CATALOG.TIME_LIMIT - elapsed_time)
 		var score := kills * 10 + elites_killed * 45
 		return "世界王 %s・剩 %.0f 秒・評分 %d" % [str(bdef.name), left, score]
+	if special_mode == "spire":
+		var fdef := SPIRE_TOWER_CATALOG.floor_def(spire_floor)
+		var rem := maxi(0, int(fdef.target_kills) - kills)
+		return "高塔 %d/%d 層・剩 %d 擊殺" % [spire_floor, SPIRE_TOWER_CATALOG.MAX_FLOOR, rem]
 	return ""
 
 
@@ -640,6 +660,11 @@ func _tick_special_mode() -> void:
 		if elapsed_time >= WORLD_BOSS_CATALOG.TIME_LIMIT:
 			_complete_special_mode_victory()
 		return
+	if special_mode == "spire":
+		var fdef := SPIRE_TOWER_CATALOG.floor_def(spire_floor)
+		if kills >= int(fdef.target_kills):
+			_complete_special_mode_victory()
+		return
 	if special_mode == "dungeon":
 		var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
 		if kills >= int(fdef.target_kills):
@@ -677,7 +702,7 @@ func _complete_special_mode_victory() -> void:
 	stage_victory_pending = true
 	_request_system_pause("stage_victory")
 	emit_stats()
-	var mode_title := "裂隙地宮全通關" if special_mode == "dungeon" else ("世界王討伐結算" if special_mode == "world_boss" else "星輝金庫滿載而歸")
+	var mode_title := "裂隙地宮全通關" if special_mode == "dungeon" else ("世界王討伐結算" if special_mode == "world_boss" else ("裂隙高塔第 %d 層通關" % spire_floor if special_mode == "spire" else "星輝金庫滿載而歸"))
 	var summary := {
 		"elapsed_time": elapsed_time,
 		"kills": kills,
@@ -2208,6 +2233,10 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 			enriched["special_reward"] = MetaProgress.record_bonus_stage_clear(kills)
 		elif special_mode == "world_boss":
 			enriched["special_reward"] = MetaProgress.record_world_boss_clear(world_boss_id, kills, elites_killed)
+		elif special_mode == "spire":
+			var sf := SPIRE_TOWER_CATALOG.floor_def(spire_floor)
+			if kills >= int(sf.target_kills) or stage_victory_pending:
+				enriched["special_reward"] = MetaProgress.record_spire_floor_clear(spire_floor)
 	# Mission rewards use the same saved echo wallet; report the balance after both awards.
 	enriched["echo_progress"] = MetaProgress.get_progress_summary()
 	return enriched

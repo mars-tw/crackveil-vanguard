@@ -563,6 +563,7 @@ func _build_realm_panel() -> void:
 	board.dungeon_launch_requested.connect(func(floor_num: int): GameManager.start_dungeon_run(floor_num))
 	board.bonus_launch_requested.connect(func(): GameManager.start_bonus_stage_run())
 	board.world_boss_launch_requested.connect(func(boss_id: String): GameManager.start_world_boss_run(boss_id))
+	board.spire_launch_requested.connect(func(floor_num: int): GameManager.start_spire_run(floor_num))
 	side_content.add_child(board)
 
 

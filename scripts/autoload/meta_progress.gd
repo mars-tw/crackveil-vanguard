@@ -21,6 +21,10 @@ const DAILY_CHECKIN := preload("res://scripts/services/daily_checkin_catalog.gd"
 const WORLD_BOSS := preload("res://scripts/services/world_boss_catalog.gd")
 const RELIC_REFORGE := preload("res://scripts/services/relic_reforge_catalog.gd")
 const BREAKTHROUGH := preload("res://scripts/services/hero_breakthrough_catalog.gd")
+const SPIRE_TOWER := preload("res://scripts/services/spire_tower_catalog.gd")
+const RELIC_SETS := preload("res://scripts/services/relic_set_catalog.gd")
+const SKINS := preload("res://scripts/services/skin_catalog.gd")
+const SEASON_TRIAL := preload("res://scripts/services/season_trial_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -101,6 +105,12 @@ var world_boss_best_score: Dictionary = {}
 var world_boss_best_rank: Dictionary = {}
 var relic_affixes: Dictionary = {}
 var breakthrough_rank: int = 0
+var spire_best_floor: int = 0
+var spire_clears: int = 0
+var skins_owned: Array[String] = ["skin_default"]
+var skin_equipped: String = "skin_default"
+var season_xp: int = 0
+var season_claimed_tiers: Array[int] = []
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -194,6 +204,22 @@ func load_progress() -> void:
 	var saved_affixes: Variant = config.get_value("r57", "relic_affixes", {})
 	if saved_affixes is Dictionary:
 		relic_affixes = saved_affixes.duplicate(true)
+	spire_best_floor = clampi(int(config.get_value("r58", "spire_best_floor", 0)), 0, SPIRE_TOWER.MAX_FLOOR)
+	spire_clears = maxi(0, int(config.get_value("r58", "spire_clears", 0)))
+	skins_owned = ["skin_default"]
+	for sid in config.get_value("r58", "skins_owned", ["skin_default"]):
+		var s := str(sid)
+		if not skins_owned.has(s):
+			skins_owned.append(s)
+	skin_equipped = str(config.get_value("r58", "skin_equipped", "skin_default"))
+	if not skins_owned.has(skin_equipped):
+		skin_equipped = "skin_default"
+	season_xp = maxi(0, int(config.get_value("r58", "season_xp", 0)))
+	season_claimed_tiers.clear()
+	for t in config.get_value("r58", "season_claimed_tiers", []):
+		var ti := int(t)
+		if ti >= 1 and not season_claimed_tiers.has(ti):
+			season_claimed_tiers.append(ti)
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -248,6 +274,12 @@ func save_progress() -> bool:
 	config.set_value("r57", "world_boss_best_rank", world_boss_best_rank)
 	config.set_value("r57", "relic_affixes", relic_affixes)
 	config.set_value("r57", "breakthrough_rank", breakthrough_rank)
+	config.set_value("r58", "spire_best_floor", spire_best_floor)
+	config.set_value("r58", "spire_clears", spire_clears)
+	config.set_value("r58", "skins_owned", skins_owned)
+	config.set_value("r58", "skin_equipped", skin_equipped)
+	config.set_value("r58", "season_xp", season_xp)
+	config.set_value("r58", "season_claimed_tiers", season_claimed_tiers)
 	return _save_verified_transaction(config)
 
 
@@ -371,7 +403,16 @@ func get_relic_bonuses() -> Dictionary:
 	for k in bt.keys():
 		if total.has(k):
 			total[k] = float(total[k]) + float(bt[k])
+	var set_eval := RELIC_SETS.evaluate(relic_equipped)
+	var set_b: Dictionary = set_eval.bonuses
+	for k in set_b.keys():
+		if total.has(k):
+			total[k] = float(total[k]) + float(set_b[k])
 	return total
+
+
+func get_active_relic_sets() -> Array:
+	return RELIC_SETS.evaluate(relic_equipped).active
 
 
 func get_crit_rate_bonus() -> float:
@@ -585,6 +626,12 @@ func _reset_runtime_defaults() -> void:
 	world_boss_best_rank.clear()
 	relic_affixes.clear()
 	breakthrough_rank = 0
+	spire_best_floor = 0
+	spire_clears = 0
+	skins_owned = ["skin_default"]
+	skin_equipped = "skin_default"
+	season_xp = 0
+	season_claimed_tiers.clear()
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -1104,7 +1151,84 @@ func record_world_boss_clear(boss_id: String, kills: int, elites: int) -> Dictio
 	lifetime_shards += sr
 	summon_tickets += tr
 	forge_cores += cr
+	season_xp += 70
 	_add_bounty_progress_raw("world_boss_clears", 1)
 	save_progress()
 	progress_changed.emit()
 	return res
+
+
+func record_spire_floor_clear(floor_num: int) -> Dictionary:
+	var fdef := SPIRE_TOWER.floor_def(floor_num)
+	var f := int(fdef.floor)
+	var sr := int(round(float(int(fdef.shards)) * get_shard_bonus_multiplier()))
+	var tr := int(fdef.tickets)
+	var cr := int(fdef.cores)
+	spire_best_floor = maxi(spire_best_floor, f)
+	spire_clears += 1
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	season_xp += 60
+	save_progress()
+	progress_changed.emit()
+	return {"floor": f, "shards": sr, "tickets": tr, "cores": cr}
+
+
+func get_equipped_skin() -> Dictionary:
+	return SKINS.skin_def(skin_equipped)
+
+
+func unlock_or_equip_skin(skin_id: String) -> Dictionary:
+	var sdef := SKINS.skin_def(skin_id)
+	var sid := str(sdef.id)
+	if skins_owned.has(sid):
+		skin_equipped = sid
+		save_progress()
+		progress_changed.emit()
+		return {"ok": true, "action": "equipped", "skin": sdef}
+	var cost := int(sdef.cost_shards)
+	if shards < cost:
+		return {"ok": false}
+	shards -= cost
+	skins_owned.append(sid)
+	skin_equipped = sid
+	if not save_progress():
+		shards += cost
+		skins_owned.erase(sid)
+		skin_equipped = "skin_default"
+		return {"ok": false}
+	progress_changed.emit()
+	return {"ok": true, "action": "unlocked", "skin": sdef}
+
+
+func add_season_xp(amount: int) -> void:
+	if amount <= 0:
+		return
+	season_xp += amount
+	save_progress()
+	progress_changed.emit()
+
+
+func claim_season_tier(tier_num: int) -> Dictionary:
+	var tdef := SEASON_TRIAL.tier_def(tier_num)
+	if tdef.is_empty() or season_claimed_tiers.has(tier_num) or season_xp < int(tdef.xp):
+		return {"ok": false}
+	var sr := int(tdef.shards)
+	var tr := int(tdef.tickets)
+	var cr := int(tdef.cores)
+	season_claimed_tiers.append(tier_num)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	if not save_progress():
+		season_claimed_tiers.erase(tier_num)
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		return {"ok": false}
+	progress_changed.emit()
+	return {"ok": true, "tier": tier_num, "shards": sr, "tickets": tr, "cores": cr}
