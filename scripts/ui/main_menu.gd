@@ -566,6 +566,7 @@ func _build_realm_panel() -> void:
 	board.world_boss_launch_requested.connect(func(boss_id: String): GameManager.start_world_boss_run(boss_id))
 	board.spire_launch_requested.connect(func(floor_num: int): GameManager.start_spire_run(floor_num))
 	board.pvp_launch_requested.connect(func(opp_id: String): GameManager.start_pvp_duel_run(opp_id))
+	board.daily_rift_launch_requested.connect(func(rift_id: String): GameManager.start_daily_rift_run(rift_id))
 	side_content.add_child(board)
 
 

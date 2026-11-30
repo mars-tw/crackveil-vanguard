@@ -6,6 +6,7 @@ signal bonus_launch_requested
 signal world_boss_launch_requested(boss_id: String)
 signal spire_launch_requested(floor_num: int)
 signal pvp_launch_requested(opp_id: String)
+signal daily_rift_launch_requested(rift_id: String)
 signal content_refreshed
 
 const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
@@ -26,6 +27,9 @@ const QUEST_CAMPAIGN := preload("res://scripts/services/quest_campaign_catalog.g
 const LEADERBOARD := preload("res://scripts/services/leaderboard_catalog.gd")
 const PVP_ARENA := preload("res://scripts/services/pvp_arena_catalog.gd")
 const VILLAGE := preload("res://scripts/services/village_progression_catalog.gd")
+const ABYSS_GACHA := preload("res://scripts/services/abyss_gacha_catalog.gd")
+const ABYSS_EXPEDITION := preload("res://scripts/services/abyss_expedition_catalog.gd")
+const DAILY_RIFT := preload("res://scripts/services/daily_rift_catalog.gd")
 
 const ART_PATHS := {
 	"banner_dungeon": "res://assets/art/r58/banner_dungeon.webp",
@@ -246,6 +250,33 @@ func _build_village_station(vprog: Dictionary) -> void:
 	cbox.add_child(checkin_btn)
 	add_child(checkin_card)
 
+	# Abyss Expedition Squad Dispatch right inside Outpost Village
+	var exp_power := ABYSS_EXPEDITION.compute_squad_power(MetaProgress)
+	var vlv := int(vprog.level)
+	add_child(_text("深淵遠征隊・派遣隨從賺抽卡資源（目前遠征戰力 %d｜已完成 %d 次）" % [exp_power, int(MetaProgress.expedition_clears)], 14, Color("5ec8ff")))
+	for route in ABYSS_EXPEDITION.all_routes():
+		var rid := str(route.id)
+		var req_lv := int(route.req_level)
+		var unlocked := vlv >= req_lv
+		var mult := ABYSS_EXPEDITION.bonus_multiplier(exp_power, int(route.req_power))
+		var ecard := _card(Color("5ec8ff") if unlocked else Color("49657a"))
+		ecard.name = "Expedition_" + rid
+		var ebox := VBoxContainer.new()
+		ebox.add_theme_constant_override("separation", 4)
+		ecard.add_child(ebox)
+		ebox.add_child(_text("%s（Lv.%d｜倍率 %.1f×｜殘響 +%d・券 +%d・核心 +%d）" % [str(route.name), req_lv, mult, int(round(float(route.shards) * mult)), int(route.tickets), int(route.reforge_cores)], 13, Color("ffe38a") if unlocked else Color("9cb6c9")))
+		ebox.add_child(_text(str(route.desc), 12, Color("b9d3e3")))
+		var ebtn := _button("立即派遣遠征（已完成 %d 次）" % int(MetaProgress.expedition_clears_by_id.get(rid, 0)) if unlocked else "冒險等級 Lv.%d 解鎖" % req_lv, 38.0)
+		ebtn.name = "Dispatch_" + rid
+		ebtn.disabled = not unlocked
+		ebtn.pressed.connect(func():
+			var res := MetaProgress.dispatch_abyss_expedition(rid)
+			if bool(res.get("ok", false)):
+				last_action_note = "遠征凱旋（%.1f×）：殘響 +%d・券 +%d・核心 +%d" % [float(res.mult), int(res.shards), int(res.tickets), int(res.cores)]
+			refresh())
+		ebox.add_child(ebtn)
+		add_child(ecard)
+
 	# Tutorial + Long Quests + Refreshable Bounties
 	add_child(_text("新手教學引導任務", 14, Color("ffe38a")))
 	for q in MetaProgress.get_campaign_quest_rows("tutorial"):
@@ -346,6 +377,27 @@ func _build_portal_station(vlv: int) -> void:
 		bbtn.pressed.connect(func(): bonus_launch_requested.emit())
 		bbox.add_child(bbtn)
 		add_child(bcard)
+
+		# Daily Affix Rift Raid
+		var today := DAILY_RIFT.today_rift()
+		add_child(_text("每日詞條裂隙突襲（今日推薦：%s｜首通 1.5× 大獎）" % str(today.name), 14, Color("ffcf5c")))
+		for rdef in DAILY_RIFT.all_rifts():
+			var dr_id := str(rdef.id)
+			var is_today := dr_id == str(today.id)
+			var cleared := MetaProgress.daily_rift_cleared_ids.has(dr_id)
+			var drcard := _card(Color("ffcf5c") if is_today else Color("5c8fb0"))
+			drcard.name = "DailyRift_" + dr_id
+			var drbox := VBoxContainer.new()
+			drbox.add_theme_constant_override("separation", 4)
+			drcard.add_child(drbox)
+			var tag := "【今日加碼】" if is_today else ("【已首通】" if cleared else "【可挑戰】")
+			drbox.add_child(_text("%s%s｜殘響 +%d・券 +%d・核心 +%d" % [tag, str(rdef.name), int(rdef.shards), int(rdef.tickets), int(rdef.reforge_cores)], 13, Color("ffe38a") if is_today else Color("eaf7ff")))
+			drbox.add_child(_text(str(rdef.affix_desc), 12, Color("b9d3e3")))
+			var drbtn := _button("突襲 %s" % str(rdef.name), 38.0)
+			drbtn.name = "Launch_" + dr_id
+			drbtn.pressed.connect(func(): daily_rift_launch_requested.emit(dr_id))
+			drbox.add_child(drbtn)
+			add_child(drcard)
 		return
 
 	if portal_sub in ["tower", "boss"]:
@@ -442,12 +494,53 @@ func _build_altar_station() -> void:
 	add_child(pool_grid)
 
 	var col_sum := MetaProgress.get_collection_summary()
-	var trash_btn := _button("小廢物圖鑑（%d／84｜總圖鑑 %d／%d）" % [int(col_sum.trash_owned), int(col_sum.owned), int(col_sum.total)], 36.0)
+	var abyss_sum := MetaProgress.get_abyss_collection_summary()
+	var grand_sum := MetaProgress.get_grand_collection_summary()
+	var extra_pool_row := HBoxContainer.new()
+	extra_pool_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	extra_pool_row.add_theme_constant_override("separation", 6)
+	var abyss_btn := _button("深淵神話池（SSR 8%｜%d／%d）" % [int(abyss_sum.owned), int(abyss_sum.total)], 38.0)
+	abyss_btn.name = "Pool_abyss"
+	TAB_STYLE.apply(abyss_btn, gacha_pool_filter == "abyss")
+	abyss_btn.pressed.connect(func():
+		gacha_pool_filter = "abyss"
+		refresh())
+	var trash_btn := _button("小廢物圖鑑（%d／84｜總 %d／%d）" % [int(col_sum.trash_owned), int(grand_sum.owned), int(grand_sum.total)], 38.0)
 	TAB_STYLE.apply(trash_btn, gacha_pool_filter == "trash")
 	trash_btn.pressed.connect(func():
 		gacha_pool_filter = "trash"
 		refresh())
-	add_child(trash_btn)
+	extra_pool_row.add_child(abyss_btn)
+	extra_pool_row.add_child(trash_btn)
+	add_child(extra_pool_row)
+
+	# Grand Codex Milestones (160 cards total)
+	var codex_card := _card(Color("ffcf5c"))
+	codex_card.name = "CodexMilestonesCard"
+	var cxbox := VBoxContainer.new()
+	cxbox.add_theme_constant_override("separation", 4)
+	codex_card.add_child(cxbox)
+	cxbox.add_child(_text("全卡池圖鑑里程碑（目前收集 %d／%d 張，越抽領越多！）" % [int(grand_sum.owned), int(grand_sum.total)], 13, Color("ffe38a")))
+	var cx_grid := GridContainer.new()
+	cx_grid.columns = 3
+	cx_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cx_grid.add_theme_constant_override("h_separation", 4)
+	cx_grid.add_theme_constant_override("v_separation", 4)
+	for m in ABYSS_GACHA.all_codex_milestones():
+		var mid := str(m.id)
+		var claimed := MetaProgress.codex_milestones_claimed.has(mid)
+		var ready := (not claimed) and int(grand_sum.owned) >= int(m.target)
+		var mbtn := _button("%d張✓" % int(m.target) if claimed else ("%d張領%d券" % [int(m.target), int(m.tickets)]), 34.0)
+		mbtn.name = "Codex_" + mid
+		mbtn.disabled = not ready
+		mbtn.pressed.connect(func():
+			var res := MetaProgress.claim_codex_milestone(mid)
+			if bool(res.get("ok", false)):
+				last_action_note = "圖鑑里程碑達成！殘響 +%d・抽卡券 +%d" % [int(res.shards), int(res.tickets)]
+			refresh())
+		cx_grid.add_child(mbtn)
+	cxbox.add_child(cx_grid)
+	add_child(codex_card)
 
 	var info := _card(Color("c98bff"))
 	var ibox := VBoxContainer.new()
@@ -492,14 +585,14 @@ func _build_altar_station() -> void:
 		rbox.add_child(grid)
 		add_child(res_card)
 
-	var display_pool := GACHA.all_pool_items() if gacha_pool_filter == "trash" else GACHA.all_relics()
+	var display_pool := ABYSS_GACHA.all_items() if gacha_pool_filter == "abyss" else (GACHA.all_pool_items() if gacha_pool_filter == "trash" else GACHA.all_relics())
 	for def in display_pool:
 		var rid := str(def.id)
 		var lv := int(MetaProgress.relic_levels.get(rid, 0))
 		if lv <= 0:
 			continue
 		var cat := str(def.get("category", "relic"))
-		if gacha_pool_filter != "all" and cat != gacha_pool_filter:
+		if gacha_pool_filter != "all" and gacha_pool_filter != "abyss" and cat != gacha_pool_filter:
 			continue
 		var equipped := MetaProgress.is_gacha_item_equipped(rid)
 		var card := _card(GACHA.rarity_color(str(def.rarity)) if equipped else Color("49657a"))

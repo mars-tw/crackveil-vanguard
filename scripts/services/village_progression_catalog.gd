@@ -6,6 +6,7 @@ const PORTAL_UNLOCKS := {
 	"maps": 1,
 	"dungeon": 1,
 	"bonus": 1,
+	"daily_rift": 1,
 	"tower": 2,
 	"boss": 2,
 	"pvp": 3,
@@ -21,6 +22,8 @@ static func compute_level(meta: Node) -> Dictionary:
 		xp += int(meta.world_boss_clears) * 90
 		xp += int(meta.bonus_clears) * 40
 		xp += int(meta.pvp_wins) * 50
+		xp += int(meta.expedition_clears) * 35
+		xp += int(meta.daily_rift_clears) * 75
 		xp += int(meta.breakthrough_rank) * 120
 		if bool(meta.newbie_pack_claimed):
 			xp += 120

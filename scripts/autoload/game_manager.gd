@@ -38,12 +38,14 @@ var dungeon_blessings: Array[String] = []
 var world_boss_id: String = ""
 var spire_floor: int = 1
 var pvp_opponent_id: String = ""
+var daily_rift_id: String = ""
 var special_stage_settled: bool = false
 const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
 const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
 const WORLD_BOSS_CATALOG := preload("res://scripts/services/world_boss_catalog.gd")
 const SPIRE_TOWER_CATALOG := preload("res://scripts/services/spire_tower_catalog.gd")
 const PVP_ARENA_CATALOG := preload("res://scripts/services/pvp_arena_catalog.gd")
+const DAILY_RIFT_CATALOG := preload("res://scripts/services/daily_rift_catalog.gd")
 var campaign_clears: Array[String] = []
 var campaign_save_path: String = "user://campaign.cfg"
 var run_mode: String = "campaign"
@@ -430,10 +432,27 @@ func start_pvp_duel_run(opp_id: String = "pvp_even") -> bool:
 	return true
 
 
+func start_daily_rift_run(rift_id: String = "") -> bool:
+	var rdef := DAILY_RIFT_CATALOG.today_rift() if rift_id == "" else DAILY_RIFT_CATALOG.rift_by_id(rift_id)
+	var ok := _start_stage(str(rdef.stage_id), "campaign")
+	if not ok:
+		return false
+	special_mode = "daily_rift"
+	daily_rift_id = str(rdef.id)
+	dungeon_blessings.clear()
+	world_boss_id = ""
+	special_stage_settled = false
+	queue_toast("每日詞條突襲：%s（%s）" % [str(rdef.name), str(rdef.affix_desc)])
+	return true
+
+
 func get_special_mode_damage_multiplier() -> float:
 	if special_mode == "dungeon":
 		var bl := DUNGEON_CATALOG.aggregate_blessings(dungeon_blessings)
 		return 1.0 + float(bl.get("damage", 0.0))
+	if special_mode == "daily_rift":
+		var rdef := DAILY_RIFT_CATALOG.rift_by_id(daily_rift_id)
+		return float(rdef.get("player_dmg_mult", 1.0))
 	return 1.0
 
 
@@ -451,6 +470,9 @@ func get_special_mode_enemy_hp_multiplier() -> float:
 			var bdef := WORLD_BOSS_CATALOG.boss_def(world_boss_id)
 			var tier := int(bdef.get("tier", 1))
 			return 2.0 if tier <= 1 else (3.0 if tier == 2 else 4.2)
+		"daily_rift":
+			var rdef := DAILY_RIFT_CATALOG.rift_by_id(daily_rift_id)
+			return float(rdef.get("enemy_hp_mult", 1.25))
 		_:
 			return 1.0
 
@@ -468,6 +490,9 @@ func get_special_mode_enemy_damage_multiplier() -> float:
 			var bdef := WORLD_BOSS_CATALOG.boss_def(world_boss_id)
 			var tier := int(bdef.get("tier", 1))
 			return 1.30 if tier <= 1 else (1.55 if tier == 2 else 1.80)
+		"daily_rift":
+			var rdef := DAILY_RIFT_CATALOG.rift_by_id(daily_rift_id)
+			return float(rdef.get("enemy_dmg_mult", 1.10))
 		_:
 			return 1.0
 
@@ -493,6 +518,10 @@ func get_special_mode_banner_text() -> String:
 	if special_mode == "pvp":
 		var left := maxf(0.0, PVP_ARENA_CATALOG.DUEL_TIME_LIMIT - elapsed_time)
 		return "PvP 對決・剩 %.0f 秒・擊殺 %d" % [left, kills]
+	if special_mode == "daily_rift":
+		var rdef := DAILY_RIFT_CATALOG.rift_by_id(daily_rift_id)
+		var left := maxf(0.0, DAILY_RIFT_CATALOG.DURATION_SEC - elapsed_time)
+		return "%s・剩 %.0f 秒・擊殺 %d" % [str(rdef.name), left, kills]
 	return ""
 
 
@@ -725,6 +754,10 @@ func _tick_special_mode() -> void:
 		return
 	if special_mode == "pvp":
 		if elapsed_time >= PVP_ARENA_CATALOG.DUEL_TIME_LIMIT:
+			_complete_special_mode_victory()
+		return
+	if special_mode == "daily_rift":
+		if elapsed_time >= DAILY_RIFT_CATALOG.DURATION_SEC:
 			_complete_special_mode_victory()
 		return
 	if special_mode == "dungeon":
@@ -2317,6 +2350,8 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 				enriched["special_reward"] = MetaProgress.record_spire_floor_clear(spire_floor)
 		elif special_mode == "pvp":
 			enriched["special_reward"] = MetaProgress.record_pvp_arena_run(pvp_opponent_id, kills)
+		elif special_mode == "daily_rift":
+			enriched["special_reward"] = MetaProgress.record_daily_rift_clear(daily_rift_id, kills)
 	# Mission rewards use the same saved echo wallet; report the balance after both awards.
 	enriched["echo_progress"] = MetaProgress.get_progress_summary()
 	return enriched

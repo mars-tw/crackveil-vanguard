@@ -19,6 +19,7 @@ const CATEGORY_LABELS := {
 }
 
 const TRASH_CATALOG := preload("res://scripts/services/gacha_trash_catalog.gd")
+const ABYSS_CATALOG := preload("res://scripts/services/abyss_gacha_catalog.gd")
 
 const RARITY_RATES := {
 	"SSR": 6,
@@ -121,7 +122,12 @@ static func relic(relic_id: String) -> Dictionary:
 	for item in all_pool_items():
 		if str(item.get("id", "")) == relic_id:
 			return item.duplicate(true)
-	return {}
+	return ABYSS_CATALOG.item_by_id(relic_id)
+
+static func grand_pool_items() -> Array[Dictionary]:
+	var combined := all_pool_items()
+	combined.append_array(ABYSS_CATALOG.all_items())
+	return combined
 
 static func by_rarity(rarity: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []

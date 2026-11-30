@@ -29,6 +29,10 @@ const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 const QUEST_CAMPAIGN := preload("res://scripts/services/quest_campaign_catalog.gd")
 const LEADERBOARD := preload("res://scripts/services/leaderboard_catalog.gd")
 const PVP_ARENA := preload("res://scripts/services/pvp_arena_catalog.gd")
+const ABYSS_GACHA := preload("res://scripts/services/abyss_gacha_catalog.gd")
+const ABYSS_EXPEDITION := preload("res://scripts/services/abyss_expedition_catalog.gd")
+const DAILY_RIFT := preload("res://scripts/services/daily_rift_catalog.gd")
+const VILLAGE := preload("res://scripts/services/village_progression_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -131,6 +135,11 @@ var pvp_wins: int = 0
 var pvp_losses: int = 0
 var pvp_streak: int = 0
 var leaderboard_rewards_claimed: Array[String] = []
+var codex_milestones_claimed: Array[String] = []
+var expedition_clears: int = 0
+var expedition_clears_by_id: Dictionary = {}
+var daily_rift_clears: int = 0
+var daily_rift_cleared_ids: Array[String] = []
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -274,10 +283,32 @@ func load_progress() -> void:
 	pvp_losses = maxi(0, int(config.get_value("r63", "pvp_losses", 0)))
 	pvp_streak = maxi(0, int(config.get_value("r63", "pvp_streak", 0)))
 	leaderboard_rewards_claimed.clear()
+	codex_milestones_claimed.clear()
+	expedition_clears = 0
+	expedition_clears_by_id.clear()
+	daily_rift_clears = 0
+	daily_rift_cleared_ids.clear()
 	for lid in config.get_value("r63", "leaderboard_rewards_claimed", []):
 		var s := str(lid)
 		if s != "" and not leaderboard_rewards_claimed.has(s):
 			leaderboard_rewards_claimed.append(s)
+	codex_milestones_claimed.clear()
+	for cid in config.get_value("r65", "codex_milestones_claimed", []):
+		var s := str(cid)
+		if s != "" and not codex_milestones_claimed.has(s):
+			codex_milestones_claimed.append(s)
+	expedition_clears = maxi(0, int(config.get_value("r65", "expedition_clears", 0)))
+	expedition_clears_by_id.clear()
+	var saved_exp: Variant = config.get_value("r65", "expedition_clears_by_id", {})
+	if saved_exp is Dictionary:
+		for k in saved_exp:
+			expedition_clears_by_id[str(k)] = maxi(0, int(saved_exp[k]))
+	daily_rift_clears = maxi(0, int(config.get_value("r65", "daily_rift_clears", 0)))
+	daily_rift_cleared_ids.clear()
+	for rid in config.get_value("r65", "daily_rift_cleared_ids", []):
+		var s := str(rid)
+		if s != "" and not daily_rift_cleared_ids.has(s):
+			daily_rift_cleared_ids.append(s)
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -354,6 +385,11 @@ func save_progress() -> bool:
 	config.set_value("r63", "pvp_losses", pvp_losses)
 	config.set_value("r63", "pvp_streak", pvp_streak)
 	config.set_value("r63", "leaderboard_rewards_claimed", leaderboard_rewards_claimed)
+	config.set_value("r65", "codex_milestones_claimed", codex_milestones_claimed)
+	config.set_value("r65", "expedition_clears", expedition_clears)
+	config.set_value("r65", "expedition_clears_by_id", expedition_clears_by_id)
+	config.set_value("r65", "daily_rift_clears", daily_rift_clears)
+	config.set_value("r65", "daily_rift_cleared_ids", daily_rift_cleared_ids)
 	return _save_verified_transaction(config)
 
 
@@ -755,6 +791,11 @@ func _reset_runtime_defaults() -> void:
 	pvp_losses = 0
 	pvp_streak = 0
 	leaderboard_rewards_claimed.clear()
+	codex_milestones_claimed.clear()
+	expedition_clears = 0
+	expedition_clears_by_id.clear()
+	daily_rift_clears = 0
+	daily_rift_cleared_ids.clear()
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -1002,7 +1043,8 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 	var results: Array[Dictionary] = []
 	var refund := 0
 	for _i in range(count):
-		var rarity := GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
+		var is_abyss := pool_filter == "abyss"
+		var rarity := ABYSS_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen) if is_abyss else GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
 		if rarity == "SSR":
 			gacha_pity_ssr = 0
 			gacha_pity_sr = 0
@@ -1014,9 +1056,9 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 			gacha_pity_ssr += 1
 		var effective_filter := "relic" if (pool_filter == "all" and gacha_total_pulls == 0) else pool_filter
 		gacha_total_pulls += 1
-		var raw_pool := GACHA.by_rarity(rarity)
+		var raw_pool := ABYSS_GACHA.by_rarity(rarity) if is_abyss else GACHA.by_rarity(rarity)
 		var pool: Array[Dictionary] = []
-		if effective_filter != "all":
+		if not is_abyss and effective_filter != "all":
 			for cand in raw_pool:
 				if str(cand.get("category", "relic")) == effective_filter:
 					pool.append(cand)
@@ -1631,3 +1673,109 @@ func record_pvp_arena_run(opp_id: String, run_kills: int) -> Dictionary:
 	save_progress()
 	progress_changed.emit()
 	return {"won": won, "kills": run_kills, "target_kills": int(opp.target_kills), "rating_delta": delta, "pvp_rating": pvp_rating, "shards": sr, "tickets": tr, "cores": cr}
+
+
+func get_abyss_collection_summary() -> Dictionary:
+	var abyss_items := ABYSS_GACHA.all_items()
+	var owned := 0
+	for item in abyss_items:
+		if int(relic_levels.get(str(item.id), 0)) > 0:
+			owned += 1
+	return {"owned": owned, "total": abyss_items.size()}
+
+
+func get_grand_collection_summary() -> Dictionary:
+	var all_items := GACHA.grand_pool_items()
+	var owned := 0
+	for item in all_items:
+		if int(relic_levels.get(str(item.id), 0)) > 0:
+			owned += 1
+	return {"owned": owned, "total": all_items.size()}
+
+
+func claim_codex_milestone(milestone_id: String) -> Dictionary:
+	var out := {"ok": false, "shards": 0, "tickets": 0}
+	var mdef := ABYSS_GACHA.codex_milestone(milestone_id)
+	if mdef.is_empty() or codex_milestones_claimed.has(milestone_id):
+		return out
+	var grand := get_grand_collection_summary()
+	if int(grand.owned) < int(mdef.target):
+		return out
+	var sr := int(mdef.shards)
+	var tr := int(mdef.tickets)
+	codex_milestones_claimed.append(milestone_id)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	if not save_progress():
+		codex_milestones_claimed.erase(milestone_id)
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		return out
+	progress_changed.emit()
+	out["ok"] = true
+	out["shards"] = sr
+	out["tickets"] = tr
+	return out
+
+
+func dispatch_abyss_expedition(route_id: String) -> Dictionary:
+	var out := {"ok": false, "shards": 0, "tickets": 0, "cores": 0, "mult": 1.0, "reason": ""}
+	var rdef := ABYSS_EXPEDITION.route_by_id(route_id)
+	if rdef.is_empty():
+		out["reason"] = "無效路線"
+		return out
+	var vlv := int(VILLAGE.compute_level(self).level)
+	if vlv < int(rdef.req_level):
+		out["reason"] = "需村莊冒險等級 Lv.%d" % int(rdef.req_level)
+		return out
+	var power := ABYSS_EXPEDITION.compute_squad_power(self)
+	var mult := ABYSS_EXPEDITION.bonus_multiplier(power, int(rdef.req_power))
+	var sr := int(round(float(rdef.shards) * mult))
+	var tr := int(rdef.tickets)
+	var cr := int(rdef.reforge_cores)
+	expedition_clears += 1
+	expedition_clears_by_id[route_id] = int(expedition_clears_by_id.get(route_id, 0)) + 1
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	season_xp += 45
+	if not save_progress():
+		expedition_clears -= 1
+		expedition_clears_by_id[route_id] = maxi(0, int(expedition_clears_by_id.get(route_id, 1)) - 1)
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		season_xp -= 45
+		out["reason"] = "存檔失敗"
+		return out
+	progress_changed.emit()
+	out["ok"] = true
+	out["shards"] = sr
+	out["tickets"] = tr
+	out["cores"] = cr
+	out["mult"] = mult
+	return out
+
+
+func record_daily_rift_clear(rift_id: String, kills_count: int) -> Dictionary:
+	var rdef := DAILY_RIFT.rift_by_id(rift_id)
+	var first_clear := not daily_rift_cleared_ids.has(str(rdef.id))
+	var bonus_mult := 1.5 if first_clear else 1.0
+	var sr := int(round(float(rdef.shards) * bonus_mult)) + maxi(0, kills_count) * 2
+	var tr := int(rdef.tickets) + (2 if first_clear else 0)
+	var cr := int(rdef.reforge_cores)
+	daily_rift_clears += 1
+	if first_clear:
+		daily_rift_cleared_ids.append(str(rdef.id))
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	season_xp += 85 if first_clear else 45
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "first_clear": first_clear, "rift_name": str(rdef.name), "shards": sr, "tickets": tr, "cores": cr}

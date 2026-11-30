@@ -1036,6 +1036,9 @@ func _build_pause_village_page() -> void:
 	board.pvp_launch_requested.connect(func(oid: String):
 		GameManager.set_manual_pause(false)
 		GameManager.start_pvp_duel_run(oid))
+	board.daily_rift_launch_requested.connect(func(drid: String):
+		GameManager.set_manual_pause(false)
+		GameManager.start_daily_rift_run(drid))
 	pause_village_page.add_child(board)
 
 
