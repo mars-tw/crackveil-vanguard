@@ -1,0 +1,48 @@
+extends RefCounted
+
+const MAX_LEVEL := 30
+
+const PORTAL_UNLOCKS := {
+	"maps": 1,
+	"dungeon": 1,
+	"bonus": 1,
+	"tower": 2,
+	"boss": 2,
+	"pvp": 3,
+}
+
+static func compute_level(meta: Node) -> Dictionary:
+	var xp := 0
+	if meta != null:
+		xp += int(meta.total_lifetime_kills) / 2
+		xp += int(meta.gacha_total_pulls) * 4
+		xp += int(meta.dungeon_best_floor) * 60
+		xp += int(meta.spire_best_floor) * 50
+		xp += int(meta.world_boss_clears) * 90
+		xp += int(meta.bonus_clears) * 40
+		xp += int(meta.pvp_wins) * 50
+		xp += int(meta.breakthrough_rank) * 120
+		if bool(meta.newbie_pack_claimed):
+			xp += 120
+	var lv := clampi(1 + int(floor(float(xp) / 120.0)), 1, MAX_LEVEL)
+	var cur_in_lv := xp % 120 if lv < MAX_LEVEL else 120
+	return {"level": lv, "xp": xp, "progress": cur_in_lv, "next_xp": 120}
+
+static func is_portal_unlocked(portal_id: String, level: int) -> bool:
+	return level >= int(PORTAL_UNLOCKS.get(portal_id, 1))
+
+static func required_level(portal_id: String) -> int:
+	return int(PORTAL_UNLOCKS.get(portal_id, 1))
+
+static func next_objective(meta: Node) -> Dictionary:
+	if meta == null:
+		return {"text": "前往傳送出擊開始冒險！", "station": "portal"}
+	if not bool(meta.newbie_pack_claimed):
+		return {"text": "先到祭壇鐵匠領取「新手 100 抽大禮包」，打造開局神裝！", "station": "altar"}
+	if int(meta.gacha_total_pulls) < 10:
+		return {"text": "在祭壇進行 10 次祈願，裝備覺醒隨從與永恆神裝！", "station": "altar"}
+	if int(meta.dungeon_best_floor) < 1 and int(meta.spire_best_floor) < 1:
+		return {"text": "前往傳送出擊挑戰主線地圖或裂隙地宮第 1 層，提升冒險等級！", "station": "portal"}
+	if int(meta.world_boss_clears) < 1:
+		return {"text": "冒險等級達標！前往傳送出擊討伐世界王，取得鍛造核心！", "station": "portal"}
+	return {"text": "持續破關爬塔、挑戰 PvP 與衝刺玩家刷怪榜第 1 名！", "station": "honor"}

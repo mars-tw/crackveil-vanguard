@@ -84,9 +84,12 @@ var pause_tab_bar: HBoxContainer
 var pause_settings_tab_button: Button
 var pause_achievements_tab_button: Button
 var pause_run_tab_button: Button
+var pause_village_tab_button: Button
 var pause_settings_page: VBoxContainer
 var pause_achievements_page: VBoxContainer
 var pause_run_page: VBoxContainer
+var pause_village_page: VBoxContainer
+var pause_village_board: Control
 var pause_volume_label: Label
 var pause_volume_slider: HSlider
 var pause_settings_toggle_grid: GridContainer
@@ -805,9 +808,11 @@ func _build_pause_overlay() -> void:
 	pause_settings_tab_button = _make_pause_tab_button("設定", "settings", tab_group)
 	pause_achievements_tab_button = _make_pause_tab_button("成就", "achievements", tab_group)
 	pause_run_tab_button = _make_pause_tab_button("本局", "run", tab_group)
+	pause_village_tab_button = _make_pause_tab_button("村莊", "village", tab_group)
 	pause_tab_bar.add_child(pause_settings_tab_button)
 	pause_tab_bar.add_child(pause_achievements_tab_button)
 	pause_tab_bar.add_child(pause_run_tab_button)
+	pause_tab_bar.add_child(pause_village_tab_button)
 
 	pause_scroll = ScrollContainer.new()
 	pause_scroll.name = "PausePageScroll"
@@ -823,6 +828,7 @@ func _build_pause_overlay() -> void:
 	_build_pause_settings_page()
 	_build_pause_achievements_page()
 	_build_pause_run_page()
+	_build_pause_village_page()
 
 	pause_resume_button = Button.new()
 	pause_resume_button.text = "繼續"
@@ -1002,6 +1008,37 @@ func _build_pause_run_page() -> void:
 	pause_run_page.add_child(pause_reset_meta_button)
 
 
+func _build_pause_village_page() -> void:
+	pause_village_page = VBoxContainer.new()
+	pause_village_page.name = "PauseVillagePage"
+	pause_village_page.visible = false
+	pause_village_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pause_village_page.add_theme_constant_override("separation", 8)
+	pause_content.add_child(pause_village_page)
+	var board := preload("res://scripts/ui/realm_hub_board.gd").new()
+	board.name = "InGameVillageHub"
+	pause_village_board = board
+	board.stage_launch_requested.connect(func(sid: String):
+		GameManager.set_manual_pause(false)
+		GameManager.start_campaign_stage(sid))
+	board.dungeon_launch_requested.connect(func(floor_num: int):
+		GameManager.set_manual_pause(false)
+		GameManager.start_dungeon_run(floor_num))
+	board.bonus_launch_requested.connect(func():
+		GameManager.set_manual_pause(false)
+		GameManager.start_bonus_stage_run())
+	board.world_boss_launch_requested.connect(func(bid: String):
+		GameManager.set_manual_pause(false)
+		GameManager.start_world_boss_run(bid))
+	board.spire_launch_requested.connect(func(fnum: int):
+		GameManager.set_manual_pause(false)
+		GameManager.start_spire_run(fnum))
+	board.pvp_launch_requested.connect(func(oid: String):
+		GameManager.set_manual_pause(false)
+		GameManager.start_pvp_duel_run(oid))
+	pause_village_page.add_child(board)
+
+
 func _show_pause_tab(tab_id: String) -> void:
 	pause_active_tab = tab_id
 	if pause_settings_page != null:
@@ -1010,12 +1047,18 @@ func _show_pause_tab(tab_id: String) -> void:
 		pause_achievements_page.visible = tab_id == "achievements"
 	if pause_run_page != null:
 		pause_run_page.visible = tab_id == "run"
+	if pause_village_page != null:
+		pause_village_page.visible = tab_id == "village"
+		if tab_id == "village" and pause_village_board != null and pause_village_board.has_method("refresh"):
+			pause_village_board.refresh()
 	if pause_settings_tab_button != null:
 		pause_settings_tab_button.button_pressed = tab_id == "settings"
 	if pause_achievements_tab_button != null:
 		pause_achievements_tab_button.button_pressed = tab_id == "achievements"
 	if pause_run_tab_button != null:
 		pause_run_tab_button.button_pressed = tab_id == "run"
+	if pause_village_tab_button != null:
+		pause_village_tab_button.button_pressed = tab_id == "village"
 	if pause_scroll != null:
 		pause_scroll.scroll_vertical = 0
 

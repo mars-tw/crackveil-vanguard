@@ -101,7 +101,7 @@ func _test_edge_rings() -> void:
 	_check(ember.contains("clipped_ring_radius") and vine.contains("clipped_ring_radius"), "ember and vine rings use the same edge test")
 
 func _test_version() -> void:
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.92.0-content-r63", "project version is 0.92.0-content-r63")
+	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.93.0-content-r64", "project version is 0.93.0-content-r64")
 
 func _contrast(a: Color, b: Color) -> float:
 	var l1 := _lum(a)

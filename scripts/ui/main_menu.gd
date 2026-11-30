@@ -232,7 +232,7 @@ func _build_ui() -> void:
 	bottom_row.add_theme_constant_override("separation", 8)
 	menu_box.add_child(bottom_row)
 
-	realm_button = _make_menu_button("地宮祈願")
+	realm_button = _make_menu_button("前哨村莊")
 	realm_button.name = "RealmHubButton"
 	realm_button.clip_text = true
 	realm_button.pressed.connect(_show_panel.bind("realm"))
@@ -560,6 +560,7 @@ func _build_realm_panel() -> void:
 	board.name = "RealmHubBoard"
 	realm_board = board
 	board.content_refreshed.connect(func(): call_deferred("_apply_responsive_layout"))
+	board.stage_launch_requested.connect(func(stage_id: String): GameManager.start_campaign_stage(stage_id))
 	board.dungeon_launch_requested.connect(func(floor_num: int): GameManager.start_dungeon_run(floor_num))
 	board.bonus_launch_requested.connect(func(): GameManager.start_bonus_stage_run())
 	board.world_boss_launch_requested.connect(func(boss_id: String): GameManager.start_world_boss_run(boss_id))

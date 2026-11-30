@@ -36,7 +36,7 @@ func _initialize() -> void:
 	number.focus_dim = false
 	probe_number.free()
 	_check(plain_hidden and crit_shown and priority_shown and number_src.contains("var alpha: float = CLARITY.word_alpha(lifetime - age)"), "critical hits (prefixed numbers) keep full strength")
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.92.0-content-r63", "project version is 0.92.0-content-r63")
+	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.93.0-content-r64", "project version is 0.93.0-content-r64")
 	if failures.is_empty():
 		print("R24_REGRESSION status=PASS checks=%d" % checks)
 	else:
