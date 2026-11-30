@@ -208,4 +208,4 @@ func _none() -> Array[Rect2]:
 	return empty
 
 func _test_version() -> void:
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.87.0-content-r58", "project version is 0.87.0-content-r58")
+	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.88.0-content-r59", "project version is 0.88.0-content-r59")

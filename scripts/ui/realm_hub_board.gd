@@ -18,6 +18,7 @@ const SPIRE := preload("res://scripts/services/spire_tower_catalog.gd")
 const RELIC_SETS := preload("res://scripts/services/relic_set_catalog.gd")
 const SKINS := preload("res://scripts/services/skin_catalog.gd")
 const SEASON := preload("res://scripts/services/season_trial_catalog.gd")
+const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 
 const ART_PATHS := {
 	"banner_dungeon": "res://assets/art/r58/banner_dungeon.webp",
@@ -28,6 +29,7 @@ const ART_PATHS := {
 	"emblem_boss": "res://assets/art/r58/emblem_boss.svg",
 	"emblem_gacha": "res://assets/art/r58/emblem_gacha.svg",
 	"emblem_season": "res://assets/art/r58/emblem_season.svg",
+	"emblem_ad100x": "res://assets/art/r58/emblem_ad100x.svg",
 }
 
 var active_tab: String = "dungeon"
@@ -112,7 +114,7 @@ func _banner(art_key: String, emblem_key: String, title: String, subtitle: Strin
 	return card
 
 func set_tab(tab_id: String) -> void:
-	if tab_id in ["dungeon", "tower", "boss", "bonus", "bounty", "gacha", "growth"]:
+	if tab_id in ["dungeon", "tower", "boss", "bonus", "bounty", "gacha", "growth", "ads"]:
 		active_tab = tab_id
 		refresh()
 
@@ -156,7 +158,9 @@ func refresh() -> void:
 		tabs.add_child(btn)
 	add_child(tabs)
 
-	var growth_btn := _button("簽到・突破・塗裝・賽季通行證（賽季 %d XP）" % MetaProgress.season_xp, 42.0)
+	var sub_row := HBoxContainer.new()
+	sub_row.add_theme_constant_override("separation", 6)
+	var growth_btn := _button("簽到・突破・塗裝・賽季（%d XP）" % MetaProgress.season_xp, 42.0)
 	growth_btn.name = "Tab_growth"
 	TAB_STYLE.apply(growth_btn, active_tab == "growth")
 	growth_btn.pressed.connect(func():
@@ -164,7 +168,17 @@ func refresh() -> void:
 			active_tab = "growth"
 			last_action_note = ""
 			refresh())
-	add_child(growth_btn)
+	var ads_btn := _button("百倍廣告補給 ×100", 42.0)
+	ads_btn.name = "Tab_ads"
+	TAB_STYLE.apply(ads_btn, active_tab == "ads")
+	ads_btn.pressed.connect(func():
+		if active_tab != "ads":
+			active_tab = "ads"
+			last_action_note = ""
+			refresh())
+	sub_row.add_child(growth_btn)
+	sub_row.add_child(ads_btn)
+	add_child(sub_row)
 
 	if last_action_note != "":
 		add_child(_text(last_action_note, 13, Color("8ae0b2")))
@@ -184,6 +198,8 @@ func refresh() -> void:
 			_build_gacha_tab()
 		"growth":
 			_build_growth_tab()
+		"ads":
+			_build_ads_tab()
 	content_refreshed.emit()
 
 func _build_dungeon_tab() -> void:
@@ -542,6 +558,47 @@ func _build_growth_tab() -> void:
 		row.add_child(sbtn)
 		kbox.add_child(row)
 	add_child(skin_card)
+
+func _build_ads_tab() -> void:
+	add_child(_banner(
+		"banner_gacha",
+		"emblem_ad100x",
+		"爽玩百倍補給 ×100（已領取 %d 次）" % MetaProgress.ad_rewards_claimed,
+		AD_REWARDS.runtime_mode_label(),
+		Color("ffcf5c")
+	))
+	for offer in AD_REWARDS.all_offers():
+		var oid := str(offer.id)
+		var claimed_n := int(MetaProgress.ad_rewards_by_id.get(oid, 0))
+		var card := _card(Color(str(offer.color)))
+		card.name = "AdOffer_" + oid
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 4)
+		card.add_child(box)
+		box.add_child(_text("[%s] %s（已領 %d 次）" % [str(offer.badge), str(offer.name), claimed_n], 15, Color(str(offer.color))))
+		box.add_child(_text(str(offer.desc), 13, Color("e6f4ff")))
+		var parts: PackedStringArray = []
+		if int(offer.shards) > 0:
+			parts.append("殘響 +%d" % int(offer.shards))
+		if int(offer.tickets) > 0:
+			parts.append("契約券 +%d" % int(offer.tickets))
+		if int(offer.cores) > 0:
+			parts.append("鍛造核心 +%d" % int(offer.cores))
+		if int(offer.season_xp) > 0:
+			parts.append("賽季 +%d XP" % int(offer.season_xp))
+		box.add_child(_text("禮包內容：" + "・".join(parts), 13, Color("ffe38a")))
+		var btn_label := "看激勵廣告領 ×100 禮包" if AD_REWARDS.has_native_ad_sdk() else "立即領取 ×100 爽玩補給"
+		var btn := _button(btn_label, 46.0)
+		btn.name = "ClaimAd_" + oid
+		btn.pressed.connect(func():
+			var res := MetaProgress.claim_ad_reward(oid)
+			if bool(res.get("ok", false)):
+				last_action_note = "百倍補給入袋！%s（殘響 +%d・券 +%d・核心 +%d）" % [
+					str(res.name), int(res.shards), int(res.tickets), int(res.cores)
+				]
+			refresh())
+		box.add_child(btn)
+		add_child(card)
 
 func _do_pull(count: int) -> void:
 	var res := MetaProgress.pull_gacha(count)

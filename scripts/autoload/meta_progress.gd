@@ -25,6 +25,7 @@ const SPIRE_TOWER := preload("res://scripts/services/spire_tower_catalog.gd")
 const RELIC_SETS := preload("res://scripts/services/relic_set_catalog.gd")
 const SKINS := preload("res://scripts/services/skin_catalog.gd")
 const SEASON_TRIAL := preload("res://scripts/services/season_trial_catalog.gd")
+const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -111,6 +112,8 @@ var skins_owned: Array[String] = ["skin_default"]
 var skin_equipped: String = "skin_default"
 var season_xp: int = 0
 var season_claimed_tiers: Array[int] = []
+var ad_rewards_claimed: int = 0
+var ad_rewards_by_id: Dictionary = {}
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -220,6 +223,10 @@ func load_progress() -> void:
 		var ti := int(t)
 		if ti >= 1 and not season_claimed_tiers.has(ti):
 			season_claimed_tiers.append(ti)
+	ad_rewards_claimed = maxi(0, int(config.get_value("r59", "ad_rewards_claimed", 0)))
+	var saved_ads: Variant = config.get_value("r59", "ad_rewards_by_id", {})
+	if saved_ads is Dictionary:
+		ad_rewards_by_id = saved_ads.duplicate(true)
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -280,6 +287,8 @@ func save_progress() -> bool:
 	config.set_value("r58", "skin_equipped", skin_equipped)
 	config.set_value("r58", "season_xp", season_xp)
 	config.set_value("r58", "season_claimed_tiers", season_claimed_tiers)
+	config.set_value("r59", "ad_rewards_claimed", ad_rewards_claimed)
+	config.set_value("r59", "ad_rewards_by_id", ad_rewards_by_id)
 	return _save_verified_transaction(config)
 
 
@@ -632,6 +641,8 @@ func _reset_runtime_defaults() -> void:
 	skin_equipped = "skin_default"
 	season_xp = 0
 	season_claimed_tiers.clear()
+	ad_rewards_claimed = 0
+	ad_rewards_by_id.clear()
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -1232,3 +1243,42 @@ func claim_season_tier(tier_num: int) -> Dictionary:
 		return {"ok": false}
 	progress_changed.emit()
 	return {"ok": true, "tier": tier_num, "shards": sr, "tickets": tr, "cores": cr}
+
+
+func claim_ad_reward(offer_id: String) -> Dictionary:
+	var offer := AD_REWARDS.offer_def(offer_id)
+	if offer.is_empty():
+		return {"ok": false}
+	var oid := str(offer.id)
+	var sr := int(offer.shards)
+	var tr := int(offer.tickets)
+	var cr := int(offer.cores)
+	var xp := int(offer.season_xp)
+	var prev_count := int(ad_rewards_by_id.get(oid, 0))
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	season_xp += xp
+	ad_rewards_claimed += 1
+	ad_rewards_by_id[oid] = prev_count + 1
+	if not save_progress():
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		season_xp -= xp
+		ad_rewards_claimed -= 1
+		ad_rewards_by_id[oid] = prev_count
+		return {"ok": false}
+	progress_changed.emit()
+	return {
+		"ok": true,
+		"id": oid,
+		"name": str(offer.name),
+		"shards": sr,
+		"tickets": tr,
+		"cores": cr,
+		"season_xp": xp,
+		"claimed_count": prev_count + 1,
+	}
