@@ -24,6 +24,7 @@ on:
           - "1.0.0"
           - "1.0.1"
           - "1.0.2"
+          - "1.0.3"
         default: "1.0.0"
 
 permissions:
@@ -52,7 +53,7 @@ jobs:
           import hashlib,json,os,pathlib,re,subprocess
           projects={'crackveil-vanguard':'CrackveilVanguard','seven-district-reckoning':'SevenDistrict'}
           project=os.environ['PROJECT_ID'];tag=os.environ['RELEASE_TAG'];pin=os.environ['SUMS_SHA256'].lower();version=os.environ['MARKETING_VERSION']
-          if project not in projects or version not in ('1.0.0','1.0.1','1.0.2') or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}',tag) or not re.fullmatch(r'[0-9a-f]{64}',pin):raise SystemExit('Invalid approved project/tag/checksum pin')
+          if project not in projects or version not in ('1.0.0','1.0.1','1.0.2','1.0.3') or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}',tag) or not re.fullmatch(r'[0-9a-f]{64}',pin):raise SystemExit('Invalid approved project/tag/checksum pin')
           repo=os.environ['GITHUB_REPOSITORY']
           if repo!='mars-tw/crackveil-vanguard':raise SystemExit('Source release must belong to the calling trusted repository')
           try:
@@ -123,7 +124,7 @@ jobs:
           import hashlib,json,os,pathlib,re,subprocess
           names={'crackveil-vanguard':'CrackveilVanguard','seven-district-reckoning':'SevenDistrict'}
           project=os.environ['PROJECT_ID'];base=pathlib.Path(os.environ['RUNNER_TEMP'])/'godot-ios-input';pin=os.environ['SUMS_SHA256'].lower();version=os.environ['MARKETING_VERSION']
-          if project not in names or version not in ('1.0.0','1.0.1','1.0.2') or not re.fullmatch('[0-9a-f]{64}',pin):raise SystemExit('Invalid approved pin/project')
+          if project not in names or version not in ('1.0.0','1.0.1','1.0.2','1.0.3') or not re.fullmatch('[0-9a-f]{64}',pin):raise SystemExit('Invalid approved pin/project')
           sums=base/'SHA256SUMS'
           if hashlib.sha256(sums.read_bytes()).hexdigest()!=pin:raise SystemExit('Relay checksum manifest mismatch')
           entries={}
