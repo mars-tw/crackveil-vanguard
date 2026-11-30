@@ -613,6 +613,7 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	if reset_player and player != null and player.has_method("reset_for_run"):
 		player.reset_for_run()
 	_apply_meta_progress_start_effects()
+	_apply_gacha_loadout_to_run()
 	_schedule_survival_achievement_timer(run_token)
 
 	if _should_request_contract():
@@ -2100,6 +2101,20 @@ func apply_current_meta_progress_to_member(member: Node) -> void:
 
 
 func _apply_meta_progress_start_effects() -> void:
+	apply_current_meta_progress_to_squad()
+
+
+func _apply_gacha_loadout_to_run() -> void:
+	if MetaProgress == null:
+		return
+	if MetaProgress.has_method("get_equipped_gacha_hero_ids") and is_instance_valid(squad_manager) and squad_manager.has_method("recruit_hero"):
+		for hero_id in MetaProgress.get_equipped_gacha_hero_ids():
+			if squad_manager.has_method("get_member_by_id") and squad_manager.get_member_by_id(hero_id) != null:
+				continue
+			squad_manager.recruit_hero(hero_id)
+	if MetaProgress.has_method("get_equipped_gacha_skill_ids"):
+		for skill_id in MetaProgress.get_equipped_gacha_skill_ids():
+			apply_upgrade({"id": "summon_skill", "skill_id": skill_id})
 	apply_current_meta_progress_to_squad()
 
 

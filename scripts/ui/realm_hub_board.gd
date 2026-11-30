@@ -33,6 +33,7 @@ const ART_PATHS := {
 }
 
 var active_tab: String = "dungeon"
+var gacha_pool_filter: String = "all"
 var last_pull_results: Array = []
 var last_pull_note: String = ""
 var last_action_note: String = ""
@@ -340,15 +341,37 @@ func _build_gacha_tab() -> void:
 	add_child(_banner(
 		"banner_gacha",
 		"emblem_gacha",
-		"裂隙祈願・聖物召喚與套裝共鳴",
-		"完全免費局內貨幣（無付費內購）｜SSR 2%・SR 10%・R 28%・N 60%",
+		"裂隙祈願・隨從／技能／裝備／聖物全卡池",
+		"祈願隨從與神裝遠超關卡掉落！SSR 2%・SR 10%・R 28%・N 60%",
 		Color("c98bff")
 	))
+	var pool_grid := GridContainer.new()
+	pool_grid.name = "GachaPoolTabs"
+	pool_grid.columns = 4
+	pool_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pool_grid.add_theme_constant_override("h_separation", 4)
+	for pf in [["all", "綜合全池"], ["follower", "覺醒隨從"], ["skill", "極限技能"], ["gear", "永恆神裝"]]:
+		var pbtn := _button(pf[1], 38.0)
+		pbtn.name = "Pool_" + pf[0]
+		TAB_STYLE.apply(pbtn, gacha_pool_filter == pf[0])
+		pbtn.pressed.connect(func():
+			if gacha_pool_filter != pf[0]:
+				gacha_pool_filter = pf[0]
+				refresh())
+		pool_grid.add_child(pbtn)
+	add_child(pool_grid)
+
 	var info := _card(Color("c98bff"))
 	info.name = "GachaBanner"
 	var ibox := VBoxContainer.new()
 	ibox.add_theme_constant_override("separation", 6)
 	info.add_child(ibox)
+	ibox.add_child(_text("已出戰／裝備：隨從 %d/%d｜技能 %d/%d｜裝備 %d/%d｜聖物 %d/%d" % [
+		MetaProgress.gacha_followers_equipped.size(), GACHA.MAX_EQUIPPED_FOLLOWERS,
+		MetaProgress.gacha_skills_equipped.size(), GACHA.MAX_EQUIPPED_SKILLS,
+		MetaProgress.gacha_gear_equipped.size(), GACHA.MAX_EQUIPPED_GEAR,
+		MetaProgress.relic_equipped.size(), GACHA.MAX_EQUIPPED,
+	], 12, Color("ffe38a")))
 	ibox.add_child(_text("保底進度：距必出 SR 以上還差 %d 抽｜距必出 SSR 還差 %d 抽（累計 %d 抽）" % [
 		maxi(1, GACHA.PITY_SR - MetaProgress.gacha_pity_sr),
 		maxi(1, GACHA.PITY_SSR - MetaProgress.gacha_pity_ssr),
@@ -384,9 +407,10 @@ func _build_gacha_tab() -> void:
 		grid.add_theme_constant_override("v_separation", 6)
 		for item in last_pull_results:
 			var rarity := str(item.rarity)
+			var cat_lbl := str(item.get("category_label", "聖物"))
 			var c := _card(GACHA.rarity_color(rarity))
 			var tag := "新獲得" if bool(item.is_new) else ("升星 Lv.%d (+%d 殘響)" % [int(item.level), int(item.refund)])
-			c.add_child(_text("[%s] %s\n%s" % [rarity, str(item.name), tag], 12, GACHA.rarity_color(rarity)))
+			c.add_child(_text("[%s・%s] %s\n%s" % [rarity, cat_lbl, str(item.name), tag], 12, GACHA.rarity_color(rarity)))
 			grid.add_child(c)
 		rbox.add_child(grid)
 		add_child(res_card)
@@ -414,17 +438,22 @@ func _build_gacha_tab() -> void:
 		var lv := int(MetaProgress.relic_levels.get(rid, 0))
 		if lv <= 0:
 			continue
+		var cat := str(def.get("category", "relic"))
+		if gacha_pool_filter != "all" and cat != gacha_pool_filter:
+			continue
 		owned_count += 1
-		var equipped := MetaProgress.relic_equipped.has(rid)
+		var equipped := MetaProgress.is_gacha_item_equipped(rid)
 		var af: Variant = MetaProgress.relic_affixes.get(rid, {})
 		var af_text := str(af.get("label", "尚未精煉詞條")) if af is Dictionary and not af.is_empty() else "尚未精煉詞條"
 		var set_name := RELIC_SETS.set_name_for_relic(rid)
+		var cat_lbl := GACHA.category_label(cat)
+		var extra_tag := ("（%s）" % set_name) if set_name != "" else ("（%s）" % cat_lbl)
 		var card := _card(GACHA.rarity_color(str(def.rarity)) if equipped else Color("49657a"))
 		card.name = "Relic_" + rid
 		var vbox := VBoxContainer.new()
 		vbox.add_theme_constant_override("separation", 4)
 		card.add_child(vbox)
-		vbox.add_child(_text("[%s] %s Lv.%d（%s）｜%s" % [def.rarity, def.name, lv, set_name, def.desc], 13, GACHA.rarity_color(str(def.rarity)) if equipped else Color("d8eaf5")))
+		vbox.add_child(_text("[%s・%s] %s Lv.%d%s｜%s" % [def.rarity, cat_lbl, def.name, lv, extra_tag, def.desc], 13, GACHA.rarity_color(str(def.rarity)) if equipped else Color("d8eaf5")))
 		vbox.add_child(_text("精煉詞條：%s" % af_text, 12, Color(str(af.get("color", "9fb7c9"))) if af is Dictionary and not af.is_empty() else Color("8fa6b8")))
 		var btn_row := HBoxContainer.new()
 		btn_row.add_theme_constant_override("separation", 6)
@@ -601,7 +630,7 @@ func _build_ads_tab() -> void:
 		add_child(card)
 
 func _do_pull(count: int) -> void:
-	var res := MetaProgress.pull_gacha(count)
+	var res := MetaProgress.pull_gacha(count, null, gacha_pool_filter)
 	if not bool(res.get("ok", false)):
 		return
 	last_pull_results = res.get("results", [])

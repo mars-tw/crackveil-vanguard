@@ -114,6 +114,9 @@ var season_xp: int = 0
 var season_claimed_tiers: Array[int] = []
 var ad_rewards_claimed: int = 0
 var ad_rewards_by_id: Dictionary = {}
+var gacha_followers_equipped: Array[String] = []
+var gacha_skills_equipped: Array[String] = []
+var gacha_gear_equipped: Array[String] = []
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -227,6 +230,21 @@ func load_progress() -> void:
 	var saved_ads: Variant = config.get_value("r59", "ad_rewards_by_id", {})
 	if saved_ads is Dictionary:
 		ad_rewards_by_id = saved_ads.duplicate(true)
+	gacha_followers_equipped.clear()
+	for fid in config.get_value("r60", "gacha_followers_equipped", []):
+		var s := str(fid)
+		if int(relic_levels.get(s, 0)) > 0 and GACHA.category_of(s) == "follower" and not gacha_followers_equipped.has(s) and gacha_followers_equipped.size() < GACHA.MAX_EQUIPPED_FOLLOWERS:
+			gacha_followers_equipped.append(s)
+	gacha_skills_equipped.clear()
+	for sid in config.get_value("r60", "gacha_skills_equipped", []):
+		var s := str(sid)
+		if int(relic_levels.get(s, 0)) > 0 and GACHA.category_of(s) == "skill" and not gacha_skills_equipped.has(s) and gacha_skills_equipped.size() < GACHA.MAX_EQUIPPED_SKILLS:
+			gacha_skills_equipped.append(s)
+	gacha_gear_equipped.clear()
+	for gid in config.get_value("r60", "gacha_gear_equipped", []):
+		var s := str(gid)
+		if int(relic_levels.get(s, 0)) > 0 and GACHA.category_of(s) == "gear" and not gacha_gear_equipped.has(s) and gacha_gear_equipped.size() < GACHA.MAX_EQUIPPED_GEAR:
+			gacha_gear_equipped.append(s)
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -289,6 +307,9 @@ func save_progress() -> bool:
 	config.set_value("r58", "season_claimed_tiers", season_claimed_tiers)
 	config.set_value("r59", "ad_rewards_claimed", ad_rewards_claimed)
 	config.set_value("r59", "ad_rewards_by_id", ad_rewards_by_id)
+	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
+	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
+	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
 	return _save_verified_transaction(config)
 
 
@@ -400,9 +421,42 @@ func get_damage_multiplier() -> float:
 	return (1.0 + float(get_upgrade_level("echo_focus")) * 0.015) * (1.0 + get_tactical_damage_bonus()) * (1.0 + float(relic.get("damage", 0.0)))
 
 
+func get_all_equipped_gacha_ids() -> Array[String]:
+	var all_ids: Array[String] = []
+	for arr in [relic_equipped, gacha_followers_equipped, gacha_skills_equipped, gacha_gear_equipped]:
+		for item_id in arr:
+			all_ids.append(str(item_id))
+	return all_ids
+
+
+func is_gacha_item_equipped(item_id: String) -> bool:
+	return relic_equipped.has(item_id) or gacha_followers_equipped.has(item_id) or gacha_skills_equipped.has(item_id) or gacha_gear_equipped.has(item_id)
+
+
+func get_equipped_gacha_hero_ids() -> Array[String]:
+	var out: Array[String] = []
+	for fid in gacha_followers_equipped:
+		var def := GACHA.relic(fid)
+		var hid := str(def.get("hero_id", ""))
+		if hid != "" and not out.has(hid):
+			out.append(hid)
+	return out
+
+
+func get_equipped_gacha_skill_ids() -> Array[String]:
+	var out: Array[String] = []
+	for sid in gacha_skills_equipped:
+		var def := GACHA.relic(sid)
+		var skid := str(def.get("skill_id", ""))
+		if skid != "" and not out.has(skid):
+			out.append(skid)
+	return out
+
+
 func get_relic_bonuses() -> Dictionary:
-	var total := GACHA.aggregate_bonuses(relic_equipped, relic_levels)
-	for rid in relic_equipped:
+	var equipped_all := get_all_equipped_gacha_ids()
+	var total := GACHA.aggregate_bonuses(equipped_all, relic_levels)
+	for rid in equipped_all:
 		var af: Variant = relic_affixes.get(str(rid), {})
 		if af is Dictionary and af.has("stat"):
 			var stat_key := str(af.stat)
@@ -643,6 +697,9 @@ func _reset_runtime_defaults() -> void:
 	season_claimed_tiers.clear()
 	ad_rewards_claimed = 0
 	ad_rewards_by_id.clear()
+	gacha_followers_equipped.clear()
+	gacha_skills_equipped.clear()
+	gacha_gear_equipped.clear()
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -866,7 +923,7 @@ func gacha_cost_text(count: int) -> String:
 	return "殘響 %d" % (need * GACHA.SINGLE_SHARD_COST)
 
 
-func pull_gacha(count: int, rng: RandomNumberGenerator = null) -> Dictionary:
+func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: String = "all") -> Dictionary:
 	var out := {"ok": false, "results": [], "refund_shards": 0, "tickets_used": 0, "shards_used": 0}
 	if not can_pull_gacha(count):
 		return out
@@ -881,6 +938,9 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null) -> Dictionary:
 		"shards": shards, "lifetime_shards": lifetime_shards, "summon_tickets": summon_tickets,
 		"gacha_pity_sr": gacha_pity_sr, "gacha_pity_ssr": gacha_pity_ssr, "gacha_total_pulls": gacha_total_pulls,
 		"relic_levels": relic_levels.duplicate(true), "relic_equipped": relic_equipped.duplicate(),
+		"gacha_followers_equipped": gacha_followers_equipped.duplicate(),
+		"gacha_skills_equipped": gacha_skills_equipped.duplicate(),
+		"gacha_gear_equipped": gacha_gear_equipped.duplicate(),
 	}
 	summon_tickets -= tickets_used
 	shards -= shards_used
@@ -897,10 +957,19 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null) -> Dictionary:
 		else:
 			gacha_pity_sr += 1
 			gacha_pity_ssr += 1
+		var effective_filter := "relic" if (pool_filter == "all" and gacha_total_pulls == 0) else pool_filter
 		gacha_total_pulls += 1
-		var pool := GACHA.by_rarity(rarity)
+		var raw_pool := GACHA.by_rarity(rarity)
+		var pool: Array[Dictionary] = []
+		if effective_filter != "all":
+			for cand in raw_pool:
+				if str(cand.get("category", "relic")) == effective_filter:
+					pool.append(cand)
+		if pool.is_empty():
+			pool = raw_pool
 		var picked: Dictionary = pool[gen.randi_range(0, pool.size() - 1)]
 		var rid := str(picked.id)
+		var cat := str(picked.get("category", "relic"))
 		var old_lv := int(relic_levels.get(rid, 0))
 		var is_new := old_lv == 0
 		var new_lv := mini(GACHA.MAX_STAR, old_lv + 1)
@@ -909,10 +978,14 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null) -> Dictionary:
 		if not is_new:
 			dup_refund = int(GACHA.DUPLICATE_REFUND.get(rarity, 8))
 			refund += dup_refund
-		elif relic_equipped.size() < GACHA.MAX_EQUIPPED:
-			relic_equipped.append(rid)
+		else:
+			var slot_arr := _equip_array_for_category(cat)
+			if slot_arr.size() < GACHA.max_equipped_for(cat) and not slot_arr.has(rid):
+				slot_arr.append(rid)
 		results.append({
 			"id": rid,
+			"category": cat,
+			"category_label": GACHA.category_label(cat),
 			"name": str(picked.name),
 			"rarity": rarity,
 			"is_new": is_new,
@@ -936,18 +1009,33 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null) -> Dictionary:
 	return out
 
 
+func _equip_array_for_category(cat: String) -> Array[String]:
+	match cat:
+		"follower":
+			return gacha_followers_equipped
+		"skill":
+			return gacha_skills_equipped
+		"gear":
+			return gacha_gear_equipped
+		_:
+			return relic_equipped
+
+
 func toggle_equip_relic(relic_id: String) -> bool:
 	if int(relic_levels.get(relic_id, 0)) <= 0:
 		return false
-	var before := relic_equipped.duplicate()
-	if relic_equipped.has(relic_id):
-		relic_equipped.erase(relic_id)
+	var cat := GACHA.category_of(relic_id)
+	var target := _equip_array_for_category(cat)
+	var max_slots := GACHA.max_equipped_for(cat)
+	var before := target.duplicate()
+	if target.has(relic_id):
+		target.erase(relic_id)
 	else:
-		if relic_equipped.size() >= GACHA.MAX_EQUIPPED:
-			relic_equipped.remove_at(0)
-		relic_equipped.append(relic_id)
+		if target.size() >= max_slots:
+			target.remove_at(0)
+		target.append(relic_id)
 	if not save_progress():
-		relic_equipped = before
+		target.assign(before)
 		return false
 	progress_changed.emit()
 	return true

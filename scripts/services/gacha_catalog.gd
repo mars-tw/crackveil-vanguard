@@ -5,7 +5,17 @@ const TEN_SHARD_COST := 540
 const PITY_SR := 10
 const PITY_SSR := 30
 const MAX_EQUIPPED := 3
+const MAX_EQUIPPED_FOLLOWERS := 2
+const MAX_EQUIPPED_SKILLS := 2
+const MAX_EQUIPPED_GEAR := 3
 const MAX_STAR := 5
+
+const CATEGORY_LABELS := {
+	"relic": "聖物",
+	"follower": "祈願隨從",
+	"skill": "祈願技能",
+	"gear": "祈願裝備",
+}
 
 const RARITY_RATES := {
 	"SSR": 2,
@@ -29,26 +39,75 @@ const DUPLICATE_REFUND := {
 }
 
 const RELICS: Array[Dictionary] = [
-	{"id": "moon_crown", "name": "蒼月星冕", "rarity": "SSR", "damage": 0.12, "crit": 0.04, "desc": "全隊傷害 +12%、爆擊 +4%（升星強化）"},
-	{"id": "chrono_core", "name": "時輪核心", "rarity": "SSR", "seal_speed": 0.18, "move_speed": 0.08, "desc": "封隙加速 +18%、移速 +8%（升星強化）"},
-	{"id": "rift_codex", "name": "裂隙聖典", "rarity": "SSR", "crit": 0.08, "shard_bonus": 0.15, "desc": "爆擊 +8%、結算殘響 +15%（升星強化）"},
-	{"id": "bloom_lantern", "name": "月華靈燈", "rarity": "SR", "damage": 0.08, "desc": "全隊傷害 +8%（升星強化）"},
-	{"id": "thunder_crest", "name": "雷爪徽記", "rarity": "SR", "crit": 0.06, "desc": "全隊爆擊率 +6%（升星強化）"},
-	{"id": "star_aegis", "name": "星環聖盾", "rarity": "SR", "max_hp": 0.12, "desc": "最大生命 +12%（升星強化）"},
-	{"id": "tide_conch", "name": "潮紋海螺", "rarity": "SR", "move_speed": 0.08, "pickup": 24.0, "desc": "移速 +8%、拾取範圍 +24（升星強化）"},
-	{"id": "ember_band", "name": "熔火指環", "rarity": "SR", "damage": 0.07, "crit": 0.03, "desc": "全隊傷害 +7%、爆擊 +3%（升星強化）"},
-	{"id": "silver_charm", "name": "銀鋒護符", "rarity": "R", "damage": 0.05, "desc": "全隊傷害 +5%（升星強化）"},
-	{"id": "jade_flask", "name": "翡翠藥瓶", "rarity": "R", "max_hp": 0.07, "desc": "最大生命 +7%（升星強化）"},
-	{"id": "gale_feather", "name": "疾風羽飾", "rarity": "R", "move_speed": 0.06, "desc": "全隊移速 +6%（升星強化）"},
-	{"id": "focus_lens", "name": "聚光透鏡", "rarity": "R", "pickup": 20.0, "desc": "拾取範圍 +20（升星強化）"},
-	{"id": "rift_pendant", "name": "裂石吊墜", "rarity": "N", "max_hp": 0.04, "desc": "最大生命 +4%（升星強化）"},
-	{"id": "iron_brooch", "name": "鐵盾胸針", "rarity": "N", "damage": 0.03, "desc": "全隊傷害 +3%（升星強化）"},
-	{"id": "strider_compass", "name": "行者指南", "rarity": "N", "move_speed": 0.04, "desc": "全隊移速 +4%（升星強化）"},
-	{"id": "glint_shard", "name": "微光晶石", "rarity": "N", "pickup": 12.0, "desc": "拾取範圍 +12（升星強化）"},
+	# --- 聖物 (16) ---
+	{"id": "moon_crown", "category": "relic", "name": "蒼月星冕", "rarity": "SSR", "damage": 0.12, "crit": 0.04, "desc": "全隊傷害 +12%、爆擊 +4%（升星強化）"},
+	{"id": "chrono_core", "category": "relic", "name": "時輪核心", "rarity": "SSR", "seal_speed": 0.18, "move_speed": 0.08, "desc": "封隙加速 +18%、移速 +8%（升星強化）"},
+	{"id": "rift_codex", "category": "relic", "name": "裂隙聖典", "rarity": "SSR", "crit": 0.08, "shard_bonus": 0.15, "desc": "爆擊 +8%、結算殘響 +15%（升星強化）"},
+	{"id": "bloom_lantern", "category": "relic", "name": "月華靈燈", "rarity": "SR", "damage": 0.08, "desc": "全隊傷害 +8%（升星強化）"},
+	{"id": "thunder_crest", "category": "relic", "name": "雷爪徽記", "rarity": "SR", "crit": 0.06, "desc": "全隊爆擊率 +6%（升星強化）"},
+	{"id": "star_aegis", "category": "relic", "name": "星環聖盾", "rarity": "SR", "max_hp": 0.12, "desc": "最大生命 +12%（升星強化）"},
+	{"id": "tide_conch", "category": "relic", "name": "潮紋海螺", "rarity": "SR", "move_speed": 0.08, "pickup": 24.0, "desc": "移速 +8%、拾取範圍 +24（升星強化）"},
+	{"id": "ember_band", "category": "relic", "name": "熔火指環", "rarity": "SR", "damage": 0.07, "crit": 0.03, "desc": "全隊傷害 +7%、爆擊 +3%（升星強化）"},
+	{"id": "silver_charm", "category": "relic", "name": "銀鋒護符", "rarity": "R", "damage": 0.05, "desc": "全隊傷害 +5%（升星強化）"},
+	{"id": "jade_flask", "category": "relic", "name": "翡翠藥瓶", "rarity": "R", "max_hp": 0.07, "desc": "最大生命 +7%（升星強化）"},
+	{"id": "gale_feather", "category": "relic", "name": "疾風羽飾", "rarity": "R", "move_speed": 0.06, "desc": "全隊移速 +6%（升星強化）"},
+	{"id": "focus_lens", "category": "relic", "name": "聚光透鏡", "rarity": "R", "pickup": 20.0, "desc": "拾取範圍 +20（升星強化）"},
+	{"id": "rift_pendant", "category": "relic", "name": "裂石吊墜", "rarity": "N", "max_hp": 0.04, "desc": "最大生命 +4%（升星強化）"},
+	{"id": "iron_brooch", "category": "relic", "name": "鐵盾胸針", "rarity": "N", "damage": 0.03, "desc": "全隊傷害 +3%（升星強化）"},
+	{"id": "strider_compass", "category": "relic", "name": "行者指南", "rarity": "N", "move_speed": 0.04, "desc": "全隊移速 +4%（升星強化）"},
+	{"id": "glint_shard", "category": "relic", "name": "微光晶石", "rarity": "N", "pickup": 12.0, "desc": "拾取範圍 +12（升星強化）"},
+	# --- 祈願隨從 (8：能力遠超一般關卡招募，多項光環＋開局直接出戰) ---
+	{"id": "gacha_follower_sniper_ssr", "category": "follower", "hero_id": "rift_sniper", "name": "星穹狙擊手・覺醒", "rarity": "SSR", "damage": 0.22, "crit": 0.12, "move_speed": 0.08, "desc": "【開局出戰】傷害 +22%、爆擊 +12%、移速 +8%（遠超一般隨從）"},
+	{"id": "gacha_follower_weaver_ssr", "category": "follower", "hero_id": "void_weaver", "name": "虛空織者・覺醒", "rarity": "SSR", "damage": 0.20, "seal_speed": 0.25, "shard_bonus": 0.20, "desc": "【開局出戰】傷害 +20%、封隙 +25%、殘響 +20%（遠超一般隨從）"},
+	{"id": "gacha_follower_ember_sr", "category": "follower", "hero_id": "ember_grenadier", "name": "燼脈爆破手・覺醒", "rarity": "SR", "damage": 0.15, "crit": 0.08, "max_hp": 0.10, "desc": "【開局出戰】傷害 +15%、爆擊 +8%、生命 +10%（覺醒三詞條）"},
+	{"id": "gacha_follower_guard_sr", "category": "follower", "hero_id": "orbit_guard", "name": "星環護衛・覺醒", "rarity": "SR", "max_hp": 0.22, "move_speed": 0.06, "pickup": 30.0, "desc": "【開局出戰】生命 +22%、移速 +6%、拾取 +30（覺醒三詞條）"},
+	{"id": "gacha_follower_singer_sr", "category": "follower", "hero_id": "echo_singer", "name": "回聲歌者・覺醒", "rarity": "SR", "damage": 0.12, "seal_speed": 0.18, "shard_bonus": 0.15, "desc": "【開局出戰】傷害 +12%、封隙 +18%、殘響 +15%（覺醒三詞條）"},
+	{"id": "gacha_follower_pulse_r", "category": "follower", "hero_id": "pulse_artificer", "name": "脈衝工匠・覺醒", "rarity": "R", "damage": 0.10, "crit": 0.05, "desc": "【開局出戰】傷害 +10%、爆擊 +5%（強化光環隨從）"},
+	{"id": "gacha_follower_shepherd_r", "category": "follower", "hero_id": "rift_shepherd", "name": "裂隙牧者・覺醒", "rarity": "R", "max_hp": 0.14, "pickup": 24.0, "desc": "【開局出戰】生命 +14%、拾取 +24（強化光環隨從）"},
+	{"id": "gacha_follower_scout_n", "category": "follower", "hero_id": "arc_scout", "name": "疾弧偵察兵・覺醒", "rarity": "N", "move_speed": 0.08, "damage": 0.06, "desc": "【開局出戰】移速 +8%、傷害 +6%（強化光環隨從）"},
+	# --- 祈願技能 (6：開局直接附帶高階技能＋全隊光環) ---
+	{"id": "gacha_skill_meteor_ssr", "category": "skill", "skill_id": "meteor_rain", "name": "天穹流星雨・極", "rarity": "SSR", "damage": 0.18, "crit": 0.10, "desc": "【開局解鎖流星雨】全隊傷害 +18%、爆擊 +10%（升星倍增）"},
+	{"id": "gacha_skill_orbs_ssr", "category": "skill", "skill_id": "star_orbs", "name": "九霄星雷陣・極", "rarity": "SSR", "damage": 0.16, "move_speed": 0.10, "seal_speed": 0.15, "desc": "【開局解鎖星雷珠】傷害 +16%、移速 +10%、封隙 +15%"},
+	{"id": "gacha_skill_frost_sr", "category": "skill", "skill_id": "frost_lances", "name": "永凍霜晶槍・改", "rarity": "SR", "damage": 0.12, "max_hp": 0.12, "desc": "【開局解鎖霜晶槍】全隊傷害 +12%、生命 +12%"},
+	{"id": "gacha_skill_blades_sr", "category": "skill", "skill_id": "shadow_blades", "name": "幻滅追影刃・改", "rarity": "SR", "crit": 0.09, "move_speed": 0.08, "desc": "【開局解鎖追影刃】爆擊 +9%、移速 +8%"},
+	{"id": "gacha_skill_overload_r", "category": "skill", "skill_id": "meteor_rain", "name": "裂隙超載波", "rarity": "R", "damage": 0.09, "shard_bonus": 0.10, "desc": "【開局解鎖流星雨】傷害 +9%、殘響 +10%"},
+	{"id": "gacha_skill_magnet_n", "category": "skill", "skill_id": "star_orbs", "name": "星輝磁力場", "rarity": "N", "pickup": 32.0, "move_speed": 0.06, "desc": "【開局解鎖星雷珠】拾取 +32、移速 +6%"},
+	# --- 祈願裝備 (6：跨局永久保留＋遠超一般掉落數值) ---
+	{"id": "gacha_gear_core_ssr", "category": "gear", "slot": "core", "name": "弒帷神核・永恆", "rarity": "SSR", "damage": 0.24, "crit": 0.10, "desc": "【永久神裝】傷害 +24%、爆擊 +10%（跨局保留、升星倍增）"},
+	{"id": "gacha_gear_guard_ssr", "category": "gear", "slot": "guard", "name": "蒼穹聖鎧・永恆", "rarity": "SSR", "max_hp": 0.30, "move_speed": 0.08, "shard_bonus": 0.15, "desc": "【永久神裝】生命 +30%、移速 +8%、殘響 +15%"},
+	{"id": "gacha_gear_boots_sr", "category": "gear", "slot": "boots", "name": "踏界神靴・永恆", "rarity": "SR", "move_speed": 0.14, "pickup": 48.0, "crit": 0.05, "desc": "【永久神裝】移速 +14%、拾取 +48、爆擊 +5%"},
+	{"id": "gacha_gear_thunder_sr", "category": "gear", "slot": "core", "name": "雷鑄重核・永恆", "rarity": "SR", "damage": 0.16, "crit": 0.06, "desc": "【永久神裝】傷害 +16%、爆擊 +6%"},
+	{"id": "gacha_gear_void_r", "category": "gear", "slot": "guard", "name": "虛界戰甲・永恆", "rarity": "R", "max_hp": 0.16, "seal_speed": 0.12, "desc": "【永久神裝】生命 +16%、封隙 +12%"},
+	{"id": "gacha_gear_stride_n", "category": "gear", "slot": "boots", "name": "星行輕靴・永恆", "rarity": "N", "move_speed": 0.08, "pickup": 24.0, "desc": "【永久神裝】移速 +8%、拾取 +24"},
 ]
 
 static func all_relics() -> Array[Dictionary]:
 	return RELICS.duplicate(true)
+
+static func by_category(cat: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item in RELICS:
+		if str(item.get("category", "relic")) == cat:
+			result.append(item.duplicate(true))
+	return result
+
+static func category_of(item_id: String) -> String:
+	var d := relic(item_id)
+	return str(d.get("category", "relic"))
+
+static func category_label(cat: String) -> String:
+	return str(CATEGORY_LABELS.get(cat, "聖物"))
+
+static func max_equipped_for(cat: String) -> int:
+	match cat:
+		"follower":
+			return MAX_EQUIPPED_FOLLOWERS
+		"skill":
+			return MAX_EQUIPPED_SKILLS
+		"gear":
+			return MAX_EQUIPPED_GEAR
+		_:
+			return MAX_EQUIPPED
 
 static func relic(relic_id: String) -> Dictionary:
 	for item in RELICS:
@@ -92,22 +151,24 @@ static func roll_rarity(pity_sr: int, pity_ssr: int, rng: RandomNumberGenerator)
 	return "N"
 
 static func aggregate_bonuses(equipped: Array, levels: Dictionary) -> Dictionary:
-	var totals := {
+	var total := {
 		"damage": 0.0,
 		"max_hp": 0.0,
+		"pickup": 0.0,
 		"crit": 0.0,
 		"move_speed": 0.0,
-		"pickup": 0.0,
 		"seal_speed": 0.0,
 		"shard_bonus": 0.0,
 	}
-	for raw_id in equipped:
-		var id := str(raw_id)
-		var def := relic(id)
-		var lv := int(levels.get(id, 0))
-		if def.is_empty() or lv <= 0:
+	for rid in equipped:
+		var def := relic(str(rid))
+		if def.is_empty():
 			continue
-		var scale := star_scale(lv)
-		for key in totals.keys():
-			totals[key] = float(totals[key]) + float(def.get(key, 0.0)) * scale
-	return totals
+		var lv := int(levels.get(str(rid), 0))
+		if lv <= 0:
+			continue
+		var mult := star_scale(lv)
+		for k in total.keys():
+			if def.has(k):
+				total[k] = float(total[k]) + float(def[k]) * mult
+	return total
