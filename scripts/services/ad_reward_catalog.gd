@@ -1,6 +1,14 @@
 extends RefCounted
 
 const REWARD_MULTIPLIER := 100
+const ADMOB_PUBLISHER_ID := "pub-7093461193478903"
+const REWARD_ITEM_NAME := "補給"
+const ADMOB_IOS_APP_ID := "ca-app-pub-7093461193478903~9609702526"
+const ADMOB_IOS_REWARDED_UNIT := "ca-app-pub-7093461193478903/9802816209"
+const ADMOB_ANDROID_APP_ID := "ca-app-pub-7093461193478903~3101676480"
+const ADMOB_ANDROID_REWARDED_UNIT := "ca-app-pub-7093461193478903/4223186465"
+const ADMOB_IOS_TEST_REWARDED_UNIT := "ca-app-pub-3940256099942544/1712485313"
+const ADMOB_ANDROID_TEST_REWARDED_UNIT := "ca-app-pub-3940256099942544/5224354917"
 
 const OFFERS: Array[Dictionary] = [
 	{
@@ -65,6 +73,15 @@ static func has_native_ad_sdk() -> bool:
 		var has_js: Variant = JavaScriptBridge.eval("typeof window !== 'undefined' && typeof window.CrackveilRewardedAds === 'object' && typeof window.CrackveilRewardedAds.showRewarded === 'function'", true)
 		return bool(has_js)
 	return false
+
+static func active_rewarded_unit_id(use_test: bool = false) -> String:
+	var os_name := OS.get_name()
+	if os_name == "iOS":
+		return ADMOB_IOS_TEST_REWARDED_UNIT if use_test else ADMOB_IOS_REWARDED_UNIT
+	if os_name == "Android":
+		return ADMOB_ANDROID_TEST_REWARDED_UNIT if use_test else ADMOB_ANDROID_REWARDED_UNIT
+	return ADMOB_IOS_TEST_REWARDED_UNIT if use_test else ADMOB_IOS_REWARDED_UNIT
+
 
 static func runtime_mode_label() -> String:
 	if has_native_ad_sdk():
