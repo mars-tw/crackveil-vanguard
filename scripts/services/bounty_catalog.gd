@@ -55,6 +55,24 @@ const BOUNTIES: Array[Dictionary] = [
 		"ticket_reward": 1,
 		"desc": "在裂隙祈願進行 3 次抽卡。",
 	},
+	{
+		"id": "bounty_world_boss_1",
+		"name": "世界王討伐",
+		"event": "world_boss_clears",
+		"target": 1,
+		"shard_reward": 90,
+		"ticket_reward": 1,
+		"desc": "完成 1 場世界王討伐戰。",
+	},
+	{
+		"id": "bounty_reforge_2",
+		"name": "聖物精煉師",
+		"event": "relic_reforges",
+		"target": 2,
+		"shard_reward": 65,
+		"ticket_reward": 1,
+		"desc": "精煉聖物詞條 2 次。",
+	},
 ]
 
 static func all_bounties() -> Array[Dictionary]:

@@ -562,6 +562,7 @@ func _build_realm_panel() -> void:
 	board.content_refreshed.connect(func(): call_deferred("_apply_responsive_layout"))
 	board.dungeon_launch_requested.connect(func(floor_num: int): GameManager.start_dungeon_run(floor_num))
 	board.bonus_launch_requested.connect(func(): GameManager.start_bonus_stage_run())
+	board.world_boss_launch_requested.connect(func(boss_id: String): GameManager.start_world_boss_run(boss_id))
 	side_content.add_child(board)
 
 

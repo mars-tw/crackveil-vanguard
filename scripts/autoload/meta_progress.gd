@@ -17,6 +17,10 @@ const GACHA := preload("res://scripts/services/gacha_catalog.gd")
 const DUNGEON := preload("res://scripts/services/dungeon_catalog.gd")
 const BOUNTY := preload("res://scripts/services/bounty_catalog.gd")
 const BONUS_STAGE := preload("res://scripts/services/bonus_stage_catalog.gd")
+const DAILY_CHECKIN := preload("res://scripts/services/daily_checkin_catalog.gd")
+const WORLD_BOSS := preload("res://scripts/services/world_boss_catalog.gd")
+const RELIC_REFORGE := preload("res://scripts/services/relic_reforge_catalog.gd")
+const BREAKTHROUGH := preload("res://scripts/services/hero_breakthrough_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -88,6 +92,15 @@ var bonus_clears: int = 0
 var bounty_progress: Dictionary = {}
 var bounty_claimed: Dictionary = {}
 var bounty_cycle: int = 1
+var forge_cores: int = 2
+var daily_streak: int = 0
+var last_checkin_date: String = ""
+var total_checkins: int = 0
+var world_boss_clears: int = 0
+var world_boss_best_score: Dictionary = {}
+var world_boss_best_rank: Dictionary = {}
+var relic_affixes: Dictionary = {}
+var breakthrough_rank: int = 0
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -166,6 +179,21 @@ func load_progress() -> void:
 		var bid := str(b.id)
 		bounty_claimed[bid] = bool(config.get_value("r56_bounty_claimed", bid, false))
 		bounty_progress[bid] = clampi(int(config.get_value("r56_bounty_progress", bid, 0)), 0, int(b.target))
+	forge_cores = maxi(0, int(config.get_value("r57", "forge_cores", 2)))
+	daily_streak = maxi(0, int(config.get_value("r57", "daily_streak", 0)))
+	last_checkin_date = str(config.get_value("r57", "last_checkin_date", ""))
+	total_checkins = maxi(0, int(config.get_value("r57", "total_checkins", 0)))
+	world_boss_clears = maxi(0, int(config.get_value("r57", "world_boss_clears", 0)))
+	breakthrough_rank = clampi(int(config.get_value("r57", "breakthrough_rank", 0)), 0, BREAKTHROUGH.MAX_RANK)
+	var saved_wb_scores: Variant = config.get_value("r57", "world_boss_best_score", {})
+	if saved_wb_scores is Dictionary:
+		world_boss_best_score = saved_wb_scores.duplicate(true)
+	var saved_wb_ranks: Variant = config.get_value("r57", "world_boss_best_rank", {})
+	if saved_wb_ranks is Dictionary:
+		world_boss_best_rank = saved_wb_ranks.duplicate(true)
+	var saved_affixes: Variant = config.get_value("r57", "relic_affixes", {})
+	if saved_affixes is Dictionary:
+		relic_affixes = saved_affixes.duplicate(true)
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -211,6 +239,15 @@ func save_progress() -> bool:
 		var bid := str(b.id)
 		config.set_value("r56_bounty_progress", bid, int(bounty_progress.get(bid, 0)))
 		config.set_value("r56_bounty_claimed", bid, bool(bounty_claimed.get(bid, false)))
+	config.set_value("r57", "forge_cores", forge_cores)
+	config.set_value("r57", "daily_streak", daily_streak)
+	config.set_value("r57", "last_checkin_date", last_checkin_date)
+	config.set_value("r57", "total_checkins", total_checkins)
+	config.set_value("r57", "world_boss_clears", world_boss_clears)
+	config.set_value("r57", "world_boss_best_score", world_boss_best_score)
+	config.set_value("r57", "world_boss_best_rank", world_boss_best_rank)
+	config.set_value("r57", "relic_affixes", relic_affixes)
+	config.set_value("r57", "breakthrough_rank", breakthrough_rank)
 	return _save_verified_transaction(config)
 
 
@@ -323,7 +360,18 @@ func get_damage_multiplier() -> float:
 
 
 func get_relic_bonuses() -> Dictionary:
-	return GACHA.aggregate_bonuses(relic_equipped, relic_levels)
+	var total := GACHA.aggregate_bonuses(relic_equipped, relic_levels)
+	for rid in relic_equipped:
+		var af: Variant = relic_affixes.get(str(rid), {})
+		if af is Dictionary and af.has("stat"):
+			var stat_key := str(af.stat)
+			if total.has(stat_key):
+				total[stat_key] = float(total[stat_key]) + float(af.get("value", 0.0))
+	var bt := BREAKTHROUGH.bonuses_for_rank(breakthrough_rank)
+	for k in bt.keys():
+		if total.has(k):
+			total[k] = float(total[k]) + float(bt[k])
+	return total
 
 
 func get_crit_rate_bonus() -> float:
@@ -528,6 +576,15 @@ func _reset_runtime_defaults() -> void:
 	bounty_progress.clear()
 	bounty_claimed.clear()
 	bounty_cycle = 1
+	forge_cores = 2
+	daily_streak = 0
+	last_checkin_date = ""
+	total_checkins = 0
+	world_boss_clears = 0
+	world_boss_best_score.clear()
+	world_boss_best_rank.clear()
+	relic_affixes.clear()
+	breakthrough_rank = 0
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -939,3 +996,115 @@ func record_bonus_stage_clear(kills: int) -> Dictionary:
 	save_progress()
 	progress_changed.emit()
 	return {"shards": sr, "tickets": tr}
+
+
+func can_claim_daily_checkin(today: String = "") -> bool:
+	var day_str := today if today != "" else Time.get_date_string_from_system()
+	return last_checkin_date != day_str
+
+
+func claim_daily_checkin(today: String = "") -> Dictionary:
+	var day_str := today if today != "" else Time.get_date_string_from_system()
+	if last_checkin_date == day_str:
+		return {"ok": false}
+	var day_idx := DAILY_CHECKIN.next_day_index(daily_streak)
+	var reward := DAILY_CHECKIN.day_reward(day_idx)
+	var sr := int(reward.shards)
+	var tr := int(reward.tickets)
+	var cr := int(reward.cores)
+	var prev_date := last_checkin_date
+	var prev_streak := daily_streak
+	var prev_total := total_checkins
+	last_checkin_date = day_str
+	daily_streak = day_idx
+	total_checkins += 1
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	if not save_progress():
+		last_checkin_date = prev_date
+		daily_streak = prev_streak
+		total_checkins = prev_total
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		return {"ok": false}
+	progress_changed.emit()
+	return {"ok": true, "day": day_idx, "name": str(reward.name), "shards": sr, "tickets": tr, "cores": cr}
+
+
+func can_reforge_relic(relic_id: String) -> bool:
+	if int(relic_levels.get(relic_id, 0)) <= 0:
+		return false
+	return forge_cores >= RELIC_REFORGE.CORE_COST or shards >= RELIC_REFORGE.SHARD_COST
+
+
+func reforge_relic(relic_id: String, rng: RandomNumberGenerator = null) -> Dictionary:
+	if not can_reforge_relic(relic_id):
+		return {"ok": false}
+	var used_core := forge_cores >= RELIC_REFORGE.CORE_COST
+	var prev_cores := forge_cores
+	var prev_shards := shards
+	var prev_affixes := relic_affixes.duplicate(true)
+	if used_core:
+		forge_cores -= RELIC_REFORGE.CORE_COST
+	else:
+		shards -= RELIC_REFORGE.SHARD_COST
+	var rolled := RELIC_REFORGE.roll_affix(rng)
+	relic_affixes[relic_id] = rolled
+	_add_bounty_progress_raw("relic_reforges", 1)
+	if not save_progress():
+		forge_cores = prev_cores
+		shards = prev_shards
+		relic_affixes = prev_affixes
+		return {"ok": false}
+	progress_changed.emit()
+	return {"ok": true, "affix": rolled, "used_core": used_core}
+
+
+func can_breakthrough() -> bool:
+	var nxt := BREAKTHROUGH.next_tier(breakthrough_rank)
+	if nxt.is_empty():
+		return false
+	return shards >= int(nxt.shard_cost) and forge_cores >= int(nxt.core_cost)
+
+
+func perform_breakthrough() -> Dictionary:
+	var nxt := BREAKTHROUGH.next_tier(breakthrough_rank)
+	if nxt.is_empty() or not can_breakthrough():
+		return {"ok": false}
+	var sc := int(nxt.shard_cost)
+	var cc := int(nxt.core_cost)
+	shards -= sc
+	forge_cores -= cc
+	breakthrough_rank += 1
+	if not save_progress():
+		shards += sc
+		forge_cores += cc
+		breakthrough_rank -= 1
+		return {"ok": false}
+	progress_changed.emit()
+	return {"ok": true, "rank": breakthrough_rank, "title": BREAKTHROUGH.current_title(breakthrough_rank)}
+
+
+func record_world_boss_clear(boss_id: String, kills: int, elites: int) -> Dictionary:
+	var res := WORLD_BOSS.evaluate_raid(boss_id, kills, elites, get_shard_bonus_multiplier())
+	var bid := str(res.boss_id)
+	var sr := int(res.shards)
+	var tr := int(res.tickets)
+	var cr := int(res.cores)
+	var sc := int(res.score)
+	world_boss_clears += 1
+	if sc > int(world_boss_best_score.get(bid, 0)):
+		world_boss_best_score[bid] = sc
+		world_boss_best_rank[bid] = str(res.rank)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	_add_bounty_progress_raw("world_boss_clears", 1)
+	save_progress()
+	progress_changed.emit()
+	return res

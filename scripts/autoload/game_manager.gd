@@ -35,9 +35,11 @@ var selected_stage_id: String = "moon"
 var special_mode: String = ""
 var dungeon_floor: int = 1
 var dungeon_blessings: Array[String] = []
+var world_boss_id: String = ""
 var special_stage_settled: bool = false
 const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
 const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
+const WORLD_BOSS_CATALOG := preload("res://scripts/services/world_boss_catalog.gd")
 var campaign_clears: Array[String] = []
 var campaign_save_path: String = "user://campaign.cfg"
 var run_mode: String = "campaign"
@@ -374,8 +376,22 @@ func start_bonus_stage_run() -> bool:
 		return false
 	special_mode = "bonus"
 	dungeon_blessings.clear()
+	world_boss_id = ""
 	special_stage_settled = false
 	queue_toast("進入獎勵關卡：%s（限時 %d 秒）" % [str(cfg.name), int(cfg.time_limit)])
+	return true
+
+
+func start_world_boss_run(boss_id: String = "wb_abyss_wyrm") -> bool:
+	var bdef := WORLD_BOSS_CATALOG.boss_def(boss_id)
+	var ok := _start_stage(str(bdef.stage_id), "campaign")
+	if not ok:
+		return false
+	special_mode = "world_boss"
+	world_boss_id = str(bdef.id)
+	dungeon_blessings.clear()
+	special_stage_settled = false
+	queue_toast("世界王討伐開始：%s（限時 %d 秒）" % [str(bdef.name), int(WORLD_BOSS_CATALOG.TIME_LIMIT)])
 	return true
 
 
@@ -395,6 +411,11 @@ func get_special_mode_banner_text() -> String:
 		var cfg := BONUS_STAGE_CATALOG.config()
 		var left := maxf(0.0, float(cfg.time_limit) - elapsed_time)
 		return "星輝金庫・剩 %.0f 秒・擊殺 %d" % [left, kills]
+	if special_mode == "world_boss":
+		var bdef := WORLD_BOSS_CATALOG.boss_def(world_boss_id)
+		var left := maxf(0.0, WORLD_BOSS_CATALOG.TIME_LIMIT - elapsed_time)
+		var score := kills * 10 + elites_killed * 45
+		return "世界王 %s・剩 %.0f 秒・評分 %d" % [str(bdef.name), left, score]
 	return ""
 
 
@@ -615,6 +636,10 @@ func _tick_special_mode() -> void:
 		if elapsed_time >= BONUS_STAGE_CATALOG.TIME_LIMIT:
 			_complete_special_mode_victory()
 		return
+	if special_mode == "world_boss":
+		if elapsed_time >= WORLD_BOSS_CATALOG.TIME_LIMIT:
+			_complete_special_mode_victory()
+		return
 	if special_mode == "dungeon":
 		var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
 		if kills >= int(fdef.target_kills):
@@ -652,7 +677,7 @@ func _complete_special_mode_victory() -> void:
 	stage_victory_pending = true
 	_request_system_pause("stage_victory")
 	emit_stats()
-	var mode_title := "裂隙地宮全通關" if special_mode == "dungeon" else "星輝金庫滿載而歸"
+	var mode_title := "裂隙地宮全通關" if special_mode == "dungeon" else ("世界王討伐結算" if special_mode == "world_boss" else "星輝金庫滿載而歸")
 	var summary := {
 		"elapsed_time": elapsed_time,
 		"kills": kills,
@@ -2181,6 +2206,8 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 				enriched["special_reward"] = MetaProgress.record_dungeon_floor_clear(dungeon_floor, dungeon_blessings)
 		elif special_mode == "bonus":
 			enriched["special_reward"] = MetaProgress.record_bonus_stage_clear(kills)
+		elif special_mode == "world_boss":
+			enriched["special_reward"] = MetaProgress.record_world_boss_clear(world_boss_id, kills, elites_killed)
 	# Mission rewards use the same saved echo wallet; report the balance after both awards.
 	enriched["echo_progress"] = MetaProgress.get_progress_summary()
 	return enriched

@@ -56,4 +56,4 @@ func _test_no_new_cover() -> void:
 	_check(pressure_src.contains("if _answer_under_hud(center):") and pressure_src.contains("Enemy.hud_panel_rects("), "ground badges under the HUD panels are not drawn half-cut")
 
 func _test_version() -> void:
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.85.0-content-r56", "project version is 0.85.0-content-r56")
+	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.86.0-content-r57", "project version is 0.86.0-content-r57")

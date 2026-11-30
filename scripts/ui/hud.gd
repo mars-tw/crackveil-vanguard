@@ -2129,6 +2129,8 @@ func _on_stats_changed(stats: Dictionary) -> void:
 		time_text = "地宮%dF %s" % [int(GameManager.dungeon_floor), clock]
 	elif GameManager != null and str(GameManager.special_mode) == "bonus":
 		time_text = "金庫 %s" % clock
+	elif GameManager != null and str(GameManager.special_mode) == "world_boss":
+		time_text = "世界王 %s" % clock
 	_set_time_text(time_text)
 	var mobile := MOBILE_TUNING.use_mobile_ui(get_viewport().get_visible_rect().size)
 	var kills := int(stats.get("kills", 0))
