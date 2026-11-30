@@ -45,7 +45,7 @@ func _run() -> void:
 		for it in batch.results:
 			if str(it.rarity) == "SSR":
 				ssr_hits += 1
-	_check(ssr_hits >= 6, "100 pulls with boosted 6% rate & 15-pity yield >= 6 SSRs (got %d)" % ssr_hits)
+	_check(ssr_hits >= 6, "100 pulls with boosted 6%% rate & 15-pity yield >= 6 SSRs (got %d)" % ssr_hits)
 
 	var tut2: Dictionary = meta.claim_campaign_quest("tut_first_10pull")
 	_check(bool(tut2.ok), "tutorial step 2 claimable after 10+ pulls")
