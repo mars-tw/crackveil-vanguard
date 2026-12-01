@@ -143,7 +143,23 @@ func _ready() -> void:
 	if hud != null and hud.has_method("attach_equipment_panel"):
 		hud.attach_equipment_panel(loot_director)
 	_attach_first_run_guide()
+	_play_entry_fade()
 	GameManager.show_toast("拖左下搖桿移動；按住「旋斬」持續攻擊，放開回能。" if MOBILE_TUNING.has_confirmed_touch() else "WASD 移動；按住空白鍵旋斬，放開回能。")
+
+
+func _play_entry_fade() -> void:
+	var fade_layer := CanvasLayer.new()
+	fade_layer.name = "EntryFadeLayer"
+	fade_layer.layer = 60
+	var rect := ColorRect.new()
+	rect.color = Color(0.015, 0.027, 0.059, 0.90)
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade_layer.add_child(rect)
+	add_child(fade_layer)
+	var tw := create_tween()
+	tw.tween_property(rect, "modulate:a", 0.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(fade_layer.queue_free)
 
 
 func _apply_mobile_color_grade() -> void:

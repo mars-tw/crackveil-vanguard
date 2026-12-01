@@ -36,6 +36,8 @@ var time_label: Label
 var score_label: Label
 var pause_button: Button
 var hud_village_button: Button
+var _last_hud_layout_sig: String = ""
+var _hud_layout_watch_timer: float = 0.0
 var quick_controls: Control
 var quick_mute_button: Button
 var quick_screen_shake_button: Button
@@ -249,6 +251,15 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_hud_layout_watch_timer += _delta
+	if _hud_layout_watch_timer >= 0.15:
+		_hud_layout_watch_timer = 0.0
+		var vp := get_viewport()
+		if vp != null:
+			var sig := MOBILE_TUNING.layout_signature(vp.get_visible_rect().size)
+			if sig != _last_hud_layout_sig:
+				_last_hud_layout_sig = sig
+				_apply_responsive_layout()
 	_sync_exp_caption()
 	_sync_hp_bar()
 	_maybe_show_stage_title()

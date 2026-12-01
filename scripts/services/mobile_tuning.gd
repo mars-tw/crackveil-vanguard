@@ -250,6 +250,15 @@ static func safe_insets(viewport_size: Vector2, force_mobile: bool = false) -> D
 	return out
 
 
+static func layout_signature(viewport_size: Vector2) -> String:
+	var size := _safe_viewport_size(viewport_size)
+	var sig := "%dx%d" % [int(round(size.x)), int(round(size.y))]
+	if OS.has_feature("ios") or OS.has_feature("android"):
+		var sr := DisplayServer.get_display_safe_area()
+		sig += "|%d,%d,%d,%d" % [sr.position.x, sr.position.y, sr.size.x, sr.size.y]
+	return sig
+
+
 static func ability_button_size(viewport_size: Vector2, force_mobile: bool = false) -> float:
 	if not use_mobile_ui(viewport_size, force_mobile):
 		return 68.0 if _safe_viewport_size(viewport_size).y > _safe_viewport_size(viewport_size).x else 62.0

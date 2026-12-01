@@ -55,6 +55,8 @@ var active_panel_id: String = "meta"
 var web_window: JavaScriptObject = null
 var web_resize_callback: JavaScriptObject = null
 var web_reflow_pending: bool = false
+var _last_layout_sig: String = ""
+var _layout_watch_timer: float = 0.0
 var tactical_page := 0
 var tactical_collection_button: Button
 var tactical_previous_button: Button
@@ -117,6 +119,20 @@ func _on_viewport_size_changed() -> void:
 	_queue_browser_reflow()
 
 
+func _process(delta: float) -> void:
+	_layout_watch_timer += delta
+	if _layout_watch_timer < 0.15:
+		return
+	_layout_watch_timer = 0.0
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var sig := MOBILE_TUNING.layout_signature(vp.get_visible_rect().size)
+	if sig != _last_layout_sig:
+		_last_layout_sig = sig
+		_apply_responsive_layout()
+
+
 func _on_web_viewport_event(_arguments: Array) -> void:
 	_queue_browser_reflow()
 
@@ -172,6 +188,18 @@ func _build_ui() -> void:
 	key_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(key_art)
 
+	# R69: Smooth fade-in from keyart boot splash (replaces abrupt hard-cut on app entry).
+	var entry_fade := ColorRect.new()
+	entry_fade.name = "EntryFade"
+	entry_fade.color = Color(0.015, 0.027, 0.059, 0.92)
+	entry_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	entry_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	entry_fade.z_index = 99
+	root.add_child(entry_fade)
+	var tw := create_tween()
+	tw.tween_property(entry_fade, "modulate:a", 0.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(entry_fade.queue_free)
+
 	rift_accent = TextureRect.new()
 	rift_accent.name = "PortraitRiftAccent"
 	rift_accent.texture = SPRITE_LOADER.get_texture("res://assets/art/rift_cracks.png")
@@ -201,7 +229,7 @@ func _build_ui() -> void:
 	menu_box.add_theme_constant_override("separation", 10)
 	root.add_child(menu_box)
 
-	start_button = _make_menu_button("三陣封隙・出擊")
+	start_button = _make_menu_button("開始遊戲")
 	start_button.pressed.connect(_on_start_pressed)
 	menu_box.add_child(start_button)
 	world_button = _make_menu_button("世界地圖")
@@ -209,6 +237,7 @@ func _build_ui() -> void:
 	world_button.pressed.connect(Callable(GameManager, "return_to_world_map"))
 	navigation_row = HBoxContainer.new()
 	navigation_row.name = "NavigationRow"
+	navigation_row.visible = false
 	navigation_row.add_theme_constant_override("separation", 8)
 	menu_box.add_child(navigation_row)
 	navigation_row.add_child(world_button)
@@ -218,16 +247,19 @@ func _build_ui() -> void:
 	navigation_row.add_child(guide_button)
 
 	meta_button = _make_menu_button("殘響升級")
+	meta_button.visible = false
 	meta_button.text="免費整備・殘響" if MetaProgress.starting_vouchers>0 else "編成・殘響"
 	meta_button.pressed.connect(_show_panel.bind("meta"))
 	menu_box.add_child(meta_button)
 
 	achievements_button = _make_menu_button("遠征任務・成就")
+	achievements_button.visible = false
 	achievements_button.pressed.connect(_show_panel.bind("achievements"))
 	menu_box.add_child(achievements_button)
 
 	bottom_row = HBoxContainer.new()
 	bottom_row.name = "BottomRow"
+	bottom_row.visible = false
 	bottom_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom_row.add_theme_constant_override("separation", 8)
 	menu_box.add_child(bottom_row)
@@ -1057,24 +1089,23 @@ func _apply_responsive_layout() -> void:
 
 	menu_box.add_theme_constant_override("separation", button_gap)
 	var usable_w := maxf(240.0, viewport_size.x - safe_left - safe_right - margin * 2.0)
-	var menu_width: float = min(max(300.0, usable_w * 0.94), usable_w) if mobile and portrait else min(320.0, usable_w * 0.44) if mobile else 270.0
-	var menu_x := safe_left + margin + (usable_w - menu_width) * 0.5 if mobile and portrait else (safe_left + margin)
-	var menu_y := logo_label.offset_bottom + 72.0 if mobile and portrait else logo_label.offset_bottom + 6.0 if mobile else 164.0 if not portrait else 108.0
-	var menu_button_count := menu_box.get_child_count()
-	var menu_block_height := button_height * float(menu_button_count) + button_gap * float(max(0, menu_button_count - 1))
-	if mobile and portrait:
-		# 直式：選單＋種子列整塊垂直置中，上下保留 iPhone 動態島與底部安全區
-		var seed_block_height := touch_height + 16.0
-		var bottom_reserve := maxf(safe_bottom + 24.0, maxf(viewport_size.y * 0.075, 56.0))
-		var top_min := logo_label.offset_bottom + 18.0
-		var centered_y := (viewport_size.y - safe_bottom - (menu_block_height + seed_block_height)) * 0.5
-		menu_y = clampf(centered_y, top_min, maxf(top_min, viewport_size.y - menu_block_height - seed_block_height - bottom_reserve))
+	# R69: Ultra-clean title screen — ONLY the single 「開始遊戲」 button is visible;
+	# all village/quest/gacha/settings systems live inside the unified in-game menu.
+	navigation_row.visible = false
+	meta_button.visible = false
+	achievements_button.visible = false
+	bottom_row.visible = false
+	seed_row.visible = false
+	var start_h := 58.0 if mobile else 56.0
+	var menu_width: float = clampf(usable_w * (0.72 if portrait else 0.38), 220.0, 320.0)
+	var menu_x := safe_left + margin + (usable_w - menu_width) * 0.5
+	var bottom_pad := maxf(safe_bottom + 24.0, 44.0 if portrait else 24.0)
+	var menu_y := clampf(viewport_size.y - bottom_pad - start_h, logo_label.offset_bottom + 16.0, maxf(logo_label.offset_bottom + 16.0, viewport_size.y - bottom_pad - start_h))
+	var menu_block_height := start_h
 	menu_box.size = Vector2(menu_width, menu_block_height)
 	menu_box.position = Vector2(menu_x, menu_y)
-	for child in menu_box.get_children():
-		if child is Button:
-			(child as Button).custom_minimum_size = Vector2(menu_width, button_height)
-			(child as Button).add_theme_font_size_override("font_size", int(round(float(22 if mobile else 20) * ui_multiplier)))
+	start_button.custom_minimum_size = Vector2(menu_width, start_h)
+	start_button.add_theme_font_size_override("font_size", int(round(float(24 if mobile else 22) * ui_multiplier)))
 	bottom_row.custom_minimum_size = Vector2(menu_width, button_height)
 	for button in [world_button, guide_button]:
 		button.custom_minimum_size = Vector2((menu_width - 8.0) * 0.5, button_height)
