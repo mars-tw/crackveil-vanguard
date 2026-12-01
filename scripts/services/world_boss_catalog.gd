@@ -29,6 +29,27 @@ const BOSSES: Array[Dictionary] = [
 		"desc": "限時 90 秒高難討伐戰：終局極限刷寶王，S 級評分發放高額殘響、2 張契約券與 6 顆鍛造核心。",
 		"base_shards": 160,
 		"base_cores": 4,
+		"drop_id": "drop_wb_astral_scepter",
+	},
+	{
+		"id": "wb_storm_emperor",
+		"name": "雷霆龍皇・索爾",
+		"stage_id": "storm",
+		"tier": 4,
+		"desc": "限時 90 秒雷暴討伐戰：高壓極速雷群，必掉專屬王冠「雷霆龍皇冠」與大量鍛造核心。",
+		"base_shards": 220,
+		"base_cores": 5,
+		"drop_id": "drop_wb_storm_crown",
+	},
+	{
+		"id": "wb_eclipse_titan",
+		"name": "終極星神・克羅諾斯",
+		"stage_id": "veil",
+		"tier": 5,
+		"desc": "限時 90 秒終極星神討伐戰：最高難度世界王，必掉神話王武「終極星神刃」與海量殘響！",
+		"base_shards": 300,
+		"base_cores": 6,
+		"drop_id": "drop_wb_eclipse_blade",
 	},
 ]
 

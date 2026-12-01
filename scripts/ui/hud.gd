@@ -1039,6 +1039,9 @@ func _build_pause_village_page() -> void:
 	board.daily_rift_launch_requested.connect(func(drid: String):
 		GameManager.set_manual_pause(false)
 		GameManager.start_daily_rift_run(drid))
+	board.special_trial_launch_requested.connect(func(tid: String):
+		GameManager.set_manual_pause(false)
+		GameManager.start_special_trial_run(tid))
 	pause_village_page.add_child(board)
 
 

@@ -7,6 +7,7 @@ signal world_boss_launch_requested(boss_id: String)
 signal spire_launch_requested(floor_num: int)
 signal pvp_launch_requested(opp_id: String)
 signal daily_rift_launch_requested(rift_id: String)
+signal special_trial_launch_requested(trial_id: String)
 signal content_refreshed
 
 const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
@@ -33,6 +34,8 @@ const DAILY_RIFT := preload("res://scripts/services/daily_rift_catalog.gd")
 const ASCENSION := preload("res://scripts/services/ascension_catalog.gd")
 const CELESTIAL_GACHA := preload("res://scripts/services/celestial_gacha_catalog.gd")
 const GUILD_RAID := preload("res://scripts/services/guild_raid_catalog.gd")
+const SPECIAL_DROP := preload("res://scripts/services/special_drop_catalog.gd")
+const SPECIAL_TRIAL := preload("res://scripts/services/special_trial_catalog.gd")
 
 const ART_PATHS := {
 	"banner_dungeon": "res://assets/art/r58/banner_dungeon.webp",
@@ -429,6 +432,29 @@ func _build_portal_station(vlv: int) -> void:
 			drbtn.pressed.connect(func(): daily_rift_launch_requested.emit(dr_id))
 			drbox.add_child(drbtn)
 			add_child(drcard)
+
+		# Four Special Trial Stages (Exclusive Relic/Boss Drop Stages)
+		add_child(_text("四大秘境試煉關卡（必掉抽卡池無法取得的專屬秘寶！）", 14, Color("8ae0b2")))
+		for tdef in SPECIAL_TRIAL.all_trials():
+			var tid := str(tdef.id)
+			var req_lv := int(tdef.req_level)
+			var t_ok := vlv >= req_lv
+			var ddef := SPECIAL_DROP.drop_for_source(tid)
+			var dlv := int(MetaProgress.special_drop_levels.get(str(ddef.get("id", "")), 0))
+			var tcard := _card(Color("8ae0b2") if t_ok else Color("49657a"))
+			tcard.name = "SpecialTrial_" + tid
+			var tbox := VBoxContainer.new()
+			tbox.add_theme_constant_override("separation", 4)
+			tcard.add_child(tbox)
+			var drop_txt := "專屬掉落：%s（Lv.%d/%d）" % [str(ddef.get("name", "")), dlv, SPECIAL_DROP.MAX_LEVEL] if not ddef.is_empty() else ""
+			tbox.add_child(_text("%s（Lv.%d｜%s｜殘響 +%d・券 +%d）" % [str(tdef.name), req_lv, drop_txt, int(tdef.shards), int(tdef.tickets)], 13, Color("ffe38a") if t_ok else Color("9cb6c9")))
+			tbox.add_child(_text(str(tdef.desc), 12, Color("b9d3e3")))
+			var tbtn := _button("挑戰 %s" % str(tdef.name) if t_ok else "冒險 Lv.%d 解鎖" % req_lv, 38.0)
+			tbtn.name = "Launch_" + tid
+			tbtn.disabled = not t_ok
+			tbtn.pressed.connect(func(): special_trial_launch_requested.emit(tid))
+			tbox.add_child(tbtn)
+			add_child(tcard)
 		return
 
 	if portal_sub in ["tower", "boss"]:
@@ -448,11 +474,15 @@ func _build_portal_station(vlv: int) -> void:
 		add_child(tcard)
 		for bdef in WORLD_BOSS.all_bosses():
 			var bid := str(bdef.id)
+			var ddef := SPECIAL_DROP.drop_for_source(bid)
+			var dlv := int(MetaProgress.special_drop_levels.get(str(ddef.get("id", "")), 0))
+			var drop_tag := "｜專屬掉落：%s Lv.%d" % [str(ddef.get("name", "")), dlv] if not ddef.is_empty() else ""
 			var card := _card(Color("ff8a65"))
 			var box := VBoxContainer.new()
 			box.add_theme_constant_override("separation", 4)
 			card.add_child(box)
-			box.add_child(_text("%s（最高評級：%s）" % [str(bdef.name), str(MetaProgress.world_boss_best_rank.get(bid, "未挑戰"))], 14, Color("ffe38a")))
+			box.add_child(_text("%s（最高：%s%s）" % [str(bdef.name), str(MetaProgress.world_boss_best_rank.get(bid, "未挑戰")), drop_tag], 14, Color("ffe38a")))
+			box.add_child(_text(str(bdef.desc), 12, Color("b9d3e3")))
 			var go := _button("討伐世界王" if tower_ok else "冒險 Lv.%d 解鎖" % VILLAGE.required_level("boss"), 40.0)
 			go.disabled = not tower_ok
 			go.pressed.connect(func(): world_boss_launch_requested.emit(bid))
@@ -533,6 +563,25 @@ func _build_altar_station() -> void:
 			refresh())
 		abox.add_child(asc_btn)
 	add_child(asc_card)
+
+	# Special Stage / World Boss Exclusive Drop Trophy Vault (12 items, permanent passive)
+	var sd_sum := MetaProgress.get_special_drop_summary()
+	var sd_card := _card(Color("ff8a65"))
+	sd_card.name = "SpecialDropVaultCard"
+	var sdbox := VBoxContainer.new()
+	sdbox.add_theme_constant_override("separation", 4)
+	sd_card.add_child(sdbox)
+	sdbox.add_child(_text("世界王＆秘境專屬掉落戰利品庫（已獲得 %d／%d 件・永久被動生效）" % [int(sd_sum.owned), int(sd_sum.total)], 13, Color("ffe38a")))
+	var owned_lines: Array[String] = []
+	for d in SPECIAL_DROP.all_drops():
+		var lv := int(MetaProgress.special_drop_levels.get(str(d.id), 0))
+		if lv > 0:
+			owned_lines.append("★ %s Lv.%d（%s）" % [str(d.name), lv, str(d.source_label)])
+	if owned_lines.is_empty():
+		sdbox.add_child(_text("前往「傳送出擊」討伐世界王、挑戰四大秘境試煉或爬塔，即可掉落抽卡池拿不到的專屬王武與秘寶！", 12, Color("b9d3e3")))
+	else:
+		sdbox.add_child(_text("｜".join(owned_lines), 12, Color("8ae0b2")))
+	add_child(sd_card)
 
 	var pool_grid := GridContainer.new()
 	pool_grid.columns = 4

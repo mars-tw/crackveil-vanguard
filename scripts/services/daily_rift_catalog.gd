@@ -6,7 +6,7 @@ const RIFTS: Array[Dictionary] = [
 	{
 		"id": "rift_gale",
 		"name": "狂暴疾風裂隙",
-		"stage_id": "ruin_outskirts",
+		"stage_id": "moon",
 		"affix_desc": "我方移速 +25%・傷害 +15%｜敵人血量 ×1.20",
 		"player_dmg_mult": 1.15,
 		"enemy_hp_mult": 1.20,
@@ -18,7 +18,7 @@ const RIFTS: Array[Dictionary] = [
 	{
 		"id": "rift_gold",
 		"name": "星輝暴雨裂隙",
-		"stage_id": "relay_yard",
+		"stage_id": "storm",
 		"affix_desc": "戰利品殘響加倍｜敵人血量 ×1.30・傷害 ×1.10",
 		"player_dmg_mult": 1.10,
 		"enemy_hp_mult": 1.30,
@@ -30,7 +30,7 @@ const RIFTS: Array[Dictionary] = [
 	{
 		"id": "rift_crit",
 		"name": "極限爆擊裂隙",
-		"stage_id": "ash_reactor",
+		"stage_id": "frost",
 		"affix_desc": "全隊火力 +30%｜敵人血量 ×1.50・傷害 ×1.15",
 		"player_dmg_mult": 1.30,
 		"enemy_hp_mult": 1.50,
@@ -42,7 +42,7 @@ const RIFTS: Array[Dictionary] = [
 	{
 		"id": "rift_overdrive",
 		"name": "深淵過載裂隙",
-		"stage_id": "star_observatory",
+		"stage_id": "forge",
 		"affix_desc": "全隊火力 +40%｜敵人血量 ×1.75・傷害 ×1.25",
 		"player_dmg_mult": 1.40,
 		"enemy_hp_mult": 1.75,

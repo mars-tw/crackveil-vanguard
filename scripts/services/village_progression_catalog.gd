@@ -27,6 +27,8 @@ static func compute_level(meta: Node) -> Dictionary:
 		xp += int(meta.breakthrough_rank) * 120
 		xp += int(meta.ascension_rank) * 150
 		xp += int(meta.guild_raid_strikes) * 40
+		for k in meta.special_trial_clears:
+			xp += int(meta.special_trial_clears[k]) * 80
 		if bool(meta.newbie_pack_claimed):
 			xp += 120
 	var lv := clampi(1 + int(floor(float(xp) / 120.0)), 1, MAX_LEVEL)

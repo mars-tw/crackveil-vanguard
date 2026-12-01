@@ -36,6 +36,8 @@ const VILLAGE := preload("res://scripts/services/village_progression_catalog.gd"
 const ASCENSION := preload("res://scripts/services/ascension_catalog.gd")
 const CELESTIAL_GACHA := preload("res://scripts/services/celestial_gacha_catalog.gd")
 const GUILD_RAID := preload("res://scripts/services/guild_raid_catalog.gd")
+const SPECIAL_DROP := preload("res://scripts/services/special_drop_catalog.gd")
+const SPECIAL_TRIAL := preload("res://scripts/services/special_trial_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -147,6 +149,8 @@ var ascension_rank: int = 0
 var guild_raid_damage: int = 0
 var guild_raid_strikes: int = 0
 var guild_raid_claimed: Array[String] = []
+var special_drop_levels: Dictionary = {}
+var special_trial_clears: Dictionary = {}
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -299,6 +303,8 @@ func load_progress() -> void:
 	guild_raid_damage = 0
 	guild_raid_strikes = 0
 	guild_raid_claimed.clear()
+	special_drop_levels.clear()
+	special_trial_clears.clear()
 	for lid in config.get_value("r63", "leaderboard_rewards_claimed", []):
 		var s := str(lid)
 		if s != "" and not leaderboard_rewards_claimed.has(s):
@@ -328,6 +334,18 @@ func load_progress() -> void:
 		var s := str(gid)
 		if s != "" and not guild_raid_claimed.has(s):
 			guild_raid_claimed.append(s)
+	special_drop_levels.clear()
+	var saved_drops: Variant = config.get_value("r67", "special_drop_levels", {})
+	if saved_drops is Dictionary:
+		for k in saved_drops:
+			var lv := clampi(int(saved_drops[k]), 0, SPECIAL_DROP.MAX_LEVEL)
+			if lv > 0:
+				special_drop_levels[str(k)] = lv
+	special_trial_clears.clear()
+	var saved_trials: Variant = config.get_value("r67", "special_trial_clears", {})
+	if saved_trials is Dictionary:
+		for k in saved_trials:
+			special_trial_clears[str(k)] = maxi(0, int(saved_trials[k]))
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -413,6 +431,8 @@ func save_progress() -> bool:
 	config.set_value("r66", "guild_raid_damage", guild_raid_damage)
 	config.set_value("r66", "guild_raid_strikes", guild_raid_strikes)
 	config.set_value("r66", "guild_raid_claimed", guild_raid_claimed)
+	config.set_value("r67", "special_drop_levels", special_drop_levels)
+	config.set_value("r67", "special_trial_clears", special_trial_clears)
 	return _save_verified_transaction(config)
 
 
@@ -573,6 +593,10 @@ func get_relic_bonuses() -> Dictionary:
 	for k in asc.keys():
 		if total.has(k):
 			total[k] = float(total[k]) + float(asc[k])
+	var sdrop := SPECIAL_DROP.aggregate_bonuses(special_drop_levels)
+	for k in sdrop.keys():
+		if total.has(k):
+			total[k] = float(total[k]) + float(sdrop[k])
 	var set_eval := RELIC_SETS.evaluate(relic_equipped)
 	var set_b: Dictionary = set_eval.bonuses
 	for k in set_b.keys():
@@ -827,6 +851,8 @@ func _reset_runtime_defaults() -> void:
 	guild_raid_damage = 0
 	guild_raid_strikes = 0
 	guild_raid_claimed.clear()
+	special_drop_levels.clear()
+	special_trial_clears.clear()
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -1264,13 +1290,14 @@ func record_dungeon_floor_clear(floor_num: int, blessing_ids: Array = []) -> Dic
 	dungeon_best_floor = maxi(dungeon_best_floor, clampi(floor_num, 1, DUNGEON.MAX_FLOOR))
 	if floor_num >= DUNGEON.MAX_FLOOR:
 		dungeon_clears += 1
+	var drop_info := _grant_special_drop_raw("dungeon_f3", 1) if floor_num >= DUNGEON.MAX_FLOOR else {}
 	shards += sr
 	lifetime_shards += sr
 	summon_tickets += tr
 	_add_bounty_progress_raw("dungeon_floors", 1)
 	save_progress()
 	progress_changed.emit()
-	return {"floor": floor_num, "shards": sr, "tickets": tr}
+	return {"floor": floor_num, "shards": sr, "tickets": tr, "dropped_item": drop_info}
 
 
 func record_bonus_stage_clear(kills: int) -> Dictionary:
@@ -1389,6 +1416,8 @@ func record_world_boss_clear(boss_id: String, kills: int, elites: int) -> Dictio
 	if sc > int(world_boss_best_score.get(bid, 0)):
 		world_boss_best_score[bid] = sc
 		world_boss_best_rank[bid] = str(res.rank)
+	var drop_lv := 2 if str(res.rank) == "S" else 1
+	var drop_info := _grant_special_drop_raw(bid, drop_lv)
 	shards += sr
 	lifetime_shards += sr
 	summon_tickets += tr
@@ -1397,6 +1426,7 @@ func record_world_boss_clear(boss_id: String, kills: int, elites: int) -> Dictio
 	_add_bounty_progress_raw("world_boss_clears", 1)
 	save_progress()
 	progress_changed.emit()
+	res["dropped_item"] = drop_info
 	return res
 
 
@@ -1408,6 +1438,11 @@ func record_spire_floor_clear(floor_num: int) -> Dictionary:
 	var cr := int(fdef.cores)
 	spire_best_floor = maxi(spire_best_floor, f)
 	spire_clears += 1
+	var drop_info := {}
+	if f >= 30:
+		drop_info = _grant_special_drop_raw("spire_f30", 1)
+	elif f >= 15:
+		drop_info = _grant_special_drop_raw("spire_f15", 1)
 	shards += sr
 	lifetime_shards += sr
 	summon_tickets += tr
@@ -1415,7 +1450,7 @@ func record_spire_floor_clear(floor_num: int) -> Dictionary:
 	season_xp += 60
 	save_progress()
 	progress_changed.emit()
-	return {"floor": f, "shards": sr, "tickets": tr, "cores": cr}
+	return {"floor": f, "shards": sr, "tickets": tr, "cores": cr, "dropped_item": drop_info}
 
 
 func get_equipped_skin() -> Dictionary:
@@ -2060,3 +2095,59 @@ func claim_all_ready_rewards() -> Dictionary:
 		"tickets": total_tickets,
 		"cores": total_cores,
 	}
+
+
+func _grant_special_drop_raw(source_id: String, levels_add: int = 1) -> Dictionary:
+	var d := SPECIAL_DROP.drop_for_source(source_id)
+	if d.is_empty():
+		return {}
+	var did := str(d.id)
+	var old_lv := int(special_drop_levels.get(did, 0))
+	var new_lv := mini(SPECIAL_DROP.MAX_LEVEL, old_lv + maxi(1, levels_add))
+	special_drop_levels[did] = new_lv
+	return {
+		"id": did,
+		"name": str(d.name),
+		"level": new_lv,
+		"is_new": old_lv == 0,
+		"source_label": str(d.source_label),
+	}
+
+
+func record_special_trial_clear(trial_id: String, kills_count: int) -> Dictionary:
+	var tdef := SPECIAL_TRIAL.trial_by_id(trial_id)
+	var tid := str(tdef.id)
+	var prev_clears := int(special_trial_clears.get(tid, 0))
+	var first_clear := prev_clears == 0
+	var mult := 1.4 if first_clear else 1.0
+	var sr := int(round(float(tdef.shards) * mult)) + maxi(0, kills_count) * 2
+	var tr := int(tdef.tickets) + (2 if first_clear else 0)
+	var cr := int(tdef.cores)
+	special_trial_clears[tid] = prev_clears + 1
+	var drop_info := _grant_special_drop_raw(tid, 1)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	season_xp += 95 if first_clear else 55
+	save_progress()
+	progress_changed.emit()
+	return {
+		"ok": true,
+		"trial_id": tid,
+		"trial_name": str(tdef.name),
+		"first_clear": first_clear,
+		"shards": sr,
+		"tickets": tr,
+		"cores": cr,
+		"dropped_item": drop_info,
+	}
+
+
+func get_special_drop_summary() -> Dictionary:
+	var all_d := SPECIAL_DROP.all_drops()
+	var owned := 0
+	for d in all_d:
+		if int(special_drop_levels.get(str(d.id), 0)) > 0:
+			owned += 1
+	return {"owned": owned, "total": all_d.size()}
