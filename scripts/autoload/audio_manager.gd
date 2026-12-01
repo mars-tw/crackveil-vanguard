@@ -61,7 +61,11 @@ const SFX_COOLDOWNS: Dictionary = {
 	"boss_volley": 0.35,
 	"boss_phase": 1.0,
 	"elite_cast": 0.28,
-	"enemy_shot": 0.14
+	"enemy_shot": 0.14,
+	"gacha_roll": 0.25,
+	"gacha_ssr": 0.20,
+	"gacha_sr": 0.12,
+	"gacha_open": 0.04
 }
 const PITCH_JITTER_SFX := {
 	"fire": 0.07,
@@ -76,6 +80,8 @@ const PITCH_JITTER_SFX := {
 
 var master_volume: float = 0.75
 var muted: bool = false
+var music_enabled: bool = true
+var sfx_enabled: bool = true
 var unlocked: bool = false
 var unlock_mouse_button := 0
 var unlock_touch_index := -1
@@ -91,6 +97,8 @@ var sfx_streams: Dictionary = {}
 var audio_runtime_enabled: bool = true
 var music_player: AudioStreamPlayer = null
 var music_target_db: float = -80.0
+var current_bgm_key: String = ""
+var bgm_streams: Dictionary = {}
 
 
 func _ready() -> void:
@@ -227,7 +235,7 @@ func play_sfx(sfx_id: String, bypass_lock: bool = false, gain_db: float = 0.0, p
 		return
 	if OS.has_feature("web") and not unlocked and not bypass_lock:
 		return
-	if muted or master_volume <= 0.001:
+	if muted or not sfx_enabled or master_volume <= 0.001:
 		return
 	if not _cooldown_ready(resolved_id):
 		return
@@ -262,12 +270,118 @@ func set_muted(value: bool) -> void:
 	settings_changed.emit()
 
 
+func set_music_enabled(value: bool) -> void:
+	music_enabled = value
+	_save_settings()
+	settings_changed.emit()
+
+
+func set_sfx_enabled(value: bool) -> void:
+	sfx_enabled = value
+	_save_settings()
+	settings_changed.emit()
+
+
+func bgm_key_for_context(stage_id: String, special_mode: String = "") -> String:
+	if special_mode in ["world_boss", "spire", "special_trial", "daily_rift"]:
+		return "bgm_boss"
+	match stage_id:
+		"garden", "bloom":
+			return "bgm_grove"
+		"ember", "forge":
+			return "bgm_forge"
+		"storm", "frost":
+			return "bgm_storm"
+		"dunes", "tide":
+			return "bgm_ruins"
+		_:
+			return "bgm_default"
+
+
+func _get_or_build_bgm_stream(key: String) -> AudioStream:
+	if bgm_streams.has(key):
+		return bgm_streams[key] as AudioStream
+	if key == "bgm_default":
+		var stream := load(BATTLE_MUSIC_PATH) as AudioStream
+		if stream is AudioStreamOggVorbis:
+			(stream as AudioStreamOggVorbis).loop = true
+		if stream != null:
+			bgm_streams[key] = stream
+			return stream
+	var synth := _make_biome_bgm_stream(key)
+	bgm_streams[key] = synth
+	return synth
+
+
+func _make_biome_bgm_stream(key: String) -> AudioStreamWAV:
+	# 8-second seamless musical loop (11025 Hz mono 16-bit ~= 176 KB RAM)
+	var rate := 11025
+	var dur := 8.0
+	var frames := int(rate * dur)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	var chords: Array = []
+	var tempo_hz := 2.0
+	match key:
+		"bgm_grove":
+			# Bright D major fantasy arpeggio
+			chords = [[293.66, 369.99, 440.0], [246.94, 293.66, 369.99], [196.0, 246.94, 293.66], [220.0, 277.18, 329.63]]
+			tempo_hz = 2.0
+		"bgm_forge":
+			# Driving E minor industrial pulse
+			chords = [[164.81, 196.0, 246.94], [146.83, 174.61, 220.0], [130.81, 164.81, 196.0], [146.83, 185.0, 220.0]]
+			tempo_hz = 2.5
+		"bgm_storm":
+			# Crystalline A minor fast arpeggio
+			chords = [[220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66], [164.81, 196.0, 246.94]]
+			tempo_hz = 3.0
+		"bgm_ruins":
+			# Atmospheric D Phrygian desert/ocean pad
+			chords = [[146.83, 155.56, 220.0], [130.81, 155.56, 196.0], [116.54, 146.83, 174.61], [146.83, 174.61, 220.0]]
+			tempo_hz = 2.0
+		_:
+			# Epic G minor Boss / Trial theme
+			chords = [[196.0, 233.08, 293.66], [155.56, 196.0, 233.08], [174.61, 207.65, 261.63], [146.83, 185.0, 220.0]]
+			tempo_hz = 3.0
+	for i in range(frames):
+		var t := float(i) / float(rate)
+		var bar := int(floor(t / 2.0)) % chords.size()
+		var chord: Array = chords[bar]
+		var root_f := float(chord[0])
+		var mid_f := float(chord[1])
+		var top_f := float(chord[2])
+		var step_idx := int(floor(t * tempo_hz * 2.0)) % 4
+		var arp_f := root_f * 2.0 if step_idx == 0 else (mid_f * 2.0 if step_idx == 1 else (top_f * 2.0 if step_idx == 2 else mid_f * 2.0))
+		var beat_frac := fmod(t * tempo_hz * 2.0, 1.0)
+		var arp_env := pow(1.0 - beat_frac, 2.0)
+		var pulse_env := 0.55 + 0.45 * sin(TAU * tempo_hz * t)
+		var pad := (sin(TAU * root_f * 0.5 * t) * 0.32 + sin(TAU * root_f * t) * 0.18 + sin(TAU * mid_f * t) * 0.12) * pulse_env
+		var arp := sin(TAU * arp_f * t) * 0.24 * arp_env
+		# Smooth loop seam fade (first/last 20ms)
+		var seam := 1.0
+		if t < 0.02:
+			seam = t / 0.02
+		elif t > dur - 0.02:
+			seam = (dur - t) / 0.02
+		var v := clampi(int(round((pad + arp) * seam * 14000.0)), -32767, 32767)
+		data[i * 2] = v & 0xFF
+		data[i * 2 + 1] = (v >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = frames
+	wav.data = data
+	return wav
+
+
 func _build_music_player() -> void:
-	var stream := load(BATTLE_MUSIC_PATH) as AudioStream
+	var stream := _get_or_build_bgm_stream("bgm_default")
 	if stream == null:
 		return
-	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = true
+	current_bgm_key = "bgm_default"
 	music_player = AudioStreamPlayer.new()
 	music_player.name = "BattleMusic"
 	music_player.bus = BUS_NAME
@@ -279,9 +393,16 @@ func _build_music_player() -> void:
 func _process(delta: float) -> void:
 	if music_player == null:
 		return
-	var want := GameManager.game_running and not GameManager.is_game_over and not muted and master_volume > 0.001
+	var want := GameManager.game_running and not GameManager.is_game_over and not muted and music_enabled and master_volume > 0.001
 	if OS.has_feature("web") and not unlocked:
 		want = false
+	if want:
+		var desired_key := bgm_key_for_context(str(GameManager.selected_stage_id), str(GameManager.special_mode))
+		if desired_key != current_bgm_key:
+			current_bgm_key = desired_key
+			music_player.stream = _get_or_build_bgm_stream(desired_key)
+			music_player.volume_db = -36.0
+			music_player.play()
 	music_target_db = BATTLE_MUSIC_DB if want else -80.0
 	if want and not music_player.playing:
 		music_player.volume_db = -40.0
@@ -331,6 +452,10 @@ func _load_streams() -> void:
 	sfx_streams["boss_phase"] = _make_combat_synth_stream("boss_phase")
 	sfx_streams["elite_cast"] = _make_combat_synth_stream("elite_cast")
 	sfx_streams["enemy_shot"] = _make_combat_synth_stream("enemy_shot")
+	sfx_streams["gacha_roll"] = _make_combat_synth_stream("gacha_roll")
+	sfx_streams["gacha_ssr"] = _make_combat_synth_stream("gacha_ssr")
+	sfx_streams["gacha_sr"] = _make_combat_synth_stream("gacha_sr")
+	sfx_streams["gacha_open"] = _make_combat_synth_stream("gacha_open")
 
 
 func _make_combat_synth_stream(kind: String) -> AudioStreamWAV:
@@ -358,6 +483,25 @@ func _make_combat_synth_stream(kind: String) -> AudioStreamWAV:
 				freq = lerpf(190.0, 95.0, t)
 				phase += TAU * freq / float(rate)
 				sample = sin(phase) * 0.55 + sin(phase * 3.0) * 0.20
+			"gacha_roll":
+				freq = lerpf(280.0, 960.0, t)
+				phase += TAU * freq / float(rate)
+				sample = sin(phase) * 0.40 + sin(phase * 1.5) * 0.24
+			"gacha_ssr":
+				# Radiant golden major-9th chime
+				var s1 := sin(TAU * 523.25 * float(i) / float(rate))
+				var s2 := sin(TAU * 659.25 * float(i) / float(rate))
+				var s3 := sin(TAU * 783.99 * float(i) / float(rate))
+				var s4 := sin(TAU * 1174.66 * float(i) / float(rate))
+				sample = (s1 + s2 + s3 + s4 * 0.7) * 0.25
+			"gacha_sr":
+				var p1 := sin(TAU * 440.0 * float(i) / float(rate))
+				var p2 := sin(TAU * 659.25 * float(i) / float(rate))
+				sample = (p1 + p2) * 0.35
+			"gacha_open":
+				freq = lerpf(720.0, 1180.0, t)
+				phase += TAU * freq / float(rate)
+				sample = sin(phase) * 0.42
 			_:
 				# boss_phase: deep resonant power surge
 				freq = lerpf(110.0, 260.0, t)
@@ -487,12 +631,16 @@ func _load_settings() -> void:
 		return
 	master_volume = clamp(float(config.get_value("audio", "master_volume", master_volume)), 0.0, 1.0)
 	muted = bool(config.get_value("audio", "muted", muted))
+	music_enabled = bool(config.get_value("audio", "music_enabled", music_enabled))
+	sfx_enabled = bool(config.get_value("audio", "sfx_enabled", sfx_enabled))
 
 
 func _save_settings() -> void:
 	var config := ConfigFile.new()
 	config.set_value("audio", "master_volume", master_volume)
 	config.set_value("audio", "muted", muted)
+	config.set_value("audio", "music_enabled", music_enabled)
+	config.set_value("audio", "sfx_enabled", sfx_enabled)
 	var error := config.save(save_path)
 	if error != OK:
 		printerr("AUDIO_SETTINGS_SAVE_FAIL: %s" % error)

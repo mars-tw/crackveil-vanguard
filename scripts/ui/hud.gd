@@ -97,6 +97,8 @@ var pause_volume_label: Label
 var pause_volume_slider: HSlider
 var pause_settings_toggle_grid: GridContainer
 var pause_mute_check: CheckBox
+var pause_music_check: CheckBox
+var pause_sfx_check: CheckBox
 var pause_damage_numbers_check: CheckBox
 var pause_screen_shake_check: CheckBox
 var pause_force_joystick_check: CheckBox
@@ -925,6 +927,18 @@ func _build_pause_settings_page() -> void:
 	pause_mute_check.text = "靜音"
 	pause_mute_check.toggled.connect(_on_mute_toggled)
 	pause_settings_toggle_grid.add_child(pause_mute_check)
+
+	pause_music_check = CheckBox.new()
+	pause_music_check.name = "PauseMusicCheck"
+	pause_music_check.text = "背景音樂"
+	pause_music_check.toggled.connect(_on_music_toggled)
+	pause_settings_toggle_grid.add_child(pause_music_check)
+
+	pause_sfx_check = CheckBox.new()
+	pause_sfx_check.name = "PauseSfxCheck"
+	pause_sfx_check.text = "戰鬥音效"
+	pause_sfx_check.toggled.connect(_on_sfx_toggled)
+	pause_settings_toggle_grid.add_child(pause_sfx_check)
 
 	pause_damage_numbers_check = CheckBox.new()
 	pause_damage_numbers_check.text = "傷害數字"
@@ -2035,7 +2049,7 @@ func _compact_pause_controls(mobile: bool) -> void:
 		pause_run_page.add_theme_constant_override("separation", 6 if compact_landscape else 10)
 	var check_font_size: int = int(round(float(15 if compact_landscape else 20 if mobile else 15) * ui_multiplier))
 	var check_height: float = 44.0 if compact_landscape else 54.0 if mobile else 44.0
-	for control in [pause_mute_check, pause_damage_numbers_check, pause_screen_shake_check, pause_force_joystick_check, pause_high_contrast_check]:
+	for control in [pause_mute_check, pause_music_check, pause_sfx_check, pause_damage_numbers_check, pause_screen_shake_check, pause_force_joystick_check, pause_high_contrast_check]:
 		var check := control as CheckBox
 		if check == null:
 			continue
@@ -3220,6 +3234,10 @@ func _sync_audio_controls() -> void:
 		pause_volume_slider.value = float(AudioManager.get("master_volume"))
 	if pause_mute_check != null:
 		pause_mute_check.button_pressed = bool(AudioManager.get("muted"))
+	if pause_music_check != null:
+		pause_music_check.button_pressed = bool(AudioManager.get("music_enabled"))
+	if pause_sfx_check != null:
+		pause_sfx_check.button_pressed = bool(AudioManager.get("sfx_enabled"))
 	_refresh_quick_control_labels()
 	syncing_audio_controls = false
 
@@ -3243,6 +3261,18 @@ func _on_mute_toggled(value: bool) -> void:
 	if syncing_audio_controls or AudioManager == null:
 		return
 	AudioManager.set_muted(value)
+
+
+func _on_music_toggled(value: bool) -> void:
+	if syncing_audio_controls or AudioManager == null:
+		return
+	AudioManager.set_music_enabled(value)
+
+
+func _on_sfx_toggled(value: bool) -> void:
+	if syncing_audio_controls or AudioManager == null:
+		return
+	AudioManager.set_sfx_enabled(value)
 
 
 func _sync_settings_controls() -> void:

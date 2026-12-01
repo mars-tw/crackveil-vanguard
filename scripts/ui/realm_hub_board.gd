@@ -36,6 +36,7 @@ const CELESTIAL_GACHA := preload("res://scripts/services/celestial_gacha_catalog
 const GUILD_RAID := preload("res://scripts/services/guild_raid_catalog.gd")
 const SPECIAL_DROP := preload("res://scripts/services/special_drop_catalog.gd")
 const SPECIAL_TRIAL := preload("res://scripts/services/special_trial_catalog.gd")
+const GACHA_REVEAL := preload("res://scripts/ui/gacha_reveal_overlay.gd")
 
 const ART_PATHS := {
 	"banner_dungeon": "res://assets/art/r58/banner_dungeon.webp",
@@ -940,3 +941,5 @@ func _do_pull(count: int) -> void:
 	var refund := int(res.get("refund_shards", 0))
 	last_pull_note = "%d 連抽｜重複返還 +%d 殘響" % [count, refund] if refund > 0 else "%d 連抽" % count
 	refresh()
+	if is_inside_tree():
+		GACHA_REVEAL.present(get_tree(), last_pull_results, last_pull_note)
