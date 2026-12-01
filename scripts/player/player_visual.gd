@@ -94,8 +94,8 @@ func set_facing_direction(direction: Vector2) -> void:
 	if direction.length_squared() <= 0.001:
 		return
 	facing_direction = direction.normalized()
-	# A pure vertical direction has no horizontal sign; retain its last side.
-	if absf(facing_direction.x) > 0.05:
+	# R68: Wider horizontal deadzone prevents left/right sprite flickering when moving vertically on touch.
+	if absf(facing_direction.x) > 0.24:
 		horizontal_flip = facing_direction.x < 0.0
 	if animated_sprite != null:
 		animated_sprite.flip_h = horizontal_flip

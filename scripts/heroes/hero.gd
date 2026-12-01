@@ -353,8 +353,12 @@ func _physics_process(delta: float) -> void:
 		last_move_direction = desired_velocity.normalized()
 
 	_tick_movement_slow(delta)
-	velocity = desired_velocity.limit_length(move_speed * 1.35) * _movement_multiplier()
-	var stepping := _draw_cut_step_valid()
+	var target_vel := desired_velocity.limit_length(move_speed * 1.35) * _movement_multiplier()
+	# R68: Smooth velocity damping removes micro-twitching on mobile touch & follower arrival
+	# while remaining ultra-snappy (~0.06s full ramp).
+	var accel := maxf(move_speed * 16.0, 1800.0)
+	velocity = velocity.move_toward(target_vel, accel * delta)
+	var stepping := _draw_cut_step_valid() and desired_velocity.length_squared() < 16.0
 	if stepping:
 		velocity = draw_cut_step_direction * minf(draw_cut_step_remaining / maxf(delta, 0.0001), DRAW_CUT_STEP_MAX / DRAW_CUT_ANTICIPATION_SECONDS)
 	var previous_position := global_position
@@ -387,7 +391,10 @@ func _process(delta: float) -> void:
 
 
 func set_move_direction(direction: Vector2) -> void:
-	desired_velocity = direction.normalized() * move_speed
+	if direction.length() < 0.12:
+		desired_velocity = Vector2.ZERO
+		return
+	desired_velocity = direction.limit_length(1.0) * move_speed
 
 
 func _input(event: InputEvent) -> void:

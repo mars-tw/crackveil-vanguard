@@ -104,6 +104,8 @@ func setup(owner_squad: Node) -> void:
 	from_points = to_points
 	morph_age = MORPH_SECONDS
 	_update_bounds()
+	# R68: Hide debug-looking formation bands/dots/lines during normal gameplay.
+	visible = false
 	queue_redraw()
 
 # Local (lateral, back) slot offset -> template frame (+x forward, +y right).

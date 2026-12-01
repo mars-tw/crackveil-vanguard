@@ -217,6 +217,39 @@ static func safe_bottom_padding(viewport_size: Vector2, force_mobile: bool = fal
 	return 10.0 if size.y > size.x else 6.0
 
 
+static func safe_insets(viewport_size: Vector2, force_mobile: bool = false) -> Dictionary:
+	var size := _safe_viewport_size(viewport_size)
+	var mobile := use_mobile_ui(size, force_mobile)
+	var out := {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
+	if not mobile:
+		return out
+	var portrait := size.y > size.x
+	out["top"] = safe_top_padding(size, force_mobile)
+	out["bottom"] = safe_bottom_padding(size, force_mobile)
+	# On real iOS/Android devices (e.g. iPhone 16 Dynamic Island & Home Indicator),
+	# read DisplayServer.get_display_safe_area() and map it into UI layout coordinates.
+	if OS.has_feature("ios") or OS.has_feature("android"):
+		var screen_sz := Vector2(DisplayServer.screen_get_size())
+		var safe_rect := DisplayServer.get_display_safe_area()
+		if screen_sz.x > 0.0 and screen_sz.y > 0.0 and safe_rect.size.x > 0.0 and safe_rect.size.y > 0.0:
+			var sx := size.x / screen_sz.x
+			var sy := size.y / screen_sz.y
+			out["left"] = maxf(float(out["left"]), float(safe_rect.position.x) * sx)
+			out["top"] = maxf(float(out["top"]), float(safe_rect.position.y) * sy)
+			out["right"] = maxf(float(out["right"]), float(screen_sz.x - safe_rect.end.x) * sx)
+			out["bottom"] = maxf(float(out["bottom"]), float(screen_sz.y - safe_rect.end.y) * sy)
+		if OS.has_feature("ios"):
+			# Conservative floor for notched / Dynamic Island iPhones if safe_rect reports 0 during rotation frame
+			if portrait:
+				out["top"] = maxf(float(out["top"]), 44.0)
+				out["bottom"] = maxf(float(out["bottom"]), 24.0)
+			else:
+				out["left"] = maxf(float(out["left"]), 36.0)
+				out["right"] = maxf(float(out["right"]), 36.0)
+				out["bottom"] = maxf(float(out["bottom"]), 18.0)
+	return out
+
+
 static func ability_button_size(viewport_size: Vector2, force_mobile: bool = false) -> float:
 	if not use_mobile_ui(viewport_size, force_mobile):
 		return 68.0 if _safe_viewport_size(viewport_size).y > _safe_viewport_size(viewport_size).x else 62.0

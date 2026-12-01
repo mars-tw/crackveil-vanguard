@@ -426,16 +426,8 @@ func _ensure_foot_layer() -> void:
 	add_child(foot_layer)
 
 func _draw_foot_markers() -> void:
-	if leader == null or not is_instance_valid(leader) or not GameManager.game_running:
-		return
-	for member in get_members():
-		if not is_instance_valid(member) or not bool(member.get("is_alive")):
-			continue
-		var foot: Vector2 = foot_layer.to_local(member.global_position) + Vector2(0, 18)
-		var radius := 13.0 if member == leader else 10.0
-		foot_layer.draw_circle(foot, radius + 3.2, Color(0.02, 0.04, 0.07, 0.96))
-		foot_layer.draw_arc(foot, radius, 0.0, TAU, 28, Color("f6e7b8"), 2.8, true)
-		foot_layer.draw_circle(foot, radius - 2.2, Color("e8fbff", 0.98))
+	# R68: Removed debug bullseye foot dots that overlapped hero sprites during gameplay.
+	return
 
 func get_formation_id() -> String:
 	return formation_id
@@ -592,53 +584,7 @@ func _draw() -> void:
 	bond_text_layer.queue_redraw()
 	if leader == null or not is_instance_valid(leader) or not GameManager.game_running:
 		return
-	# R53 (B1): the marks on the ground take the ground template's colour (the
-	# wedge's pale lemon, not the HUD's orange-red), so nothing of ours on the
-	# field shares the enemy cues' red family (combat_lines.gd).
-	var color: Color = GROUND_TEMPLATE.COLORS.get(formation_id, get_formation_definition().get("color", Color.WHITE))
-	var origin := to_local(leader.global_position)
-	var forward: Vector2 = leader.get_locomotion_facing_direction()
-	# R54: while the bud's "走N秒" hint is up, it is the only direction mark.
-	if is_instance_valid(nearest_threat) and nearest_threat.is_active and not LINES.bloom_walk_hint_up(self):
-		var point := to_local(nearest_threat.global_position)
-		draw_arc(point,22,0,TAU,28,Color("ff586f"),2.0,true)
-		draw_polyline(PackedVector2Array([point+Vector2(-9,-42),point+Vector2(0,-32),point+Vector2(9,-42)]),Color("ff8999"),3,true)
-	if formation_id == "ring":
-		# This boundary is the exact spatial cover test below.
-		draw_circle(origin, RING_INNER_RADIUS, Color(color, 0.055))
-		draw_arc(origin, RING_INNER_RADIUS, 0, TAU, 64, Color(color, formation_link_alpha()), 2.2, true)
-		for angle in range(8):
-			var point := origin + Vector2.from_angle(angle * TAU / 8) * RING_INNER_RADIUS
-			draw_line(point - Vector2(4, 0), point + Vector2(4, 0), color, 2, true)
-	# R53 (B1): no second wedge V here. The R42 thin V (tip 135 px ahead, the
-	# captain at its open end) doubled the ground template's V; the template
-	# now draws the wedge as a small V with the captain at its point. The small
-	# chevrons at each member's feet went too (more arrows); foot rings stay.
-	for member in get_members():
-		if not is_instance_valid(member) or not member.is_alive:
-			continue
-		var point := to_local(member.global_position)
-		var foot := point + Vector2(0, 14)
-		draw_arc(foot, 14.5, 0, TAU, 24, Color(0.01, 0.03, 0.06, 0.92), 3.5, true)
-		draw_circle(foot, 13.0, Color(color, 0.18))
-		draw_arc(foot, 13.0, 0, TAU, 24, Color(color, 0.75), 1.8, true)
-		# R54: one pale dot per member, so a packed ring still counts.
-		draw_circle(foot, 5.5, Color(0.02, 0.05, 0.08, 0.96))
-		draw_circle(foot, 3.2, Color("e8fbff", 0.96))
-		# Captain uses a double diamond, companions a small formation ring.
-		if member == leader:
-			var diamond := PackedVector2Array([point + Vector2(0,-17),point + Vector2(23,0),point + Vector2(0,13),point + Vector2(-23,0),point + Vector2(0,-17)])
-			draw_polyline(diamond, Color("dcf9ff"), 2.2, true)
-		else:
-			draw_arc(point, 16, 0, TAU, 24, Color(color,0.85), 1.8, true)
-		if formation_id == "scatter" and member == leader:
-			# R11: only the captain shows the pickup radius; eight overlapping dashed
-			# rings filled the artillery stage with green strokes.
-			var radius: float = member.get_pickup_radius()
-			for segment in range(12):
-				draw_arc(point, radius, segment * TAU / 12, (segment + 0.55) * TAU / 12, 4, Color(color, scatter_ring_alpha()), 1.8, true)
-	if formation_indicator_timer > 0.0:
-		_draw_formation_switch(origin, forward, color)
+	# R68: Keep battlefield clean — no wireframe formation rings, anchor dots, or tether lines.
 	if bond_reveal_timer > 0:
 		for definition in active_bonds.values():
 			var a: Node = get_member_by_id(definition.hero_ids[0])
@@ -653,21 +599,11 @@ func _draw() -> void:
 			var fb: Node = get_member_by_id(str(definition.hero_ids[1]))
 			if fa is Node2D and fb is Node2D and is_instance_valid(fa) and is_instance_valid(fb):
 				var flash_a := bond_flash_alpha()
-				draw_line(to_local(fa.global_position), to_local(fb.global_position), Color(0.05, 0.02, 0.10, 0.85 * flash_a), 9, true)
-				draw_line(to_local(fa.global_position), to_local(fb.global_position), Color(1.0, 0.92, 0.55, flash_a), 4.5, true)
-				for member in [fa, fb]:
-					draw_arc(to_local(member.global_position), 30.0 + (1.0 - flash_a) * 14.0, 0, TAU, 28, Color(1.0, 0.92, 0.55, flash_a), 3.5, true)
 				var mid := (to_local(fa.global_position) + to_local(fb.global_position)) * 0.5 + Vector2(-160, -34)
-				# R16: the bond line yields to the switch card and seal badges that
-				# fire on the same formation switch; the gold link still shows.
 				var text_screen := get_viewport().get_canvas_transform() * get_global_transform() * (mid + Vector2(160, -8))
 				if bond_flash_text != "" and not Enemy.label_area_reserved(text_screen, 40.0):
-					# R39: the words go to a layer above the heroes, on a dark plate,
-					# so a member walking past no longer cuts the line in half.
 					bond_text_at = mid
 					bond_text_alpha = flash_a
-				for member in [fa, fb]:
-					draw_arc(to_local(member.global_position),23,0,TAU,28,Color("e4b7ff"),2.5,true)
 
 
 # Switch moment: the ground motif of the new formation spreads from the

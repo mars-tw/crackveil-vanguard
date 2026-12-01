@@ -55,7 +55,9 @@ const VALID_TABS := [
 ]
 
 var active_tab: String = "village"
+var village_sub: String = "quests"
 var portal_sub: String = "maps"
+var honor_sub: String = "ads"
 var gacha_pool_filter: String = "all"
 var leaderboard_filter: String = "total"
 var last_pull_results: Array = []
@@ -63,9 +65,18 @@ var last_pull_note: String = ""
 var last_action_note: String = ""
 
 func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 10)
 	refresh()
+
+func _apply_touch_scroll_pass(node: Node) -> void:
+	for child in node.get_children():
+		if child is Label or child is TextureRect or child is ProgressBar:
+			(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		elif child is Control:
+			(child as Control).mouse_filter = Control.MOUSE_FILTER_PASS
+		_apply_touch_scroll_pass(child)
 
 func _station_for_tab(tab_id: String) -> String:
 	match tab_id:
@@ -83,23 +94,26 @@ func _station_for_tab(tab_id: String) -> String:
 func _text(value: String, font_size: int = 14, color: Color = Color("eaf7ff")) -> Label:
 	var label := Label.new()
 	label.text = value
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
 
-func _button(value: String, min_h: float = 42.0) -> Button:
+func _button(value: String, min_h: float = 44.0) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.clip_text = true
-	button.custom_minimum_size = Vector2(0.0, min_h)
+	button.mouse_filter = Control.MOUSE_FILTER_PASS
+	button.custom_minimum_size = Vector2(0.0, maxf(min_h, 42.0))
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 14)
 	return button
 
 func _card(border: Color = Color("5c8fb0")) -> PanelContainer:
 	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("0e2133")
@@ -156,6 +170,12 @@ func set_tab(tab_id: String) -> void:
 		active_tab = tab_id
 		if tab_id in ["dungeon", "tower", "boss", "bonus"]:
 			portal_sub = tab_id
+		elif tab_id == "ads":
+			honor_sub = "ads"
+		elif tab_id == "pvp":
+			honor_sub = "rank"
+		elif tab_id in ["village", "bounty"]:
+			village_sub = "quests"
 		refresh()
 
 func refresh() -> void:
@@ -238,6 +258,7 @@ func refresh() -> void:
 			_build_altar_station()
 		"honor":
 			_build_honor_station()
+	_apply_touch_scroll_pass(self)
 	content_refreshed.emit()
 
 func _build_village_station(vprog: Dictionary) -> void:
@@ -284,34 +305,52 @@ func _build_village_station(vprog: Dictionary) -> void:
 	cbox.add_child(checkin_btn)
 	add_child(checkin_card)
 
-	# Abyss Expedition Squad Dispatch right inside Outpost Village
-	var exp_power := ABYSS_EXPEDITION.compute_squad_power(MetaProgress)
-	var vlv := int(vprog.level)
-	add_child(_text("深淵遠征隊・派遣隨從賺抽卡資源（目前遠征戰力 %d｜已完成 %d 次）" % [exp_power, int(MetaProgress.expedition_clears)], 14, Color("5ec8ff")))
-	for route in ABYSS_EXPEDITION.all_routes():
-		var rid := str(route.id)
-		var req_lv := int(route.req_level)
-		var unlocked := vlv >= req_lv
-		var mult := ABYSS_EXPEDITION.bonus_multiplier(exp_power, int(route.req_power))
-		var ecard := _card(Color("5ec8ff") if unlocked else Color("49657a"))
-		ecard.name = "Expedition_" + rid
-		var ebox := VBoxContainer.new()
-		ebox.add_theme_constant_override("separation", 4)
-		ecard.add_child(ebox)
-		ebox.add_child(_text("%s（Lv.%d｜倍率 %.1f×｜殘響 +%d・券 +%d・核心 +%d）" % [str(route.name), req_lv, mult, int(round(float(route.shards) * mult)), int(route.tickets), int(route.reforge_cores)], 13, Color("ffe38a") if unlocked else Color("9cb6c9")))
-		ebox.add_child(_text(str(route.desc), 12, Color("b9d3e3")))
-		var ebtn := _button("立即派遣遠征（已完成 %d 次）" % int(MetaProgress.expedition_clears_by_id.get(rid, 0)) if unlocked else "冒險等級 Lv.%d 解鎖" % req_lv, 38.0)
-		ebtn.name = "Dispatch_" + rid
-		ebtn.disabled = not unlocked
-		ebtn.pressed.connect(func():
-			var res := MetaProgress.dispatch_abyss_expedition(rid)
-			if bool(res.get("ok", false)):
-				last_action_note = "遠征凱旋（%.1f×）：殘響 +%d・券 +%d・核心 +%d" % [float(res.mult), int(res.shards), int(res.tickets), int(res.cores)]
+	# Clean 2-pill switcher inside Village: 任務懸賞 (default!) | 深淵遠征
+	var v_sub := HBoxContainer.new()
+	v_sub.name = "VillageSubTabs"
+	v_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v_sub.add_theme_constant_override("separation", 6)
+	for entry in [["quests", "任務懸賞"], ["expedition", "深淵遠征"]]:
+		var sk := str(entry[0])
+		var sb := _button(str(entry[1]), 42.0)
+		sb.name = "VillageSub_" + sk
+		TAB_STYLE.apply(sb, village_sub == sk)
+		sb.pressed.connect(func():
+			village_sub = sk
 			refresh())
-		ebox.add_child(ebtn)
-		add_child(ecard)
+		v_sub.add_child(sb)
+	add_child(v_sub)
 
-	# Tutorial + Long Quests + Refreshable Bounties
+	if village_sub == "expedition":
+		# Abyss Expedition Squad Dispatch
+		var exp_power := ABYSS_EXPEDITION.compute_squad_power(MetaProgress)
+		var vlv := int(vprog.level)
+		add_child(_text("深淵遠征隊・派遣隨從賺抽卡資源（目前遠征戰力 %d｜已完成 %d 次）" % [exp_power, int(MetaProgress.expedition_clears)], 14, Color("5ec8ff")))
+		for route in ABYSS_EXPEDITION.all_routes():
+			var rid := str(route.id)
+			var req_lv := int(route.req_level)
+			var unlocked := vlv >= req_lv
+			var mult := ABYSS_EXPEDITION.bonus_multiplier(exp_power, int(route.req_power))
+			var ecard := _card(Color("5ec8ff") if unlocked else Color("49657a"))
+			ecard.name = "Expedition_" + rid
+			var ebox := VBoxContainer.new()
+			ebox.add_theme_constant_override("separation", 4)
+			ecard.add_child(ebox)
+			ebox.add_child(_text("%s（Lv.%d｜倍率 %.1f×｜殘響 +%d・券 +%d・核心 +%d）" % [str(route.name), req_lv, mult, int(round(float(route.shards) * mult)), int(route.tickets), int(route.reforge_cores)], 13, Color("ffe38a") if unlocked else Color("9cb6c9")))
+			ebox.add_child(_text(str(route.desc), 12, Color("b9d3e3")))
+			var ebtn := _button("立即派遣遠征（已完成 %d 次）" % int(MetaProgress.expedition_clears_by_id.get(rid, 0)) if unlocked else "冒險等級 Lv.%d 解鎖" % req_lv, 42.0)
+			ebtn.name = "Dispatch_" + rid
+			ebtn.disabled = not unlocked
+			ebtn.pressed.connect(func():
+				var res := MetaProgress.dispatch_abyss_expedition(rid)
+				if bool(res.get("ok", false)):
+					last_action_note = "遠征凱旋（%.1f×）：殘響 +%d・券 +%d・核心 +%d" % [float(res.mult), int(res.shards), int(res.tickets), int(res.cores)]
+				refresh())
+			ebox.add_child(ebtn)
+			add_child(ecard)
+		return
+
+	# Tutorial + Long Quests + Refreshable Bounties (Immediately visible on tap!)
 	add_child(_text("新手教學引導任務", 14, Color("ffe38a")))
 	for q in MetaProgress.get_campaign_quest_rows("tutorial"):
 		_add_campaign_quest_card(q, Color("ffcf5c"))
@@ -734,14 +773,73 @@ func _build_altar_station() -> void:
 		add_child(card)
 
 func _build_honor_station() -> void:
-	# 0. Guild Co-op Raid (3 stages)
+	# Clean 3-pill switcher inside Honor & Supply: 百倍廣告 (default! 1-tap reachable) | 公會排行 | 賽季軌跡
+	var h_sub := HBoxContainer.new()
+	h_sub.name = "HonorSubTabs"
+	h_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h_sub.add_theme_constant_override("separation", 6)
+	for entry in [["ads", "百倍廣告"], ["rank", "公會排行"], ["season", "賽季軌跡"]]:
+		var hk := str(entry[0])
+		var hb := _button(str(entry[1]), 42.0)
+		hb.name = "HonorSub_" + hk
+		TAB_STYLE.apply(hb, honor_sub == hk)
+		hb.pressed.connect(func():
+			honor_sub = hk
+			refresh())
+		h_sub.add_child(hb)
+	add_child(h_sub)
+
+	if honor_sub == "ads":
+		# 100x Optional Rewarded Supply right at the TOP — zero scrolling needed!
+		add_child(_banner("banner_gacha", "emblem_ad100x", "百倍爽玩補給 ×100", AD_REWARDS.runtime_mode_label(), Color("ffcf5c")))
+		for offer in AD_REWARDS.all_offers():
+			var oid := str(offer.id)
+			var card := _card(Color(str(offer.color)))
+			card.name = "AdOffer_" + oid
+			var box := VBoxContainer.new()
+			box.add_theme_constant_override("separation", 4)
+			card.add_child(box)
+			box.add_child(_text("[%s] %s" % [str(offer.badge), str(offer.name)], 14, Color(str(offer.color))))
+			var btn := _button("觀看廣告・領取 ×100 補給", 46.0)
+			btn.name = "AdBtn_" + oid
+			btn.pressed.connect(func():
+				var res := MetaProgress.claim_ad_reward(oid)
+				if bool(res.get("ok", false)):
+					last_action_note = "百倍補給入袋！%s" % str(res.name)
+				refresh())
+			box.add_child(btn)
+			add_child(card)
+		return
+
+	if honor_sub == "season":
+		var scard := _card(Color("8ae0b2"))
+		var sbox := VBoxContainer.new()
+		sbox.add_theme_constant_override("separation", 5)
+		scard.add_child(sbox)
+		sbox.add_child(_text("賽季免費試煉軌跡（目前賽季經驗 %d）" % MetaProgress.season_xp, 14, Color("ffe38a")))
+		for t in SEASON.all_tiers():
+			var tid := int(t.tier)
+			var claimed := MetaProgress.season_claimed_tiers.has(tid)
+			var ready := (not claimed) and MetaProgress.season_xp >= int(t.xp)
+			var tbtn := _button("%s（%d 經驗）%s" % [str(t.name), int(t.xp), "已領取" if claimed else ("立即領取" if ready else "進行中")], 42.0)
+			tbtn.disabled = not ready
+			tbtn.pressed.connect(func():
+				var res := MetaProgress.claim_season_tier(tid)
+				if bool(res.get("ok", false)):
+					last_action_note = "賽季獎勵：殘響 +%d・券 +%d・核心 +%d" % [int(res.shards), int(res.tickets), int(res.cores)]
+				refresh())
+			sbox.add_child(tbtn)
+		add_child(scard)
+		return
+
+	# honor_sub == "rank": Guild Co-op Raid + PvP + Leaderboard
 	var gcard := _card(Color("ffcf5c"))
 	gcard.name = "GuildRaidCard"
 	var gbox := VBoxContainer.new()
 	gbox.add_theme_constant_override("separation", 5)
 	gcard.add_child(gbox)
 	gbox.add_child(_text("公會協作討伐（累計總傷害 %d｜已出擊 %d 次）" % [MetaProgress.guild_raid_damage, MetaProgress.guild_raid_strikes], 14, Color("ffe38a")))
-	var strike_btn := _button("公會支援出擊（預計傷害 %d｜殘響 +140）" % GUILD_RAID.strike_damage(MetaProgress), 40.0)
+	var strike_btn := _button("公會支援出擊（預計傷害 %d｜殘響 +140）" % GUILD_RAID.strike_damage(MetaProgress), 42.0)
 	strike_btn.name = "GuildRaidStrike"
 	strike_btn.pressed.connect(func():
 		var res := MetaProgress.strike_guild_raid()
@@ -755,7 +853,7 @@ func _build_honor_station() -> void:
 		var sid := str(st.id)
 		var claimed := MetaProgress.guild_raid_claimed.has(sid)
 		var ready := (not claimed) and MetaProgress.guild_raid_damage >= int(st.target_damage)
-		var sbtn := _button("已領" if claimed else ("%d傷領%d券" % [int(st.target_damage), int(st.tickets)]), 34.0)
+		var sbtn := _button("已領" if claimed else ("%d傷領%d券" % [int(st.target_damage), int(st.tickets)]), 42.0)
 		sbtn.name = "GuildStage_" + sid
 		sbtn.disabled = not ready
 		sbtn.pressed.connect(func():
@@ -767,7 +865,6 @@ func _build_honor_station() -> void:
 	gbox.add_child(gs_row)
 	add_child(gcard)
 
-	# 1. PvP + Leaderboard
 	_build_pvp_cards()
 	var lb_card := _card(Color("6fd4ff"))
 	var lbox := VBoxContainer.new()
@@ -777,7 +874,7 @@ func _build_honor_station() -> void:
 	var lb_tabs := HBoxContainer.new()
 	lb_tabs.add_theme_constant_override("separation", 6)
 	for entry in [["total", "累計刷怪"], ["best", "單局最高"], ["pvp", "PvP 積分"]]:
-		var b := _button(entry[1], 34.0)
+		var b := _button(entry[1], 42.0)
 		TAB_STYLE.apply(b, leaderboard_filter == entry[0])
 		b.pressed.connect(func():
 			leaderboard_filter = entry[0]
@@ -789,24 +886,6 @@ func _build_honor_station() -> void:
 		var is_p := bool(item.is_player)
 		lbox.add_child(_text("#%d　%s%s　—　%d" % [int(item.rank), str(item.name), "（你）" if is_p else "", int(item.score)], 12, Color("ffcf5c") if is_p else Color("d8eaf5")))
 	add_child(lb_card)
-
-	# 2. 100x Optional Rewarded Supply
-	add_child(_banner("banner_gacha", "emblem_ad100x", "百倍爽玩補給 ×100", AD_REWARDS.runtime_mode_label(), Color("ffcf5c")))
-	for offer in AD_REWARDS.all_offers():
-		var oid := str(offer.id)
-		var card := _card(Color(str(offer.color)))
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 4)
-		card.add_child(box)
-		box.add_child(_text("[%s] %s" % [str(offer.badge), str(offer.name)], 14, Color(str(offer.color))))
-		var btn := _button("領取 ×100 補給", 40.0)
-		btn.pressed.connect(func():
-			var res := MetaProgress.claim_ad_reward(oid)
-			if bool(res.get("ok", false)):
-				last_action_note = "百倍補給入袋！%s" % str(res.name)
-			refresh())
-		box.add_child(btn)
-		add_child(card)
 
 func _build_pvp_cards() -> void:
 	var power := MetaProgress.get_squad_combat_power()

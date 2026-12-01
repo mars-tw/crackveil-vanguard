@@ -44,7 +44,9 @@ func _physics_process(_delta: float) -> void:
 	if squad_manager.has_method("get_follower_speed_multiplier"):
 		# Formation speed is already applied in Hero._movement_multiplier; only the scout bonus is extra here.
 		max_speed *= float(squad_manager.get_follower_speed_multiplier()) / maxf(0.01, float(squad_manager.get_formation_speed_multiplier()))
-	hero.set_desired_velocity(to_target.normalized() * max_speed)
+	# R68: Smooth proportional arrival damping eliminates bang-bang jitter around formation slots.
+	var slow_factor := clampf((distance - arrival_distance) / 36.0, 0.0, 1.0)
+	hero.set_desired_velocity(to_target.normalized() * (max_speed * slow_factor))
 
 func _separated_goal(goal: Vector2) -> Vector2:
 	if not squad_manager.has_method("get_members"):

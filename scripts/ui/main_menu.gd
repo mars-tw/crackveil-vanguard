@@ -298,6 +298,8 @@ func _build_ui() -> void:
 	side_scroll = ScrollContainer.new()
 	side_scroll.name = "SideScroll"
 	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side_scroll.scroll_deadzone = 12
+	side_scroll.follow_focus = false
 	side_panel.add_child(side_scroll)
 
 	side_content = VBoxContainer.new()
@@ -1008,11 +1010,16 @@ func _apply_responsive_layout() -> void:
 	viewport_size = MOBILE_TUNING.apply_web_canvas_scale(ui_layer, viewport_size, root)
 	var portrait := viewport_size.y > viewport_size.x
 	var mobile := MOBILE_TUNING.use_mobile_ui(viewport_size)
+	var insets := MOBILE_TUNING.safe_insets(viewport_size)
+	var safe_top := float(insets.top)
+	var safe_bottom := float(insets.bottom)
+	var safe_left := float(insets.left)
+	var safe_right := float(insets.right)
 	var margin := 28.0 if not portrait else 18.0
 	if mobile:
-		margin = 18.0 if portrait else 16.0
+		margin = 16.0 if portrait else 14.0
 	var touch_height := MOBILE_TUNING.touch_target(viewport_size)
-	var button_height := (56.0 if mobile and not portrait else 64.0) if mobile else 48.0
+	var button_height := (52.0 if mobile and not portrait else 60.0) if mobile else 48.0
 	var button_gap := 8.0 if mobile else 10.0
 	var ui_multiplier := _ui_scale_multiplier()
 	if key_art != null:
@@ -1038,8 +1045,8 @@ func _apply_responsive_layout() -> void:
 	var mobile_logo_text := "CRACKVEIL\nVANGUARD" if portrait else "CRACKVEIL VANGUARD"
 	logo_label.text = mobile_logo_text if mobile else "CRACKVEIL VANGUARD"
 	logo_glow_label.text = logo_label.text
-	var logo_top := 34.0 if mobile and portrait else 4.0 if mobile else (44.0 if not portrait else 29.0)
-	var logo_height := 142.0 if mobile and portrait else 46.0 if mobile else 66.0
+	var logo_top := (safe_top + 12.0) if mobile and portrait else (safe_top + 4.0) if mobile else (44.0 if not portrait else 29.0)
+	var logo_height := 118.0 if mobile and portrait else 42.0 if mobile else 66.0
 	logo_label.offset_top = logo_top
 	logo_label.offset_bottom = logo_top + logo_height
 	logo_label.add_theme_font_size_override("font_size", (36 if portrait else 20) if mobile else (48 if not portrait else 32))
@@ -1049,18 +1056,18 @@ func _apply_responsive_layout() -> void:
 	logo_glow_label.add_theme_font_size_override("font_size", (36 if portrait else 20) if mobile else (48 if not portrait else 32))
 
 	menu_box.add_theme_constant_override("separation", button_gap)
-	var menu_width: float = min(max(320.0, viewport_size.x * 0.9), viewport_size.x - margin * 2.0) if mobile and portrait else min(320.0, viewport_size.x * 0.42) if mobile else 270.0
-	var menu_x := (viewport_size.x - menu_width) * 0.5 if mobile and portrait else margin
-	var menu_y := logo_label.offset_bottom + 102.0 if mobile and portrait else logo_label.offset_bottom + 4.0 if mobile else 164.0 if not portrait else 108.0
+	var usable_w := maxf(240.0, viewport_size.x - safe_left - safe_right - margin * 2.0)
+	var menu_width: float = min(max(300.0, usable_w * 0.94), usable_w) if mobile and portrait else min(320.0, usable_w * 0.44) if mobile else 270.0
+	var menu_x := safe_left + margin + (usable_w - menu_width) * 0.5 if mobile and portrait else (safe_left + margin)
+	var menu_y := logo_label.offset_bottom + 72.0 if mobile and portrait else logo_label.offset_bottom + 6.0 if mobile else 164.0 if not portrait else 108.0
 	var menu_button_count := menu_box.get_child_count()
 	var menu_block_height := button_height * float(menu_button_count) + button_gap * float(max(0, menu_button_count - 1))
 	if mobile and portrait:
-		# 直式：選單＋種子列整塊垂直置中，底部保留安全區——行動瀏覽器動態工具列
-		# 會吃掉視口下緣，固定 top 偏移會把種子列排進被遮蓋帶
+		# 直式：選單＋種子列整塊垂直置中，上下保留 iPhone 動態島與底部安全區
 		var seed_block_height := touch_height + 16.0
-		var bottom_reserve := maxf(viewport_size.y * 0.085, 64.0)
-		var top_min := logo_label.offset_bottom + 24.0
-		var centered_y := (viewport_size.y - (menu_block_height + seed_block_height)) * 0.5
+		var bottom_reserve := maxf(safe_bottom + 24.0, maxf(viewport_size.y * 0.075, 56.0))
+		var top_min := logo_label.offset_bottom + 18.0
+		var centered_y := (viewport_size.y - safe_bottom - (menu_block_height + seed_block_height)) * 0.5
 		menu_y = clampf(centered_y, top_min, maxf(top_min, viewport_size.y - menu_block_height - seed_block_height - bottom_reserve))
 	menu_box.size = Vector2(menu_width, menu_block_height)
 	menu_box.position = Vector2(menu_x, menu_y)
@@ -1106,22 +1113,17 @@ func _apply_responsive_layout() -> void:
 		panel_y = 96.0
 	var panel_x := viewport_size.x - panel_width - margin
 	if mobile:
-		if portrait:
-			# R29 P0-1：面板為模態（backdrop 蓋住選單），直向可抬到近頂端換取控制垂直空間。
-			panel_width = viewport_size.x - margin * 2.0
-			panel_x = margin
-			panel_y = maxf(40.0, viewport_size.y * 0.075)
-			panel_height = max(360.0, viewport_size.y - panel_y - margin)
-		else:
-			panel_width = max(300.0, viewport_size.x - menu_width - margin * 3.0)
-			panel_x = menu_box.position.x + menu_width + margin
-			panel_y = menu_y
-			panel_height = max(190.0, viewport_size.y - panel_y - margin)
+		# R68: On mobile (both iPhone 16 portrait & landscape), open SidePanel as a
+		# full safe-area modal sheet so quests/gacha/ads are never squeezed or clipped.
+		panel_x = safe_left + 10.0
+		panel_y = safe_top + 8.0
+		panel_width = viewport_size.x - safe_left - safe_right - 20.0
+		panel_height = viewport_size.y - safe_top - safe_bottom - 16.0
 	# R29 P0-1b：面板寬統一收口 ≤ viewport−24px，任何檔位不得水平溢出。
 	# R29.1 L1：加 160px 正值下限——極小視口不得算出零寬/負寬面板。
-	panel_width = maxf(minf(panel_width, viewport_size.x - 24.0), 160.0)
-	panel_x = clampf(panel_x, 12.0, maxf(12.0, viewport_size.x - panel_width - 12.0))
-	var available_panel_height: float = max(1.0, viewport_size.y - panel_y - margin)
+	panel_width = maxf(minf(panel_width, viewport_size.x - safe_left - safe_right - 20.0), 160.0)
+	panel_x = clampf(panel_x, safe_left + 10.0, maxf(safe_left + 10.0, viewport_size.x - safe_right - panel_width - 10.0))
+	var available_panel_height: float = max(1.0, viewport_size.y - panel_y - maxf(safe_bottom + 8.0, margin if not mobile else 8.0))
 	var minimum_panel_height: float = min(260.0 if not mobile else 164.0, available_panel_height)
 	panel_height = clamp(panel_height, minimum_panel_height, available_panel_height)
 	if panel_backdrop != null:

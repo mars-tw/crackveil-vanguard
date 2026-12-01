@@ -35,6 +35,7 @@ var theme_label: Label
 var time_label: Label
 var score_label: Label
 var pause_button: Button
+var hud_village_button: Button
 var quick_controls: Control
 var quick_mute_button: Button
 var quick_screen_shake_button: Button
@@ -496,6 +497,22 @@ func _build_ui() -> void:
 	pause_button.pressed.connect(_on_pause_button_pressed)
 	root.add_child(pause_button)
 
+	hud_village_button = Button.new()
+	hud_village_button.name = "HudVillageButton"
+	hud_village_button.text = "村莊"
+	hud_village_button.clip_text = true
+	hud_village_button.anchor_left = 1.0
+	hud_village_button.anchor_right = 1.0
+	hud_village_button.offset_left = -168.0
+	hud_village_button.offset_right = -96.0
+	hud_village_button.offset_top = 10.0
+	hud_village_button.offset_bottom = 50.0
+	hud_village_button.pressed.connect(func():
+		_reset_touch_input()
+		GameManager.set_manual_pause(true)
+		_show_pause_tab("village"))
+	root.add_child(hud_village_button)
+
 	_build_quick_controls()
 
 	version_label = Label.new()
@@ -817,6 +834,8 @@ func _build_pause_overlay() -> void:
 	pause_scroll = ScrollContainer.new()
 	pause_scroll.name = "PausePageScroll"
 	pause_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pause_scroll.scroll_deadzone = 12
+	pause_scroll.follow_focus = false
 	pause_overlay.add_child(pause_scroll)
 
 	pause_content = VBoxContainer.new()
@@ -1347,67 +1366,86 @@ func _apply_responsive_layout() -> void:
 	version_label.offset_bottom = -8.0
 	version_label.add_theme_font_size_override("font_size", 11 if portrait else 12)
 
+	var insets := MOBILE_TUNING.safe_insets(viewport_size)
+	var safe_l := float(insets.left)
+	var safe_r := float(insets.right)
+	var safe_t := maxf(safe_top, float(insets.top))
+	var safe_b := maxf(MOBILE_TUNING.safe_bottom_padding(viewport_size), float(insets.bottom))
+
 	pause_button.anchor_left = 1.0
 	pause_button.anchor_right = 1.0
-	var pause_width: float = max(touch_height, 104.0) if mobile and portrait else max(touch_height, 116.0) if mobile else 74.0
-	pause_button.offset_left = -(pause_width + margin) if mobile else -88.0
-	pause_button.offset_right = -margin
-	pause_button.offset_top = safe_top if mobile else 10.0
+	var pause_width: float = max(touch_height, 84.0) if mobile and portrait else max(touch_height, 92.0) if mobile else 74.0
+	pause_button.offset_left = -(pause_width + margin + safe_r) if mobile else -88.0
+	pause_button.offset_right = -(margin + safe_r) if mobile else -margin
+	pause_button.offset_top = safe_t if mobile else 10.0
 	pause_button.offset_bottom = pause_button.offset_top + (touch_height if mobile else 40.0)
 	pause_button.visible = not (pause_overlay != null and pause_overlay.visible)
 	pause_button.disabled = pause_overlay != null and pause_overlay.visible
 
+	if hud_village_button != null:
+		hud_village_button.anchor_left = 1.0
+		hud_village_button.anchor_right = 1.0
+		var v_width: float = max(touch_height, 84.0) if mobile else 74.0
+		hud_village_button.offset_right = pause_button.offset_left - 8.0
+		hud_village_button.offset_left = hud_village_button.offset_right - v_width
+		hud_village_button.offset_top = pause_button.offset_top
+		hud_village_button.offset_bottom = pause_button.offset_bottom
+		hud_village_button.visible = pause_button.visible
+		hud_village_button.disabled = pause_button.disabled
+		if MetaProgress != null and MetaProgress.has_method("get_village_badges"):
+			var tot_b := int(MetaProgress.get_village_badges().get("total_claimable", 0))
+			hud_village_button.text = "村莊(%d)" % tot_b if tot_b > 0 else "村莊"
+
+	var overlay_width: float = min(viewport_size.x - safe_l - safe_r - (20.0 if mobile else 48.0), 560.0 if mobile else 580.0)
+	var overlay_height: float = min(viewport_size.y - safe_t - safe_b - (16.0 if mobile else 44.0), 740.0 if mobile else 640.0)
+	var compact_land := mobile and not portrait and overlay_height < 420.0
 	if pause_overlay != null:
-		var side_inset: float = 32.0 if mobile else 48.0
-		var overlay_width: float = min(viewport_size.x - side_inset, 520.0 if mobile else 540.0)
-		var overlay_height: float = min(viewport_size.y - (24.0 if mobile else 44.0), 680.0 if mobile else 610.0)
 		pause_overlay.anchor_left = 0.5
 		pause_overlay.anchor_right = 0.5
 		pause_overlay.anchor_top = 0.5
 		pause_overlay.anchor_bottom = 0.5
-		pause_overlay.offset_left = -overlay_width * 0.5
-		pause_overlay.offset_right = overlay_width * 0.5
-		pause_overlay.offset_top = -overlay_height * 0.5
-		pause_overlay.offset_bottom = overlay_height * 0.5
+		var cx_shift := (safe_l - safe_r) * 0.5
+		var cy_shift := (safe_t - safe_b) * 0.5
+		pause_overlay.offset_left = cx_shift - overlay_width * 0.5
+		pause_overlay.offset_right = cx_shift + overlay_width * 0.5
+		pause_overlay.offset_top = cy_shift - overlay_height * 0.5
+		pause_overlay.offset_bottom = cy_shift + overlay_height * 0.5
 
 		if pause_title_label != null:
-			pause_title_label.position = Vector2(18.0, 10.0)
-			pause_title_label.size = Vector2(max(1.0, overlay_width - 36.0), 34.0)
-			pause_title_label.add_theme_font_size_override("font_size", 24 if not mobile else 22)
+			pause_title_label.position = Vector2(14.0, 6.0 if compact_land else 10.0)
+			pause_title_label.size = Vector2(max(1.0, overlay_width - 28.0), 26.0 if compact_land else 34.0)
+			pause_title_label.add_theme_font_size_override("font_size", 18 if compact_land else (22 if mobile else 24))
 		if pause_tab_bar != null:
-			# Keep a deliberate title-to-tabs gap at maximum UI scale. The glyph
-			# extends beyond its centered Label box in the CJK font.
-			pause_tab_bar.position = Vector2(18.0, 78.0)
-			pause_tab_bar.size = Vector2(max(1.0, overlay_width - 36.0), 50.0 if mobile else 48.0)
-			var tab_width: float = max(78.0, (overlay_width - 48.0) / 3.0)
+			var tab_y := 38.0 if compact_land else 54.0
+			var tab_h := 40.0 if compact_land else (46.0 if mobile else 44.0)
+			pause_tab_bar.position = Vector2(14.0, tab_y)
+			pause_tab_bar.size = Vector2(max(1.0, overlay_width - 28.0), tab_h)
+			var tab_count := maxi(1, pause_tab_bar.get_child_count())
+			var tab_width: float = max(56.0, (overlay_width - 28.0 - 6.0 * float(tab_count - 1)) / float(tab_count))
 			for child in pause_tab_bar.get_children():
 				if child is Button:
-					(child as Button).custom_minimum_size = Vector2(tab_width, 50.0 if mobile else 44.0)
+					var b := child as Button
+					b.clip_text = true
+					b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+					b.custom_minimum_size = Vector2(0.0, tab_h)
 		if pause_resume_button != null:
-			var resume_height: float = maxf(44.0, min(touch_height, 54.0)) if mobile else touch_height
-			var resume_width: float = (overlay_width - 46.0) * 0.5
-			pause_resume_button.position = Vector2(18.0, overlay_height - resume_height - 16.0)
+			var resume_height: float = 42.0 if compact_land else (maxf(44.0, min(touch_height, 52.0)) if mobile else touch_height)
+			var resume_width: float = (overlay_width - 38.0) * 0.5
+			var bottom_pad := 10.0 if compact_land else 14.0
+			pause_resume_button.position = Vector2(14.0, overlay_height - resume_height - bottom_pad)
 			pause_resume_button.size = Vector2(resume_width, resume_height)
 			pause_resume_button.custom_minimum_size = Vector2(resume_width, resume_height)
 			if is_instance_valid(pause_menu_button):
-				pause_menu_button.position = Vector2(28.0 + resume_width, overlay_height - resume_height - 16.0)
+				pause_menu_button.position = Vector2(24.0 + resume_width, overlay_height - resume_height - bottom_pad)
 				pause_menu_button.custom_minimum_size = Vector2(resume_width, resume_height)
 				pause_menu_button.size = Vector2(resume_width, resume_height)
 
 	if pause_scroll != null:
-		var side_inset: float = 32.0 if mobile else 48.0
-		var panel_max_width: float = 520.0 if mobile else 540.0
-		var panel_width: float = min(viewport_size.x - side_inset, panel_max_width)
-		var panel_max_height: float = 680.0 if mobile else 610.0
-		var panel_height: float = min(viewport_size.y - (24.0 if mobile else 44.0), panel_max_height)
-		var scroll_margin: float = 18.0 if mobile else 22.0
-		var scroll_top: float = 138.0 if mobile else 132.0
-		var scroll_bottom: float = 70.0 if mobile and not portrait else 78.0 if mobile else 70.0
+		var scroll_margin: float = 14.0 if mobile else 20.0
+		var scroll_top: float = 84.0 if compact_land else (108.0 if mobile else 106.0)
+		var scroll_bottom: float = 58.0 if compact_land else (74.0 if mobile else 68.0)
 		pause_scroll.position = Vector2(scroll_margin, scroll_top)
-		# The panel is centered from the requested layout width. Control.size can
-		# still report a wider anchored extent on small canvases, so derive this
-		# child from the same width used for the title, tabs, and footer buttons.
-		pause_scroll.size = Vector2(max(1.0, panel_width - scroll_margin * 2.0 - 8.0), max(1.0, panel_height - scroll_top - scroll_bottom))
+		pause_scroll.size = Vector2(max(1.0, overlay_width - scroll_margin * 2.0 - 4.0), max(1.0, overlay_height - scroll_top - scroll_bottom))
 
 	if pause_content != null:
 		var minimum_content_width: float = 240.0 if mobile else 260.0
@@ -1711,23 +1749,31 @@ func _apply_phone_battle_layout(view: Vector2, phone: bool) -> void:
 		summon_button.text = "技能／寵物召喚"
 		summon_button.remove_theme_stylebox_override("normal")
 		return
-	var top := MOBILE_TUNING.safe_top_padding(view)
+	var insets := MOBILE_TUNING.safe_insets(view)
+	var top := maxf(MOBILE_TUNING.safe_top_padding(view), float(insets.top))
+	var safe_r := float(insets.right)
 	var portrait := view.y > view.x
 	var status_width := minf(190.0, view.x - 168.0)
 	hud_panel.size = Vector2(status_width, 52)
 	hp_label.add_theme_font_size_override("font_size", 13 if view.x <= 360 else 15)
 	level_label.position = Vector2(status_width - 32, top + 13)
 	xp_bar.size.x = status_width - 20
-	score_panel.offset_left = -148
-	score_panel.offset_right = -66
-	score_label.offset_left = -144
-	score_label.offset_right = -70
+	score_panel.offset_left = -148 - safe_r
+	score_panel.offset_right = -66 - safe_r
+	score_label.offset_left = -144 - safe_r
+	score_label.offset_right = -70 - safe_r
 	score_label.add_theme_font_size_override("font_size", 11)
 	pause_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	pause_button.custom_minimum_size = Vector2(44,44)
 	pause_button.add_theme_font_size_override("font_size", 13)
-	pause_button.position = Vector2(view.x - 56, top + 8)
+	pause_button.position = Vector2(view.x - 56 - safe_r, top + 8)
 	pause_button.size = Vector2(44,44)
+	if hud_village_button != null:
+		hud_village_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		hud_village_button.custom_minimum_size = Vector2(56, 44)
+		hud_village_button.add_theme_font_size_override("font_size", 13)
+		hud_village_button.position = Vector2(view.x - 64 - safe_r, top + 58)
+		hud_village_button.size = Vector2(56, 44)
 	active_ability_button.custom_minimum_size = Vector2.ONE * MOBILE_TUNING.ability_button_size(view)
 	active_ability_button.add_theme_font_size_override("font_size", 24)
 	# Reducing a font/minimum does not shrink a Control that already grew.
