@@ -25,6 +25,8 @@ static func compute_level(meta: Node) -> Dictionary:
 		xp += int(meta.expedition_clears) * 35
 		xp += int(meta.daily_rift_clears) * 75
 		xp += int(meta.breakthrough_rank) * 120
+		xp += int(meta.ascension_rank) * 150
+		xp += int(meta.guild_raid_strikes) * 40
 		if bool(meta.newbie_pack_claimed):
 			xp += 120
 	var lv := clampi(1 + int(floor(float(xp) / 120.0)), 1, MAX_LEVEL)
@@ -43,9 +45,15 @@ static func next_objective(meta: Node) -> Dictionary:
 	if not bool(meta.newbie_pack_claimed):
 		return {"text": "先到祭壇鐵匠領取「新手 100 抽大禮包」，打造開局神裝！", "station": "altar"}
 	if int(meta.gacha_total_pulls) < 10:
-		return {"text": "在祭壇進行 10 次祈願，裝備覺醒隨從與永恆神裝！", "station": "altar"}
-	if int(meta.dungeon_best_floor) < 1 and int(meta.spire_best_floor) < 1:
-		return {"text": "前往傳送出擊挑戰主線地圖或裂隙地宮第 1 層，提升冒險等級！", "station": "portal"}
+		return {"text": "在祭壇進行 10 次祈願，並點「一鍵最強配裝」瞬間拉滿戰力！", "station": "altar"}
+	if int(meta.expedition_clears) < 1:
+		return {"text": "在村長佈告派遣第一支「深淵遠征隊」，免費賺取殘響與抽卡券！", "station": "village"}
+	if int(meta.dungeon_best_floor) < 1 and int(meta.spire_best_floor) < 1 and int(meta.daily_rift_clears) < 1:
+		return {"text": "前往傳送出擊挑戰主線、裂隙地宮或每日詞條突襲，提升冒險等級！", "station": "portal"}
 	if int(meta.world_boss_clears) < 1:
 		return {"text": "冒險等級達標！前往傳送出擊討伐世界王，取得鍛造核心！", "station": "portal"}
-	return {"text": "持續破關爬塔、挑戰 PvP 與衝刺玩家刷怪榜第 1 名！", "station": "honor"}
+	if int(meta.guild_raid_strikes) < 1:
+		return {"text": "前往榮譽補給參與「公會協作討伐」，領取階段大獎！", "station": "honor"}
+	if int(meta.ascension_rank) < 1:
+		return {"text": "資源充足時到祭壇進行「先鋒轉生」，永久覺醒戰力並領十連券！", "station": "altar"}
+	return {"text": "持續破關爬塔、挑戰 PvP、衝刺刷怪榜第 1 名並制霸 200 張全圖鑑！", "station": "honor"}

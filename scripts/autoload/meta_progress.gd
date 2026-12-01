@@ -33,6 +33,9 @@ const ABYSS_GACHA := preload("res://scripts/services/abyss_gacha_catalog.gd")
 const ABYSS_EXPEDITION := preload("res://scripts/services/abyss_expedition_catalog.gd")
 const DAILY_RIFT := preload("res://scripts/services/daily_rift_catalog.gd")
 const VILLAGE := preload("res://scripts/services/village_progression_catalog.gd")
+const ASCENSION := preload("res://scripts/services/ascension_catalog.gd")
+const CELESTIAL_GACHA := preload("res://scripts/services/celestial_gacha_catalog.gd")
+const GUILD_RAID := preload("res://scripts/services/guild_raid_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -140,6 +143,10 @@ var expedition_clears: int = 0
 var expedition_clears_by_id: Dictionary = {}
 var daily_rift_clears: int = 0
 var daily_rift_cleared_ids: Array[String] = []
+var ascension_rank: int = 0
+var guild_raid_damage: int = 0
+var guild_raid_strikes: int = 0
+var guild_raid_claimed: Array[String] = []
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -288,6 +295,10 @@ func load_progress() -> void:
 	expedition_clears_by_id.clear()
 	daily_rift_clears = 0
 	daily_rift_cleared_ids.clear()
+	ascension_rank = 0
+	guild_raid_damage = 0
+	guild_raid_strikes = 0
+	guild_raid_claimed.clear()
 	for lid in config.get_value("r63", "leaderboard_rewards_claimed", []):
 		var s := str(lid)
 		if s != "" and not leaderboard_rewards_claimed.has(s):
@@ -309,6 +320,14 @@ func load_progress() -> void:
 		var s := str(rid)
 		if s != "" and not daily_rift_cleared_ids.has(s):
 			daily_rift_cleared_ids.append(s)
+	ascension_rank = clampi(int(config.get_value("r66", "ascension_rank", 0)), 0, ASCENSION.MAX_RANK)
+	guild_raid_damage = maxi(0, int(config.get_value("r66", "guild_raid_damage", 0)))
+	guild_raid_strikes = maxi(0, int(config.get_value("r66", "guild_raid_strikes", 0)))
+	guild_raid_claimed.clear()
+	for gid in config.get_value("r66", "guild_raid_claimed", []):
+		var s := str(gid)
+		if s != "" and not guild_raid_claimed.has(s):
+			guild_raid_claimed.append(s)
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -390,6 +409,10 @@ func save_progress() -> bool:
 	config.set_value("r65", "expedition_clears_by_id", expedition_clears_by_id)
 	config.set_value("r65", "daily_rift_clears", daily_rift_clears)
 	config.set_value("r65", "daily_rift_cleared_ids", daily_rift_cleared_ids)
+	config.set_value("r66", "ascension_rank", ascension_rank)
+	config.set_value("r66", "guild_raid_damage", guild_raid_damage)
+	config.set_value("r66", "guild_raid_strikes", guild_raid_strikes)
+	config.set_value("r66", "guild_raid_claimed", guild_raid_claimed)
 	return _save_verified_transaction(config)
 
 
@@ -546,6 +569,10 @@ func get_relic_bonuses() -> Dictionary:
 	for k in bt.keys():
 		if total.has(k):
 			total[k] = float(total[k]) + float(bt[k])
+	var asc := ASCENSION.bonuses_for(ascension_rank)
+	for k in asc.keys():
+		if total.has(k):
+			total[k] = float(total[k]) + float(asc[k])
 	var set_eval := RELIC_SETS.evaluate(relic_equipped)
 	var set_b: Dictionary = set_eval.bonuses
 	for k in set_b.keys():
@@ -796,6 +823,10 @@ func _reset_runtime_defaults() -> void:
 	expedition_clears_by_id.clear()
 	daily_rift_clears = 0
 	daily_rift_cleared_ids.clear()
+	ascension_rank = 0
+	guild_raid_damage = 0
+	guild_raid_strikes = 0
+	guild_raid_claimed.clear()
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -1044,7 +1075,8 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 	var refund := 0
 	for _i in range(count):
 		var is_abyss := pool_filter == "abyss"
-		var rarity := ABYSS_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen) if is_abyss else GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
+		var is_celestial := pool_filter == "celestial"
+		var rarity := CELESTIAL_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen) if is_celestial else (ABYSS_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen) if is_abyss else GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen))
 		if rarity == "SSR":
 			gacha_pity_ssr = 0
 			gacha_pity_sr = 0
@@ -1056,9 +1088,9 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 			gacha_pity_ssr += 1
 		var effective_filter := "relic" if (pool_filter == "all" and gacha_total_pulls == 0) else pool_filter
 		gacha_total_pulls += 1
-		var raw_pool := ABYSS_GACHA.by_rarity(rarity) if is_abyss else GACHA.by_rarity(rarity)
+		var raw_pool := CELESTIAL_GACHA.by_rarity(rarity) if is_celestial else (ABYSS_GACHA.by_rarity(rarity) if is_abyss else GACHA.by_rarity(rarity))
 		var pool: Array[Dictionary] = []
-		if not is_abyss and effective_filter != "all":
+		if not is_abyss and not is_celestial and effective_filter != "all":
 			for cand in raw_pool:
 				if str(cand.get("category", "relic")) == effective_filter:
 					pool.append(cand)
@@ -1696,10 +1728,15 @@ func get_grand_collection_summary() -> Dictionary:
 func claim_codex_milestone(milestone_id: String) -> Dictionary:
 	var out := {"ok": false, "shards": 0, "tickets": 0}
 	var mdef := ABYSS_GACHA.codex_milestone(milestone_id)
+	if mdef.is_empty():
+		for em in CELESTIAL_GACHA.extra_codex_milestones():
+			if str(em.id) == milestone_id:
+				mdef = em
+				break
 	if mdef.is_empty() or codex_milestones_claimed.has(milestone_id):
 		return out
-	var grand := get_grand_collection_summary()
-	if int(grand.owned) < int(mdef.target):
+	var ult := get_ultimate_codex_summary()
+	if int(ult.owned) < int(mdef.target):
 		return out
 	var sr := int(mdef.shards)
 	var tr := int(mdef.tickets)
@@ -1779,3 +1816,247 @@ func record_daily_rift_clear(rift_id: String, kills_count: int) -> Dictionary:
 	save_progress()
 	progress_changed.emit()
 	return {"ok": true, "first_clear": first_clear, "rift_name": str(rdef.name), "shards": sr, "tickets": tr, "cores": cr}
+
+
+func get_celestial_collection_summary() -> Dictionary:
+	var cel_items := CELESTIAL_GACHA.all_items()
+	var owned := 0
+	for item in cel_items:
+		if int(relic_levels.get(str(item.id), 0)) > 0:
+			owned += 1
+	return {"owned": owned, "total": cel_items.size()}
+
+
+func get_ultimate_codex_summary() -> Dictionary:
+	var all_items := GACHA.all_200_codex_items()
+	var owned := 0
+	for item in all_items:
+		if int(relic_levels.get(str(item.id), 0)) > 0:
+			owned += 1
+	return {"owned": owned, "total": all_items.size()}
+
+
+func can_ascend() -> bool:
+	var nxt := ASCENSION.next_cost(ascension_rank)
+	if nxt.is_empty():
+		return false
+	return shards >= int(nxt.shards) and forge_cores >= int(nxt.cores)
+
+
+func perform_ascension() -> Dictionary:
+	var out := {"ok": false, "rank": ascension_rank, "title": ASCENSION.title_for(ascension_rank), "tickets": 0}
+	if not can_ascend():
+		return out
+	var nxt := ASCENSION.next_cost(ascension_rank)
+	var sc := int(nxt.shards)
+	var cc := int(nxt.cores)
+	var tk := int(nxt.reward_tickets)
+	shards -= sc
+	forge_cores -= cc
+	ascension_rank = int(nxt.rank)
+	summon_tickets += tk
+	season_xp += 120
+	if not save_progress():
+		shards += sc
+		forge_cores += cc
+		ascension_rank -= 1
+		summon_tickets -= tk
+		season_xp -= 120
+		return out
+	progress_changed.emit()
+	out["ok"] = true
+	out["rank"] = ascension_rank
+	out["title"] = str(nxt.title)
+	out["tickets"] = tk
+	return out
+
+
+func strike_guild_raid() -> Dictionary:
+	var dmg := GUILD_RAID.strike_damage(self)
+	var sr := 140
+	guild_raid_damage += dmg
+	guild_raid_strikes += 1
+	shards += sr
+	lifetime_shards += sr
+	season_xp += 40
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "damage": dmg, "total_damage": guild_raid_damage, "shards": sr}
+
+
+func claim_guild_raid_stage(stage_id: String) -> Dictionary:
+	var out := {"ok": false, "shards": 0, "tickets": 0, "cores": 0}
+	var sdef := GUILD_RAID.stage_by_id(stage_id)
+	if sdef.is_empty() or guild_raid_claimed.has(stage_id) or guild_raid_damage < int(sdef.target_damage):
+		return out
+	var sr := int(sdef.shards)
+	var tr := int(sdef.tickets)
+	var cr := int(sdef.cores)
+	guild_raid_claimed.append(stage_id)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	if not save_progress():
+		guild_raid_claimed.erase(stage_id)
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		return out
+	progress_changed.emit()
+	out["ok"] = true
+	out["shards"] = sr
+	out["tickets"] = tr
+	out["cores"] = cr
+	return out
+
+
+func auto_equip_best_loadout() -> Dictionary:
+	var rank_map := {"SSR": 4, "SR": 3, "R": 2, "N": 1}
+	var buckets := {"follower": [], "skill": [], "gear": [], "relic": []}
+	for item in GACHA.all_200_codex_items():
+		var iid := str(item.id)
+		var lv := int(relic_levels.get(iid, 0))
+		if lv <= 0:
+			continue
+		var cat := str(item.get("category", "relic"))
+		if not buckets.has(cat):
+			continue
+		var score := int(rank_map.get(str(item.rarity), 1)) * 100 + lv * 10
+		buckets[cat].append({"id": iid, "score": score})
+	for cat in buckets.keys():
+		var arr: Array = buckets[cat]
+		arr.sort_custom(func(a, b): return int(a.score) > int(b.score))
+		var target := _equip_array_for_category(cat)
+		target.clear()
+		var cap := GACHA.max_equipped_for(cat)
+		for idx in range(mini(cap, arr.size())):
+			target.append(str(arr[idx].id))
+	save_progress()
+	progress_changed.emit()
+	return {
+		"ok": true,
+		"followers": gacha_followers_equipped.size(),
+		"skills": gacha_skills_equipped.size(),
+		"gear": gacha_gear_equipped.size(),
+		"relics": relic_equipped.size(),
+	}
+
+
+func get_village_badges() -> Dictionary:
+	var v_cnt := 0
+	if can_claim_daily_checkin():
+		v_cnt += 1
+	for grp in ["tutorial", "long"]:
+		for q in get_campaign_quest_rows(grp):
+			if bool(q.claimable):
+				v_cnt += 1
+	for b in get_bounty_rows():
+		if bool(b.claimable):
+			v_cnt += 1
+
+	var a_cnt := 0
+	if not newbie_pack_claimed:
+		a_cnt += 1
+	var ult := get_ultimate_codex_summary()
+	var all_ms := ABYSS_GACHA.all_codex_milestones()
+	all_ms.append_array(CELESTIAL_GACHA.extra_codex_milestones())
+	for m in all_ms:
+		var mid := str(m.id)
+		if not codex_milestones_claimed.has(mid) and int(ult.owned) >= int(m.target):
+			a_cnt += 1
+	if can_breakthrough():
+		a_cnt += 1
+	if can_ascend():
+		a_cnt += 1
+
+	var h_cnt := 0
+	for s in GUILD_RAID.all_stages():
+		var sid := str(s.id)
+		if not guild_raid_claimed.has(sid) and guild_raid_damage >= int(s.target_damage):
+			h_cnt += 1
+	for t in SEASON_TRIAL.all_tiers():
+		var tid := int(t.tier)
+		if not season_claimed_tiers.has(tid) and season_xp >= int(t.xp):
+			h_cnt += 1
+	var my_rank := int(get_leaderboard_data("total").player_rank)
+	for rw in LEADERBOARD.RANK_REWARDS:
+		var rid := str(rw.id)
+		if not leaderboard_rewards_claimed.has(rid) and my_rank <= int(rw.max_rank):
+			h_cnt += 1
+
+	var p_cnt := 1 if daily_rift_cleared_ids.is_empty() else 0
+	return {
+		"village": v_cnt,
+		"portal": p_cnt,
+		"altar": a_cnt,
+		"honor": h_cnt,
+		"total_claimable": v_cnt + a_cnt + h_cnt,
+	}
+
+
+func claim_all_ready_rewards() -> Dictionary:
+	var claimed := 0
+	var total_shards := 0
+	var total_tickets := 0
+	var total_cores := 0
+	if can_claim_daily_checkin():
+		var r := claim_daily_checkin()
+		if bool(r.get("ok", false)):
+			claimed += 1
+			total_shards += int(r.get("shards", 0))
+			total_tickets += int(r.get("tickets", 0))
+			total_cores += int(r.get("cores", 0))
+	for grp in ["tutorial", "long"]:
+		for q in get_campaign_quest_rows(grp):
+			if bool(q.claimable):
+				var r := claim_campaign_quest(str(q.id))
+				if bool(r.get("ok", false)):
+					claimed += 1
+					total_shards += int(r.get("shards", 0))
+					total_tickets += int(r.get("tickets", 0))
+					total_cores += int(r.get("cores", 0))
+	for b in get_bounty_rows():
+		if bool(b.claimable):
+			var r := claim_bounty(str(b.id))
+			if bool(r.get("ok", false)):
+				claimed += 1
+				total_shards += int(r.get("shards", 0))
+				total_tickets += int(r.get("tickets", 0))
+	var all_ms := ABYSS_GACHA.all_codex_milestones()
+	all_ms.append_array(CELESTIAL_GACHA.extra_codex_milestones())
+	for m in all_ms:
+		var r := claim_codex_milestone(str(m.id))
+		if bool(r.get("ok", false)):
+			claimed += 1
+			total_shards += int(r.get("shards", 0))
+			total_tickets += int(r.get("tickets", 0))
+	for s in GUILD_RAID.all_stages():
+		var r := claim_guild_raid_stage(str(s.id))
+		if bool(r.get("ok", false)):
+			claimed += 1
+			total_shards += int(r.get("shards", 0))
+			total_tickets += int(r.get("tickets", 0))
+			total_cores += int(r.get("cores", 0))
+	for t in SEASON_TRIAL.all_tiers():
+		var r := claim_season_tier(int(t.tier))
+		if bool(r.get("ok", false)):
+			claimed += 1
+			total_shards += int(r.get("shards", 0))
+			total_tickets += int(r.get("tickets", 0))
+			total_cores += int(r.get("cores", 0))
+	for rw in LEADERBOARD.RANK_REWARDS:
+		var r := claim_leaderboard_reward(str(rw.id))
+		if bool(r.get("ok", false)):
+			claimed += 1
+			total_shards += int(r.get("shards", 0))
+			total_tickets += int(r.get("tickets", 0))
+			total_cores += int(r.get("cores", 0))
+	return {
+		"ok": claimed > 0,
+		"claimed": claimed,
+		"shards": total_shards,
+		"tickets": total_tickets,
+		"cores": total_cores,
+	}

@@ -30,6 +30,9 @@ const VILLAGE := preload("res://scripts/services/village_progression_catalog.gd"
 const ABYSS_GACHA := preload("res://scripts/services/abyss_gacha_catalog.gd")
 const ABYSS_EXPEDITION := preload("res://scripts/services/abyss_expedition_catalog.gd")
 const DAILY_RIFT := preload("res://scripts/services/daily_rift_catalog.gd")
+const ASCENSION := preload("res://scripts/services/ascension_catalog.gd")
+const CELESTIAL_GACHA := preload("res://scripts/services/celestial_gacha_catalog.gd")
+const GUILD_RAID := preload("res://scripts/services/guild_raid_catalog.gd")
 
 const ART_PATHS := {
 	"banner_dungeon": "res://assets/art/r58/banner_dungeon.webp",
@@ -169,7 +172,8 @@ func refresh() -> void:
 	wallet.name = "RealmWallet"
 	add_child(wallet)
 
-	# Clean 4-station Outpost Village bar (no 9-tab clutter!)
+	# Clean 4-station Outpost Village bar with smart red-dot counters
+	var badges := MetaProgress.get_village_badges()
 	var cur_station := _station_for_tab(active_tab)
 	var tabs := HBoxContainer.new()
 	tabs.name = "VillageStations"
@@ -181,16 +185,43 @@ func refresh() -> void:
 		["altar", "祭壇鐵匠"],
 		["honor", "榮譽補給"],
 	]:
-		var btn := _button(entry[1], 44.0)
-		btn.name = "Station_" + entry[0]
-		TAB_STYLE.apply(btn, cur_station == entry[0])
+		var skey := str(entry[0])
+		var b_cnt := int(badges.get(skey, 0))
+		var label_txt := "%s(%d)" % [str(entry[1]), b_cnt] if b_cnt > 0 else str(entry[1])
+		var btn := _button(label_txt, 44.0)
+		btn.name = "Station_" + skey
+		TAB_STYLE.apply(btn, cur_station == skey)
 		btn.pressed.connect(func():
-			if cur_station != entry[0]:
-				active_tab = entry[0]
+			if cur_station != skey:
+				active_tab = skey
 				last_action_note = ""
 				refresh())
 		tabs.add_child(btn)
 	add_child(tabs)
+
+	# Streamlined Quick Action Strip: One-Click Claim All + Auto-Equip Best Loadout
+	var quick_row := HBoxContainer.new()
+	quick_row.name = "VillageQuickBar"
+	quick_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quick_row.add_theme_constant_override("separation", 6)
+	var tot_claim := int(badges.get("total_claimable", 0))
+	var claim_all_btn := _button("一鍵全領（%d 項可領）" % tot_claim if tot_claim > 0 else "目前無待領獎勵", 36.0)
+	claim_all_btn.name = "ClaimAllRewards"
+	claim_all_btn.disabled = tot_claim <= 0
+	claim_all_btn.pressed.connect(func():
+		var res := MetaProgress.claim_all_ready_rewards()
+		if bool(res.get("ok", false)):
+			last_action_note = "一鍵全領 %d 項：殘響 +%d・券 +%d・核心 +%d" % [int(res.claimed), int(res.shards), int(res.tickets), int(res.cores)]
+		refresh())
+	var auto_eq_btn := _button("一鍵最強配裝", 36.0)
+	auto_eq_btn.name = "AutoEquipBest"
+	auto_eq_btn.pressed.connect(func():
+		var res := MetaProgress.auto_equip_best_loadout()
+		last_action_note = "已自動裝備最強陣容：隨從 %d・技能 %d・神裝 %d・聖物 %d" % [int(res.followers), int(res.skills), int(res.gear), int(res.relics)]
+		refresh())
+	quick_row.add_child(claim_all_btn)
+	quick_row.add_child(auto_eq_btn)
+	add_child(quick_row)
 
 	if last_action_note != "":
 		add_child(_text(last_action_note, 13, Color("8ae0b2")))
@@ -480,6 +511,29 @@ func _build_altar_station() -> void:
 		bbox.add_child(bt_btn)
 	add_child(bt_card)
 
+	# Vanguard Ascension (Weapon Awakening Lv.0 -> Lv.10)
+	var asc_card := _card(Color("5ec8ff"))
+	asc_card.name = "AscensionCard"
+	var abox := VBoxContainer.new()
+	abox.add_theme_constant_override("separation", 4)
+	asc_card.add_child(abox)
+	var asc_rank := MetaProgress.ascension_rank
+	var asc_nxt := ASCENSION.next_cost(asc_rank)
+	abox.add_child(_text("先鋒轉生覺醒：Lv.%d／%d・%s（全隊傷害 +%d%%・生命 +%d%%）" % [asc_rank, ASCENSION.MAX_RANK, ASCENSION.title_for(asc_rank), asc_rank * 8, asc_rank * 10], 13, Color("9fe3ff")))
+	if asc_nxt.is_empty():
+		abox.add_child(_text("已達最終轉生境界「永恆傳說」！", 13, Color("8ae0b2")))
+	else:
+		var asc_btn := _button("轉生至 Lv.%d（殘響 %d＋核心 %d｜送 %d 券）" % [int(asc_nxt.rank), int(asc_nxt.shards), int(asc_nxt.cores), int(asc_nxt.reward_tickets)], 38.0)
+		asc_btn.name = "PerformAscension"
+		asc_btn.disabled = not MetaProgress.can_ascend()
+		asc_btn.pressed.connect(func():
+			var res := MetaProgress.perform_ascension()
+			if bool(res.get("ok", false)):
+				last_action_note = "先鋒轉生成功！晉升「%s」Lv.%d，獲得 %d 張抽卡券！" % [str(res.title), int(res.rank), int(res.tickets)]
+			refresh())
+		abox.add_child(asc_btn)
+	add_child(asc_card)
+
 	var pool_grid := GridContainer.new()
 	pool_grid.columns = 4
 	pool_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -495,41 +549,52 @@ func _build_altar_station() -> void:
 
 	var col_sum := MetaProgress.get_collection_summary()
 	var abyss_sum := MetaProgress.get_abyss_collection_summary()
-	var grand_sum := MetaProgress.get_grand_collection_summary()
-	var extra_pool_row := HBoxContainer.new()
+	var cel_sum := MetaProgress.get_celestial_collection_summary()
+	var ult_sum := MetaProgress.get_ultimate_codex_summary()
+	var extra_pool_row := GridContainer.new()
+	extra_pool_row.columns = 3
 	extra_pool_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	extra_pool_row.add_theme_constant_override("separation", 6)
-	var abyss_btn := _button("深淵神話池（SSR 8%｜%d／%d）" % [int(abyss_sum.owned), int(abyss_sum.total)], 38.0)
+	extra_pool_row.add_theme_constant_override("h_separation", 4)
+	var abyss_btn := _button("深淵池 8%%（%d/%d）" % [int(abyss_sum.owned), int(abyss_sum.total)], 36.0)
 	abyss_btn.name = "Pool_abyss"
 	TAB_STYLE.apply(abyss_btn, gacha_pool_filter == "abyss")
 	abyss_btn.pressed.connect(func():
 		gacha_pool_filter = "abyss"
 		refresh())
-	var trash_btn := _button("小廢物圖鑑（%d／84｜總 %d／%d）" % [int(col_sum.trash_owned), int(grand_sum.owned), int(grand_sum.total)], 38.0)
+	var cel_btn := _button("星界池 10%%（%d/%d）" % [int(cel_sum.owned), int(cel_sum.total)], 36.0)
+	cel_btn.name = "Pool_celestial"
+	TAB_STYLE.apply(cel_btn, gacha_pool_filter == "celestial")
+	cel_btn.pressed.connect(func():
+		gacha_pool_filter = "celestial"
+		refresh())
+	var trash_btn := _button("圖鑑 %d/%d" % [int(ult_sum.owned), int(ult_sum.total)], 36.0)
 	TAB_STYLE.apply(trash_btn, gacha_pool_filter == "trash")
 	trash_btn.pressed.connect(func():
 		gacha_pool_filter = "trash"
 		refresh())
 	extra_pool_row.add_child(abyss_btn)
+	extra_pool_row.add_child(cel_btn)
 	extra_pool_row.add_child(trash_btn)
 	add_child(extra_pool_row)
 
-	# Grand Codex Milestones (160 cards total)
+	# Ultimate Codex Milestones (200 cards total)
 	var codex_card := _card(Color("ffcf5c"))
 	codex_card.name = "CodexMilestonesCard"
 	var cxbox := VBoxContainer.new()
 	cxbox.add_theme_constant_override("separation", 4)
 	codex_card.add_child(cxbox)
-	cxbox.add_child(_text("全卡池圖鑑里程碑（目前收集 %d／%d 張，越抽領越多！）" % [int(grand_sum.owned), int(grand_sum.total)], 13, Color("ffe38a")))
+	cxbox.add_child(_text("200 張全卡池圖鑑里程碑（已收集 %d／%d 張，小廢物 %d）" % [int(ult_sum.owned), int(ult_sum.total), int(col_sum.trash_owned)], 13, Color("ffe38a")))
 	var cx_grid := GridContainer.new()
-	cx_grid.columns = 3
+	cx_grid.columns = 4
 	cx_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cx_grid.add_theme_constant_override("h_separation", 4)
 	cx_grid.add_theme_constant_override("v_separation", 4)
-	for m in ABYSS_GACHA.all_codex_milestones():
+	var all_ms := ABYSS_GACHA.all_codex_milestones()
+	all_ms.append_array(CELESTIAL_GACHA.extra_codex_milestones())
+	for m in all_ms:
 		var mid := str(m.id)
 		var claimed := MetaProgress.codex_milestones_claimed.has(mid)
-		var ready := (not claimed) and int(grand_sum.owned) >= int(m.target)
+		var ready := (not claimed) and int(ult_sum.owned) >= int(m.target)
 		var mbtn := _button("%d張✓" % int(m.target) if claimed else ("%d張領%d券" % [int(m.target), int(m.tickets)]), 34.0)
 		mbtn.name = "Codex_" + mid
 		mbtn.disabled = not ready
@@ -585,14 +650,14 @@ func _build_altar_station() -> void:
 		rbox.add_child(grid)
 		add_child(res_card)
 
-	var display_pool := ABYSS_GACHA.all_items() if gacha_pool_filter == "abyss" else (GACHA.all_pool_items() if gacha_pool_filter == "trash" else GACHA.all_relics())
+	var display_pool := CELESTIAL_GACHA.all_items() if gacha_pool_filter == "celestial" else (ABYSS_GACHA.all_items() if gacha_pool_filter == "abyss" else (GACHA.all_pool_items() if gacha_pool_filter == "trash" else GACHA.all_relics()))
 	for def in display_pool:
 		var rid := str(def.id)
 		var lv := int(MetaProgress.relic_levels.get(rid, 0))
 		if lv <= 0:
 			continue
 		var cat := str(def.get("category", "relic"))
-		if gacha_pool_filter != "all" and gacha_pool_filter != "abyss" and cat != gacha_pool_filter:
+		if gacha_pool_filter != "all" and gacha_pool_filter != "abyss" and gacha_pool_filter != "celestial" and cat != gacha_pool_filter:
 			continue
 		var equipped := MetaProgress.is_gacha_item_equipped(rid)
 		var card := _card(GACHA.rarity_color(str(def.rarity)) if equipped else Color("49657a"))
@@ -620,6 +685,39 @@ func _build_altar_station() -> void:
 		add_child(card)
 
 func _build_honor_station() -> void:
+	# 0. Guild Co-op Raid (3 stages)
+	var gcard := _card(Color("ffcf5c"))
+	gcard.name = "GuildRaidCard"
+	var gbox := VBoxContainer.new()
+	gbox.add_theme_constant_override("separation", 5)
+	gcard.add_child(gbox)
+	gbox.add_child(_text("公會協作討伐（累計總傷害 %d｜已出擊 %d 次）" % [MetaProgress.guild_raid_damage, MetaProgress.guild_raid_strikes], 14, Color("ffe38a")))
+	var strike_btn := _button("公會支援出擊（預計傷害 %d｜殘響 +140）" % GUILD_RAID.strike_damage(MetaProgress), 40.0)
+	strike_btn.name = "GuildRaidStrike"
+	strike_btn.pressed.connect(func():
+		var res := MetaProgress.strike_guild_raid()
+		if bool(res.get("ok", false)):
+			last_action_note = "公會支援命中！造成 %d 傷害・殘響 +%d" % [int(res.damage), int(res.shards)]
+		refresh())
+	gbox.add_child(strike_btn)
+	var gs_row := HBoxContainer.new()
+	gs_row.add_theme_constant_override("separation", 4)
+	for st in GUILD_RAID.all_stages():
+		var sid := str(st.id)
+		var claimed := MetaProgress.guild_raid_claimed.has(sid)
+		var ready := (not claimed) and MetaProgress.guild_raid_damage >= int(st.target_damage)
+		var sbtn := _button("已領" if claimed else ("%d傷領%d券" % [int(st.target_damage), int(st.tickets)]), 34.0)
+		sbtn.name = "GuildStage_" + sid
+		sbtn.disabled = not ready
+		sbtn.pressed.connect(func():
+			var res := MetaProgress.claim_guild_raid_stage(sid)
+			if bool(res.get("ok", false)):
+				last_action_note = "公會階段寶箱：殘響 +%d・券 +%d・核心 +%d" % [int(res.shards), int(res.tickets), int(res.cores)]
+			refresh())
+		gs_row.add_child(sbtn)
+	gbox.add_child(gs_row)
+	add_child(gcard)
+
 	# 1. PvP + Leaderboard
 	_build_pvp_cards()
 	var lb_card := _card(Color("6fd4ff"))
