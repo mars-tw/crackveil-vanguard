@@ -161,6 +161,27 @@ func _ready() -> void:
 	load_progress()
 
 
+var _autosave_timer: float = 0.0
+
+func _process(delta: float) -> void:
+	_autosave_timer += delta
+	if _autosave_timer >= 30.0:
+		_autosave_timer = 0.0
+		if starting_ready and GameManager != null and GameManager.game_running:
+			save_progress()
+
+
+func _notification(what: int) -> void:
+	if what in [
+		NOTIFICATION_APPLICATION_PAUSED,
+		NOTIFICATION_APPLICATION_FOCUS_OUT,
+		NOTIFICATION_WM_CLOSE_REQUEST,
+		NOTIFICATION_WM_GO_BACK_REQUEST,
+	]:
+		if starting_ready:
+			save_progress()
+
+
 func load_progress() -> void:
 	_reset_runtime_defaults()
 	var recovered := _recover_transaction()

@@ -6,7 +6,7 @@ signal audio_unlocked
 const SAVE_PATH := "user://crackveil_audio.cfg"
 var save_path:=SAVE_PATH
 const BUS_NAME := "Master"
-const PLAYER_POOL_SIZE := 12
+const PLAYER_POOL_SIZE := 18
 # R42：戰鬥背景音樂（本機 ACE-Step 原創生成，來源見 CREDITS.md）。
 const BATTLE_MUSIC_PATH := "res://assets/audio/r42_battle_loop.ogg"
 const BATTLE_MUSIC_DB := -14.0
@@ -57,7 +57,21 @@ const SFX_COOLDOWNS: Dictionary = {
 	"explosion": 0.11,
 	"ui_click": 0.035,
 	"cleave": 0.2,
-	"cleave_heavy": 0.3
+	"cleave_heavy": 0.3,
+	"boss_volley": 0.35,
+	"boss_phase": 1.0,
+	"elite_cast": 0.28,
+	"enemy_shot": 0.14
+}
+const PITCH_JITTER_SFX := {
+	"fire": 0.07,
+	"hit": 0.09,
+	"kill_thump": 0.08,
+	"pickup": 0.06,
+	"explosion": 0.08,
+	"footstep": 0.10,
+	"enemy_shot": 0.08,
+	"elite_cast": 0.05,
 }
 
 var master_volume: float = 0.75
@@ -224,7 +238,13 @@ func play_sfx(sfx_id: String, bypass_lock: bool = false, gain_db: float = 0.0, p
 	if player.stream == null:
 		return
 	player.volume_db = gain_db
-	player.pitch_scale = clamp(pitch_scale, 0.4, 2.2)
+	var final_pitch := pitch_scale
+	if PITCH_JITTER_SFX.has(resolved_id):
+		var jitter := float(PITCH_JITTER_SFX[resolved_id])
+		final_pitch *= randf_range(1.0 - jitter, 1.0 + jitter)
+	if resolved_id in ["pickup", "kill_thump"] and GameManager != null and GameManager.has_method("get_combo_count"):
+		final_pitch += minf(0.18, float(GameManager.get_combo_count()) * 0.003)
+	player.pitch_scale = clamp(final_pitch, 0.4, 2.2)
 	player.play()
 
 
@@ -307,6 +327,51 @@ func _load_streams() -> void:
 	# never silently fall back to the old high-pitched pulse tone.
 	sfx_streams["cleave"] = _make_cleave_stream(false)
 	sfx_streams["cleave_heavy"] = _make_cleave_stream(true)
+	sfx_streams["boss_volley"] = _make_combat_synth_stream("boss_volley")
+	sfx_streams["boss_phase"] = _make_combat_synth_stream("boss_phase")
+	sfx_streams["elite_cast"] = _make_combat_synth_stream("elite_cast")
+	sfx_streams["enemy_shot"] = _make_combat_synth_stream("enemy_shot")
+
+
+func _make_combat_synth_stream(kind: String) -> AudioStreamWAV:
+	var rate := 22050
+	var dur := 0.14 if kind == "enemy_shot" else (0.24 if kind == "elite_cast" else (0.34 if kind == "boss_volley" else 0.52))
+	var frames := int(rate * dur)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	var phase := 0.0
+	for i in range(frames):
+		var t := float(i) / float(maxi(1, frames - 1))
+		var env := sin(minf(1.0, t * 8.0) * PI * 0.5) * pow(1.0 - t, 1.6)
+		var freq := 420.0
+		var sample := 0.0
+		match kind:
+			"enemy_shot":
+				freq = lerpf(580.0, 220.0, t)
+				phase += TAU * freq / float(rate)
+				sample = sin(phase) * 0.42 + sin(phase * 2.0) * 0.14
+			"elite_cast":
+				freq = lerpf(320.0, 880.0, t)
+				phase += TAU * freq / float(rate)
+				sample = sin(phase) * 0.45 + sin(phase * 1.5) * 0.22
+			"boss_volley":
+				freq = lerpf(190.0, 95.0, t)
+				phase += TAU * freq / float(rate)
+				sample = sin(phase) * 0.55 + sin(phase * 3.0) * 0.20
+			_:
+				# boss_phase: deep resonant power surge
+				freq = lerpf(110.0, 260.0, t)
+				phase += TAU * freq / float(rate)
+				sample = sin(phase) * 0.58 + sin(phase * 2.0) * 0.26 + sin(phase * 0.5) * 0.22
+		var v := clampi(int(round(sample * env * 22000.0)), -32767, 32767)
+		data[i * 2] = v & 0xFF
+		data[i * 2 + 1] = (v >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.stereo = false
+	wav.data = data
+	return wav
 
 
 func _resolve_sfx_id(sfx_id: String) -> String:

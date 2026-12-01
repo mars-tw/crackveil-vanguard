@@ -6,7 +6,10 @@ const PROFILES: Array[Dictionary] = [
 	{"id":"shield", "name":"星盾重衛", "skill":"shield_slam", "description":"護盾減傷，蓄力前會露出破綻。", "sprite":"enemy_tank", "hp":310.0, "speed":62.0, "color":Color("b8c9f5"), "gold":28},
 	{"id":"summoner", "name":"裂群召喚師", "skill":"summoner", "description":"施法召來五隻小魔物。", "sprite":"enemy_elite_split", "hp":230.0, "speed":57.0, "color":Color("d6a0fa"), "gold":28},
 	{"id":"charge", "name":"雷爪獵將", "skill":"storm_charge", "description":"明顯蓄勢後衝鋒，帶著雷彈切入。", "sprite":"enemy_elite_swift", "hp":210.0, "speed":110.0, "color":Color("7fdbff"), "gold":26},
-	{"id":"treasure", "name":"逐金魔靈", "skill":"treasure", "description":"會逃跑並灑金幣，擊敗可拿大量金幣。", "sprite":"enemy_fast", "hp":190.0, "speed":124.0, "color":Color("ffe18b"), "gold":65}
+	{"id":"treasure", "name":"逐金魔靈", "skill":"treasure", "description":"會逃跑並灑金幣，擊敗可拿大量金幣。", "sprite":"enemy_fast", "hp":190.0, "speed":124.0, "color":Color("ffe18b"), "gold":65},
+	{"id":"void_sniper", "name":"虛空狙擊手", "skill":"void_burst", "description":"蓄力後發射三連高速狙擊彈，需橫向閃避。", "sprite":"enemy_elite_swift", "hp":240.0, "speed":86.0, "color":Color("c98bff"), "gold":34},
+	{"id":"quake_brute", "name":"震地巨獸", "skill":"quake_slam", "description":"重甲巨獸，震擊近身並放出十字衝擊波。", "sprite":"enemy_tank", "hp":360.0, "speed":56.0, "color":Color("ff8a65"), "gold":38},
+	{"id":"arc_weaver", "name":"雷環織者", "skill":"arc_spiral", "description":"放出雙螺旋旋轉雷彈封鎖走位，掉落豐厚。", "sprite":"enemy_elite_field", "hp":275.0, "speed":68.0, "color":Color("5ec8ff"), "gold":36}
 ]
 
 # R27: each stage fields its own elite roster. The skill stays (so the attack

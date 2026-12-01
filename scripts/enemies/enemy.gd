@@ -1168,10 +1168,46 @@ func _apply_special_elite_impact(target: Node2D) -> void:
 			EntityFactory.spawn_enemy("elite_summonling", {"max_hp":18.0, "speed":126.0, "damage":4.0, "xp":1, "gold":2, "radius":11.0, "sprite_path":"res://assets/sprites/enemy_grunt.png", "sprite_scale":1.2}, global_position + Vector2.RIGHT.rotated(TAU * float(index) / 5.0) * 75.0)
 		return
 	if special_skill == "shield_slam":
+		if AudioManager != null:
+			AudioManager.play_sfx("elite_cast", false, -6.0)
 		for hero in get_tree().get_nodes_in_group("heroes"):
 			if hero is Node2D and hero.global_position.distance_to(global_position) <= 145.0:
 				hero.take_damage(damage, global_position)
 		special_shield_active = false
+		return
+	if AudioManager != null:
+		AudioManager.play_sfx("elite_cast", false, -7.0)
+	if special_skill == "void_burst":
+		for ray in range(-1, 2):
+			var angle := pending_attack_direction.angle() + float(ray) * 0.12
+			var stats := _enemy_projectile_stats(1.15)
+			stats["color"] = body_color
+			stats["projectile_speed"] = 410.0
+			if EntityFactory.spawn_enemy_projectile(global_position, Vector2.RIGHT.rotated(angle), stats, self, "elite") != null:
+				special_projectiles_fired += 1
+		return
+	if special_skill == "quake_slam":
+		for hero in get_tree().get_nodes_in_group("heroes"):
+			if hero is Node2D and hero.global_position.distance_to(global_position) <= 140.0:
+				hero.take_damage(damage * 1.15, global_position)
+		for arm in range(4):
+			for layer in range(2):
+				var angle := float(arm) * PI * 0.5 + float(layer) * 0.14
+				var stats := _enemy_projectile_stats(1.05)
+				stats["color"] = body_color
+				stats["projectile_speed"] = 260.0 + float(layer) * 95.0
+				if EntityFactory.spawn_enemy_projectile(global_position, Vector2.RIGHT.rotated(angle), stats, self, "elite") != null:
+					special_projectiles_fired += 1
+		return
+	if special_skill == "arc_spiral":
+		var base_ang := pending_attack_direction.angle()
+		for i in range(12):
+			var angle := base_ang + TAU * float(i) / 12.0
+			var stats := _enemy_projectile_stats(0.95)
+			stats["color"] = body_color
+			stats["projectile_speed"] = 210.0 + float(i % 2) * 85.0
+			if EntityFactory.spawn_enemy_projectile(global_position, Vector2.RIGHT.rotated(angle), stats, self, "elite") != null:
+				special_projectiles_fired += 1
 		return
 	var count := 10 if special_skill == "frost_ring" else 5 if special_skill == "storm_charge" else 8
 	for index in range(count):
@@ -1308,7 +1344,14 @@ func _fire_ranged_projectile(target: Node2D) -> void:
 	var direction := pending_attack_direction
 	if direction == Vector2.ZERO:
 		direction = Vector2.RIGHT
-	EntityFactory.spawn_enemy_projectile(global_position + direction * (radius + 8.0), direction, _enemy_projectile_stats(), self, "normal")
+	if AudioManager != null:
+		AudioManager.play_sfx("enemy_shot", false, -11.0)
+	if GameManager != null and GameManager.elapsed_time >= 90.0:
+		for offset in [-0.14, 0.14]:
+			var spread_dir := direction.rotated(offset)
+			EntityFactory.spawn_enemy_projectile(global_position + spread_dir * (radius + 8.0), spread_dir, _enemy_projectile_stats(0.85), self, "normal")
+	else:
+		EntityFactory.spawn_enemy_projectile(global_position + direction * (radius + 8.0), direction, _enemy_projectile_stats(), self, "normal")
 
 
 func _fire_ring_projectiles(count: int) -> void:
@@ -1374,16 +1417,30 @@ func _boss_shot_plan() -> Array[Dictionary]:
 			for arm in range(4):
 				for ray in range(rays):
 					plan.append({"angle":float(arm) * PI * 0.5 + float(boss_volley_index) * 0.24 + (float(ray) - float(rays - 1) * 0.5) * 0.055, "speed":0.65 + float(ray % 3) * 0.38})
+		"void_vortex":
+			var rays := 14 if phase else 10
+			for ray in range(rays):
+				plan.append({"angle": TAU * float(ray) / float(rays) + float(boss_volley_index) * 0.42, "speed": 0.72 + float(ray % 2) * 0.35})
+		"celestial_nova":
+			for arm in range(8):
+				for layer in range(3 if phase else 2):
+					plan.append({"angle": float(arm) * TAU / 8.0 + float(layer) * 0.10 + float(boss_volley_index) * 0.20, "speed": 0.70 + float(layer) * 0.34})
 		_:
 			var amount := 16 if phase else 12
 			for ray in range(amount):
 				plan.append({"angle": TAU * float(ray) / float(amount) + float(boss_volley_index) * 0.16, "speed": 0.88})
 			for ray in range(-1, 2):
 				plan.append({"angle": aim + float(ray) * 0.09, "speed": 1.45})
+	# R70: All map bosses add 2 aimed pressure shots on even volleys in Phase 2 enrage.
+	if phase and boss_volley_index % 2 == 0 and boss_pattern != "legacy_ring":
+		for side in [-0.11, 0.11]:
+			plan.append({"angle": aim + side, "speed": 1.38})
 	return plan
 
 
 func _fire_stage_boss_volley() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("boss_volley", false, -4.0)
 	if boss_pattern == "bloom_petals":
 		_apply_bloom_support()
 	for shot in _boss_shot_plan():
@@ -1423,6 +1480,10 @@ func _enemy_projectile_stats(damage_multiplier: float = 1.0) -> Dictionary:
 func _trigger_boss_phase_two() -> void:
 	boss_phase_two_triggered = true
 	_apply_boss_phase_visuals()
+	if AudioManager != null:
+		AudioManager.play_sfx("boss_phase", false, -2.0)
+	if GameManager != null and GameManager.has_method("request_camera_shake"):
+		GameManager.request_camera_shake(6.0, 0.25)
 	EntityFactory.spawn_death_burst(global_position, Color(0.82, 0.42, 1.0), 3.1, "boss_phase")
 	boss_phase_volley_pending = true
 	# The phase transition is spectacular, but its damaging volley still obeys

@@ -262,6 +262,7 @@ jobs:
           CV_QA_PROFILE=content_r66 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r66_flow_expansion_test.gd
           CV_QA_PROFILE=content_r67 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r67_boss_drops_trials_test.gd
           CV_QA_PROFILE=content_r68 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r68_iphone16_mobile_test.gd
+          CV_QA_PROFILE=content_r70 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r70_audio_combat_boss_test.gd
           "${GODOT_BIN}" --headless --fixed-fps 60 --path . res://scenes/debug/R31EndgameGate.tscn -- --qa-endgame=r31
           node tools/test_r32_loading_recovery.mjs
           node tools/test_r36_webgl_state_cache.cjs
