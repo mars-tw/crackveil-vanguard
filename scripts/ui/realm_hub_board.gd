@@ -792,6 +792,7 @@ func _build_honor_station() -> void:
 
 	if honor_sub == "ads":
 		# 100x Optional Rewarded Supply right at the TOP — zero scrolling needed!
+		var rem_ads := MetaProgress.remaining_ad_rewards_today()
 		add_child(_banner("banner_gacha", "emblem_ad100x", "百倍爽玩補給 ×100", AD_REWARDS.runtime_mode_label(), Color("ffcf5c")))
 		for offer in AD_REWARDS.all_offers():
 			var oid := str(offer.id)
@@ -801,13 +802,17 @@ func _build_honor_station() -> void:
 			box.add_theme_constant_override("separation", 4)
 			card.add_child(box)
 			box.add_child(_text("[%s] %s" % [str(offer.badge), str(offer.name)], 14, Color(str(offer.color))))
-			var btn := _button("觀看廣告・領取 ×100 補給", 46.0)
+			var btn := _button(AD_REWARDS.offer_button_label(rem_ads), 46.0)
 			btn.name = "AdBtn_" + oid
+			btn.disabled = rem_ads <= 0
 			btn.pressed.connect(func():
-				var res := MetaProgress.claim_ad_reward(oid)
-				if bool(res.get("ok", false)):
-					last_action_note = "百倍補給入袋！%s" % str(res.name)
-				refresh())
+				AD_REWARDS.request_rewarded_ad(get_tree(), oid, func(earned_id: String):
+					var res := MetaProgress.claim_ad_reward(earned_id)
+					if bool(res.get("ok", false)):
+						last_action_note = "百倍補給入袋！%s（今日剩 %d 次）" % [str(res.name), int(res.get("remaining_today", 0))]
+					elif str(res.get("reason", "")) == "daily_cap":
+						last_action_note = "今日百倍補給次數已達上限，明日再來！"
+					refresh()))
 			box.add_child(btn)
 			add_child(card)
 		return

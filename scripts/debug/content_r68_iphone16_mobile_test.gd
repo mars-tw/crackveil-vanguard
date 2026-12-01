@@ -16,7 +16,7 @@ func _initialize() -> void:
 func _run() -> void:
 	# 1. Verify full portrait/landscape sensor rotation is enabled in ProjectSettings
 	var orient := int(ProjectSettings.get_setting("display/window/handheld/orientation", 0))
-	_check(orient == 4, "handheld orientation set to 4 (sensor/portrait+landscape), got %d" % orient)
+	_check(orient == 6, "handheld orientation set to 6 (SENSOR: portrait+landscape), got %d" % orient)
 
 	var meta := root.get_node("MetaProgress")
 	var save_path := "user://r68_iphone16_test_%d.cfg" % Time.get_ticks_usec()

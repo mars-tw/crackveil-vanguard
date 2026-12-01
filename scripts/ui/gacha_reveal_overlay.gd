@@ -6,6 +6,9 @@ const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 var _results: Array = []
 var _note: String = ""
 var _revealed_all: bool = false
+var _close_unlock_msec: int = 0
+var _root_ctrl: Control
+var _vbox: VBoxContainer
 var _phase_label: Label
 var _portal_ring: PanelContainer
 var _cards_grid: GridContainer
@@ -42,32 +45,21 @@ func _ready() -> void:
 	var best_r := _highest_rarity()
 	var accent := GACHA.rarity_color(best_r)
 
-	var root_ctrl := Control.new()
-	root_ctrl.name = "RevealRoot"
-	root_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(root_ctrl)
+	_root_ctrl = Control.new()
+	_root_ctrl.name = "RevealRoot"
+	_root_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root_ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_root_ctrl)
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.color = Color(0.02, 0.04, 0.09, 0.94)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
-	root_ctrl.add_child(bg)
+	_root_ctrl.add_child(bg)
 
-	var vp_size := get_viewport().get_visible_rect().size
-	if vp_size.x <= 0.0:
-		vp_size = Vector2(393.0, 852.0)
-	var insets := MOBILE_TUNING.safe_insets(vp_size)
-	var margin_l := maxf(16.0, float(insets.left) + 12.0)
-	var margin_r := maxf(16.0, float(insets.right) + 12.0)
-	var margin_t := maxf(16.0, float(insets.top) + 12.0)
-	var margin_b := maxf(18.0, float(insets.bottom) + 14.0)
-
-	var vbox := VBoxContainer.new()
-	vbox.position = Vector2(margin_l, margin_t)
-	vbox.size = Vector2(maxf(200.0, vp_size.x - margin_l - margin_r), maxf(240.0, vp_size.y - margin_t - margin_b))
-	vbox.add_theme_constant_override("separation", 10)
-	root_ctrl.add_child(vbox)
+	_vbox = VBoxContainer.new()
+	_vbox.add_theme_constant_override("separation", 10)
+	_root_ctrl.add_child(_vbox)
 
 	var headline := "★ 傳說金光降臨！ ★" if best_r == "SSR" else ("✦ 史詩紫光覺醒！ ✦" if best_r == "SR" else "✧ 星輝祈願召喚 ✧")
 	_phase_label = Label.new()
@@ -76,7 +68,7 @@ func _ready() -> void:
 	_phase_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_phase_label.add_theme_font_size_override("font_size", 20)
 	_phase_label.add_theme_color_override("font_color", accent)
-	vbox.add_child(_phase_label)
+	_vbox.add_child(_phase_label)
 
 	# Glowing Arcane Portal Ring (Phase 1 Summon Animation)
 	_portal_ring = PanelContainer.new()
@@ -97,7 +89,7 @@ func _ready() -> void:
 	portal_txt.add_theme_font_size_override("font_size", 32)
 	portal_txt.add_theme_color_override("font_color", accent)
 	_portal_ring.add_child(portal_txt)
-	vbox.add_child(_portal_ring)
+	_vbox.add_child(_portal_ring)
 
 	# Scrollable Cards Reveal Grid (Phase 2)
 	_cards_scroll = ScrollContainer.new()
@@ -106,11 +98,11 @@ func _ready() -> void:
 	_cards_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_cards_scroll.scroll_deadzone = 12
 	_cards_scroll.visible = false
-	vbox.add_child(_cards_scroll)
+	_vbox.add_child(_cards_scroll)
 
 	_cards_grid = GridContainer.new()
 	_cards_grid.name = "RevealCardsGrid"
-	_cards_grid.columns = 2 if vp_size.x < 640.0 else (5 if _results.size() >= 5 else maxi(1, _results.size()))
+	_cards_grid.columns = 2
 	_cards_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cards_grid.add_theme_constant_override("h_separation", 8)
 	_cards_grid.add_theme_constant_override("v_separation", 8)
@@ -152,9 +144,32 @@ func _ready() -> void:
 	_action_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_action_btn.add_theme_font_size_override("font_size", 17)
 	_action_btn.pressed.connect(_on_action_pressed)
-	vbox.add_child(_action_btn)
+	_vbox.add_child(_action_btn)
 
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_apply_layout):
+		get_viewport().size_changed.connect(_apply_layout)
+	_apply_layout()
 	_play_summon_sequence(best_r)
+
+
+func _apply_layout() -> void:
+	if not is_instance_valid(_root_ctrl) or not is_instance_valid(_vbox):
+		return
+	var raw_vp := get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(393.0, 852.0)
+	if raw_vp.x <= 0.0 or raw_vp.y <= 0.0:
+		raw_vp = Vector2(393.0, 852.0)
+	var vp_size := MOBILE_TUNING.apply_web_canvas_scale(self, raw_vp, _root_ctrl)
+	var insets := MOBILE_TUNING.safe_insets(vp_size)
+	var margin_l := maxf(16.0, float(insets.left) + 12.0)
+	var margin_r := maxf(16.0, float(insets.right) + 12.0)
+	var margin_t := maxf(16.0, float(insets.top) + 12.0)
+	var margin_b := maxf(18.0, float(insets.bottom) + 14.0)
+	_vbox.position = Vector2(margin_l, margin_t)
+	_vbox.size = Vector2(maxf(200.0, vp_size.x - margin_l - margin_r), maxf(240.0, vp_size.y - margin_t - margin_b))
+	if is_instance_valid(_cards_grid):
+		var is_portrait := vp_size.y > vp_size.x
+		var is_mobile := MOBILE_TUNING.use_mobile_ui(vp_size)
+		_cards_grid.columns = 2 if (is_portrait or vp_size.x < 760.0) else (3 if is_mobile else (5 if _results.size() >= 5 else maxi(1, _results.size())))
 
 func _play_sfx(sfx_id: String, gain_db: float = -4.0) -> void:
 	var am := get_node_or_null("/root/AudioManager")
@@ -209,6 +224,9 @@ func _finish_reveal() -> void:
 
 func _on_action_pressed() -> void:
 	if not _revealed_all:
+		_close_unlock_msec = Time.get_ticks_msec() + 400
 		_finish_reveal()
+		return
+	if Time.get_ticks_msec() < _close_unlock_msec:
 		return
 	queue_free()

@@ -10,7 +10,15 @@ const PLAYER_POOL_SIZE := 18
 # R42：戰鬥背景音樂（本機 ACE-Step 原創生成，來源見 CREDITS.md）。
 const BATTLE_MUSIC_PATH := "res://assets/audio/r42_battle_loop.ogg"
 const BATTLE_MUSIC_DB := -14.0
+const MENU_MUSIC_DB := -19.0
 const MUSIC_FADE_SECONDS := 1.2
+const BIOME_BGM_PATHS: Dictionary = {
+	"bgm_grove": "res://assets/audio/bgm_grove.wav",
+	"bgm_forge": "res://assets/audio/bgm_forge.wav",
+	"bgm_storm": "res://assets/audio/bgm_storm.wav",
+	"bgm_ruins": "res://assets/audio/bgm_ruins.wav",
+	"bgm_boss": "res://assets/audio/bgm_boss.wav",
+}
 const SFX_PATHS: Dictionary = {
 	"fire": "res://assets/audio/fire.wav",
 	"hit": "res://assets/audio/hit.wav",
@@ -235,7 +243,7 @@ func play_sfx(sfx_id: String, bypass_lock: bool = false, gain_db: float = 0.0, p
 		return
 	if OS.has_feature("web") and not unlocked and not bypass_lock:
 		return
-	if muted or not sfx_enabled or master_volume <= 0.001:
+	if muted or ad_audio_paused or not sfx_enabled or master_volume <= 0.001:
 		return
 	if not _cooldown_ready(resolved_id):
 		return
@@ -268,6 +276,15 @@ func set_muted(value: bool) -> void:
 	_apply_bus_settings()
 	_save_settings()
 	settings_changed.emit()
+
+
+var ad_audio_paused: bool = false
+
+
+func set_ad_audio_paused(paused: bool) -> void:
+	ad_audio_paused = paused
+	if music_player != null:
+		music_player.stream_paused = paused
 
 
 func set_music_enabled(value: bool) -> void:
@@ -308,6 +325,22 @@ func _get_or_build_bgm_stream(key: String) -> AudioStream:
 		if stream != null:
 			bgm_streams[key] = stream
 			return stream
+	if BIOME_BGM_PATHS.has(key):
+		var path := str(BIOME_BGM_PATHS[key])
+		var loaded: AudioStream = null
+		if FileAccess.file_exists(path):
+			loaded = AudioStreamWAV.load_from_file(path)
+		if loaded == null and ResourceLoader.exists(path):
+			loaded = load(path) as AudioStream
+		if loaded is AudioStreamWAV:
+			var wav := loaded as AudioStreamWAV
+			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wav.loop_begin = 0
+			if wav.loop_end <= 0 and wav.data.size() > 0:
+				wav.loop_end = int(wav.data.size() / 2)
+		if loaded != null:
+			bgm_streams[key] = loaded
+			return loaded
 	var synth := _make_biome_bgm_stream(key)
 	bgm_streams[key] = synth
 	return synth
@@ -393,17 +426,19 @@ func _build_music_player() -> void:
 func _process(delta: float) -> void:
 	if music_player == null:
 		return
-	var want := GameManager.game_running and not GameManager.is_game_over and not muted and music_enabled and master_volume > 0.001
+	var in_battle := GameManager.game_running and not GameManager.is_game_over
+	var in_menu := not GameManager.game_running and not GameManager.is_game_over
+	var want := (in_battle or in_menu) and not muted and not ad_audio_paused and music_enabled and master_volume > 0.001
 	if OS.has_feature("web") and not unlocked:
 		want = false
 	if want:
-		var desired_key := bgm_key_for_context(str(GameManager.selected_stage_id), str(GameManager.special_mode))
+		var desired_key := bgm_key_for_context(str(GameManager.selected_stage_id), str(GameManager.special_mode)) if in_battle else "bgm_grove"
 		if desired_key != current_bgm_key:
 			current_bgm_key = desired_key
 			music_player.stream = _get_or_build_bgm_stream(desired_key)
 			music_player.volume_db = -36.0
 			music_player.play()
-	music_target_db = BATTLE_MUSIC_DB if want else -80.0
+	music_target_db = (BATTLE_MUSIC_DB if in_battle else MENU_MUSIC_DB) if want else -80.0
 	if want and not music_player.playing:
 		music_player.volume_db = -40.0
 		music_player.play()

@@ -1144,16 +1144,16 @@ func _apply_responsive_layout() -> void:
 		panel_y = 96.0
 	var panel_x := viewport_size.x - panel_width - margin
 	if mobile:
-		# R68: On mobile (both iPhone 16 portrait & landscape), open SidePanel as a
-		# full safe-area modal sheet so quests/gacha/ads are never squeezed or clipped.
-		panel_x = safe_left + 10.0
+		# R68/R72: On mobile (both iPhone 16 portrait & landscape), open SidePanel as a
+		# full safe-area modal sheet while respecting R29's <= viewport-24px clamp.
+		panel_x = safe_left + 12.0
 		panel_y = safe_top + 8.0
-		panel_width = viewport_size.x - safe_left - safe_right - 20.0
+		panel_width = viewport_size.x - safe_left - safe_right - 24.0
 		panel_height = viewport_size.y - safe_top - safe_bottom - 16.0
 	# R29 P0-1b：面板寬統一收口 ≤ viewport−24px，任何檔位不得水平溢出。
 	# R29.1 L1：加 160px 正值下限——極小視口不得算出零寬/負寬面板。
-	panel_width = maxf(minf(panel_width, viewport_size.x - safe_left - safe_right - 20.0), 160.0)
-	panel_x = clampf(panel_x, safe_left + 10.0, maxf(safe_left + 10.0, viewport_size.x - safe_right - panel_width - 10.0))
+	panel_width = maxf(minf(panel_width, viewport_size.x - safe_left - safe_right - 24.0), 160.0)
+	panel_x = clampf(panel_x, safe_left + 12.0, maxf(safe_left + 12.0, viewport_size.x - safe_right - panel_width - 12.0))
 	var available_panel_height: float = max(1.0, viewport_size.y - panel_y - maxf(safe_bottom + 8.0, margin if not mobile else 8.0))
 	var minimum_panel_height: float = min(260.0 if not mobile else 164.0, available_panel_height)
 	panel_height = clamp(panel_height, minimum_panel_height, available_panel_height)

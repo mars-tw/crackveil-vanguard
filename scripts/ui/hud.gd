@@ -1797,7 +1797,7 @@ func _apply_phone_battle_layout(view: Vector2, phone: bool) -> void:
 		hud_village_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		hud_village_button.custom_minimum_size = Vector2(56, 44)
 		hud_village_button.add_theme_font_size_override("font_size", 13)
-		hud_village_button.position = Vector2(view.x - 64 - safe_r, top + 58)
+		hud_village_button.position = Vector2(view.x - 64 - safe_r, top + 66)
 		hud_village_button.size = Vector2(56, 44)
 	active_ability_button.custom_minimum_size = Vector2.ONE * MOBILE_TUNING.ability_button_size(view)
 	active_ability_button.add_theme_font_size_override("font_size", 24)

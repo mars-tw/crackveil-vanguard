@@ -126,6 +126,8 @@ var season_xp: int = 0
 var season_claimed_tiers: Array[int] = []
 var ad_rewards_claimed: int = 0
 var ad_rewards_by_id: Dictionary = {}
+var ad_rewards_today_date: String = ""
+var ad_rewards_today_count: int = 0
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -285,6 +287,9 @@ func load_progress() -> void:
 	var saved_ads: Variant = config.get_value("r59", "ad_rewards_by_id", {})
 	if saved_ads is Dictionary:
 		ad_rewards_by_id = saved_ads.duplicate(true)
+	ad_rewards_today_date = str(config.get_value("r72", "ad_rewards_today_date", ""))
+	ad_rewards_today_count = maxi(0, int(config.get_value("r72", "ad_rewards_today_count", 0)))
+	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
 		var s := str(fid)
@@ -429,6 +434,8 @@ func save_progress() -> bool:
 	config.set_value("r58", "season_claimed_tiers", season_claimed_tiers)
 	config.set_value("r59", "ad_rewards_claimed", ad_rewards_claimed)
 	config.set_value("r59", "ad_rewards_by_id", ad_rewards_by_id)
+	config.set_value("r72", "ad_rewards_today_date", ad_rewards_today_date)
+	config.set_value("r72", "ad_rewards_today_count", ad_rewards_today_count)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -849,6 +856,8 @@ func _reset_runtime_defaults() -> void:
 	season_claimed_tiers.clear()
 	ad_rewards_claimed = 0
 	ad_rewards_by_id.clear()
+	ad_rewards_today_date = ""
+	ad_rewards_today_count = 0
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -1532,10 +1541,25 @@ func claim_season_tier(tier_num: int) -> Dictionary:
 	return {"ok": true, "tier": tier_num, "shards": sr, "tickets": tr, "cores": cr}
 
 
+func _sync_ad_daily_window() -> void:
+	var today := Time.get_date_string_from_system()
+	if ad_rewards_today_date != today:
+		ad_rewards_today_date = today
+		ad_rewards_today_count = 0
+
+
+func remaining_ad_rewards_today() -> int:
+	_sync_ad_daily_window()
+	return maxi(0, AD_REWARDS.DAILY_CAP - ad_rewards_today_count)
+
+
 func claim_ad_reward(offer_id: String) -> Dictionary:
 	var offer := AD_REWARDS.offer_def(offer_id)
 	if offer.is_empty():
 		return {"ok": false}
+	_sync_ad_daily_window()
+	if ad_rewards_today_count >= AD_REWARDS.DAILY_CAP:
+		return {"ok": false, "reason": "daily_cap", "remaining_today": 0}
 	var oid := str(offer.id)
 	var sr := int(offer.shards)
 	var tr := int(offer.tickets)
@@ -1548,6 +1572,7 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 	forge_cores += cr
 	season_xp += xp
 	ad_rewards_claimed += 1
+	ad_rewards_today_count += 1
 	ad_rewards_by_id[oid] = prev_count + 1
 	if not save_progress():
 		shards -= sr
@@ -1556,6 +1581,7 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 		forge_cores -= cr
 		season_xp -= xp
 		ad_rewards_claimed -= 1
+		ad_rewards_today_count -= 1
 		ad_rewards_by_id[oid] = prev_count
 		return {"ok": false}
 	progress_changed.emit()
@@ -1568,6 +1594,7 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 		"cores": cr,
 		"season_xp": xp,
 		"claimed_count": prev_count + 1,
+		"remaining_today": remaining_ad_rewards_today(),
 	}
 
 

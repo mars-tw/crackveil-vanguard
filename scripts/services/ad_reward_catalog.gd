@@ -1,6 +1,7 @@
 extends RefCounted
 
 const REWARD_MULTIPLIER := 100
+const DAILY_CAP := 10
 const ADMOB_PUBLISHER_ID := "pub-7093461193478903"
 const REWARD_ITEM_NAME := "補給"
 const ADMOB_IOS_APP_ID := "ca-app-pub-7093461193478903~9609702526"
@@ -74,7 +75,11 @@ static func has_native_ad_sdk() -> bool:
 		return bool(has_js)
 	return false
 
-static func active_rewarded_unit_id(use_test: bool = false) -> String:
+static func is_production_ad_mode() -> bool:
+	return not OS.is_debug_build()
+
+
+static func active_rewarded_unit_id(use_test: bool = OS.is_debug_build()) -> String:
 	var os_name := OS.get_name()
 	if os_name == "iOS":
 		return ADMOB_IOS_TEST_REWARDED_UNIT if use_test else ADMOB_IOS_REWARDED_UNIT
@@ -83,7 +88,47 @@ static func active_rewarded_unit_id(use_test: bool = false) -> String:
 	return ADMOB_IOS_TEST_REWARDED_UNIT if use_test else ADMOB_IOS_REWARDED_UNIT
 
 
+static func offer_button_label(remaining_today: int) -> String:
+	if remaining_today <= 0:
+		return "今日百倍補給已領滿（%d/%d）" % [DAILY_CAP, DAILY_CAP]
+	if has_native_ad_sdk():
+		return "觀看廣告・領取 ×100 補給（剩 %d/%d 次）" % [remaining_today, DAILY_CAP]
+	return "領取每日百倍體驗補給（剩 %d/%d 次）" % [remaining_today, DAILY_CAP]
+
+
+static func request_rewarded_ad(tree: SceneTree, offer_id: String, on_earned: Callable, on_closed: Callable = Callable()) -> void:
+	var am: Node = tree.root.get_node_or_null("AudioManager") if tree != null and tree.root != null else null
+	if Engine.has_singleton("PoingGodotAdMob") or Engine.has_singleton("AdMob"):
+		var sdk_name := "PoingGodotAdMob" if Engine.has_singleton("PoingGodotAdMob") else "AdMob"
+		var sdk: Object = Engine.get_singleton(sdk_name)
+		if am != null and am.has_method("set_ad_audio_paused"):
+			am.call("set_ad_audio_paused", true)
+		var unit_id := active_rewarded_unit_id()
+		if sdk != null and sdk.has_method("show_rewarded_ad"):
+			var reward_cb := func(_args = null):
+				if on_earned.is_valid():
+					on_earned.call(offer_id)
+			var close_cb := func(_args = null):
+				if am != null and am.has_method("set_ad_audio_paused"):
+					am.call("set_ad_audio_paused", false)
+				if on_closed.is_valid():
+					on_closed.call()
+			if sdk.has_signal("rewarded_ad_earned_reward") and not sdk.is_connected("rewarded_ad_earned_reward", reward_cb):
+				sdk.connect("rewarded_ad_earned_reward", reward_cb, Object.CONNECT_ONE_SHOT)
+			if sdk.has_signal("rewarded_ad_closed") and not sdk.is_connected("rewarded_ad_closed", close_cb):
+				sdk.connect("rewarded_ad_closed", close_cb, Object.CONNECT_ONE_SHOT)
+			sdk.call("show_rewarded_ad", unit_id)
+			return
+		if am != null and am.has_method("set_ad_audio_paused"):
+			am.call("set_ad_audio_paused", false)
+	# Preview / Web fallback without native AdMob SDK: grant daily-capped trial supply directly
+	if on_earned.is_valid():
+		on_earned.call(offer_id)
+	if on_closed.is_valid():
+		on_closed.call()
+
+
 static func runtime_mode_label() -> String:
 	if has_native_ad_sdk():
-		return "原生激勵廣告已就緒（全選看・零強制彈窗）"
-	return "爽玩百倍補給模式（原生 App 啟用 AdMob 激勵廣告，網頁版可直接體驗 ×100 禮包）"
+		return "原生激勵廣告已就緒（全選看・零強制彈窗・每日上限 %d 次）" % DAILY_CAP
+	return "每日百倍體驗補給（每日上限 %d 次・原生 AdMob 版改為選看激勵廣告）" % DAILY_CAP
