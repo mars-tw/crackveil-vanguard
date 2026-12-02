@@ -41,6 +41,7 @@ var pvp_opponent_id: String = ""
 var daily_rift_id: String = ""
 var special_trial_id: String = ""
 var elemental_stage_id: String = ""
+var boss_rush_id: String = ""
 var special_stage_settled: bool = false
 const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
 const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
@@ -50,6 +51,7 @@ const PVP_ARENA_CATALOG := preload("res://scripts/services/pvp_arena_catalog.gd"
 const DAILY_RIFT_CATALOG := preload("res://scripts/services/daily_rift_catalog.gd")
 const SPECIAL_TRIAL_CATALOG := preload("res://scripts/services/special_trial_catalog.gd")
 const ELEMENTAL_STAGE_CATALOG := preload("res://scripts/services/elemental_stage_catalog.gd")
+const BOSS_RUSH_CATALOG := preload("res://scripts/services/boss_rush_catalog.gd")
 var campaign_clears: Array[String] = []
 var campaign_save_path: String = "user://campaign.cfg"
 var run_mode: String = "campaign"
@@ -478,6 +480,20 @@ func start_elemental_stage_run(elem_id: String = "elem_light") -> bool:
 	return true
 
 
+func start_boss_rush_run(tier_id: String = "rush_tier1") -> bool:
+	var tdef := BOSS_RUSH_CATALOG.tier_by_id(tier_id)
+	var ok := _start_stage(str(tdef.stage_id), "campaign")
+	if not ok:
+		return false
+	special_mode = "boss_rush"
+	boss_rush_id = str(tdef.id)
+	dungeon_blessings.clear()
+	world_boss_id = ""
+	special_stage_settled = false
+	queue_toast("首領車輪戰：%s（目標 %d 擊殺）" % [str(tdef.name), int(tdef.target_kills)])
+	return true
+
+
 func get_special_mode_damage_multiplier() -> float:
 	if special_mode == "dungeon":
 		var bl := DUNGEON_CATALOG.aggregate_blessings(dungeon_blessings)
@@ -514,6 +530,9 @@ func get_special_mode_enemy_hp_multiplier() -> float:
 		"elemental":
 			var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
 			return float(edef.get("enemy_hp_mult", 1.5))
+		"boss_rush":
+			var bdef2 := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
+			return float(bdef2.get("enemy_hp_mult", 2.0))
 		_:
 			return 1.0
 
@@ -2413,6 +2432,10 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 			var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
 			if kills >= int(edef.target_kills) or stage_victory_pending:
 				enriched["special_reward"] = MetaProgress.record_elemental_stage_clear(elemental_stage_id, kills)
+		elif special_mode == "boss_rush":
+			var brdef := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
+			if kills >= int(brdef.target_kills) or stage_victory_pending:
+				enriched["special_reward"] = MetaProgress.record_boss_rush_clear(boss_rush_id, kills)
 	# Mission rewards use the same saved echo wallet; report the balance after both awards.
 	enriched["echo_progress"] = MetaProgress.get_progress_summary()
 	return enriched

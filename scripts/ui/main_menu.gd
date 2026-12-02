@@ -603,6 +603,7 @@ func _build_realm_panel() -> void:
 	board.daily_rift_launch_requested.connect(func(rift_id: String): GameManager.start_daily_rift_run(rift_id))
 	board.special_trial_launch_requested.connect(func(trial_id: String): GameManager.start_special_trial_run(trial_id))
 	board.elemental_stage_launch_requested.connect(func(elem_id: String): GameManager.start_elemental_stage_run(elem_id))
+	board.boss_rush_launch_requested.connect(func(tier_id: String): GameManager.start_boss_rush_run(tier_id))
 	side_content.add_child(board)
 
 

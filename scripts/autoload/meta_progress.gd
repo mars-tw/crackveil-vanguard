@@ -41,6 +41,9 @@ const SPECIAL_TRIAL := preload("res://scripts/services/special_trial_catalog.gd"
 const PET_JUNK_AD := preload("res://scripts/services/pet_junk_and_ad_catalog.gd")
 const ELEMENTAL_STAGE := preload("res://scripts/services/elemental_stage_catalog.gd")
 const ELEMENTAL_SSS := preload("res://scripts/services/elemental_sss_catalog.gd")
+const BOSS_RUSH := preload("res://scripts/services/boss_rush_catalog.gd")
+const ELEMENTAL_TOTEM := preload("res://scripts/services/elemental_totem_catalog.gd")
+const TITLE_CATALOG := preload("res://scripts/services/title_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -134,6 +137,10 @@ var ad_rewards_today_count: int = 0
 var ad_summon_tokens: int = 0
 var ad_limited_pity_ssr: int = 0
 var elemental_clears: Dictionary = {}
+var boss_rush_clears: Dictionary = {}
+var elemental_totem_levels: Dictionary = {}
+var unlocked_titles: Array[String] = ["title_vanguard_rookie"]
+var equipped_title_id: String = "title_vanguard_rookie"
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -300,6 +307,21 @@ func load_progress() -> void:
 	var saved_ec: Variant = config.get_value("r74", "elemental_clears", {})
 	if saved_ec is Dictionary:
 		elemental_clears = saved_ec.duplicate(true)
+	var saved_br: Variant = config.get_value("r76", "boss_rush_clears", {})
+	if saved_br is Dictionary:
+		boss_rush_clears = saved_br.duplicate(true)
+	var saved_et: Variant = config.get_value("r76", "elemental_totem_levels", {})
+	if saved_et is Dictionary:
+		elemental_totem_levels = saved_et.duplicate(true)
+	unlocked_titles.clear()
+	unlocked_titles.append("title_vanguard_rookie")
+	for tid_v in config.get_value("r76", "unlocked_titles", []):
+		var tid := str(tid_v)
+		if tid != "" and not unlocked_titles.has(tid):
+			unlocked_titles.append(tid)
+	equipped_title_id = str(config.get_value("r76", "equipped_title_id", "title_vanguard_rookie"))
+	if not unlocked_titles.has(equipped_title_id):
+		equipped_title_id = "title_vanguard_rookie"
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -450,6 +472,10 @@ func save_progress() -> bool:
 	config.set_value("r73", "ad_summon_tokens", ad_summon_tokens)
 	config.set_value("r73", "ad_limited_pity_ssr", ad_limited_pity_ssr)
 	config.set_value("r74", "elemental_clears", elemental_clears)
+	config.set_value("r76", "boss_rush_clears", boss_rush_clears)
+	config.set_value("r76", "elemental_totem_levels", elemental_totem_levels)
+	config.set_value("r76", "unlocked_titles", unlocked_titles)
+	config.set_value("r76", "equipped_title_id", equipped_title_id)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -644,6 +670,14 @@ func get_relic_bonuses() -> Dictionary:
 	for k in set_b.keys():
 		if total.has(k):
 			total[k] = float(total[k]) + float(set_b[k])
+	var tot_b := ELEMENTAL_TOTEM.aggregate_bonuses(elemental_totem_levels)
+	for k in tot_b.keys():
+		if total.has(k):
+			total[k] = float(total[k]) + float(tot_b[k])
+	var tdef := TITLE_CATALOG.title_by_id(equipped_title_id)
+	for k in tdef.keys():
+		if total.has(k):
+			total[k] = float(total[k]) + float(tdef[k])
 	return total
 
 
@@ -875,6 +909,11 @@ func _reset_runtime_defaults() -> void:
 	ad_summon_tokens = 0
 	ad_limited_pity_ssr = 0
 	elemental_clears.clear()
+	boss_rush_clears.clear()
+	elemental_totem_levels.clear()
+	unlocked_titles.clear()
+	unlocked_titles.append("title_vanguard_rookie")
+	equipped_title_id = "title_vanguard_rookie"
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -1412,6 +1451,8 @@ func record_elemental_stage_clear(elem_id: String, kills: int = 0) -> Dictionary
 	var cr := int(edef.cores) + (1 if first_clear else 0)
 	var xp := int(edef.season_xp)
 	elemental_clears[eid] = prev + 1
+	if not unlocked_titles.has("title_elemental_walker"):
+		unlocked_titles.append("title_elemental_walker")
 	shards += sr
 	lifetime_shards += sr
 	summon_tickets += tr
@@ -1438,6 +1479,97 @@ func record_elemental_stage_clear(elem_id: String, kills: int = 0) -> Dictionary
 		"cores": cr,
 		"season_xp": xp,
 	}
+
+
+func record_boss_rush_clear(tier_id: String, kills: int = 0) -> Dictionary:
+	var tdef := BOSS_RUSH.tier_by_id(tier_id)
+	var tid := str(tdef.id)
+	var prev := int(boss_rush_clears.get(tid, 0))
+	var first_clear := prev == 0
+	var sr := int(tdef.shards) + (250 if first_clear else 0)
+	var tr := int(tdef.tickets) + (2 if first_clear else 0)
+	var cr := int(tdef.cores) + (2 if first_clear else 0)
+	var xp := int(tdef.season_xp)
+	var utitle := str(tdef.get("unlock_title", ""))
+	var newly_unlocked_title := utitle != "" and not unlocked_titles.has(utitle)
+	boss_rush_clears[tid] = prev + 1
+	if newly_unlocked_title:
+		unlocked_titles.append(utitle)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	season_xp += xp
+	if not save_progress():
+		boss_rush_clears[tid] = prev
+		if newly_unlocked_title:
+			unlocked_titles.erase(utitle)
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		season_xp -= xp
+		return {"ok": false}
+	progress_changed.emit()
+	return {
+		"ok": true,
+		"id": tid,
+		"name": str(tdef.name),
+		"first_clear": first_clear,
+		"clears": prev + 1,
+		"kills": kills,
+		"shards": sr,
+		"tickets": tr,
+		"cores": cr,
+		"season_xp": xp,
+		"unlocked_title": utitle if newly_unlocked_title else "",
+	}
+
+
+func can_upgrade_elemental_totem(totem_id: String) -> bool:
+	var tdef := ELEMENTAL_TOTEM.totem_by_id(totem_id)
+	if tdef.is_empty():
+		return false
+	var lv := int(elemental_totem_levels.get(totem_id, 0))
+	if lv >= ELEMENTAL_TOTEM.MAX_LEVEL:
+		return false
+	var cost := ELEMENTAL_TOTEM.upgrade_cost(lv)
+	return shards >= int(cost.shards) and forge_cores >= int(cost.cores)
+
+
+func upgrade_elemental_totem(totem_id: String) -> Dictionary:
+	if not can_upgrade_elemental_totem(totem_id):
+		return {"ok": false}
+	var lv := int(elemental_totem_levels.get(totem_id, 0))
+	var cost := ELEMENTAL_TOTEM.upgrade_cost(lv)
+	var sc := int(cost.shards)
+	var cc := int(cost.cores)
+	shards -= sc
+	forge_cores -= cc
+	elemental_totem_levels[totem_id] = lv + 1
+	if not save_progress():
+		shards += sc
+		forge_cores += cc
+		elemental_totem_levels[totem_id] = lv
+		return {"ok": false}
+	progress_changed.emit()
+	return {
+		"ok": true,
+		"id": totem_id,
+		"level": lv + 1,
+		"synergy_tier": ELEMENTAL_TOTEM.synergy_tier(elemental_totem_levels),
+	}
+
+
+func equip_title(title_id: String) -> bool:
+	if title_id == "title_mythic_collector" and int(get_elemental_sss_summary().total_owned) > 0 and not unlocked_titles.has(title_id):
+		unlocked_titles.append(title_id)
+	if not unlocked_titles.has(title_id):
+		return false
+	equipped_title_id = title_id
+	save_progress()
+	progress_changed.emit()
+	return true
 
 
 func _equip_array_for_category(cat: String) -> Array[String]:

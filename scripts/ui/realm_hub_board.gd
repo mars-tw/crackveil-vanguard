@@ -9,6 +9,7 @@ signal pvp_launch_requested(opp_id: String)
 signal daily_rift_launch_requested(rift_id: String)
 signal special_trial_launch_requested(trial_id: String)
 signal elemental_stage_launch_requested(elem_id: String)
+signal boss_rush_launch_requested(tier_id: String)
 signal content_refreshed
 
 const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
@@ -32,6 +33,9 @@ const VILLAGE := preload("res://scripts/services/village_progression_catalog.gd"
 const PET_JUNK_AD := preload("res://scripts/services/pet_junk_and_ad_catalog.gd")
 const ELEMENTAL_STAGE := preload("res://scripts/services/elemental_stage_catalog.gd")
 const ELEMENTAL_SSS := preload("res://scripts/services/elemental_sss_catalog.gd")
+const BOSS_RUSH := preload("res://scripts/services/boss_rush_catalog.gd")
+const ELEMENTAL_TOTEM := preload("res://scripts/services/elemental_totem_catalog.gd")
+const TITLE_CATALOG := preload("res://scripts/services/title_catalog.gd")
 const ABYSS_GACHA := preload("res://scripts/services/abyss_gacha_catalog.gd")
 const ABYSS_EXPEDITION := preload("res://scripts/services/abyss_expedition_catalog.gd")
 const DAILY_RIFT := preload("res://scripts/services/daily_rift_catalog.gd")
@@ -315,7 +319,7 @@ func _build_village_station(vprog: Dictionary) -> void:
 	v_sub.name = "VillageSubTabs"
 	v_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v_sub.add_theme_constant_override("separation", 6)
-	for entry in [["quests", "任務懸賞"], ["expedition", "深淵遠征"]]:
+	for entry in [["quests", "任務懸賞"], ["expedition", "深淵遠征"], ["totem", "圖騰稱號"]]:
 		var sk := str(entry[0])
 		var sb := _button(str(entry[1]), 42.0)
 		sb.name = "VillageSub_" + sk
@@ -325,6 +329,57 @@ func _build_village_station(vprog: Dictionary) -> void:
 			refresh())
 		v_sub.add_child(sb)
 	add_child(v_sub)
+
+	if village_sub == "totem":
+		var syn := ELEMENTAL_TOTEM.synergy_tier(MetaProgress.elemental_totem_levels)
+		var tot_card := _card(Color("ffe38a"))
+		tot_card.name = "ElementalTotemsCard"
+		var ttbox := VBoxContainer.new()
+		ttbox.add_theme_constant_override("separation", 5)
+		tot_card.add_child(ttbox)
+		ttbox.add_child(_text("★ 元素共鳴圖騰（四象共鳴階級 Lv.%d｜全滿 Lv.10 獲得 +35%% 全隊戰力）" % syn, 13, Color("ffe38a")))
+		for tdef in ELEMENTAL_TOTEM.all_totems():
+			var tid := str(tdef.id)
+			var lv := int(MetaProgress.elemental_totem_levels.get(tid, 0))
+			var cost := ELEMENTAL_TOTEM.upgrade_cost(lv)
+			var tlbl := "%s Lv.%d/%d（%s）" % [str(tdef.name), lv, ELEMENTAL_TOTEM.MAX_LEVEL, str(tdef.desc)]
+			if lv < ELEMENTAL_TOTEM.MAX_LEVEL:
+				tlbl += "｜升等：%d殘響+%d核心" % [int(cost.shards), int(cost.cores)]
+			else:
+				tlbl += "｜已滿級"
+			var tbtn := _button(tlbl, 42.0)
+			tbtn.name = "TotemUp_" + tid
+			tbtn.disabled = not MetaProgress.can_upgrade_elemental_totem(tid)
+			tbtn.pressed.connect(func():
+				var res := MetaProgress.upgrade_elemental_totem(tid)
+				if bool(res.get("ok", false)):
+					last_action_note = "%s 強化至 Lv.%d！（四象共鳴 Lv.%d）" % [str(tdef.name), int(res.level), int(res.synergy_tier)]
+				refresh())
+			ttbox.add_child(tbtn)
+		add_child(tot_card)
+
+		var title_card := _card(Color("c98bff"))
+		title_card.name = "VanguardTitlesCard"
+		var tlbox := VBoxContainer.new()
+		tlbox.add_theme_constant_override("separation", 5)
+		title_card.add_child(tlbox)
+		var cur_t := TITLE_CATALOG.title_by_id(MetaProgress.equipped_title_id)
+		tlbox.add_child(_text("★ 先鋒稱號（目前佩戴：【%s】）" % str(cur_t.name), 13, Color("ffe38a")))
+		for td in TITLE_CATALOG.all_titles():
+			var tid := str(td.id)
+			var owned := MetaProgress.unlocked_titles.has(tid) or (tid == "title_mythic_collector" and int(MetaProgress.get_elemental_sss_summary().total_owned) > 0)
+			var eq := MetaProgress.equipped_title_id == tid
+			var status_txt := "已佩戴" if eq else ("點擊佩戴" if owned else "未解鎖")
+			var b := _button("【%s】%s｜%s" % [str(td.name), status_txt, str(td.desc)], 40.0)
+			b.name = "TitleBtn_" + tid
+			b.disabled = not owned or eq
+			b.pressed.connect(func():
+				if MetaProgress.equip_title(tid):
+					last_action_note = "已佩戴稱號：【%s】" % str(td.name)
+				refresh())
+			tlbox.add_child(b)
+		add_child(title_card)
+		return
 
 	if village_sub == "expedition":
 		# Abyss Expedition Squad Dispatch
@@ -514,6 +569,21 @@ func _build_portal_station(vlv: int) -> void:
 			ebtn.pressed.connect(func(): elemental_stage_launch_requested.emit(eid))
 			ehbox.add_child(ebtn)
 		add_child(elem_header)
+		# R76: Boss Rush Gauntlet (3 escalating tiers + exclusive titles)
+		var rush_card := _card(Color("ff6b9d"))
+		rush_card.name = "BossRushSection"
+		var rbox := VBoxContainer.new()
+		rbox.add_theme_constant_override("separation", 5)
+		rush_card.add_child(rbox)
+		rbox.add_child(_text("★ 無盡連戰・首領車輪戰（三王／五王／七王連斬｜解鎖限定稱號）", 14, Color("ff6b9d")))
+		for br in BOSS_RUSH.all_tiers():
+			var brid := str(br.id)
+			var bclears := int(MetaProgress.boss_rush_clears.get(brid, 0))
+			var brbtn := _button("%s（已通關 %d 次・券+%d・核心+%d）" % [str(br.name), bclears, int(br.tickets), int(br.cores)], 42.0)
+			brbtn.name = "BossRushBtn_" + brid
+			brbtn.pressed.connect(func(): boss_rush_launch_requested.emit(brid))
+			rbox.add_child(brbtn)
+		add_child(rush_card)
 		return
 
 	if portal_sub in ["tower", "boss"]:
