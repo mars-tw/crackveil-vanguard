@@ -1086,6 +1086,9 @@ func _build_pause_village_page() -> void:
 	board.special_trial_launch_requested.connect(func(tid: String):
 		GameManager.set_manual_pause(false)
 		GameManager.start_special_trial_run(tid))
+	board.elemental_stage_launch_requested.connect(func(eid: String):
+		GameManager.set_manual_pause(false)
+		GameManager.start_elemental_stage_run(eid))
 	pause_village_page.add_child(board)
 
 

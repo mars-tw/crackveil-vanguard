@@ -26,6 +26,7 @@ var mobile_color_grade: CanvasModulate = null
 var leader_light: Sprite2D = null
 var theme_grade: Color = Color.WHITE
 var device_grade: Color = Color.WHITE
+var _sss_skill_timers: Dictionary = {}
 
 
 func _ready() -> void:
@@ -296,3 +297,43 @@ func _apply_background_theme() -> void:
 			GameManager.current_run_seed,
 			GameManager.current_run_theme_id
 		)
+
+
+func _process(delta: float) -> void:
+	if not GameManager.game_running or GameManager.is_game_over or get_tree().paused:
+		return
+	if MetaProgress == null or not MetaProgress.has_method("get_equipped_sss_extra_skills"):
+		return
+	var extra_skills: Array[Dictionary] = MetaProgress.get_equipped_sss_extra_skills()
+	if extra_skills.is_empty():
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null or not is_instance_valid(player):
+		return
+	for sk in extra_skills:
+		var sid := str(sk.id)
+		var timer := float(_sss_skill_timers.get(sid, 1.5)) - delta
+		if timer > 0.0:
+			_sss_skill_timers[sid] = timer
+			continue
+		_sss_skill_timers[sid] = float(sk.cd)
+		_trigger_sss_extra_skill(player, sk)
+
+
+func _trigger_sss_extra_skill(player: Node2D, sk: Dictionary) -> void:
+	var radius := float(sk.get("radius", 260.0))
+	var dmg := float(sk.get("dmg", 135.0)) * GameManager.get_special_mode_damage_multiplier()
+	var heal := float(sk.get("heal", 0.0))
+	var hit_any := false
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy is Node2D and is_instance_valid(enemy):
+			if (enemy as Node2D).global_position.distance_to(player.global_position) <= radius:
+				if enemy.has_method("take_damage"):
+					enemy.take_damage(dmg, true)
+					hit_any = true
+	if heal > 0.0 and player.has_method("heal"):
+		player.heal(heal)
+	if hit_any or heal > 0.0:
+		var am := get_node_or_null("/root/AudioManager")
+		if am != null and am.has_method("play_sfx"):
+			am.play_sfx("explosion" if str(sk.get("element", "")) == "dark" else "pulse", false, -6.0)

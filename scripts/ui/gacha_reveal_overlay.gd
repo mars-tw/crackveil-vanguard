@@ -32,7 +32,7 @@ static func present(tree: SceneTree, results: Array, note: String = "") -> Canva
 
 func _highest_rarity() -> String:
 	var best := "N"
-	var order := {"N": 1, "R": 2, "SR": 3, "SSR": 4}
+	var order := {"N": 1, "R": 2, "SR": 3, "SSR": 4, "SSS": 5}
 	for it in _results:
 		var r := str(it.get("rarity", "N"))
 		if int(order.get(r, 1)) > int(order.get(best, 1)):
@@ -61,7 +61,7 @@ func _ready() -> void:
 	_vbox.add_theme_constant_override("separation", 10)
 	_root_ctrl.add_child(_vbox)
 
-	var headline := "★ 傳說金光降臨！ ★" if best_r == "SSR" else ("✦ 史詩紫光覺醒！ ✦" if best_r == "SR" else "✧ 星輝祈願召喚 ✧")
+	var headline := "★ 神話 SSS 降臨！ ★" if best_r == "SSS" else ("★ 傳說金光降臨！ ★" if best_r == "SSR" else ("✦ 史詩紫光覺醒！ ✦" if best_r == "SR" else "✧ 星輝祈願召喚 ✧"))
 	_phase_label = Label.new()
 	_phase_label.text = "%s（%s）" % [headline, _note] if _note != "" else headline
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -117,7 +117,7 @@ func _ready() -> void:
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color(0.06, 0.12, 0.20, 0.96)
 		st.border_color = col
-		st.set_border_width_all(2 if r in ["SSR", "SR"] else 1)
+		st.set_border_width_all(2 if r in ["SSS", "SSR", "SR"] else 1)
 		st.set_corner_radius_all(8)
 		st.content_margin_left = 8
 		st.content_margin_right = 8
@@ -186,7 +186,7 @@ func _play_summon_sequence(best_r: String) -> void:
 			return
 		_portal_ring.visible = false
 		_cards_scroll.visible = true
-		if best_r == "SSR":
+		if best_r in ["SSS", "SSR"]:
 			_play_sfx("gacha_ssr", -2.0)
 		elif best_r == "SR":
 			_play_sfx("gacha_sr", -3.0)

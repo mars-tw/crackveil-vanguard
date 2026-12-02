@@ -8,6 +8,7 @@ signal spire_launch_requested(floor_num: int)
 signal pvp_launch_requested(opp_id: String)
 signal daily_rift_launch_requested(rift_id: String)
 signal special_trial_launch_requested(trial_id: String)
+signal elemental_stage_launch_requested(elem_id: String)
 signal content_refreshed
 
 const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
@@ -29,6 +30,8 @@ const LEADERBOARD := preload("res://scripts/services/leaderboard_catalog.gd")
 const PVP_ARENA := preload("res://scripts/services/pvp_arena_catalog.gd")
 const VILLAGE := preload("res://scripts/services/village_progression_catalog.gd")
 const PET_JUNK_AD := preload("res://scripts/services/pet_junk_and_ad_catalog.gd")
+const ELEMENTAL_STAGE := preload("res://scripts/services/elemental_stage_catalog.gd")
+const ELEMENTAL_SSS := preload("res://scripts/services/elemental_sss_catalog.gd")
 const ABYSS_GACHA := preload("res://scripts/services/abyss_gacha_catalog.gd")
 const ABYSS_EXPEDITION := preload("res://scripts/services/abyss_expedition_catalog.gd")
 const DAILY_RIFT := preload("res://scripts/services/daily_rift_catalog.gd")
@@ -496,6 +499,21 @@ func _build_portal_station(vlv: int) -> void:
 			tbtn.pressed.connect(func(): special_trial_launch_requested.emit(tid))
 			tbox.add_child(tbtn)
 			add_child(tcard)
+		# R74: 4 Elemental Stages (Light / Dark / Fire / Frost)
+		var elem_header := _card(Color("ffe38a"))
+		elem_header.name = "ElementalStagesSection"
+		var ehbox := VBoxContainer.new()
+		ehbox.add_theme_constant_override("separation", 5)
+		elem_header.add_child(ehbox)
+		ehbox.add_child(_text("★ 元素關卡（光・暗・火・冰 4 大元素域｜通關大量送契約券）", 14, Color("ffe38a")))
+		for edef in ELEMENTAL_STAGE.all_stages():
+			var eid := str(edef.id)
+			var clears := int(MetaProgress.elemental_clears.get(eid, 0))
+			var ebtn := _button("[%s] %s（已通關 %d 次・券+%d）" % [str(edef.element_label), str(edef.name), clears, int(edef.tickets)], 42.0)
+			ebtn.name = "ElemStageBtn_" + eid
+			ebtn.pressed.connect(func(): elemental_stage_launch_requested.emit(eid))
+			ehbox.add_child(ebtn)
+		add_child(elem_header)
 		return
 
 	if portal_sub in ["tower", "boss"]:
@@ -642,17 +660,18 @@ func _build_altar_station() -> void:
 	var cel_sum := MetaProgress.get_celestial_collection_summary()
 	var ult_sum := MetaProgress.get_ultimate_codex_summary()
 	var pet_ad_sum := MetaProgress.get_pet_junk_and_ad_summary()
+	var sss_sum := MetaProgress.get_elemental_sss_summary()
 	var extra_pool_row := GridContainer.new()
 	extra_pool_row.columns = 4
 	extra_pool_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	extra_pool_row.add_theme_constant_override("h_separation", 4)
-	var abyss_btn := _button("深淵池（%d/%d）" % [int(abyss_sum.owned), int(abyss_sum.total)], 36.0)
+	var abyss_btn := _button("深淵暗SSS（%d/%d）" % [int(sss_sum.dark_owned), int(sss_sum.dark_total)], 36.0)
 	abyss_btn.name = "Pool_abyss"
 	TAB_STYLE.apply(abyss_btn, gacha_pool_filter == "abyss")
 	abyss_btn.pressed.connect(func():
 		gacha_pool_filter = "abyss"
 		refresh())
-	var cel_btn := _button("星界池（%d/%d）" % [int(cel_sum.owned), int(cel_sum.total)], 36.0)
+	var cel_btn := _button("星界光SSS（%d/%d）" % [int(sss_sum.light_owned), int(sss_sum.light_total)], 36.0)
 	cel_btn.name = "Pool_celestial"
 	TAB_STYLE.apply(cel_btn, gacha_pool_filter == "celestial")
 	cel_btn.pressed.connect(func():
@@ -803,9 +822,11 @@ func _build_altar_station() -> void:
 	elif gacha_pool_filter == "pet_junk":
 		display_pool = PET_JUNK_AD.all_junk_pets()
 	elif gacha_pool_filter == "celestial":
-		display_pool = CELESTIAL_GACHA.all_items()
+		display_pool = ELEMENTAL_SSS.all_light_sss()
+		display_pool.append_array(CELESTIAL_GACHA.all_items())
 	elif gacha_pool_filter == "abyss":
-		display_pool = ABYSS_GACHA.all_items()
+		display_pool = ELEMENTAL_SSS.all_dark_sss()
+		display_pool.append_array(ABYSS_GACHA.all_items())
 	elif gacha_pool_filter == "trash":
 		display_pool = GACHA.all_pool_items()
 	else:

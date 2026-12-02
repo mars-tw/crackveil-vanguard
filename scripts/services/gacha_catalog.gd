@@ -25,6 +25,7 @@ const TRASH_CATALOG := preload("res://scripts/services/gacha_trash_catalog.gd")
 const ABYSS_CATALOG := preload("res://scripts/services/abyss_gacha_catalog.gd")
 const CELESTIAL_CATALOG := preload("res://scripts/services/celestial_gacha_catalog.gd")
 const PET_JUNK_AD := preload("res://scripts/services/pet_junk_and_ad_catalog.gd")
+const ELEMENTAL_SSS := preload("res://scripts/services/elemental_sss_catalog.gd")
 
 const RARITY_RATES := {
 	"SSR": 6,
@@ -34,6 +35,7 @@ const RARITY_RATES := {
 }
 
 const RARITY_LABELS := {
+	"SSS": "神話 SSS",
 	"SSR": "傳說 SSR",
 	"SR": "史詩 SR",
 	"R": "精良 R",
@@ -41,6 +43,7 @@ const RARITY_LABELS := {
 }
 
 const DUPLICATE_REFUND := {
+	"SSS": 150,
 	"SSR": 80,
 	"SR": 35,
 	"R": 16,
@@ -133,6 +136,9 @@ static func relic(relic_id: String) -> Dictionary:
 	var cel := CELESTIAL_CATALOG.item_by_id(relic_id)
 	if not cel.is_empty():
 		return cel
+	var sss := ELEMENTAL_SSS.item_by_id(relic_id)
+	if not sss.is_empty():
+		return sss
 	return PET_JUNK_AD.item_by_id(relic_id)
 
 static func grand_pool_items() -> Array[Dictionary]:
@@ -149,6 +155,11 @@ static func all_332_codex_items() -> Array[Dictionary]:
 	var combined := all_200_codex_items()
 	combined.append_array(PET_JUNK_AD.all_junk_pets())
 	combined.append_array(PET_JUNK_AD.all_ad_exclusive())
+	return combined
+
+static func all_338_codex_items() -> Array[Dictionary]:
+	var combined := all_332_codex_items()
+	combined.append_array(ELEMENTAL_SSS.all_sss())
 	return combined
 
 static func by_rarity(rarity: String) -> Array[Dictionary]:
@@ -168,6 +179,8 @@ static func star_scale(level: int) -> float:
 
 static func rarity_color(rarity: String) -> Color:
 	match rarity:
+		"SSS":
+			return Color("ff6b9d")
 		"SSR":
 			return Color("ffcf5c")
 		"SR":

@@ -40,6 +40,7 @@ var spire_floor: int = 1
 var pvp_opponent_id: String = ""
 var daily_rift_id: String = ""
 var special_trial_id: String = ""
+var elemental_stage_id: String = ""
 var special_stage_settled: bool = false
 const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
 const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
@@ -48,6 +49,7 @@ const SPIRE_TOWER_CATALOG := preload("res://scripts/services/spire_tower_catalog
 const PVP_ARENA_CATALOG := preload("res://scripts/services/pvp_arena_catalog.gd")
 const DAILY_RIFT_CATALOG := preload("res://scripts/services/daily_rift_catalog.gd")
 const SPECIAL_TRIAL_CATALOG := preload("res://scripts/services/special_trial_catalog.gd")
+const ELEMENTAL_STAGE_CATALOG := preload("res://scripts/services/elemental_stage_catalog.gd")
 var campaign_clears: Array[String] = []
 var campaign_save_path: String = "user://campaign.cfg"
 var run_mode: String = "campaign"
@@ -462,6 +464,20 @@ func start_special_trial_run(trial_id: String = "trial_dunes") -> bool:
 	return true
 
 
+func start_elemental_stage_run(elem_id: String = "elem_light") -> bool:
+	var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elem_id)
+	var ok := _start_stage(str(edef.stage_id), "campaign")
+	if not ok:
+		return false
+	special_mode = "elemental"
+	elemental_stage_id = str(edef.id)
+	dungeon_blessings.clear()
+	world_boss_id = ""
+	special_stage_settled = false
+	queue_toast("元素關卡：%s（目標 %d 擊殺）" % [str(edef.name), int(edef.target_kills)])
+	return true
+
+
 func get_special_mode_damage_multiplier() -> float:
 	if special_mode == "dungeon":
 		var bl := DUNGEON_CATALOG.aggregate_blessings(dungeon_blessings)
@@ -469,6 +485,9 @@ func get_special_mode_damage_multiplier() -> float:
 	if special_mode == "daily_rift":
 		var rdef := DAILY_RIFT_CATALOG.rift_by_id(daily_rift_id)
 		return float(rdef.get("player_dmg_mult", 1.0))
+	if special_mode == "elemental":
+		var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
+		return float(edef.get("player_dmg_mult", 1.2))
 	return 1.0
 
 
@@ -492,6 +511,9 @@ func get_special_mode_enemy_hp_multiplier() -> float:
 		"special_trial":
 			var tdef := SPECIAL_TRIAL_CATALOG.trial_by_id(special_trial_id)
 			return float(tdef.get("enemy_hp_mult", 1.5))
+		"elemental":
+			var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
+			return float(edef.get("enemy_hp_mult", 1.5))
 		_:
 			return 1.0
 
@@ -2387,6 +2409,10 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 			var tdef := SPECIAL_TRIAL_CATALOG.trial_by_id(special_trial_id)
 			if kills >= int(tdef.target_kills) or stage_victory_pending:
 				enriched["special_reward"] = MetaProgress.record_special_trial_clear(special_trial_id, kills)
+		elif special_mode == "elemental":
+			var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
+			if kills >= int(edef.target_kills) or stage_victory_pending:
+				enriched["special_reward"] = MetaProgress.record_elemental_stage_clear(elemental_stage_id, kills)
 	# Mission rewards use the same saved echo wallet; report the balance after both awards.
 	enriched["echo_progress"] = MetaProgress.get_progress_summary()
 	return enriched

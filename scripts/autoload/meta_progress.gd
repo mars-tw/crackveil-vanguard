@@ -39,6 +39,8 @@ const GUILD_RAID := preload("res://scripts/services/guild_raid_catalog.gd")
 const SPECIAL_DROP := preload("res://scripts/services/special_drop_catalog.gd")
 const SPECIAL_TRIAL := preload("res://scripts/services/special_trial_catalog.gd")
 const PET_JUNK_AD := preload("res://scripts/services/pet_junk_and_ad_catalog.gd")
+const ELEMENTAL_STAGE := preload("res://scripts/services/elemental_stage_catalog.gd")
+const ELEMENTAL_SSS := preload("res://scripts/services/elemental_sss_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -131,6 +133,7 @@ var ad_rewards_today_date: String = ""
 var ad_rewards_today_count: int = 0
 var ad_summon_tokens: int = 0
 var ad_limited_pity_ssr: int = 0
+var elemental_clears: Dictionary = {}
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -294,6 +297,9 @@ func load_progress() -> void:
 	ad_rewards_today_count = maxi(0, int(config.get_value("r72", "ad_rewards_today_count", 0)))
 	ad_summon_tokens = maxi(0, int(config.get_value("r73", "ad_summon_tokens", 0)))
 	ad_limited_pity_ssr = clampi(int(config.get_value("r73", "ad_limited_pity_ssr", 0)), 0, PET_JUNK_AD.AD_LIMITED_PITY_SSR)
+	var saved_ec: Variant = config.get_value("r74", "elemental_clears", {})
+	if saved_ec is Dictionary:
+		elemental_clears = saved_ec.duplicate(true)
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -443,6 +449,7 @@ func save_progress() -> bool:
 	config.set_value("r72", "ad_rewards_today_count", ad_rewards_today_count)
 	config.set_value("r73", "ad_summon_tokens", ad_summon_tokens)
 	config.set_value("r73", "ad_limited_pity_ssr", ad_limited_pity_ssr)
+	config.set_value("r74", "elemental_clears", elemental_clears)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -867,6 +874,7 @@ func _reset_runtime_defaults() -> void:
 	ad_rewards_today_count = 0
 	ad_summon_tokens = 0
 	ad_limited_pity_ssr = 0
+	elemental_clears.clear()
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -1158,14 +1166,20 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 		var is_celestial := pool_filter == "celestial"
 		var rarity := ""
 		if is_celestial:
-			rarity = CELESTIAL_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
+			if gen.randi_range(1, 100) <= ELEMENTAL_SSS.SSS_RATE_IN_SPECIAL_POOL:
+				rarity = "SSS"
+			else:
+				rarity = CELESTIAL_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
 		elif is_abyss:
-			rarity = ABYSS_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
+			if gen.randi_range(1, 100) <= ELEMENTAL_SSS.SSS_RATE_IN_SPECIAL_POOL:
+				rarity = "SSS"
+			else:
+				rarity = ABYSS_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
 		elif paid_by_shards:
 			rarity = GACHA.roll_shard_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
 		else:
 			rarity = GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
-		if rarity == "SSR":
+		if rarity == "SSS" or rarity == "SSR":
 			gacha_pity_ssr = 0
 			gacha_pity_sr = 0
 		elif rarity == "SR":
@@ -1176,7 +1190,13 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 			gacha_pity_ssr += 1
 		var effective_filter := "relic" if (pool_filter == "all" and gacha_total_pulls == 0) else pool_filter
 		gacha_total_pulls += 1
-		var raw_pool := CELESTIAL_GACHA.by_rarity(rarity) if is_celestial else (ABYSS_GACHA.by_rarity(rarity) if is_abyss else GACHA.standard_pool_by_rarity(rarity))
+		var raw_pool: Array[Dictionary] = []
+		if rarity == "SSS" and is_celestial:
+			raw_pool = ELEMENTAL_SSS.all_light_sss()
+		elif rarity == "SSS" and is_abyss:
+			raw_pool = ELEMENTAL_SSS.all_dark_sss()
+		else:
+			raw_pool = CELESTIAL_GACHA.by_rarity(rarity) if is_celestial else (ABYSS_GACHA.by_rarity(rarity) if is_abyss else GACHA.standard_pool_by_rarity(rarity))
 		var pool: Array[Dictionary] = []
 		if not is_abyss and not is_celestial and effective_filter != "all":
 			for cand in raw_pool:
@@ -1330,7 +1350,7 @@ func get_pet_junk_and_ad_summary() -> Dictionary:
 		if int(relic_levels.get(str(it.id), 0)) > 0:
 			ad_owned += 1
 	var grand_owned := 0
-	var grand_all := GACHA.all_332_codex_items()
+	var grand_all := GACHA.all_338_codex_items()
 	for it in grand_all:
 		if int(relic_levels.get(str(it.id), 0)) > 0:
 			grand_owned += 1
@@ -1341,6 +1361,82 @@ func get_pet_junk_and_ad_summary() -> Dictionary:
 		"ad_limited_total": ad_all.size(),
 		"grand_owned": grand_owned,
 		"grand_total": grand_all.size(),
+	}
+
+
+func get_elemental_sss_summary() -> Dictionary:
+	var dark_owned := 0
+	for it in ELEMENTAL_SSS.all_dark_sss():
+		if int(relic_levels.get(str(it.id), 0)) > 0:
+			dark_owned += 1
+	var light_owned := 0
+	for it in ELEMENTAL_SSS.all_light_sss():
+		if int(relic_levels.get(str(it.id), 0)) > 0:
+			light_owned += 1
+	return {
+		"dark_owned": dark_owned,
+		"dark_total": ELEMENTAL_SSS.DARK_SSS.size(),
+		"light_owned": light_owned,
+		"light_total": ELEMENTAL_SSS.LIGHT_SSS.size(),
+		"total_owned": dark_owned + light_owned,
+		"total": ELEMENTAL_SSS.DARK_SSS.size() + ELEMENTAL_SSS.LIGHT_SSS.size(),
+	}
+
+
+func get_equipped_sss_extra_skills() -> Array[Dictionary]:
+	var skills: Array[Dictionary] = []
+	for arr in [relic_equipped, gacha_followers_equipped, gacha_skills_equipped, gacha_gear_equipped]:
+		for rid_v in arr:
+			var rid := str(rid_v)
+			var def := ELEMENTAL_SSS.item_by_id(rid)
+			if not def.is_empty() and str(def.get("extra_skill_id", "")) != "":
+				skills.append({
+					"id": str(def.extra_skill_id),
+					"name": str(def.extra_skill_name),
+					"element": str(def.element),
+					"cd": float(def.get("extra_skill_cd", 5.5)),
+					"radius": float(def.get("extra_skill_radius", 250.0)),
+					"dmg": float(def.get("extra_skill_dmg", 130.0)) * GACHA.star_scale(int(relic_levels.get(rid, 1))),
+					"heal": float(def.get("extra_skill_heal", 0.0)),
+				})
+	return skills
+
+
+func record_elemental_stage_clear(elem_id: String, kills: int = 0) -> Dictionary:
+	var edef := ELEMENTAL_STAGE.stage_by_id(elem_id)
+	var eid := str(edef.id)
+	var prev := int(elemental_clears.get(eid, 0))
+	var first_clear := prev == 0
+	var sr := int(edef.shards) + (150 if first_clear else 0)
+	var tr := int(edef.tickets) + (2 if first_clear else 0)
+	var cr := int(edef.cores) + (1 if first_clear else 0)
+	var xp := int(edef.season_xp)
+	elemental_clears[eid] = prev + 1
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	season_xp += xp
+	if not save_progress():
+		elemental_clears[eid] = prev
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		season_xp -= xp
+		return {"ok": false}
+	progress_changed.emit()
+	return {
+		"ok": true,
+		"id": eid,
+		"name": str(edef.name),
+		"first_clear": first_clear,
+		"clears": prev + 1,
+		"kills": kills,
+		"shards": sr,
+		"tickets": tr,
+		"cores": cr,
+		"season_xp": xp,
 	}
 
 
