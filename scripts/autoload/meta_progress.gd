@@ -44,6 +44,11 @@ const ELEMENTAL_SSS := preload("res://scripts/services/elemental_sss_catalog.gd"
 const BOSS_RUSH := preload("res://scripts/services/boss_rush_catalog.gd")
 const ELEMENTAL_TOTEM := preload("res://scripts/services/elemental_totem_catalog.gd")
 const TITLE_CATALOG := preload("res://scripts/services/title_catalog.gd")
+const PET_FUSION_AFK := preload("res://scripts/services/pet_fusion_afk_catalog.gd")
+const LUCKY_WHEEL_EVO := preload("res://scripts/services/lucky_wheel_evo_catalog.gd")
+const GOD_BLESSING := preload("res://scripts/services/god_blessing_catalog.gd")
+const WAVE_SHOP := preload("res://scripts/services/wave_shop_catalog.gd")
+const SPIRE_BOARD := preload("res://scripts/services/spire_board_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -141,6 +146,18 @@ var boss_rush_clears: Dictionary = {}
 var elemental_totem_levels: Dictionary = {}
 var unlocked_titles: Array[String] = ["title_vanguard_rookie"]
 var equipped_title_id: String = "title_vanguard_rookie"
+var pet_fusions_done: int = 0
+var afk_last_claim_unix: int = 0
+var boss_wheel_keys: int = 2
+var unlocked_evolutions: Array[String] = []
+var active_god_blessing_id: String = ""
+var god_door_seed: int = 1
+var wave_shop_owned: Dictionary = {}
+var wave_shop_shelf: Array[String] = ["shop_berserk_band", "shop_crit_coil", "shop_swift_boots"]
+var wave_shop_locked: Array[String] = []
+var spire_board_floor: int = 1
+var spire_board_buff: float = 0.0
+var spire_board_clears: int = 0
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -322,6 +339,30 @@ func load_progress() -> void:
 	equipped_title_id = str(config.get_value("r76", "equipped_title_id", "title_vanguard_rookie"))
 	if not unlocked_titles.has(equipped_title_id):
 		equipped_title_id = "title_vanguard_rookie"
+	pet_fusions_done = maxi(0, int(config.get_value("r77", "pet_fusions_done", 0)))
+	afk_last_claim_unix = int(config.get_value("r77", "afk_last_claim_unix", int(Time.get_unix_time_from_system()) - 1800))
+	boss_wheel_keys = maxi(0, int(config.get_value("r77", "boss_wheel_keys", 2)))
+	unlocked_evolutions.clear()
+	for ev_v in config.get_value("r77", "unlocked_evolutions", []):
+		var ev_s := str(ev_v)
+		if not LUCKY_WHEEL_EVO.evo_by_id(ev_s).is_empty() and not unlocked_evolutions.has(ev_s):
+			unlocked_evolutions.append(ev_s)
+	active_god_blessing_id = str(config.get_value("r77", "active_god_blessing_id", ""))
+	god_door_seed = maxi(1, int(config.get_value("r77", "god_door_seed", 1)))
+	var saved_ws: Variant = config.get_value("r77", "wave_shop_owned", {})
+	if saved_ws is Dictionary:
+		wave_shop_owned = saved_ws.duplicate(true)
+	wave_shop_shelf.clear()
+	for sh_v in config.get_value("r77", "wave_shop_shelf", ["shop_berserk_band", "shop_crit_coil", "shop_swift_boots"]):
+		wave_shop_shelf.append(str(sh_v))
+	if wave_shop_shelf.is_empty():
+		wave_shop_shelf.assign(["shop_berserk_band", "shop_crit_coil", "shop_swift_boots"])
+	wave_shop_locked.clear()
+	for lk_v in config.get_value("r77", "wave_shop_locked", []):
+		wave_shop_locked.append(str(lk_v))
+	spire_board_floor = clampi(int(config.get_value("r77", "spire_board_floor", 1)), 1, SPIRE_BOARD.MAX_FLOOR)
+	spire_board_buff = clampf(float(config.get_value("r77", "spire_board_buff", 0.0)), 0.0, 0.8)
+	spire_board_clears = maxi(0, int(config.get_value("r77", "spire_board_clears", 0)))
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -476,6 +517,18 @@ func save_progress() -> bool:
 	config.set_value("r76", "elemental_totem_levels", elemental_totem_levels)
 	config.set_value("r76", "unlocked_titles", unlocked_titles)
 	config.set_value("r76", "equipped_title_id", equipped_title_id)
+	config.set_value("r77", "pet_fusions_done", pet_fusions_done)
+	config.set_value("r77", "afk_last_claim_unix", afk_last_claim_unix)
+	config.set_value("r77", "boss_wheel_keys", boss_wheel_keys)
+	config.set_value("r77", "unlocked_evolutions", unlocked_evolutions)
+	config.set_value("r77", "active_god_blessing_id", active_god_blessing_id)
+	config.set_value("r77", "god_door_seed", god_door_seed)
+	config.set_value("r77", "wave_shop_owned", wave_shop_owned)
+	config.set_value("r77", "wave_shop_shelf", wave_shop_shelf)
+	config.set_value("r77", "wave_shop_locked", wave_shop_locked)
+	config.set_value("r77", "spire_board_floor", spire_board_floor)
+	config.set_value("r77", "spire_board_buff", spire_board_buff)
+	config.set_value("r77", "spire_board_clears", spire_board_clears)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -678,6 +731,20 @@ func get_relic_bonuses() -> Dictionary:
 	for k in tdef.keys():
 		if total.has(k):
 			total[k] = float(total[k]) + float(tdef[k])
+	total["damage"] = float(total["damage"]) + minf(0.50, float(pet_fusions_done) * PET_FUSION_AFK.FUSE_POWER_PER_FUSION) + spire_board_buff
+	var evo_b := LUCKY_WHEEL_EVO.aggregate_bonuses(unlocked_evolutions)
+	for k in evo_b.keys():
+		if total.has(k):
+			total[k] = float(total[k]) + float(evo_b[k])
+	if active_god_blessing_id != "":
+		var gb := GOD_BLESSING.blessing_by_id(active_god_blessing_id)
+		for k in gb.keys():
+			if total.has(k):
+				total[k] = float(total[k]) + float(gb[k])
+	var ws_b := WAVE_SHOP.aggregate_bonuses(wave_shop_owned)
+	for k in ws_b.keys():
+		if total.has(k):
+			total[k] = float(total[k]) + float(ws_b[k])
 	return total
 
 
@@ -914,6 +981,18 @@ func _reset_runtime_defaults() -> void:
 	unlocked_titles.clear()
 	unlocked_titles.append("title_vanguard_rookie")
 	equipped_title_id = "title_vanguard_rookie"
+	pet_fusions_done = 0
+	afk_last_claim_unix = int(Time.get_unix_time_from_system()) - 1800
+	boss_wheel_keys = 2
+	unlocked_evolutions.clear()
+	active_god_blessing_id = ""
+	god_door_seed = 1
+	wave_shop_owned.clear()
+	wave_shop_shelf.assign(["shop_berserk_band", "shop_crit_coil", "shop_swift_boots"])
+	wave_shop_locked.clear()
+	spire_board_floor = 1
+	spire_board_buff = 0.0
+	spire_board_clears = 0
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -1570,6 +1649,233 @@ func equip_title(title_id: String) -> bool:
 	save_progress()
 	progress_changed.emit()
 	return true
+
+
+# --- R77 (#1): Junk Pet Fusion Furnace (3-to-1) + Offline AFK Patrol ---
+func count_fusable_junk_pets() -> int:
+	var total := 0
+	for it in PET_JUNK_AD.all_junk_pets():
+		total += int(relic_levels.get(str(it.id), 0))
+	return total
+
+
+func fuse_junk_pets() -> Dictionary:
+	var candidates: Array[String] = []
+	for it in PET_JUNK_AD.all_junk_pets():
+		var iid := str(it.id)
+		var lv := int(relic_levels.get(iid, 0))
+		for _c in range(lv):
+			candidates.append(iid)
+			if candidates.size() >= PET_FUSION_AFK.FUSE_COST_PETS:
+				break
+		if candidates.size() >= PET_FUSION_AFK.FUSE_COST_PETS:
+			break
+	if candidates.size() < PET_FUSION_AFK.FUSE_COST_PETS:
+		return {"ok": false, "reason": "not_enough_pets"}
+	for cid in candidates:
+		var cur := int(relic_levels.get(cid, 0))
+		if cur <= 1:
+			relic_levels.erase(cid)
+		else:
+			relic_levels[cid] = cur - 1
+	pet_fusions_done = mini(PET_FUSION_AFK.MAX_FUSION_STACK, pet_fusions_done + 1)
+	shards += PET_FUSION_AFK.FUSE_SHARDS_REWARD
+	lifetime_shards += PET_FUSION_AFK.FUSE_SHARDS_REWARD
+	summon_tickets += PET_FUSION_AFK.FUSE_TICKETS_REWARD
+	save_progress()
+	progress_changed.emit()
+	return {
+		"ok": true,
+		"shards": PET_FUSION_AFK.FUSE_SHARDS_REWARD,
+		"tickets": PET_FUSION_AFK.FUSE_TICKETS_REWARD,
+		"fusions_done": pet_fusions_done,
+	}
+
+
+func get_afk_patrol_preview() -> Dictionary:
+	var now_u := int(Time.get_unix_time_from_system())
+	if afk_last_claim_unix <= 0:
+		afk_last_claim_unix = now_u - 1800
+	var mins := maxi(1, int((now_u - afk_last_claim_unix) / 60))
+	var vlv := int(VILLAGE.compute_level(self).level)
+	return PET_FUSION_AFK.afk_rewards_for_minutes(mins, vlv)
+
+
+func claim_afk_patrol(double_via_ad: bool = false) -> Dictionary:
+	var prev := get_afk_patrol_preview()
+	var mult := 2 if double_via_ad else 1
+	var sr := int(prev.shards) * mult
+	var cr := int(prev.cores) * mult
+	var xp := int(prev.season_xp) * mult
+	if sr <= 0:
+		return {"ok": false}
+	afk_last_claim_unix = int(Time.get_unix_time_from_system())
+	shards += sr
+	lifetime_shards += sr
+	forge_cores += cr
+	season_xp += xp
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "shards": sr, "cores": cr, "season_xp": xp, "doubled": double_via_ad}
+
+
+# --- R77 (#2): Boss Lucky Wheel + Super-Weapon Evolutions ---
+func spin_boss_wheel(rng: RandomNumberGenerator = null, grant_via_ad: bool = false) -> Dictionary:
+	if not grant_via_ad and boss_wheel_keys < 1:
+		return {"ok": false, "reason": "no_keys"}
+	var gen := rng
+	if gen == null:
+		gen = RandomNumberGenerator.new()
+		gen.randomize()
+	if not grant_via_ad:
+		boss_wheel_keys -= 1
+	var res := LUCKY_WHEEL_EVO.roll_wheel(gen)
+	shards += int(res.shards)
+	lifetime_shards += int(res.shards)
+	summon_tickets += int(res.tickets)
+	forge_cores += int(res.cores)
+	ad_summon_tokens += int(res.ad_tokens)
+	save_progress()
+	progress_changed.emit()
+	res["ok"] = true
+	res["keys_left"] = boss_wheel_keys
+	return res
+
+
+func unlock_evolution(evo_id: String) -> Dictionary:
+	var edef := LUCKY_WHEEL_EVO.evo_by_id(evo_id)
+	if edef.is_empty() or unlocked_evolutions.has(evo_id):
+		return {"ok": false}
+	var sc := int(edef.cost_shards)
+	var cc := int(edef.cost_cores)
+	if shards < sc or forge_cores < cc:
+		return {"ok": false, "reason": "insufficient"}
+	shards -= sc
+	forge_cores -= cc
+	unlocked_evolutions.append(evo_id)
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "id": evo_id, "name": str(edef.name)}
+
+
+# --- R77 (#3): Dual Rift Door God Blessings ---
+func get_god_door_choices() -> Array[Dictionary]:
+	return GOD_BLESSING.pick_two_doors(god_door_seed)
+
+
+func choose_god_door(blessing_id: String) -> Dictionary:
+	var bdef := GOD_BLESSING.blessing_by_id(blessing_id)
+	if bdef.is_empty():
+		return {"ok": false}
+	active_god_blessing_id = blessing_id
+	god_door_seed += 1
+	var sr := int(bdef.get("instant_shards", 0))
+	var cr := int(bdef.get("instant_cores", 0))
+	shards += sr
+	lifetime_shards += sr
+	forge_cores += cr
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "id": blessing_id, "name": str(bdef.name), "shards": sr, "cores": cr}
+
+
+# --- R77 (#4): Brotato Wave Tactical Shop ---
+func buy_wave_shop_item(item_id: String) -> Dictionary:
+	var def := WAVE_SHOP.item_by_id(item_id)
+	if def.is_empty():
+		return {"ok": false}
+	var cur := int(wave_shop_owned.get(item_id, 0))
+	if cur >= WAVE_SHOP.MAX_STACK or shards < int(def.cost):
+		return {"ok": false}
+	shards -= int(def.cost)
+	wave_shop_owned[item_id] = cur + 1
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "id": item_id, "name": str(def.name), "stack": cur + 1}
+
+
+func toggle_lock_wave_shop_item(item_id: String) -> void:
+	if wave_shop_locked.has(item_id):
+		wave_shop_locked.erase(item_id)
+	else:
+		wave_shop_locked.append(item_id)
+	save_progress()
+	progress_changed.emit()
+
+
+func reroll_wave_shop(free_via_ad: bool = false, rng: RandomNumberGenerator = null) -> Dictionary:
+	if not free_via_ad and shards < WAVE_SHOP.REROLL_SHARD_COST:
+		return {"ok": false}
+	if not free_via_ad:
+		shards -= WAVE_SHOP.REROLL_SHARD_COST
+	var gen := rng
+	if gen == null:
+		gen = RandomNumberGenerator.new()
+		gen.randomize()
+	wave_shop_shelf = WAVE_SHOP.roll_shelf(gen, wave_shop_locked)
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "shelf": wave_shop_shelf.duplicate()}
+
+
+# --- R77 (#5): Slay the Spire 10-Floor Branching Board ---
+func advance_spire_board(branch: String) -> Dictionary:
+	var choices := SPIRE_BOARD.floor_choices(spire_board_floor)
+	var picked: Dictionary = {}
+	for c in choices:
+		if str(c.branch) == branch:
+			picked = c
+			break
+	if picked.is_empty():
+		picked = choices[0]
+	var sr := int(picked.shards)
+	var tr := int(picked.tickets)
+	var cr := int(picked.cores)
+	var bf := float(picked.buff)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	var cleared_boss := spire_board_floor >= SPIRE_BOARD.MAX_FLOOR
+	if cleared_boss:
+		spire_board_clears += 1
+		spire_board_floor = 1
+		spire_board_buff = 0.0
+		boss_wheel_keys += 1
+	else:
+		spire_board_floor += 1
+		spire_board_buff = minf(0.8, spire_board_buff + bf)
+	save_progress()
+	progress_changed.emit()
+	return {
+		"ok": true,
+		"label": str(picked.label),
+		"shards": sr,
+		"tickets": tr,
+		"cores": cr,
+		"next_floor": spire_board_floor,
+		"cleared_boss": cleared_boss,
+	}
+
+
+# --- R77 Async Online-Ready PvP Ghost Share Code ---
+func export_pvp_ghost_code() -> String:
+	var power := int(round(get_damage_multiplier() * 1000.0 + get_max_hp_multiplier() * 500.0))
+	var sss_cnt := int(get_elemental_sss_summary().total_owned)
+	return "CV-PVP-%s-P%d-S%d-R%d" % [player_callsign, power, sss_cnt, pvp_rating]
+
+
+func parse_pvp_ghost_code(code: String) -> Dictionary:
+	var parts := code.strip_edges().split("-")
+	if parts.size() < 6 or parts[0] != "CV" or parts[1] != "PVP":
+		return {"ok": false}
+	return {
+		"ok": true,
+		"callsign": parts[2],
+		"power": int(parts[3].trim_prefix("P")),
+		"sss_count": int(parts[4].trim_prefix("S")),
+		"rating": int(parts[5].trim_prefix("R")),
+	}
 
 
 func _equip_array_for_category(cat: String) -> Array[String]:

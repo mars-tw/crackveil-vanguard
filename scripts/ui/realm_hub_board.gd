@@ -36,6 +36,11 @@ const ELEMENTAL_SSS := preload("res://scripts/services/elemental_sss_catalog.gd"
 const BOSS_RUSH := preload("res://scripts/services/boss_rush_catalog.gd")
 const ELEMENTAL_TOTEM := preload("res://scripts/services/elemental_totem_catalog.gd")
 const TITLE_CATALOG := preload("res://scripts/services/title_catalog.gd")
+const PET_FUSION_AFK := preload("res://scripts/services/pet_fusion_afk_catalog.gd")
+const LUCKY_WHEEL_EVO := preload("res://scripts/services/lucky_wheel_evo_catalog.gd")
+const GOD_BLESSING := preload("res://scripts/services/god_blessing_catalog.gd")
+const WAVE_SHOP := preload("res://scripts/services/wave_shop_catalog.gd")
+const SPIRE_BOARD := preload("res://scripts/services/spire_board_catalog.gd")
 const ABYSS_GACHA := preload("res://scripts/services/abyss_gacha_catalog.gd")
 const ABYSS_EXPEDITION := preload("res://scripts/services/abyss_expedition_catalog.gd")
 const DAILY_RIFT := preload("res://scripts/services/daily_rift_catalog.gd")
@@ -319,7 +324,7 @@ func _build_village_station(vprog: Dictionary) -> void:
 	v_sub.name = "VillageSubTabs"
 	v_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v_sub.add_theme_constant_override("separation", 6)
-	for entry in [["quests", "任務懸賞"], ["expedition", "深淵遠征"], ["totem", "圖騰稱號"]]:
+	for entry in [["quests", "任務懸賞"], ["expedition", "深淵遠征"], ["totem", "圖騰稱號"], ["rogue", "玩法擴展"]]:
 		var sk := str(entry[0])
 		var sb := _button(str(entry[1]), 42.0)
 		sb.name = "VillageSub_" + sk
@@ -329,6 +334,169 @@ func _build_village_station(vprog: Dictionary) -> void:
 			refresh())
 		v_sub.add_child(sb)
 	add_child(v_sub)
+
+	if village_sub == "rogue":
+		# 1. Offline AFK Patrol + Junk Pet 3-to-1 Fusion Furnace
+		var afk_prev := MetaProgress.get_afk_patrol_preview()
+		var afk_card := _card(Color("8ae0b2"))
+		afk_card.name = "AfkPatrolCard"
+		var afkb := VBoxContainer.new()
+		afkb.add_theme_constant_override("separation", 5)
+		afk_card.add_child(afkb)
+		afkb.add_child(_text("★ 離線掛機巡邏寶箱（已累積 %d 分鐘｜殘響 +%d・核心 +%d）" % [int(afk_prev.minutes), int(afk_prev.shards), int(afk_prev.cores)], 13, Color("ffe38a")))
+		var afk_row := HBoxContainer.new()
+		afk_row.add_theme_constant_override("separation", 6)
+		var afk_btn := _button("一鍵領取掛機", 40.0)
+		afk_btn.name = "ClaimAfkBtn"
+		afk_btn.pressed.connect(func():
+			var r := MetaProgress.claim_afk_patrol(false)
+			if bool(r.get("ok", false)):
+				last_action_note = "掛機寶箱入袋：殘響 +%d・核心 +%d" % [int(r.shards), int(r.cores)]
+			refresh())
+		var afk_ad := _button("雙倍領取（廣告/體驗）", 40.0)
+		afk_ad.name = "DoubleAfkAdBtn"
+		afk_ad.pressed.connect(func():
+			AD_REWARDS.request_rewarded_ad(get_tree(), "afk_double", func(_id: String):
+				var r := MetaProgress.claim_afk_patrol(true)
+				if bool(r.get("ok", false)):
+					last_action_note = "雙倍掛機入袋：殘響 +%d・核心 +%d" % [int(r.shards), int(r.cores)]
+				refresh()))
+		afk_row.add_child(afk_btn)
+		afk_row.add_child(afk_ad)
+		afkb.add_child(afk_row)
+		var fusable := MetaProgress.count_fusable_junk_pets()
+		var fuse_btn := _button("小廢物寵物 3 合 1 融合（可融合數 %d｜換 1 契約券 +150 殘響 +1%% 永傷）" % fusable, 42.0)
+		fuse_btn.name = "FuseJunkPetsBtn"
+		fuse_btn.disabled = fusable < PET_FUSION_AFK.FUSE_COST_PETS
+		fuse_btn.pressed.connect(func():
+			var r := MetaProgress.fuse_junk_pets()
+			if bool(r.get("ok", false)):
+				last_action_note = "寵物融合成功！契約券 +1・殘響 +150・累計融合 %d 次" % int(r.fusions_done)
+			refresh())
+		afkb.add_child(fuse_btn)
+		add_child(afk_card)
+
+		# 2. Boss Lucky Slot Wheel + 4 Super-Weapon Evolutions
+		var wheel_card := _card(Color("ffcf5c"))
+		wheel_card.name = "LuckyWheelEvoCard"
+		var wb := VBoxContainer.new()
+		wb.add_theme_constant_override("separation", 5)
+		wheel_card.add_child(wb)
+		wb.add_child(_text("★ 首領幸運轉盤（鑰匙 %d 把）＆ 超武覺醒合成（%d/4）" % [MetaProgress.boss_wheel_keys, MetaProgress.unlocked_evolutions.size()], 13, Color("ffe38a")))
+		var spin_btn := _button("轉動首領幸運轉盤（消耗 1 鑰匙・最高五連大獎！）", 42.0)
+		spin_btn.name = "SpinBossWheelBtn"
+		spin_btn.disabled = MetaProgress.boss_wheel_keys < 1
+		spin_btn.pressed.connect(func():
+			var r := MetaProgress.spin_boss_wheel()
+			if bool(r.get("ok", false)):
+				last_action_note = "%s 殘響 +%d・券 +%d・核心 +%d" % [str(r.label), int(r.shards), int(r.tickets), int(r.cores)]
+			refresh())
+		wb.add_child(spin_btn)
+		for evo in LUCKY_WHEEL_EVO.all_evolutions():
+			var eid := str(evo.id)
+			var done := MetaProgress.unlocked_evolutions.has(eid)
+			var ebtn := _button("%s｜%s" % [str(evo.name), "已覺醒" if done else ("合成：%d殘響+%d核心" % [int(evo.cost_shards), int(evo.cost_cores)])], 38.0)
+			ebtn.name = "UnlockEvo_" + eid
+			ebtn.disabled = done or MetaProgress.shards < int(evo.cost_shards) or MetaProgress.forge_cores < int(evo.cost_cores)
+			ebtn.pressed.connect(func():
+				var r := MetaProgress.unlock_evolution(eid)
+				if bool(r.get("ok", false)):
+					last_action_note = "超武覺醒成功：【%s】！" % str(r.name)
+				refresh())
+			wb.add_child(ebtn)
+		add_child(wheel_card)
+
+		# 3. Dual Rift Door God Blessings (Hades)
+		var god_card := _card(Color("c98bff"))
+		god_card.name = "GodDoorsCard"
+		var gb := VBoxContainer.new()
+		gb.add_theme_constant_override("separation", 5)
+		god_card.add_child(gb)
+		var cur_gb := GOD_BLESSING.blessing_by_id(MetaProgress.active_god_blessing_id)
+		gb.add_child(_text("★ 雙門神明祝福抉擇（目前生效：%s）" % (str(cur_gb.name) if not cur_gb.is_empty() else "尚未選擇"), 13, Color("ffe38a")))
+		var door_row := HBoxContainer.new()
+		door_row.add_theme_constant_override("separation", 6)
+		for door in MetaProgress.get_god_door_choices():
+			var did := str(door.id)
+			var dbtn := _button("%s\n%s" % [str(door.name), str(door.desc)], 52.0)
+			dbtn.name = "GodDoor_" + did
+			dbtn.pressed.connect(func():
+				var r := MetaProgress.choose_god_door(did)
+				if bool(r.get("ok", false)):
+					last_action_note = "獲得神明祝福：【%s】！" % str(r.name)
+				refresh())
+			door_row.add_child(dbtn)
+		gb.add_child(door_row)
+		add_child(god_card)
+
+		# 4. Brotato Wave Tactical Shop (Buy + Lock + Reroll)
+		var shop_card := _card(Color("5ec8ff"))
+		shop_card.name = "WaveShopCard"
+		var shb := VBoxContainer.new()
+		shb.add_theme_constant_override("separation", 5)
+		shop_card.add_child(shb)
+		shb.add_child(_text("★ 戰地疊加商店（購買可疊詞條｜支援鎖定與刷新）", 13, Color("ffe38a")))
+		for sid in MetaProgress.wave_shop_shelf:
+			var it := WAVE_SHOP.item_by_id(sid)
+			if it.is_empty():
+				continue
+			var st := int(MetaProgress.wave_shop_owned.get(sid, 0))
+			var locked := MetaProgress.wave_shop_locked.has(sid)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			var buyb := _button("%s(%d/%d) %d殘響｜%s" % [str(it.name), st, WAVE_SHOP.MAX_STACK, int(it.cost), str(it.desc)], 40.0)
+			buyb.name = "BuyShop_" + sid
+			buyb.disabled = st >= WAVE_SHOP.MAX_STACK or MetaProgress.shards < int(it.cost)
+			buyb.pressed.connect(func():
+				var r := MetaProgress.buy_wave_shop_item(sid)
+				if bool(r.get("ok", false)):
+					last_action_note = "購入【%s】Lv.%d" % [str(r.name), int(r.stack)]
+				refresh())
+			var lockb := _button("已鎖" if locked else "鎖定", 40.0)
+			lockb.custom_minimum_size.x = 64.0
+			lockb.size_flags_horizontal = Control.SIZE_SHRINK_END
+			lockb.pressed.connect(func():
+				MetaProgress.toggle_lock_wave_shop_item(sid)
+				refresh())
+			row.add_child(buyb)
+			row.add_child(lockb)
+			shb.add_child(row)
+		var rr_btn := _button("刷新商店貨架（%d 殘響）" % WAVE_SHOP.REROLL_SHARD_COST, 38.0)
+		rr_btn.name = "RerollShopBtn"
+		rr_btn.disabled = MetaProgress.shards < WAVE_SHOP.REROLL_SHARD_COST
+		rr_btn.pressed.connect(func():
+			MetaProgress.reroll_wave_shop(false)
+			refresh())
+		shb.add_child(rr_btn)
+		add_child(shop_card)
+
+		# 5. Slay the Spire 10-Floor Branching Expedition Board + Async PvP Ghost Code
+		var sb_card := _card(Color("ff6b9d"))
+		sb_card.name = "SpireBoardCard"
+		var sbb := VBoxContainer.new()
+		sbb.add_theme_constant_override("separation", 5)
+		sb_card.add_child(sbb)
+		sbb.add_child(_text("★ 10 層分支遠征棋盤（第 %d／%d 層｜累計祝福 +%d%%｜通關 %d 次）" % [
+			MetaProgress.spire_board_floor, SPIRE_BOARD.MAX_FLOOR,
+			roundi(MetaProgress.spire_board_buff * 100.0), MetaProgress.spire_board_clears
+		], 13, Color("ffe38a")))
+		var br_row := HBoxContainer.new()
+		br_row.add_theme_constant_override("separation", 6)
+		for ch in SPIRE_BOARD.floor_choices(MetaProgress.spire_board_floor):
+			var br_key := str(ch.branch)
+			var ch_btn := _button("%s（殘響+%d・券+%d）" % [str(ch.label), int(ch.shards), int(ch.tickets)], 42.0)
+			ch_btn.name = "SpireBoardBtn_" + br_key
+			ch_btn.pressed.connect(func():
+				var r := MetaProgress.advance_spire_board(br_key)
+				if bool(r.get("ok", false)):
+					last_action_note = "棋盤推進：%s（殘響 +%d・券 +%d）" % [str(r.label), int(r.shards), int(r.tickets)]
+				refresh())
+			br_row.add_child(ch_btn)
+		sbb.add_child(br_row)
+		var ghost_code := MetaProgress.export_pvp_ghost_code()
+		sbb.add_child(_text("非同步 PvP 戰隊分享碼：%s" % ghost_code, 11, Color("b9d3e3")))
+		add_child(sb_card)
+		return
 
 	if village_sub == "totem":
 		var syn := ELEMENTAL_TOTEM.synergy_tier(MetaProgress.elemental_totem_levels)
