@@ -1094,9 +1094,13 @@ func _save_verified_transaction(config: ConfigFile) -> bool:
 	return false
 
 
-func can_pull_gacha(count: int) -> bool:
+func can_pull_gacha(count: int, pool_filter: String = "all") -> bool:
 	if count != 1 and count != 10:
 		return false
+	if pool_filter == "ad_limited":
+		return false
+	if pool_filter in ["abyss", "celestial"]:
+		return summon_tickets >= count
 	if summon_tickets >= count:
 		return true
 	var need_tickets := count - summon_tickets
@@ -1104,7 +1108,11 @@ func can_pull_gacha(count: int) -> bool:
 	return shards >= shard_cost
 
 
-func gacha_cost_text(count: int) -> String:
+func gacha_cost_text(count: int, pool_filter: String = "all") -> String:
+	if pool_filter == "ad_limited":
+		return "限廣告／限定券"
+	if pool_filter in ["abyss", "celestial"]:
+		return "契約券 ×%d（限券）" % count
 	if summon_tickets >= count:
 		return "契約券 ×%d" % count
 	if count == 10 and summon_tickets == 0:
@@ -1120,7 +1128,10 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 	if pool_filter == "ad_limited":
 		out["reason"] = "ad_only"
 		return out
-	if not can_pull_gacha(count):
+	if pool_filter in ["abyss", "celestial"] and summon_tickets < count:
+		out["reason"] = "tickets_only"
+		return out
+	if not can_pull_gacha(count, pool_filter):
 		return out
 	var tickets_used := mini(summon_tickets, count)
 	var need_tickets := count - tickets_used

@@ -78,9 +78,13 @@ func _run() -> void:
 	_check(int(sum_after_shards.grand_owned) < 120, "100 shard pulls cannot clear the 332-card pool (owned=%d)" % int(sum_after_shards.grand_owned))
 	_check(int(sum_after_shards.ad_limited_owned) == 0, "Ad-limited owned remains 0 after 100 shard pulls")
 
-	# 3. Verify Gold/Shard pull_gacha blocks ad_limited pool
+	# 3. Verify Gold/Shard pull_gacha blocks ad_limited, abyss, and celestial special pools
 	var blocked: Dictionary = meta.pull_gacha(1, rng, "ad_limited")
 	_check(not bool(blocked.ok) and str(blocked.get("reason", "")) == "ad_only", "Standard pull_gacha rejects ad_limited pool")
+	var blocked_abyss: Dictionary = meta.pull_gacha(1, rng, "abyss")
+	_check(not bool(blocked_abyss.ok) and str(blocked_abyss.get("reason", "")) == "tickets_only", "Gold/Shards cannot pull Abyss special pool without tickets")
+	var blocked_cel: Dictionary = meta.pull_gacha(1, rng, "celestial")
+	_check(not bool(blocked_cel.ok) and str(blocked_cel.get("reason", "")) == "tickets_only", "Gold/Shards cannot pull Celestial special pool without tickets")
 
 	# 4. Verify Ad-Exclusive Limited Banner grants top-tier items via Ad or Ad Tokens (5-pull pity)
 	var ad_claim: Dictionary = meta.claim_ad_reward("ad_shards_100x")
