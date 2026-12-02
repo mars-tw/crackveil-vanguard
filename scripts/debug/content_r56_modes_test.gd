@@ -40,7 +40,8 @@ func _run() -> void:
 			has_sr_plus = true
 	_check(has_sr_plus, "10-pull guarantees at least one SR or SSR")
 
-	# Push to 30 pulls -> must hit SSR pity
+	# Push to 30 pulls with summon tickets -> must hit ticket SSR pity (shard pulls have no SSR pity)
+	meta.summon_tickets = 20
 	var p10b: Dictionary = meta.pull_gacha(10, rng)
 	var p10c: Dictionary = meta.pull_gacha(10, rng)
 	var total_ssr := 0

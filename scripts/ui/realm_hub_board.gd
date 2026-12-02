@@ -687,7 +687,7 @@ func _build_altar_station() -> void:
 		int(MetaProgress.ad_limited_pity_ssr), PET_JUNK_AD.AD_LIMITED_PITY_SSR,
 		int(MetaProgress.ad_summon_tokens),
 	], 13, Color("ffe38a")))
-	ad_lim_box.add_child(_text("殘響金幣池 72%% 出小廢物寵物、SSR 僅 0.5%%；12 件頂級限定神寵／神裝僅能由廣告限定池獲得！", 11, Color("d8eaf5")))
+	ad_lim_box.add_child(_text("殘響金幣池 75%% 出小廢物、無 SSR 保底（SSR 僅 0.05%%）；12 件頂級限定神寵／神裝僅能由廣告限定池獲得！", 11, Color("d8eaf5")))
 	var ad_pull_row := HBoxContainer.new()
 	ad_pull_row.add_theme_constant_override("separation", 6)
 	var rem_today := MetaProgress.remaining_ad_rewards_today()

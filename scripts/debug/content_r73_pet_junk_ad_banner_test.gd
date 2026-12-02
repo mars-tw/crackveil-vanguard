@@ -64,7 +64,15 @@ func _run() -> void:
 				ad_ex_leaked += 1
 	_check(ad_ex_leaked == 0, "Gold/Shard pulls NEVER drop Ad-Exclusive items (leaked=%d)" % ad_ex_leaked)
 	_check(n_or_r_count >= 75, "Gold/Shard 100 pulls yield mostly N/R filler (>=75, got %d)" % n_or_r_count)
-	_check(ssr_count <= 6, "Gold/Shard 100 pulls do not easily flood SSRs (<=6, got %d)" % ssr_count)
+	_check(ssr_count <= 2, "Gold/Shard 100 pulls have no SSR pity & 0.05%% rate (<=2, got %d)" % ssr_count)
+	# Verify no SSR pity even at pity_ssr=999 and ~0.05% rate over 10,000 rolls
+	var sim_rng := RandomNumberGenerator.new()
+	sim_rng.seed = 73005
+	var sim_ssr := 0
+	for _s in range(10000):
+		if GACHA.roll_shard_rarity(0, 999, sim_rng) == "SSR":
+			sim_ssr += 1
+	_check(sim_ssr <= 15, "10,000 shard rolls with pity_ssr=999 confirm no SSR pity & ~0.05%% rate (got %d/10000)" % sim_ssr)
 	_check(junk_pet_hits >= 25, "Gold/Shard pulls drop plenty of quirky junk pets (>=25, got %d)" % junk_pet_hits)
 	var sum_after_shards: Dictionary = meta.get_pet_junk_and_ad_summary()
 	_check(int(sum_after_shards.grand_owned) < 120, "100 shard pulls cannot clear the 332-card pool (owned=%d)" % int(sum_after_shards.grand_owned))

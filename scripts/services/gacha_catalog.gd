@@ -191,19 +191,18 @@ static func roll_rarity(pity_sr: int, pity_ssr: int, rng: RandomNumberGenerator)
 		return "R"
 	return "N"
 
-# R73: Gold/Shard pulls have much stricter rates (0.5% SSR, 4.5% SR, 23% R, 72% N)
-# and never drop Ad-Exclusive Top-Tier Limited items.
-static func roll_shard_rarity(pity_sr: int, pity_ssr: int, rng: RandomNumberGenerator) -> String:
-	if pity_ssr + 1 >= SHARD_PITY_SSR:
-		return "SSR"
+# R73: Gold/Shard pulls have NO SSR pity and strict 0.05% SSR rate (5/10000).
+# 0.05% SSR, 3.0% SR (10-pull SR pity only), 22.0% R, 74.95% N.
+# Never drops Ad-Exclusive Top-Tier Limited items.
+static func roll_shard_rarity(pity_sr: int, _pity_ssr: int, rng: RandomNumberGenerator) -> String:
 	if pity_sr + 1 >= SHARD_PITY_SR:
-		return "SSR" if rng.randi_range(1, 100) <= 2 else "SR"
-	var roll := rng.randi_range(1, 1000)
+		return "SR"
+	var roll := rng.randi_range(1, 10000)
 	if roll <= 5:
 		return "SSR"
-	if roll <= 50:
+	if roll <= 305:
 		return "SR"
-	if roll <= 280:
+	if roll <= 2505:
 		return "R"
 	return "N"
 
