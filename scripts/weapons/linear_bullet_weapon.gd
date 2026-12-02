@@ -1,5 +1,8 @@
 extends "res://scripts/weapons/base_weapon.gd"
 
+const EQUIP_VISUAL := preload("res://scripts/services/hero_equipment_visual_catalog.gd")
+const SSS_VFX := preload("res://scripts/vfx/sss_elemental_vfx.gd")
+
 func _process(delta: float) -> void:
 	if owner_player == null or data == null or not GameManager.game_running:
 		return
@@ -23,6 +26,17 @@ func _fire_at(target: Node2D) -> void:
 		base_direction = Vector2.RIGHT
 
 	var base_stats := _projectile_stats_for_fire()
+	var is_leader_blade: bool = owner_player != null and owner_player.get("is_leader") == true and get_weapon_id() == "riftline_emitter"
+	if is_leader_blade:
+		var eq_vis := EQUIP_VISUAL.resolve_from_meta(MetaProgress)
+		var blade_col: Color = eq_vis.get("core_color", Color(0.48, 0.92, 1.0))
+		var blade_scale: float = float(eq_vis.get("core_scale", 1.0))
+		base_stats["color"] = blade_col
+		base_stats["sprite_scale"] = float(base_stats.get("sprite_scale", 1.0)) * blade_scale
+		SSS_VFX.spawn_slash_flash(owner_player.get_parent(), owner_player.global_position, base_direction, blade_col, blade_scale)
+		var pv := owner_player.get_node_or_null("Visual")
+		if pv != null and pv.has_method("trigger_equipped_blade_flash"):
+			pv.call("trigger_equipped_blade_flash", base_direction)
 	var evolved_fan := int(base_stats.get("evo_rift_fan_level", 0)) > 0
 	var projectile_count: int = max(1, data_int("projectile_count", 1))
 	var spread_degrees: float = data_float("spread_degrees", 24.0)

@@ -11,6 +11,7 @@ const LOOP_WORLD := preload("res://scripts/services/loop_world_topology.gd")
 const SUMMON_DIRECTOR := preload("res://scripts/services/coin_summon_director.gd")
 const SUMMON_SCREEN := preload("res://scripts/ui/summon_shop_screen.gd")
 const TACTICAL_DIRECTOR := preload("res://scripts/services/tactical_director.gd")
+const SSS_VFX := preload("res://scripts/vfx/sss_elemental_vfx.gd")
 
 @export var run_seed: int = 0
 
@@ -334,6 +335,7 @@ func _trigger_sss_extra_skill(player: Node2D, sk: Dictionary) -> void:
 	if heal > 0.0 and player.has_method("heal"):
 		player.heal(heal)
 	if hit_any or heal > 0.0:
+		SSS_VFX.spawn_sss_burst(self, player.global_position, str(sk.get("element", "light")), radius)
 		var am := get_node_or_null("/root/AudioManager")
 		if am != null and am.has_method("play_sfx"):
 			am.play_sfx("explosion" if str(sk.get("element", "")) == "dark" else "pulse", false, -6.0)

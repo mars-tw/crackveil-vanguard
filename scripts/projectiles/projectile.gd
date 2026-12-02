@@ -742,11 +742,32 @@ func _draw() -> void:
 	if source_weapon_id == "rift_seeker_missiles":
 		_draw_cel_missile()
 		return
+	if source_weapon_id == "riftline_emitter" or (source != null and is_instance_valid(source) and source.get("is_leader") == true and target_group == "enemies"):
+		_draw_cel_blade_wave()
+		return
 	draw_colored_polygon(dart_outline, Color(0.08, 0.035, 0.015, 0.94))
 	draw_colored_polygon(dart_body, Color(1.0, 0.88, 0.58, 1.0))
 	draw_line(Vector2(-dart_length + 3.0, 0.0), Vector2(7.0, 0.0), Color(1.0, 1.0, 0.91), 1.8, true)
 	var head_size := 2.1 + sin(head_animation_clock * 34.0) * 0.45
 	draw_circle(Vector2(6.5, 0.0), head_size, Color(1.0, 1.0, 0.94, 0.96))
+
+
+func _draw_cel_blade_wave() -> void:
+	# R75: Crescent sword-wave slash (replaces arrow/dart look for sword-wielding Captain!)
+	var wave_r := clampf(13.5 * maxf(0.85, sprite_scale), 11.0, 26.0)
+	var c := projectile_color if projectile_color.a > 0.1 else Color(0.48, 0.92, 1.0)
+	var span := 1.48
+	# Outer dark ink crescent rim for crisp silhouette readability
+	draw_arc(Vector2(-wave_r * 0.55, 0.0), wave_r, -span * 0.5, span * 0.5, 16, Color(0.04, 0.05, 0.09, 0.92), 7.4, true)
+	# Main elemental glowing sword-wave arc
+	draw_arc(Vector2(-wave_r * 0.55, 0.0), wave_r, -span * 0.48, span * 0.48, 16, Color(c.r, c.g, c.b, 0.96), 5.0, true)
+	# Razor-bright white-hot crescent core
+	draw_arc(Vector2(-wave_r * 0.52, 0.0), wave_r * 0.96, -span * 0.36, span * 0.36, 12, Color(1.0, 1.0, 0.95, 0.98), 2.1, true)
+	# Trailing energy streaks behind the blade tips
+	var tip_top := Vector2(-wave_r * 0.55, 0.0) + Vector2.from_angle(-span * 0.44) * wave_r
+	var tip_bot := Vector2(-wave_r * 0.55, 0.0) + Vector2.from_angle(span * 0.44) * wave_r
+	draw_line(tip_top, tip_top + Vector2(-9.0, -2.0), Color(c.r, c.g, c.b, 0.55), 1.8, true)
+	draw_line(tip_bot, tip_bot + Vector2(-9.0, 2.0), Color(c.r, c.g, c.b, 0.55), 1.8, true)
 
 
 func get_friendly_visual_cap() -> int:

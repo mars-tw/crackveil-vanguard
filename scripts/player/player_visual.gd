@@ -7,6 +7,7 @@ signal death_finished
 const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
 const ART_RESOURCES := preload("res://scripts/services/art_resources.gd")
 const TRUE_ANIMATION_LIBRARY := preload("res://scripts/animation/true_animation_library.gd")
+const EQUIP_VISUAL := preload("res://scripts/services/hero_equipment_visual_catalog.gd")
 const STEP_DUST_POOL_SIZE := 8
 const ATTACK_IMPACT_FRAME := 2
 const WALK_CONTACT_FRAMES := [1, 5]
@@ -35,19 +36,51 @@ var footstep_tick_count: int = 0
 var silhouette_material: ShaderMaterial = null
 var marker_refresh_timer: float = 0.0
 var pending_heavy_hurt: bool = false
+var _equip_profile: Dictionary = {}
+var _equip_clock: float = 0.0
+var _blade_flash_timer: float = 0.0
+var _blade_flash_dir: Vector2 = Vector2.RIGHT
 
 
 func _ready() -> void:
 	_ensure_sprite()
 	_ensure_step_dust_pool()
 	_apply_sprite()
+	refresh_equipment_visuals()
+	var mp := get_node_or_null("/root/MetaProgress")
+	if mp != null and mp.has_signal("progress_changed") and not mp.progress_changed.is_connected(refresh_equipment_visuals):
+		mp.progress_changed.connect(refresh_equipment_visuals)
+
+
+func refresh_equipment_visuals() -> void:
+	var mp := get_node_or_null("/root/MetaProgress")
+	_equip_profile = EQUIP_VISUAL.resolve_from_meta(mp)
+	if aura != null and get_parent() != null and get_parent().get("is_leader") == true:
+		if bool(_equip_profile.get("has_guard", false)) or bool(_equip_profile.get("has_core", false)):
+			var col: Color = _equip_profile.get("guard_color", _equip_profile.get("core_color", body_color))
+			aura.modulate = Color(col.r, col.g, col.b, 0.34)
+	queue_redraw()
+
+
+func trigger_equipped_blade_flash(direction: Vector2) -> void:
+	_blade_flash_timer = 0.22
+	if direction.length_squared() > 0.001:
+		_blade_flash_dir = direction.normalized()
+	queue_redraw()
+
+
+func get_equipment_visual_state() -> Dictionary:
+	return _equip_profile.duplicate(true)
 
 
 func _process(_delta: float) -> void:
 	_update_locomotion_state()
+	_equip_clock += _delta
+	if _blade_flash_timer > 0.0:
+		_blade_flash_timer = maxf(0.0, _blade_flash_timer - _delta)
 	marker_refresh_timer -= _delta
 	if marker_refresh_timer <= 0.0:
-		marker_refresh_timer = 0.1
+		marker_refresh_timer = 0.05 if _blade_flash_timer > 0.0 else 0.1
 		queue_redraw()
 
 
@@ -59,6 +92,7 @@ func _draw() -> void:
 	var marker := Color(1.0, 0.8, 0.34, 0.94) if leader else Color(0.38, 0.86, 1.0, 0.66)
 	var feet := Vector2(0.0, body_radius * 0.82)
 	if leader:
+		_draw_leader_equipment_rig(feet)
 		draw_arc(feet, body_radius * 0.95, 0.1, TAU - 0.1, 24, marker, 1.6, true)
 		var arrow := facing_direction.normalized()
 		var tip := feet + arrow * (body_radius + 6.0)
@@ -72,6 +106,60 @@ func _draw() -> void:
 		draw_rect(bar.grow(1.0), Color(0.01, 0.02, 0.03, 0.9))
 		bar.size.x *= clampf(health, 0.0, 1.0)
 		draw_rect(bar, Color(1.0, 0.35, 0.3) if health < 0.35 else marker)
+
+
+func _draw_leader_equipment_rig(feet: Vector2) -> void:
+	if _equip_profile.is_empty():
+		return
+	var bob := sin(_equip_clock * 3.6) * 2.5
+	# 1. Guard / Armor Visual (Wings or Energy Aegis Shield)
+	if bool(_equip_profile.get("has_guard", false)):
+		var gcol: Color = _equip_profile.get("guard_color", Color(1.0, 0.86, 0.36))
+		var gstyle := str(_equip_profile.get("guard_style", "shield_ring"))
+		if gstyle == "angel_wings" or gstyle == "dark_wings":
+			var wing_spread := 24.0 + sin(_equip_clock * 4.2) * 3.0
+			for side in [-1.0, 1.0]:
+				var wing := PackedVector2Array([
+					Vector2(4.0 * side, -6.0 + bob),
+					Vector2(wing_spread * side, -22.0 + bob),
+					Vector2((wing_spread + 6.0) * side, -8.0 + bob),
+					Vector2(16.0 * side, 4.0 + bob),
+				])
+				draw_colored_polygon(wing, Color(gcol.r, gcol.g, gcol.b, 0.42))
+				draw_polyline(wing, Color(gcol.r, gcol.g, gcol.b, 0.88), 1.8, true)
+		var rot := _equip_clock * 1.6
+		draw_arc(Vector2(0.0, -2.0), body_radius * 1.48, rot, rot + PI * 0.72, 14, Color(gcol.r, gcol.g, gcol.b, 0.68), 2.0, true)
+		draw_arc(Vector2(0.0, -2.0), body_radius * 1.48, rot + PI, rot + PI * 1.72, 14, Color(gcol.r, gcol.g, gcol.b, 0.68), 2.0, true)
+	# 2. Core Weapon Visual (Floating / Flashing Elemental Blade at Captain's side)
+	if bool(_equip_profile.get("has_core", false)):
+		var ccol: Color = _equip_profile.get("core_color", Color(0.48, 0.92, 1.0))
+		var cacc: Color = _equip_profile.get("core_accent", Color(1.0, 1.0, 0.92))
+		var cscale := float(_equip_profile.get("core_scale", 1.0))
+		var side := -1.0 if horizontal_flip else 1.0
+		var flash_ratio := clampf(_blade_flash_timer / 0.22, 0.0, 1.0)
+		var base_pos := Vector2(18.0 * side, -4.0 + bob)
+		var blade_angle := _blade_flash_dir.angle() if flash_ratio > 0.01 else (-0.65 * side)
+		var blade_len := (22.0 + flash_ratio * 8.0) * cscale
+		var tip := base_pos + Vector2.from_angle(blade_angle) * blade_len
+		var hilt := base_pos - Vector2.from_angle(blade_angle) * 5.0
+		draw_line(hilt, tip, Color(0.05, 0.04, 0.08, 0.92), 6.2 * cscale, true)
+		draw_line(hilt, tip, Color(ccol.r, ccol.g, ccol.b, 0.95), 3.8 * cscale, true)
+		draw_line(base_pos, tip, Color(cacc.r, cacc.g, cacc.b, 0.96), 1.6 * cscale, true)
+	# 3. Boots Visual (Elemental speed chevrons at feet)
+	if bool(_equip_profile.get("has_boots", false)):
+		var bcol: Color = _equip_profile.get("boots_color", Color(0.55, 0.95, 1.0))
+		var pulse := 0.55 + 0.35 * sin(_equip_clock * 7.0)
+		draw_arc(feet, body_radius * 1.18, 0.4, PI - 0.4, 12, Color(bcol.r, bcol.g, bcol.b, pulse), 2.0, true)
+	# 4. Orbiting Spirit Companions (SSS / Limited Pets)
+	var comps: Array = _equip_profile.get("companions", [])
+	for i in range(mini(comps.size(), 3)):
+		var comp: Dictionary = comps[i]
+		var col: Color = comp.get("color", Color(1.0, 0.85, 0.35))
+		var ang := _equip_clock * 2.1 + float(i) * (TAU / float(maxi(1, mini(comps.size(), 3))))
+		var cpos := Vector2(cos(ang) * 32.0, sin(ang) * 18.0 - 12.0)
+		draw_circle(cpos, 6.2, Color(col.r, col.g, col.b, 0.38))
+		draw_circle(cpos, 3.6, Color(col.r, col.g, col.b, 0.95))
+		draw_circle(cpos, 1.8, Color(1.0, 1.0, 0.96, 0.98))
 
 
 func configure_visual(
