@@ -38,6 +38,7 @@ const CELESTIAL_GACHA := preload("res://scripts/services/celestial_gacha_catalog
 const GUILD_RAID := preload("res://scripts/services/guild_raid_catalog.gd")
 const SPECIAL_DROP := preload("res://scripts/services/special_drop_catalog.gd")
 const SPECIAL_TRIAL := preload("res://scripts/services/special_trial_catalog.gd")
+const PET_JUNK_AD := preload("res://scripts/services/pet_junk_and_ad_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -128,6 +129,8 @@ var ad_rewards_claimed: int = 0
 var ad_rewards_by_id: Dictionary = {}
 var ad_rewards_today_date: String = ""
 var ad_rewards_today_count: int = 0
+var ad_summon_tokens: int = 0
+var ad_limited_pity_ssr: int = 0
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -289,6 +292,8 @@ func load_progress() -> void:
 		ad_rewards_by_id = saved_ads.duplicate(true)
 	ad_rewards_today_date = str(config.get_value("r72", "ad_rewards_today_date", ""))
 	ad_rewards_today_count = maxi(0, int(config.get_value("r72", "ad_rewards_today_count", 0)))
+	ad_summon_tokens = maxi(0, int(config.get_value("r73", "ad_summon_tokens", 0)))
+	ad_limited_pity_ssr = clampi(int(config.get_value("r73", "ad_limited_pity_ssr", 0)), 0, PET_JUNK_AD.AD_LIMITED_PITY_SSR)
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -436,6 +441,8 @@ func save_progress() -> bool:
 	config.set_value("r59", "ad_rewards_by_id", ad_rewards_by_id)
 	config.set_value("r72", "ad_rewards_today_date", ad_rewards_today_date)
 	config.set_value("r72", "ad_rewards_today_count", ad_rewards_today_count)
+	config.set_value("r73", "ad_summon_tokens", ad_summon_tokens)
+	config.set_value("r73", "ad_limited_pity_ssr", ad_limited_pity_ssr)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -858,6 +865,8 @@ func _reset_runtime_defaults() -> void:
 	ad_rewards_by_id.clear()
 	ad_rewards_today_date = ""
 	ad_rewards_today_count = 0
+	ad_summon_tokens = 0
+	ad_limited_pity_ssr = 0
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -1108,11 +1117,15 @@ func gacha_cost_text(count: int) -> String:
 
 func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: String = "all") -> Dictionary:
 	var out := {"ok": false, "results": [], "refund_shards": 0, "tickets_used": 0, "shards_used": 0}
+	if pool_filter == "ad_limited":
+		out["reason"] = "ad_only"
+		return out
 	if not can_pull_gacha(count):
 		return out
 	var tickets_used := mini(summon_tickets, count)
 	var need_tickets := count - tickets_used
 	var shards_used := GACHA.TEN_SHARD_COST if (count == 10 and tickets_used == 0) else need_tickets * GACHA.SINGLE_SHARD_COST
+	var paid_by_shards := (tickets_used == 0 and shards_used > 0)
 	var gen := rng
 	if gen == null:
 		gen = RandomNumberGenerator.new()
@@ -1132,7 +1145,15 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 	for _i in range(count):
 		var is_abyss := pool_filter == "abyss"
 		var is_celestial := pool_filter == "celestial"
-		var rarity := CELESTIAL_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen) if is_celestial else (ABYSS_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen) if is_abyss else GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen))
+		var rarity := ""
+		if is_celestial:
+			rarity = CELESTIAL_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
+		elif is_abyss:
+			rarity = ABYSS_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
+		elif paid_by_shards:
+			rarity = GACHA.roll_shard_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
+		else:
+			rarity = GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
 		if rarity == "SSR":
 			gacha_pity_ssr = 0
 			gacha_pity_sr = 0
@@ -1144,7 +1165,7 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 			gacha_pity_ssr += 1
 		var effective_filter := "relic" if (pool_filter == "all" and gacha_total_pulls == 0) else pool_filter
 		gacha_total_pulls += 1
-		var raw_pool := CELESTIAL_GACHA.by_rarity(rarity) if is_celestial else (ABYSS_GACHA.by_rarity(rarity) if is_abyss else GACHA.by_rarity(rarity))
+		var raw_pool := CELESTIAL_GACHA.by_rarity(rarity) if is_celestial else (ABYSS_GACHA.by_rarity(rarity) if is_abyss else GACHA.standard_pool_by_rarity(rarity))
 		var pool: Array[Dictionary] = []
 		if not is_abyss and not is_celestial and effective_filter != "all":
 			for cand in raw_pool:
@@ -1163,14 +1184,16 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 		if not is_new:
 			dup_refund = int(GACHA.DUPLICATE_REFUND.get(rarity, 8))
 			refund += dup_refund
-		elif cat != "trash":
+		elif cat != "trash" and cat != "pet_junk":
 			var slot_arr := _equip_array_for_category(cat)
 			if slot_arr.size() < GACHA.max_equipped_for(cat) and not slot_arr.has(rid):
 				slot_arr.append(rid)
+		var cat_lbl := "小廢物寵物" if str(picked.get("sub_category", "")) == "pet_junk" else GACHA.category_label(cat)
 		results.append({
 			"id": rid,
 			"category": cat,
-			"category_label": GACHA.category_label(cat),
+			"sub_category": str(picked.get("sub_category", "")),
+			"category_label": cat_lbl,
 			"name": str(picked.name),
 			"rarity": rarity,
 			"is_new": is_new,
@@ -1192,6 +1215,122 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 	out["tickets_used"] = tickets_used
 	out["shards_used"] = shards_used
 	return out
+
+
+func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, grant_via_ad: bool = false) -> Dictionary:
+	var out := {"ok": false, "results": [], "refund_shards": 0, "ad_tokens_left": ad_summon_tokens}
+	if count <= 0:
+		return out
+	_sync_ad_daily_window()
+	if grant_via_ad:
+		if ad_rewards_today_count >= AD_REWARDS.DAILY_CAP:
+			out["reason"] = "daily_cap"
+			return out
+	else:
+		if ad_summon_tokens < count:
+			out["reason"] = "need_ad_token"
+			return out
+	var gen := rng
+	if gen == null:
+		gen = RandomNumberGenerator.new()
+		gen.randomize()
+	var before := {
+		"shards": shards, "lifetime_shards": lifetime_shards,
+		"ad_summon_tokens": ad_summon_tokens, "ad_limited_pity_ssr": ad_limited_pity_ssr,
+		"ad_rewards_claimed": ad_rewards_claimed, "ad_rewards_today_count": ad_rewards_today_count,
+		"gacha_total_pulls": gacha_total_pulls,
+		"relic_levels": relic_levels.duplicate(true), "relic_equipped": relic_equipped.duplicate(),
+		"gacha_followers_equipped": gacha_followers_equipped.duplicate(),
+		"gacha_skills_equipped": gacha_skills_equipped.duplicate(),
+		"gacha_gear_equipped": gacha_gear_equipped.duplicate(),
+	}
+	if grant_via_ad:
+		ad_rewards_claimed += 1
+		ad_rewards_today_count += 1
+	else:
+		ad_summon_tokens -= count
+	var results: Array[Dictionary] = []
+	var refund := 0
+	var exclusive_pool := PET_JUNK_AD.all_ad_exclusive()
+	var sr_pool := GACHA.by_rarity("SR")
+	var r_pet_pool := PET_JUNK_AD.junk_pets_by_rarity("R")
+	for _i in range(count):
+		var rarity := PET_JUNK_AD.roll_ad_limited_rarity(ad_limited_pity_ssr, gen)
+		if rarity == "SSR":
+			ad_limited_pity_ssr = 0
+		else:
+			ad_limited_pity_ssr += 1
+		gacha_total_pulls += 1
+		var pool: Array[Dictionary] = exclusive_pool if rarity == "SSR" else (sr_pool if rarity == "SR" else r_pet_pool)
+		if pool.is_empty():
+			pool = exclusive_pool
+		var picked: Dictionary = pool[gen.randi_range(0, pool.size() - 1)]
+		var rid := str(picked.id)
+		var cat := str(picked.get("category", "relic"))
+		var old_lv := int(relic_levels.get(rid, 0))
+		var is_new := old_lv == 0
+		var new_lv := mini(GACHA.MAX_STAR, old_lv + 1)
+		relic_levels[rid] = new_lv
+		var dup_refund := 0
+		if not is_new:
+			dup_refund = int(GACHA.DUPLICATE_REFUND.get(rarity, 16))
+			refund += dup_refund
+		elif cat != "trash" and cat != "pet_junk":
+			var slot_arr := _equip_array_for_category(cat)
+			if slot_arr.size() < GACHA.max_equipped_for(cat) and not slot_arr.has(rid):
+				slot_arr.append(rid)
+		results.append({
+			"id": rid,
+			"category": cat,
+			"category_label": "限定頂級" if bool(picked.get("ad_exclusive", false)) else GACHA.category_label(cat),
+			"name": str(picked.name),
+			"rarity": rarity,
+			"is_new": is_new,
+			"level": new_lv,
+			"refund": dup_refund,
+			"desc": str(picked.desc),
+			"ad_exclusive": bool(picked.get("ad_exclusive", false)),
+		})
+	shards += refund
+	lifetime_shards += refund
+	_add_bounty_progress_raw("gacha_pulls", count)
+	if not save_progress():
+		for k in before:
+			set(k, before[k])
+		return out
+	progress_changed.emit()
+	out["ok"] = true
+	out["results"] = results
+	out["refund_shards"] = refund
+	out["ad_tokens_left"] = ad_summon_tokens
+	out["remaining_today"] = remaining_ad_rewards_today()
+	return out
+
+
+func get_pet_junk_and_ad_summary() -> Dictionary:
+	var junk_owned := 0
+	var junk_all := PET_JUNK_AD.all_junk_pets()
+	for it in junk_all:
+		if int(relic_levels.get(str(it.id), 0)) > 0:
+			junk_owned += 1
+	var ad_owned := 0
+	var ad_all := PET_JUNK_AD.all_ad_exclusive()
+	for it in ad_all:
+		if int(relic_levels.get(str(it.id), 0)) > 0:
+			ad_owned += 1
+	var grand_owned := 0
+	var grand_all := GACHA.all_332_codex_items()
+	for it in grand_all:
+		if int(relic_levels.get(str(it.id), 0)) > 0:
+			grand_owned += 1
+	return {
+		"junk_pets_owned": junk_owned,
+		"junk_pets_total": junk_all.size(),
+		"ad_limited_owned": ad_owned,
+		"ad_limited_total": ad_all.size(),
+		"grand_owned": grand_owned,
+		"grand_total": grand_all.size(),
+	}
 
 
 func _equip_array_for_category(cat: String) -> Array[String]:
@@ -1573,6 +1712,7 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 	season_xp += xp
 	ad_rewards_claimed += 1
 	ad_rewards_today_count += 1
+	ad_summon_tokens += 1
 	ad_rewards_by_id[oid] = prev_count + 1
 	if not save_progress():
 		shards -= sr
@@ -1582,6 +1722,7 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 		season_xp -= xp
 		ad_rewards_claimed -= 1
 		ad_rewards_today_count -= 1
+		ad_summon_tokens -= 1
 		ad_rewards_by_id[oid] = prev_count
 		return {"ok": false}
 	progress_changed.emit()

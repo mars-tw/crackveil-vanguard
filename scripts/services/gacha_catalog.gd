@@ -4,6 +4,8 @@ const SINGLE_SHARD_COST := 60
 const TEN_SHARD_COST := 540
 const PITY_SR := 5
 const PITY_SSR := 15
+const SHARD_PITY_SR := 10
+const SHARD_PITY_SSR := 30
 const MAX_EQUIPPED := 3
 const MAX_EQUIPPED_FOLLOWERS := 2
 const MAX_EQUIPPED_SKILLS := 2
@@ -16,11 +18,13 @@ const CATEGORY_LABELS := {
 	"skill": "祈願技能",
 	"gear": "祈願裝備",
 	"trash": "小廢物",
+	"pet_junk": "小廢物寵物",
 }
 
 const TRASH_CATALOG := preload("res://scripts/services/gacha_trash_catalog.gd")
 const ABYSS_CATALOG := preload("res://scripts/services/abyss_gacha_catalog.gd")
 const CELESTIAL_CATALOG := preload("res://scripts/services/celestial_gacha_catalog.gd")
+const PET_JUNK_AD := preload("res://scripts/services/pet_junk_and_ad_catalog.gd")
 
 const RARITY_RATES := {
 	"SSR": 6,
@@ -126,7 +130,10 @@ static func relic(relic_id: String) -> Dictionary:
 	var ab := ABYSS_CATALOG.item_by_id(relic_id)
 	if not ab.is_empty():
 		return ab
-	return CELESTIAL_CATALOG.item_by_id(relic_id)
+	var cel := CELESTIAL_CATALOG.item_by_id(relic_id)
+	if not cel.is_empty():
+		return cel
+	return PET_JUNK_AD.item_by_id(relic_id)
 
 static func grand_pool_items() -> Array[Dictionary]:
 	var combined := all_pool_items()
@@ -138,11 +145,22 @@ static func all_200_codex_items() -> Array[Dictionary]:
 	combined.append_array(CELESTIAL_CATALOG.all_items())
 	return combined
 
+static func all_332_codex_items() -> Array[Dictionary]:
+	var combined := all_200_codex_items()
+	combined.append_array(PET_JUNK_AD.all_junk_pets())
+	combined.append_array(PET_JUNK_AD.all_ad_exclusive())
+	return combined
+
 static func by_rarity(rarity: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for item in all_pool_items():
 		if str(item.get("rarity", "")) == rarity:
 			result.append(item.duplicate(true))
+	return result
+
+static func standard_pool_by_rarity(rarity: String) -> Array[Dictionary]:
+	var result := by_rarity(rarity)
+	result.append_array(PET_JUNK_AD.junk_pets_by_rarity(rarity))
 	return result
 
 static func star_scale(level: int) -> float:
@@ -170,6 +188,22 @@ static func roll_rarity(pity_sr: int, pity_ssr: int, rng: RandomNumberGenerator)
 	if roll <= int(RARITY_RATES["SSR"]) + int(RARITY_RATES["SR"]):
 		return "SR"
 	if roll <= int(RARITY_RATES["SSR"]) + int(RARITY_RATES["SR"]) + int(RARITY_RATES["R"]):
+		return "R"
+	return "N"
+
+# R73: Gold/Shard pulls have much stricter rates (0.5% SSR, 4.5% SR, 23% R, 72% N)
+# and never drop Ad-Exclusive Top-Tier Limited items.
+static func roll_shard_rarity(pity_sr: int, pity_ssr: int, rng: RandomNumberGenerator) -> String:
+	if pity_ssr + 1 >= SHARD_PITY_SSR:
+		return "SSR"
+	if pity_sr + 1 >= SHARD_PITY_SR:
+		return "SSR" if rng.randi_range(1, 100) <= 2 else "SR"
+	var roll := rng.randi_range(1, 1000)
+	if roll <= 5:
+		return "SSR"
+	if roll <= 50:
+		return "SR"
+	if roll <= 280:
 		return "R"
 	return "N"
 

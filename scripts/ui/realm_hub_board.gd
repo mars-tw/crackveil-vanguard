@@ -28,6 +28,7 @@ const QUEST_CAMPAIGN := preload("res://scripts/services/quest_campaign_catalog.g
 const LEADERBOARD := preload("res://scripts/services/leaderboard_catalog.gd")
 const PVP_ARENA := preload("res://scripts/services/pvp_arena_catalog.gd")
 const VILLAGE := preload("res://scripts/services/village_progression_catalog.gd")
+const PET_JUNK_AD := preload("res://scripts/services/pet_junk_and_ad_catalog.gd")
 const ABYSS_GACHA := preload("res://scripts/services/abyss_gacha_catalog.gd")
 const ABYSS_EXPEDITION := preload("res://scripts/services/abyss_expedition_catalog.gd")
 const DAILY_RIFT := preload("res://scripts/services/daily_rift_catalog.gd")
@@ -640,39 +641,96 @@ func _build_altar_station() -> void:
 	var abyss_sum := MetaProgress.get_abyss_collection_summary()
 	var cel_sum := MetaProgress.get_celestial_collection_summary()
 	var ult_sum := MetaProgress.get_ultimate_codex_summary()
+	var pet_ad_sum := MetaProgress.get_pet_junk_and_ad_summary()
 	var extra_pool_row := GridContainer.new()
-	extra_pool_row.columns = 3
+	extra_pool_row.columns = 4
 	extra_pool_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	extra_pool_row.add_theme_constant_override("h_separation", 4)
-	var abyss_btn := _button("深淵池 8%%（%d/%d）" % [int(abyss_sum.owned), int(abyss_sum.total)], 36.0)
+	var abyss_btn := _button("深淵池（%d/%d）" % [int(abyss_sum.owned), int(abyss_sum.total)], 36.0)
 	abyss_btn.name = "Pool_abyss"
 	TAB_STYLE.apply(abyss_btn, gacha_pool_filter == "abyss")
 	abyss_btn.pressed.connect(func():
 		gacha_pool_filter = "abyss"
 		refresh())
-	var cel_btn := _button("星界池 10%%（%d/%d）" % [int(cel_sum.owned), int(cel_sum.total)], 36.0)
+	var cel_btn := _button("星界池（%d/%d）" % [int(cel_sum.owned), int(cel_sum.total)], 36.0)
 	cel_btn.name = "Pool_celestial"
 	TAB_STYLE.apply(cel_btn, gacha_pool_filter == "celestial")
 	cel_btn.pressed.connect(func():
 		gacha_pool_filter = "celestial"
 		refresh())
-	var trash_btn := _button("圖鑑 %d/%d" % [int(ult_sum.owned), int(ult_sum.total)], 36.0)
-	TAB_STYLE.apply(trash_btn, gacha_pool_filter == "trash")
-	trash_btn.pressed.connect(func():
-		gacha_pool_filter = "trash"
+	var junk_pet_btn := _button("廢物寵 %d/%d" % [int(pet_ad_sum.junk_pets_owned), int(pet_ad_sum.junk_pets_total)], 36.0)
+	junk_pet_btn.name = "Pool_pet_junk"
+	TAB_STYLE.apply(junk_pet_btn, gacha_pool_filter == "pet_junk")
+	junk_pet_btn.pressed.connect(func():
+		gacha_pool_filter = "pet_junk"
+		refresh())
+	var ad_lim_btn := _button("限定池 %d/%d" % [int(pet_ad_sum.ad_limited_owned), int(pet_ad_sum.ad_limited_total)], 36.0)
+	ad_lim_btn.name = "Pool_ad_limited"
+	TAB_STYLE.apply(ad_lim_btn, gacha_pool_filter == "ad_limited")
+	ad_lim_btn.pressed.connect(func():
+		gacha_pool_filter = "ad_limited"
 		refresh())
 	extra_pool_row.add_child(abyss_btn)
 	extra_pool_row.add_child(cel_btn)
-	extra_pool_row.add_child(trash_btn)
+	extra_pool_row.add_child(junk_pet_btn)
+	extra_pool_row.add_child(ad_lim_btn)
 	add_child(extra_pool_row)
 
-	# Ultimate Codex Milestones (200 cards total)
+	# R73: Ad-Exclusive Top-Tier Limited Banner (Gold/Shards CANNOT pull these 12 top-tier items!)
+	var ad_banner_card := _card(Color("ffcf5c"))
+	ad_banner_card.name = "AdLimitedBannerCard"
+	var ad_lim_box := VBoxContainer.new()
+	ad_lim_box.add_theme_constant_override("separation", 5)
+	ad_banner_card.add_child(ad_lim_box)
+	ad_lim_box.add_child(_text("★ 廣告限定頂級池（已收集 %d／%d｜保底 %d／%d｜限定券 %d）" % [
+		int(pet_ad_sum.ad_limited_owned), int(pet_ad_sum.ad_limited_total),
+		int(MetaProgress.ad_limited_pity_ssr), PET_JUNK_AD.AD_LIMITED_PITY_SSR,
+		int(MetaProgress.ad_summon_tokens),
+	], 13, Color("ffe38a")))
+	ad_lim_box.add_child(_text("殘響金幣池 72%% 出小廢物寵物、SSR 僅 0.5%%；12 件頂級限定神寵／神裝僅能由廣告限定池獲得！", 11, Color("d8eaf5")))
+	var ad_pull_row := HBoxContainer.new()
+	ad_pull_row.add_theme_constant_override("separation", 6)
+	var rem_today := MetaProgress.remaining_ad_rewards_today()
+	var ad_watch_label := ("觀看廣告限定抽（剩 %d/%d）" if AD_REWARDS.has_native_ad_sdk() else "領取每日限定抽（剩 %d/%d）") % [rem_today, AD_REWARDS.DAILY_CAP]
+	var ad_watch_btn := _button(ad_watch_label, 44.0)
+	ad_watch_btn.name = "AdLimitedWatchPullBtn"
+	ad_watch_btn.disabled = rem_today <= 0
+	ad_watch_btn.pressed.connect(func():
+		AD_REWARDS.request_rewarded_ad(get_tree(), "ad_limited_pull", func(_eid: String):
+			var res := MetaProgress.pull_ad_limited_gacha(1, null, true)
+			if bool(res.get("ok", false)):
+				last_pull_results = res.results
+				last_pull_note = "廣告限定頂級池・單抽"
+				last_action_note = "廣告限定祈願完成！（今日剩 %d 次）" % int(res.get("remaining_today", 0))
+				GACHA_REVEAL.present(get_tree(), last_pull_results, last_pull_note)
+			refresh()))
+	var ad_tok_btn := _button("用限定券抽（%d 張）" % int(MetaProgress.ad_summon_tokens), 44.0)
+	ad_tok_btn.name = "AdLimitedTokenPullBtn"
+	ad_tok_btn.disabled = int(MetaProgress.ad_summon_tokens) < 1
+	ad_tok_btn.pressed.connect(func():
+		var res := MetaProgress.pull_ad_limited_gacha(1, null, false)
+		if bool(res.get("ok", false)):
+			last_pull_results = res.results
+			last_pull_note = "限定券頂級池・單抽"
+			last_action_note = "限定券祈願完成！（剩 %d 張）" % int(res.get("ad_tokens_left", 0))
+			GACHA_REVEAL.present(get_tree(), last_pull_results, last_pull_note)
+		refresh())
+	ad_pull_row.add_child(ad_watch_btn)
+	ad_pull_row.add_child(ad_tok_btn)
+	ad_lim_box.add_child(ad_pull_row)
+	add_child(ad_banner_card)
+
+	# Ultimate Codex Milestones (332 cards total including 120 junk pets & 12 ad-exclusive)
 	var codex_card := _card(Color("ffcf5c"))
 	codex_card.name = "CodexMilestonesCard"
 	var cxbox := VBoxContainer.new()
 	cxbox.add_theme_constant_override("separation", 4)
 	codex_card.add_child(cxbox)
-	cxbox.add_child(_text("200 張全卡池圖鑑里程碑（已收集 %d／%d 張，小廢物 %d）" % [int(ult_sum.owned), int(ult_sum.total), int(col_sum.trash_owned)], 13, Color("ffe38a")))
+	cxbox.add_child(_text("全卡池圖鑑里程碑（總計 %d／%d 張｜小廢物寵 %d／%d｜舊雜物 %d）" % [
+		int(pet_ad_sum.grand_owned), int(pet_ad_sum.grand_total),
+		int(pet_ad_sum.junk_pets_owned), int(pet_ad_sum.junk_pets_total),
+		int(col_sum.trash_owned),
+	], 13, Color("ffe38a")))
 	var cx_grid := GridContainer.new()
 	cx_grid.columns = 4
 	cx_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -739,14 +797,26 @@ func _build_altar_station() -> void:
 		rbox.add_child(grid)
 		add_child(res_card)
 
-	var display_pool := CELESTIAL_GACHA.all_items() if gacha_pool_filter == "celestial" else (ABYSS_GACHA.all_items() if gacha_pool_filter == "abyss" else (GACHA.all_pool_items() if gacha_pool_filter == "trash" else GACHA.all_relics()))
+	var display_pool: Array[Dictionary] = []
+	if gacha_pool_filter == "ad_limited":
+		display_pool = PET_JUNK_AD.all_ad_exclusive()
+	elif gacha_pool_filter == "pet_junk":
+		display_pool = PET_JUNK_AD.all_junk_pets()
+	elif gacha_pool_filter == "celestial":
+		display_pool = CELESTIAL_GACHA.all_items()
+	elif gacha_pool_filter == "abyss":
+		display_pool = ABYSS_GACHA.all_items()
+	elif gacha_pool_filter == "trash":
+		display_pool = GACHA.all_pool_items()
+	else:
+		display_pool = GACHA.all_relics()
 	for def in display_pool:
 		var rid := str(def.id)
 		var lv := int(MetaProgress.relic_levels.get(rid, 0))
 		if lv <= 0:
 			continue
 		var cat := str(def.get("category", "relic"))
-		if gacha_pool_filter != "all" and gacha_pool_filter != "abyss" and gacha_pool_filter != "celestial" and cat != gacha_pool_filter:
+		if gacha_pool_filter not in ["all", "abyss", "celestial", "pet_junk", "ad_limited"] and cat != gacha_pool_filter:
 			continue
 		var equipped := MetaProgress.is_gacha_item_equipped(rid)
 		var card := _card(GACHA.rarity_color(str(def.rarity)) if equipped else Color("49657a"))

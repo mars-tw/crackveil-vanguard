@@ -20,7 +20,7 @@ func _run() -> void:
 	var orient := int(ProjectSettings.get_setting("display/window/handheld/orientation", 0))
 	_check(orient == 6, "handheld orientation is 6 (SENSOR), got %d" % orient)
 	var ver := str(ProjectSettings.get_setting("application/config/version", ""))
-	_check(ver == "1.0.0-content-r72", "project version updated to 1.0.0-content-r72, got %s" % ver)
+	_check(ver.begins_with("1.0.0-content-r"), "project version is 1.0.0-content-r*, got %s" % ver)
 
 	# 2. Verify all 5 pre-baked biome BGM WAV files exist & load as looping AudioStreamWAV
 	var am := root.get_node("AudioManager")

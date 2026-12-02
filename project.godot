@@ -8,8 +8,8 @@ config_version=5
 
 config/name="Crackveil Vanguard"
 run/main_scene="res://scenes/ui/MainMenu.tscn"
-config/version="1.0.0-content-r72"
-config/build_date="2026-12-01"
+config/version="1.0.0-content-r73"
+config/build_date="2026-12-02"
 config/features=PackedStringArray("4.2")
 config/icon="res://web/icons/icon_512x512.png"
 boot_splash/image="res://assets/art/r33/r33_keyart.png"
