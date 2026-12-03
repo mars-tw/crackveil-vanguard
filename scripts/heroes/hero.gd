@@ -37,6 +37,9 @@ const DRAW_CUT_STEP_MAX := 200.0
 const DRAW_CUT_STEP_TARGET_RANGE := RIFT_PULSE_RANGE + DRAW_CUT_STEP_MAX - 24.0
 const DRAW_CUT_ANTICIPATION_SECONDS := 2.0 / 18.0
 const EMPTY_AUTO_CLEAVE_RETRY := 0.08
+const DASH_COOLDOWN := 3.0
+const DASH_DURATION := 0.24
+const DASH_SPEED_MULT := 2.65
 
 @export var weapon_catalog: Resource = preload("res://resources/weapons/weapon_catalog.tres")
 @export var invulnerability_time: float = 0.65
@@ -57,6 +60,9 @@ var move_speed: float = 220.0
 var pickup_radius: float = 80.0
 var hit_radius: float = 13.0
 var invulnerability_timer: float = 0.0
+var dash_cooldown_timer: float = 0.0
+var dash_active_timer: float = 0.0
+var dash_direction: Vector2 = Vector2.RIGHT
 var last_move_direction: Vector2 = Vector2.RIGHT
 var desired_velocity: Vector2 = Vector2.ZERO
 var movement_slow_timer: float = 0.0
@@ -376,6 +382,12 @@ func _physics_process(delta: float) -> void:
 
 	if invulnerability_timer > 0.0:
 		invulnerability_timer = max(invulnerability_timer - delta, 0.0)
+	if dash_cooldown_timer > 0.0:
+		dash_cooldown_timer = maxf(0.0, dash_cooldown_timer - delta)
+	if dash_active_timer > 0.0:
+		dash_active_timer = maxf(0.0, dash_active_timer - delta)
+		velocity = dash_direction * move_speed * DASH_SPEED_MULT
+		move_and_slide()
 	if temporary_shield_timer > 0.0:
 		temporary_shield_timer = max(temporary_shield_timer - delta, 0.0)
 		if temporary_shield_timer <= 0.0:
@@ -395,6 +407,36 @@ func set_move_direction(direction: Vector2) -> void:
 		desired_velocity = Vector2.ZERO
 		return
 	desired_velocity = direction.limit_length(1.0) * move_speed
+
+
+func try_dash_dodge() -> bool:
+	if not is_alive or dash_cooldown_timer > 0.0 or dash_active_timer > 0.0:
+		return false
+	dash_direction = desired_velocity.normalized() if desired_velocity.length() > 10.0 else get_facing_direction()
+	if dash_direction == Vector2.ZERO:
+		dash_direction = Vector2.RIGHT
+	dash_active_timer = DASH_DURATION
+	dash_cooldown_timer = DASH_COOLDOWN
+	invulnerability_timer = maxf(invulnerability_timer, DASH_DURATION + 0.08)
+	if AudioManager != null and AudioManager.has_method("play_sfx"):
+		AudioManager.play_sfx("ui_click", false, -4.0, 1.35)
+	return true
+
+
+func get_dash_cooldown_remaining() -> float:
+	return dash_cooldown_timer
+
+
+func revive_in_place() -> void:
+	is_alive = true
+	current_hp = max_hp
+	invulnerability_timer = 3.0
+	dash_cooldown_timer = 0.0
+	if is_inside_tree():
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if enemy is Node2D and is_instance_valid(enemy):
+				if (enemy as Node2D).global_position.distance_to(global_position) <= 280.0 and enemy.has_method("take_damage"):
+					enemy.take_damage(999.0, true)
 
 
 func _input(event: InputEvent) -> void:

@@ -43,6 +43,7 @@ var special_trial_id: String = ""
 var elemental_stage_id: String = ""
 var boss_rush_id: String = ""
 var special_stage_settled: bool = false
+var run_revive_used: bool = false
 const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
 const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
 const WORLD_BOSS_CATALOG := preload("res://scripts/services/world_boss_catalog.gd")
@@ -342,6 +343,7 @@ func _start_stage(stage_id: String, mode: String) -> bool:
 	selected_stage_id = stage_id
 	special_mode = ""
 	special_stage_settled = false
+	run_revive_used = false
 	forced_run_seed = 0
 	prepare_starting_build()
 	run_mode = "endless" if mode == "endless" else "campaign"
@@ -492,6 +494,32 @@ func start_boss_rush_run(tier_id: String = "rush_tier1") -> bool:
 	special_stage_settled = false
 	queue_toast("首領車輪戰：%s（目標 %d 擊殺）" % [str(tdef.name), int(tdef.target_kills)])
 	return true
+
+
+func revive_leader_in_place() -> bool:
+	if run_revive_used:
+		return false
+	run_revive_used = true
+	is_game_over = false
+	game_running = true
+	waiting_for_upgrade = false
+	waiting_for_shop = false
+	waiting_for_contract = false
+	if is_inside_tree():
+		get_tree().paused = false
+		var leader := get_tree().get_first_node_in_group("player")
+		if leader != null and is_instance_valid(leader) and leader.has_method("revive_in_place"):
+			leader.revive_in_place()
+	emit_stats()
+	queue_toast("滿血原地復活！無敵 3 秒清場！")
+	return true
+
+
+func apply_all_level_up_options(options: Array) -> void:
+	for opt in options:
+		if opt is Dictionary:
+			apply_upgrade(opt)
+	queue_toast("三個技能全部解鎖！")
 
 
 func get_special_mode_damage_multiplier() -> float:

@@ -383,14 +383,24 @@ func _build_village_station(vprog: Dictionary) -> void:
 		wb.add_theme_constant_override("separation", 5)
 		wheel_card.add_child(wb)
 		wb.add_child(_text("★ 首領幸運轉盤（鑰匙 %d 把）＆ 超武覺醒合成（%d/4）" % [MetaProgress.boss_wheel_keys, MetaProgress.unlocked_evolutions.size()], 13, Color("ffe38a")))
-		var spin_btn := _button("轉動首領幸運轉盤（消耗 1 鑰匙・最高五連大獎！）", 42.0)
+		var has_key := MetaProgress.boss_wheel_keys >= 1
+		var can_ad_spin := (not has_key) and MetaProgress.remaining_ad_rewards_today() > 0
+		var spin_lbl := "轉動首領幸運轉盤（消耗 1 鑰匙・最高五連大獎！）" if has_key else ("★ 免費再轉 1 次幸運轉盤！（剩 %d/%d）" % [MetaProgress.remaining_ad_rewards_today(), AD_REWARDS.DAILY_CAP])
+		var spin_btn := _button(spin_lbl, 42.0)
 		spin_btn.name = "SpinBossWheelBtn"
-		spin_btn.disabled = MetaProgress.boss_wheel_keys < 1
+		spin_btn.disabled = (not has_key) and (not can_ad_spin)
 		spin_btn.pressed.connect(func():
-			var r := MetaProgress.spin_boss_wheel()
-			if bool(r.get("ok", false)):
-				last_action_note = "%s 殘響 +%d・券 +%d・核心 +%d" % [str(r.label), int(r.shards), int(r.tickets), int(r.cores)]
-			refresh())
+			if MetaProgress.boss_wheel_keys >= 1:
+				var r := MetaProgress.spin_boss_wheel(null, false)
+				if bool(r.get("ok", false)):
+					last_action_note = "%s 殘響 +%d・券 +%d・核心 +%d" % [str(r.label), int(r.shards), int(r.tickets), int(r.cores)]
+				refresh()
+			else:
+				AD_REWARDS.request_rewarded_ad(get_tree(), "boss_wheel_free_spin", func(_id: String):
+					var r := MetaProgress.spin_boss_wheel(null, true)
+					if bool(r.get("ok", false)):
+						last_action_note = "免費加轉：%s 殘響 +%d・券 +%d・核心 +%d" % [str(r.label), int(r.shards), int(r.tickets), int(r.cores)]
+					refresh()))
 		wb.add_child(spin_btn)
 		for evo in LUCKY_WHEEL_EVO.all_evolutions():
 			var eid := str(evo.id)
@@ -1032,6 +1042,14 @@ func _build_altar_station() -> void:
 	pull_row.add_child(pull1)
 	pull_row.add_child(pull10)
 	ibox.add_child(pull_row)
+	if (not MetaProgress.can_pull_gacha(1, gacha_pool_filter) or not MetaProgress.can_pull_gacha(10, gacha_pool_filter)) and MetaProgress.remaining_ad_rewards_today() > 0:
+		var short_btn := _button("★ 資源不足？立即免費領取百倍補給／契約券！", 40.0)
+		short_btn.name = "GachaShortfallAdBtn"
+		short_btn.pressed.connect(func():
+			set_tab("honor")
+			honor_sub = "ads"
+			refresh())
+		ibox.add_child(short_btn)
 	add_child(info)
 
 	if not last_pull_results.is_empty():

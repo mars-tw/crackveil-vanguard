@@ -36,6 +36,7 @@ var time_label: Label
 var score_label: Label
 var pause_button: Button
 var hud_village_button: Button
+var dash_button: Button
 var _last_hud_layout_sig: String = ""
 var _hud_layout_watch_timer: float = 0.0
 var quick_controls: Control
@@ -525,6 +526,24 @@ func _build_ui() -> void:
 		GameManager.set_manual_pause(true)
 		_show_pause_tab("village"))
 	root.add_child(hud_village_button)
+
+	dash_button = Button.new()
+	dash_button.name = "DashButton"
+	dash_button.text = "衝刺"
+	dash_button.clip_text = true
+	dash_button.visible = false
+	dash_button.add_theme_font_size_override("font_size", 14)
+	var dstyle := StyleBoxFlat.new()
+	dstyle.bg_color = Color(0.05, 0.14, 0.24, 0.88)
+	dstyle.border_color = Color(0.45, 0.90, 1.0, 0.85)
+	dstyle.set_border_width_all(2)
+	dstyle.set_corner_radius_all(24)
+	dash_button.add_theme_stylebox_override("normal", dstyle)
+	dash_button.pressed.connect(func():
+		var leader := get_tree().get_first_node_in_group("player")
+		if leader != null and is_instance_valid(leader) and leader.has_method("try_dash_dodge"):
+			leader.try_dash_dodge())
+	root.add_child(dash_button)
 
 	_build_quick_controls()
 
@@ -2501,6 +2520,18 @@ func _refresh_active_ability_button() -> void:
 		energy_label.text = "放開空白鍵回能" if bool(channel.get("exhausted", false)) else "旋斬能量 %d／%d" % [roundi(float(channel.get("energy", 120.0))), roundi(float(channel.get("energy_max", 120.0)))]
 	var visible_for_player := touch and active_player != null and is_instance_valid(active_player) and active_player.has_method("get_active_ability_cooldown_remaining")
 	active_ability_button.visible = visible_for_player
+	if dash_button != null:
+		dash_button.visible = visible_for_player and GameManager.game_running and not blocked
+		if update_layout and visible_for_player:
+			dash_button.size = Vector2(52.0, 46.0)
+			dash_button.position = Vector2(
+				active_ability_button.position.x + (active_ability_button.size.x - 52.0) * 0.5,
+				maxf(120.0, active_ability_button.position.y - 58.0)
+			)
+		if visible_for_player and active_player.has_method("get_dash_cooldown_remaining"):
+			var dcd: float = float(active_player.get_dash_cooldown_remaining())
+			dash_button.disabled = get_tree().paused or dcd > 0.05
+			dash_button.text = "%.1f" % dcd if dcd > 0.05 else "衝刺"
 	if active_ability_cooldown != null:
 		active_ability_cooldown.visible = visible_for_player
 	if active_ability_cooldown_ring != null:

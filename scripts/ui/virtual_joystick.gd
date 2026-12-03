@@ -7,6 +7,7 @@ signal direction_changed(direction: Vector2)
 @export var knob_radius: float = 26.0
 @export var heat_zone_multiplier: float = 1.24
 @export var dead_zone: float = 0.045
+@export var follow_drag_enabled: bool = true
 
 var direction: Vector2 = Vector2.ZERO
 var active_touch_index: int = -1
@@ -104,7 +105,10 @@ func _update_direction(local_position: Vector2) -> void:
 	var center: Vector2 = dynamic_center if center_active else _default_center()
 	var delta: Vector2 = local_position - center
 	if delta.length() > stick_radius:
-		delta = delta.normalized() * stick_radius
+		var dir_n := delta.normalized()
+		if follow_drag_enabled and center_active:
+			dynamic_center = _clamped_center(local_position - dir_n * stick_radius)
+		delta = dir_n * stick_radius
 	var raw_direction: Vector2 = delta / max(1.0, stick_radius)
 	var magnitude: float = raw_direction.length()
 	if magnitude < dead_zone:

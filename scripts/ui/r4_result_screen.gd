@@ -11,6 +11,7 @@ const PROBE:=preload("res://scripts/services/qa_bridge.gd")
 const SUPPORT_MODEL:=preload("res://scripts/services/support_report_model.gd")
 const ANIMATION:=preload("res://scripts/animation/true_animation_library.gd")
 const TAB_STYLE:=preload("res://scripts/ui/tab_style.gd")
+const AD_REWARDS:=preload("res://scripts/services/ad_reward_catalog.gd")
 # R51: the gold detail lines never go below 11 px and the summary below 12 px;
 # what still does not fit on the first page moves whole to a 紀錄 card.
 const GOLD_MIN_FONT:=11
@@ -42,6 +43,8 @@ var restart_button: Button
 var continue_button: Button
 var main_menu_button: Button
 var copy_seed_button: Button
+var ad_promo_button: Button
+var _doubled_loot_claimed: bool = false
 var summary_tween: Tween
 var displayed_summary: Dictionary={}
 var controls: Dictionary={}
@@ -128,6 +131,24 @@ func _ready() -> void:
 	# R36: a little more air between the gold lines.
 	gain_label.add_theme_constant_override("line_spacing",4)
 	gain_label.add_theme_color_override("font_color",Color("ffdc82"))
+	ad_promo_button = Button.new()
+	ad_promo_button.name = "AdPromoResultBtn"
+	ad_promo_button.anchor_left = 1.0
+	ad_promo_button.anchor_right = 1.0
+	ad_promo_button.offset_left = -240.0
+	ad_promo_button.offset_right = -14.0
+	ad_promo_button.offset_top = 10.0
+	ad_promo_button.offset_bottom = 52.0
+	ad_promo_button.add_theme_font_size_override("font_size", 14)
+	var astyle := StyleBoxFlat.new()
+	astyle.bg_color = Color(0.24, 0.16, 0.03, 0.96)
+	astyle.border_color = Color("ffcf5c")
+	astyle.set_border_width_all(2)
+	astyle.set_corner_radius_all(8)
+	ad_promo_button.add_theme_stylebox_override("normal", astyle)
+	ad_promo_button.add_theme_color_override("font_color", Color("ffe89e"))
+	ad_promo_button.pressed.connect(_on_ad_promo_pressed)
+	root.add_child(ad_promo_button)
 	progress_label=_label(12)
 	page_label=_label(12)
 	for number in range(3):
@@ -223,8 +244,41 @@ func show_summary(summary: Dictionary) -> void:
 	copy_seed_button.text=("下一關" if str(summary.get("next_stage_id",""))!="" else "世界地圖") if victory else "回世界地圖" if endless_end else "複製種子"
 	main_menu_button.text="下局整備" if GameManager.active_starting_formal else "世界地圖" if victory else "回主選單"
 	_refresh()
+	_doubled_loot_claimed = false
+	if ad_promo_button != null:
+		if victory:
+			ad_promo_button.visible = MetaProgress.remaining_ad_rewards_today() > 0
+			ad_promo_button.disabled = false
+			ad_promo_button.text = "★ 本局殘響 2 倍領取！"
+		else:
+			ad_promo_button.visible = (not endless_end) and (not GameManager.run_revive_used) and MetaProgress.remaining_ad_rewards_today() > 0
+			ad_promo_button.disabled = false
+			ad_promo_button.text = "★ 滿血原地復活（無敵3秒）"
 	root.show()
 	_apply_responsive_layout()
+
+
+func _on_ad_promo_pressed() -> void:
+	if ad_promo_button == null or ad_promo_button.disabled:
+		return
+	if victory:
+		if _doubled_loot_claimed:
+			return
+		AD_REWARDS.request_rewarded_ad(get_tree(), "victory_2x_loot", func(_id: String):
+			_doubled_loot_claimed = true
+			var bonus := maxi(50, int(displayed_summary.get("echo_shards_earned", 50)))
+			MetaProgress.shards += bonus
+			MetaProgress.lifetime_shards += bonus
+			MetaProgress.save_progress()
+			MetaProgress.progress_changed.emit()
+			ad_promo_button.disabled = true
+			ad_promo_button.text = "✓ 已領取 2 倍殘響 +%d！" % bonus)
+	else:
+		if GameManager.run_revive_used:
+			return
+		AD_REWARDS.request_rewarded_ad(get_tree(), "defeat_revive", func(_id: String):
+			if GameManager.revive_leader_in_place():
+				root.hide())
 
 func _page_count() -> int:
 	var count: int=_records().size() if tab==2 else support_rows.size() if tab==1 else rows.size()

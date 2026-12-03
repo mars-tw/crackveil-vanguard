@@ -21,6 +21,7 @@ const R9_ICONS := {
 	"supply": preload("res://assets/ui/r9_vector/icon_supply.svg"),
 }
 const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
+const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 
 signal upgrade_selected(upgrade: Dictionary)
 
@@ -31,6 +32,8 @@ var progress_label: Label
 var card_scroll: ScrollContainer
 var card_grid: GridContainer
 var option_buttons: Array[Button] = []
+var ad_take_all_button: Button = null
+var _last_options: Array = []
 var pending_mobile_confirm_button: Button = null
 var pending_mobile_confirm_started_msec: int = 0
 
@@ -95,10 +98,34 @@ func _build_ui() -> void:
 	card_grid.add_theme_constant_override("h_separation", 18)
 	card_grid.add_theme_constant_override("v_separation", 14)
 	card_scroll.add_child(card_grid)
+
+	ad_take_all_button = Button.new()
+	ad_take_all_button.name = "AdTakeAllSkillsBtn"
+	ad_take_all_button.text = "★ 三個技能全都要！"
+	ad_take_all_button.anchor_left = 1.0
+	ad_take_all_button.anchor_right = 1.0
+	ad_take_all_button.offset_left = -210.0
+	ad_take_all_button.offset_right = -14.0
+	ad_take_all_button.offset_top = 10.0
+	ad_take_all_button.offset_bottom = 48.0
+	ad_take_all_button.add_theme_font_size_override("font_size", 14)
+	var astyle := StyleBoxFlat.new()
+	astyle.bg_color = Color(0.24, 0.16, 0.03, 0.96)
+	astyle.border_color = Color("ffcf5c")
+	astyle.set_border_width_all(2)
+	astyle.set_corner_radius_all(8)
+	ad_take_all_button.add_theme_stylebox_override("normal", astyle)
+	ad_take_all_button.add_theme_color_override("font_color", Color("ffe89e"))
+	ad_take_all_button.pressed.connect(_on_ad_take_all_pressed)
+	root.add_child(ad_take_all_button)
 	_apply_responsive_layout()
 
 
 func show_options(options: Array) -> void:
+	_last_options = options.duplicate(true)
+	if ad_take_all_button != null:
+		ad_take_all_button.visible = options.size() >= 2 and MetaProgress.remaining_ad_rewards_today() > 0
+		ad_take_all_button.disabled = false
 	for child in card_grid.get_children():
 		card_grid.remove_child(child)
 		child.queue_free()
@@ -137,6 +164,16 @@ func _on_upgrade_pressed(upgrade: Dictionary) -> void:
 	root.visible = false
 	_publish_probe()
 	upgrade_selected.emit(upgrade)
+
+
+func _on_ad_take_all_pressed() -> void:
+	if _last_options.is_empty():
+		return
+	AD_REWARDS.request_rewarded_ad(get_tree(), "level_up_take_all", func(_id: String):
+		_reset_pending_mobile_confirm()
+		root.visible = false
+		_publish_probe()
+		GameManager.apply_all_level_up_options(_last_options))
 
 
 func _unhandled_input(event: InputEvent) -> void:
