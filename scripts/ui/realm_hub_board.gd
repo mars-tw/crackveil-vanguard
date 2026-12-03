@@ -81,6 +81,7 @@ var leaderboard_filter: String = "total"
 var last_pull_results: Array = []
 var last_pull_note: String = ""
 var last_action_note: String = ""
+var _pull_in_flight: bool = false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -221,10 +222,10 @@ func refresh() -> void:
 	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tabs.add_theme_constant_override("separation", 6)
 	for entry in [
-		["village", "村長佈告"],
-		["portal", "傳送出擊"],
-		["altar", "祭壇鐵匠"],
-		["honor", "榮譽補給"],
+		["village", "村莊天賦"],
+		["portal", "主線副本"],
+		["altar", "抽卡強化"],
+		["honor", "廣告補給"],
 	]:
 		var skey := str(entry[0])
 		var b_cnt := int(badges.get(skey, 0))
@@ -239,6 +240,30 @@ func refresh() -> void:
 				refresh())
 		tabs.add_child(btn)
 	add_child(tabs)
+
+	# R82: 1-Tap Quick-Jump Strip so players can always find Gacha, Story, Talents & Ads instantly
+	var jump_row := HBoxContainer.new()
+	jump_row.name = "QuickJumpStrip"
+	jump_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	jump_row.add_theme_constant_override("separation", 5)
+	for j in [
+		["JumpGacha", "★抽卡", "gacha", ""],
+		["JumpStory", "★主線", "dungeon", ""],
+		["JumpTalent", "★天賦", "village", "totem"],
+		["JumpBoss", "★首領", "boss", ""],
+		["JumpAds", "★補給", "ads", ""],
+	]:
+		var jbtn := _button(str(j[1]), 34.0)
+		jbtn.name = str(j[0])
+		jbtn.pressed.connect(func():
+			var t_id := str(j[2])
+			var sub_id := str(j[3])
+			set_tab(t_id)
+			if sub_id != "":
+				village_sub = sub_id
+				refresh())
+		jump_row.add_child(jbtn)
+	add_child(jump_row)
 
 	# Streamlined Quick Action Strip: One-Click Claim All + Auto-Equip Best Loadout
 	var quick_row := HBoxContainer.new()
@@ -1046,7 +1071,7 @@ func _build_altar_station() -> void:
 				last_pull_note = "廣告限定頂級池・單抽"
 				last_action_note = "廣告限定祈願完成！（今日剩 %d 次）" % int(res.get("remaining_today", 0))
 				GACHA_REVEAL.present(get_tree(), last_pull_results, last_pull_note)
-			refresh()))
+			call_deferred("refresh")))
 	var ad_tok_btn := _button("用限定券抽（%d 張）" % int(MetaProgress.ad_summon_tokens), 44.0)
 	ad_tok_btn.name = "AdLimitedTokenPullBtn"
 	ad_tok_btn.disabled = int(MetaProgress.ad_summon_tokens) < 1
@@ -1057,7 +1082,7 @@ func _build_altar_station() -> void:
 			last_pull_note = "限定券頂級池・單抽"
 			last_action_note = "限定券祈願完成！（剩 %d 張）" % int(res.get("ad_tokens_left", 0))
 			GACHA_REVEAL.present(get_tree(), last_pull_results, last_pull_note)
-		refresh())
+		call_deferred("refresh"))
 	ad_pull_row.add_child(ad_watch_btn)
 	ad_pull_row.add_child(ad_tok_btn)
 	ad_lim_box.add_child(ad_pull_row)
@@ -1362,12 +1387,21 @@ func _add_campaign_quest_card(row: Dictionary, accent: Color) -> void:
 	add_child(card)
 
 func _do_pull(count: int) -> void:
+	if _pull_in_flight:
+		return
+	_pull_in_flight = true
 	var res := MetaProgress.pull_gacha(count, null, gacha_pool_filter)
 	if not bool(res.get("ok", false)):
+		_pull_in_flight = false
 		return
 	last_pull_results = res.get("results", [])
 	var refund := int(res.get("refund_shards", 0))
 	last_pull_note = "%d 連抽｜重複返還 +%d 殘響" % [count, refund] if refund > 0 else "%d 連抽" % count
-	refresh()
 	if is_inside_tree():
 		GACHA_REVEAL.present(get_tree(), last_pull_results, last_pull_note)
+	call_deferred("_finish_pull_refresh")
+
+func _finish_pull_refresh() -> void:
+	_pull_in_flight = false
+	if is_inside_tree():
+		refresh()

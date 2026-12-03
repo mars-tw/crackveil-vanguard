@@ -7,6 +7,8 @@ var _results: Array = []
 var _note: String = ""
 var _revealed_all: bool = false
 var _close_unlock_msec: int = 0
+var _failsafe_timer: float = 0.0
+var _active_tween: Tween = null
 var _root_ctrl: Control
 var _vbox: VBoxContainer
 var _phase_label: Label
@@ -55,20 +57,33 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.color = Color(0.02, 0.04, 0.09, 0.94)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	bg.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed) or (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed):
+			_on_action_pressed())
 	_root_ctrl.add_child(bg)
 
 	_vbox = VBoxContainer.new()
 	_vbox.add_theme_constant_override("separation", 10)
 	_root_ctrl.add_child(_vbox)
 
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 8)
 	var headline := "★ 神話 SSS 降臨！ ★" if best_r == "SSS" else ("★ 傳說金光降臨！ ★" if best_r == "SSR" else ("✦ 史詩紫光覺醒！ ✦" if best_r == "SR" else "✧ 星輝祈願召喚 ✧"))
 	_phase_label = Label.new()
 	_phase_label.text = "%s（%s）" % [headline, _note] if _note != "" else headline
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_phase_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_phase_label.add_theme_font_size_override("font_size", 20)
 	_phase_label.add_theme_color_override("font_color", accent)
-	_vbox.add_child(_phase_label)
+	top_bar.add_child(_phase_label)
+	var close_top := Button.new()
+	close_top.name = "RevealCloseTopBtn"
+	close_top.text = "✕"
+	close_top.custom_minimum_size = Vector2(44.0, 44.0)
+	close_top.pressed.connect(queue_free)
+	top_bar.add_child(close_top)
+	_vbox.add_child(top_bar)
 
 	# Glowing Arcane Portal Ring (Phase 1 Summon Animation)
 	_portal_ring = PanelContainer.new()
@@ -176,9 +191,20 @@ func _play_sfx(sfx_id: String, gain_db: float = -4.0) -> void:
 	if am != null and am.has_method("play_sfx"):
 		am.play_sfx(sfx_id, false, gain_db)
 
+func _process(delta: float) -> void:
+	if _revealed_all:
+		return
+	_failsafe_timer += delta
+	if _failsafe_timer >= 1.6:
+		_finish_reveal()
+
 func _play_summon_sequence(best_r: String) -> void:
 	_play_sfx("gacha_roll", -4.0)
+	if _active_tween != null and _active_tween.is_valid():
+		_active_tween.kill()
 	var tw := create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_active_tween = tw
 	tw.tween_property(_portal_ring, "scale", Vector2(1.22, 1.22), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_portal_ring, "scale", Vector2(0.92, 0.92), 0.14).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(func():
@@ -195,7 +221,11 @@ func _play_summon_sequence(best_r: String) -> void:
 		_reveal_cards_staggered())
 
 func _reveal_cards_staggered() -> void:
+	if _active_tween != null and _active_tween.is_valid():
+		_active_tween.kill()
 	var ctw := create_tween()
+	ctw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_active_tween = ctw
 	for i in range(_card_nodes.size()):
 		var node := _card_nodes[i]
 		var r := str(_results[i].get("rarity", "N"))
@@ -211,6 +241,9 @@ func _reveal_cards_staggered() -> void:
 
 func _finish_reveal() -> void:
 	_revealed_all = true
+	if _active_tween != null and _active_tween.is_valid():
+		_active_tween.kill()
+	_active_tween = null
 	if is_instance_valid(_portal_ring):
 		_portal_ring.visible = false
 	if is_instance_valid(_cards_scroll):

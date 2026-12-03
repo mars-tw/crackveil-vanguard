@@ -21,6 +21,7 @@ var guide_button: Button
 var meta_button: Button
 var achievements_button: Button
 var bottom_row: HBoxContainer
+var quick_hub_grid: GridContainer
 var realm_button: Button
 var settings_button: Button
 var realm_board: Node
@@ -257,9 +258,32 @@ func _build_ui() -> void:
 	achievements_button.pressed.connect(_show_panel.bind("achievements"))
 	menu_box.add_child(achievements_button)
 
+	quick_hub_grid = GridContainer.new()
+	quick_hub_grid.name = "QuickHubGrid"
+	quick_hub_grid.columns = 2
+	quick_hub_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quick_hub_grid.add_theme_constant_override("h_separation", 8)
+	quick_hub_grid.add_theme_constant_override("v_separation", 8)
+	for qentry in [
+		["QuickGachaBtn", "★ 抽卡召喚", "gacha", ""],
+		["QuickStoryBtn", "★ 主線劇情", "dungeon", ""],
+		["QuickTalentBtn", "★ 天賦強化", "village", "totem"],
+		["QuickAdBtn", "★ 廣告補給", "ads", ""],
+	]:
+		var qb := _make_menu_button(str(qentry[1]))
+		qb.name = str(qentry[0])
+		qb.clip_text = true
+		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var target_tab := str(qentry[2])
+		var target_sub := str(qentry[3])
+		qb.pressed.connect(func():
+			_open_realm_shortcut(target_tab, target_sub))
+		quick_hub_grid.add_child(qb)
+	menu_box.add_child(quick_hub_grid)
+
 	bottom_row = HBoxContainer.new()
 	bottom_row.name = "BottomRow"
-	bottom_row.visible = false
+	bottom_row.visible = true
 	bottom_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom_row.add_theme_constant_override("separation", 8)
 	menu_box.add_child(bottom_row)
@@ -587,6 +611,15 @@ func _unlock_text() -> String:
 			int(unlock.get("required_lifetime_shards", 0))
 		])
 	return "\n".join(lines)
+
+
+func _open_realm_shortcut(tab_id: String, village_sub_id: String = "") -> void:
+	_show_panel("realm")
+	if realm_board != null and is_instance_valid(realm_board) and realm_board.has_method("set_tab"):
+		realm_board.set_tab(tab_id)
+		if village_sub_id != "":
+			realm_board.village_sub = village_sub_id
+			realm_board.refresh()
 
 
 func _build_realm_panel() -> void:
@@ -1092,24 +1125,32 @@ func _apply_responsive_layout() -> void:
 
 	menu_box.add_theme_constant_override("separation", button_gap)
 	var usable_w := maxf(240.0, viewport_size.x - safe_left - safe_right - margin * 2.0)
-	# R69: Ultra-clean title screen — ONLY the single 「開始遊戲」 button is visible;
-	# all village/quest/gacha/settings systems live inside the unified in-game menu.
 	navigation_row.visible = false
 	meta_button.visible = false
 	achievements_button.visible = false
-	bottom_row.visible = false
+	bottom_row.visible = true
 	seed_row.visible = false
-	var start_h := 58.0 if mobile else 56.0
-	var menu_width: float = clampf(usable_w * (0.72 if portrait else 0.38), 220.0, 320.0)
+	var start_h := 54.0 if mobile else 52.0
+	var quick_btn_h := 44.0 if mobile else 42.0
+	var quick_rows_h := quick_btn_h * 2.0 + 8.0
+	var bottom_h := 42.0 if mobile else 40.0
+	var menu_width: float = clampf(usable_w * (0.86 if portrait else 0.44), 240.0, 360.0)
 	var menu_x := safe_left + margin + (usable_w - menu_width) * 0.5
-	var bottom_pad := maxf(safe_bottom + 24.0, 44.0 if portrait else 24.0)
-	var menu_y := clampf(viewport_size.y - bottom_pad - start_h, logo_label.offset_bottom + 16.0, maxf(logo_label.offset_bottom + 16.0, viewport_size.y - bottom_pad - start_h))
-	var menu_block_height := start_h
+	var bottom_pad := maxf(safe_bottom + 14.0, 22.0 if portrait else 14.0)
+	var menu_block_height := start_h + quick_rows_h + bottom_h + float(button_gap) * 2.0
+	var menu_y := clampf(viewport_size.y - bottom_pad - menu_block_height, logo_label.offset_bottom + 8.0, maxf(logo_label.offset_bottom + 8.0, viewport_size.y - bottom_pad - menu_block_height))
 	menu_box.size = Vector2(menu_width, menu_block_height)
 	menu_box.position = Vector2(menu_x, menu_y)
 	start_button.custom_minimum_size = Vector2(menu_width, start_h)
-	start_button.add_theme_font_size_override("font_size", int(round(float(24 if mobile else 22) * ui_multiplier)))
-	bottom_row.custom_minimum_size = Vector2(menu_width, button_height)
+	start_button.add_theme_font_size_override("font_size", int(round(float(22 if mobile else 20) * ui_multiplier)))
+	if quick_hub_grid != null:
+		quick_hub_grid.visible = true
+		quick_hub_grid.custom_minimum_size = Vector2(menu_width, quick_rows_h)
+		for child in quick_hub_grid.get_children():
+			if child is Button:
+				(child as Button).custom_minimum_size = Vector2((menu_width - 8.0) * 0.5, quick_btn_h)
+				(child as Button).add_theme_font_size_override("font_size", 15 if mobile and portrait else 14)
+	bottom_row.custom_minimum_size = Vector2(menu_width, bottom_h)
 	for button in [world_button, guide_button]:
 		button.custom_minimum_size = Vector2((menu_width - 8.0) * 0.5, button_height)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -121,9 +121,11 @@ static func request_rewarded_ad(tree: SceneTree, offer_id: String, on_earned: Ca
 			return
 		if am != null and am.has_method("set_ad_audio_paused"):
 			am.call("set_ad_audio_paused", false)
-	# Preview / Web fallback without native AdMob SDK: grant daily-capped trial supply directly
-	if on_earned.is_valid():
-		on_earned.call(offer_id)
+	# Mandatory countdown overlay when native AdMob SDK is not attached (no free instant bypass)
+	if tree != null and tree.root != null:
+		var watch_ov := preload("res://scripts/ui/ad_watch_overlay.gd")
+		watch_ov.present(tree, offer_id, on_earned, on_closed)
+		return
 	if on_closed.is_valid():
 		on_closed.call()
 
