@@ -567,6 +567,20 @@ func _build_village_station(vprog: Dictionary) -> void:
 		talb.add_theme_constant_override("separation", 5)
 		tal_card.add_child(talb)
 		talb.add_child(_text("★ 先鋒天賦樹（猛攻／生存／財富 3 大系｜消耗殘響永久強化）", 13, Color("ffe38a")))
+		var any_tal_afford := false
+		for tal_chk in TALENT_TREE.all_talents():
+			if MetaProgress.can_upgrade_talent(str(tal_chk.id)):
+				any_tal_afford = true
+				break
+		var up_all_tal_btn := _button("一鍵強化全部可升天賦", 38.0)
+		up_all_tal_btn.name = "UpgradeAllTalentsBtn"
+		up_all_tal_btn.disabled = not any_tal_afford
+		up_all_tal_btn.pressed.connect(func():
+			var res := MetaProgress.upgrade_all_affordable_talents()
+			if bool(res.get("ok", false)):
+				last_action_note = "一鍵強化 %d 級天賦（消耗 %d 殘響）" % [int(res.upgraded), int(res.shards_spent)]
+			refresh())
+		talb.add_child(up_all_tal_btn)
 		for tal in TALENT_TREE.all_talents():
 			var tid := str(tal.id)
 			var lv := int(MetaProgress.talent_levels.get(tid, 0))
@@ -765,6 +779,22 @@ func _build_portal_station(vlv: int) -> void:
 		stbox.add_theme_constant_override("separation", 5)
 		story_card.add_child(stbox)
 		stbox.add_child(_text("★ 主線劇情戰役（已通關 %d／%d 章｜含劇情對話與戰術抉擇）" % [MetaProgress.story_chapters_cleared.size(), STORY_CAMPAIGN.CHAPTERS.size()], 14, Color("ffe38a")))
+		var st_bar := ProgressBar.new()
+		st_bar.name = "StoryProgressBar"
+		st_bar.min_value = 0.0
+		st_bar.max_value = float(STORY_CAMPAIGN.CHAPTERS.size())
+		st_bar.value = float(MetaProgress.story_chapters_cleared.size())
+		st_bar.show_percentage = false
+		st_bar.custom_minimum_size = Vector2(0.0, 10.0)
+		stbox.add_child(st_bar)
+		var next_ch := MetaProgress.get_next_story_chapter()
+		if not next_ch.is_empty():
+			var cont_btn := _button("▶ 繼續主線：%s" % str(next_ch.name), 42.0)
+			cont_btn.name = "StoryContinueBtn"
+			cont_btn.pressed.connect(func():
+				STORY_OVERLAY.present(get_tree(), next_ch, func(conf_id: String, buff_id: String):
+					story_chapter_launch_requested.emit(conf_id, buff_id)))
+			stbox.add_child(cont_btn)
 		for ch in STORY_CAMPAIGN.all_chapters():
 			var cid := str(ch.id)
 			var unlocked := STORY_CAMPAIGN.is_chapter_unlocked(cid, MetaProgress.story_chapters_cleared)

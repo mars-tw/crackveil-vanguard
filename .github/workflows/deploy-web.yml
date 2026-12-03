@@ -273,6 +273,7 @@ jobs:
           CV_QA_PROFILE=content_r78 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r78_controls_ad_funnels_test.gd
           CV_QA_PROFILE=content_r79 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r79_story_campaign_talent_test.gd
           CV_QA_PROFILE=content_r80 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r80_polish_qol_test.gd
+          CV_QA_PROFILE=content_r81 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r81_fever_qol_test.gd
           "${GODOT_BIN}" --headless --fixed-fps 60 --path . res://scenes/debug/R31EndgameGate.tscn -- --qa-endgame=r31
           node tools/test_r32_loading_recovery.mjs
           node tools/test_r36_webgl_state_cache.cjs

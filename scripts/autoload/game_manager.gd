@@ -1948,7 +1948,28 @@ func get_outgoing_damage_multiplier(source: Node = null) -> float:
 	if active_starting_node=="crew_singer": multiplier*=0.9
 	if active_starting_node=="bond_rail" and is_instance_valid(squad_manager) and squad_manager.has_active_bond("bond_void_rail"):
 		multiplier*=1.12 if is_instance_valid(player) and player.velocity.length()>10 else 0.85
+	multiplier *= get_combo_fever_damage_mult()
 	return multiplier
+
+func get_combo_fever_tier() -> int:
+	if combo_count >= 60:
+		return 3
+	if combo_count >= 30:
+		return 2
+	if combo_count >= 15:
+		return 1
+	return 0
+
+func get_combo_fever_damage_mult() -> float:
+	match get_combo_fever_tier():
+		3:
+			return 1.25
+		2:
+			return 1.15
+		1:
+			return 1.08
+		_:
+			return 1.0
 
 func get_melee_damage_multiplier(source: Node) -> float:
 	var multiplier := get_outgoing_damage_multiplier(source)

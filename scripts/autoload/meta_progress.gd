@@ -1951,6 +1951,41 @@ func upgrade_talent(talent_id: String) -> Dictionary:
 	return {"ok": true, "id": talent_id, "level": lv + 1, "cost": cost}
 
 
+func upgrade_all_affordable_talents() -> Dictionary:
+	var upgraded := 0
+	var spent := 0
+	for _step in range(60):
+		var best_id := ""
+		var best_cost := 999999999
+		for tal in TALENT_TREE.all_talents():
+			var tid := str(tal.id)
+			if can_upgrade_talent(tid):
+				var lv := int(talent_levels.get(tid, 0))
+				var c := TALENT_TREE.upgrade_cost(tid, lv)
+				if c < best_cost:
+					best_cost = c
+					best_id = tid
+		if best_id == "":
+			break
+		var cur_lv := int(talent_levels.get(best_id, 0))
+		shards -= best_cost
+		talent_levels[best_id] = cur_lv + 1
+		upgraded += 1
+		spent += best_cost
+	if upgraded > 0:
+		save_progress()
+		progress_changed.emit()
+	return {"ok": upgraded > 0, "upgraded": upgraded, "shards_spent": spent}
+
+
+func get_next_story_chapter() -> Dictionary:
+	for ch in STORY_CAMPAIGN.all_chapters():
+		var cid := str(ch.id)
+		if STORY_CAMPAIGN.is_chapter_unlocked(cid, story_chapters_cleared) and not story_chapters_cleared.has(cid):
+			return ch
+	return {}
+
+
 func _equip_array_for_category(cat: String) -> Array[String]:
 	match cat:
 		"follower":
