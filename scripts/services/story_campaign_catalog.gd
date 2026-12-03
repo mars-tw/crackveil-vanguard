@@ -132,3 +132,11 @@ static func is_chapter_unlocked(cid: String, cleared: Array) -> bool:
 		if int(prev.index) == idx - 1:
 			return cleared.has(str(prev.id))
 	return false
+
+static func next_chapter_id(cid: String) -> String:
+	var ch := chapter_by_id(cid)
+	var idx := int(ch.get("index", 1))
+	for nxt in CHAPTERS:
+		if int(nxt.index) == idx + 1:
+			return str(nxt.id)
+	return ""

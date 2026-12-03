@@ -14,6 +14,7 @@ var _title_lbl: Label
 var _speaker_lbl: Label
 var _body_lbl: Label
 var _next_btn: Button
+var _skip_btn: Button
 var _choice_box: VBoxContainer
 
 static func present(tree: SceneTree, chapter: Dictionary, on_confirm: Callable) -> CanvasLayer:
@@ -81,12 +82,22 @@ func _ready() -> void:
 	_body_lbl.add_theme_color_override("font_color", Color("eef7ff"))
 	vbox.add_child(_body_lbl)
 
+	var nav_row := HBoxContainer.new()
+	nav_row.add_theme_constant_override("separation", 8)
 	_next_btn = Button.new()
 	_next_btn.name = "StoryNextBtn"
 	_next_btn.text = "下一句 ▶"
+	_next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_next_btn.custom_minimum_size = Vector2(0.0, 46.0)
 	_next_btn.pressed.connect(_on_next_pressed)
-	vbox.add_child(_next_btn)
+	nav_row.add_child(_next_btn)
+	_skip_btn = Button.new()
+	_skip_btn.name = "StorySkipBtn"
+	_skip_btn.text = "跳過對話"
+	_skip_btn.custom_minimum_size = Vector2(104.0, 46.0)
+	_skip_btn.pressed.connect(_show_choices)
+	nav_row.add_child(_skip_btn)
+	vbox.add_child(nav_row)
 
 	_choice_box = VBoxContainer.new()
 	_choice_box.name = "StoryChoiceBox"
@@ -138,12 +149,14 @@ func _render_line() -> void:
 		return
 	var idx := clampi(_line_index, 0, lines.size() - 1)
 	var line: Dictionary = lines[idx]
-	_speaker_lbl.text = "【%s】" % str(line.get("speaker", "先鋒隊長"))
+	_speaker_lbl.text = "【%s】　對話 %d/%d" % [str(line.get("speaker", "先鋒隊長")), idx + 1, lines.size()]
 	_body_lbl.text = str(line.get("text", ""))
 	if idx >= lines.size() - 1:
 		_show_choices()
 	else:
 		_next_btn.visible = true
+		if _skip_btn != null:
+			_skip_btn.visible = true
 		_choice_box.visible = false
 
 func _on_next_pressed() -> void:
@@ -152,4 +165,6 @@ func _on_next_pressed() -> void:
 
 func _show_choices() -> void:
 	_next_btn.visible = false
+	if _skip_btn != null:
+		_skip_btn.visible = false
 	_choice_box.visible = true

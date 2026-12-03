@@ -418,8 +418,29 @@ func try_dash_dodge() -> bool:
 	dash_active_timer = DASH_DURATION
 	dash_cooldown_timer = DASH_COOLDOWN
 	invulnerability_timer = maxf(invulnerability_timer, DASH_DURATION + 0.08)
-	if AudioManager != null and AudioManager.has_method("play_sfx"):
-		AudioManager.play_sfx("ui_click", false, -4.0, 1.35)
+	var perfect_dodge := false
+	if is_inside_tree():
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if enemy is Node2D and is_instance_valid(enemy):
+				if (enemy as Node2D).global_position.distance_to(global_position) <= 96.0:
+					perfect_dodge = true
+					break
+	if perfect_dodge:
+		temporary_shield_hp = maxf(temporary_shield_hp, max_hp * 0.15)
+		temporary_shield_timer = maxf(temporary_shield_timer, 2.0)
+		if EntityFactory != null and EntityFactory.has_method("spawn_death_burst"):
+			EntityFactory.spawn_death_burst(global_position, Color(1.0, 0.85, 0.32), 1.55)
+		if GameManager != null and GameManager.has_method("show_toast"):
+			GameManager.show_toast("極限閃避！獲得護盾", "verdict", false)
+		if AudioManager != null and AudioManager.has_method("play_sfx"):
+			AudioManager.play_sfx("combo", false, -3.0, 1.25)
+	else:
+		if EntityFactory != null and EntityFactory.has_method("spawn_death_burst"):
+			EntityFactory.spawn_death_burst(global_position, Color(0.45, 0.85, 1.0), 1.2)
+		if AudioManager != null and AudioManager.has_method("play_sfx"):
+			AudioManager.play_sfx("ui_click", false, -4.0, 1.35)
+	if GameManager != null and GameManager.has_method("request_combat_impact"):
+		GameManager.request_combat_impact(2.4 if perfect_dodge else 1.6, 0.015)
 	return true
 
 

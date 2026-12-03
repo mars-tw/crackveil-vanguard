@@ -2283,6 +2283,15 @@ func _on_stats_changed(stats: Dictionary) -> void:
 		time_text = "高塔%dF %s" % [int(GameManager.spire_floor), clock]
 	elif GameManager != null and str(GameManager.special_mode) == "pvp":
 		time_text = "PvP %s" % clock
+	elif GameManager != null and str(GameManager.special_mode) == "story":
+		var sch := preload("res://scripts/services/story_campaign_catalog.gd").chapter_by_id(str(GameManager.story_chapter_id))
+		time_text = "主線 %d/%d" % [mini(int(stats.get("kills", 0)), int(sch.target_kills)), int(sch.target_kills)]
+	elif GameManager != null and str(GameManager.special_mode) == "elemental":
+		var edef := preload("res://scripts/services/elemental_stage_catalog.gd").stage_by_id(str(GameManager.elemental_stage_id))
+		time_text = "試煉 %d/%d" % [mini(int(stats.get("kills", 0)), int(edef.target_kills)), int(edef.target_kills)]
+	elif GameManager != null and str(GameManager.special_mode) == "boss_rush":
+		var bdef := preload("res://scripts/services/boss_rush_catalog.gd").tier_by_id(str(GameManager.boss_rush_id))
+		time_text = "連戰 %d/%d" % [mini(int(stats.get("kills", 0)), int(bdef.target_kills)), int(bdef.target_kills)]
 	_set_time_text(time_text)
 	var mobile := MOBILE_TUNING.use_mobile_ui(get_viewport().get_visible_rect().size)
 	var kills := int(stats.get("kills", 0))

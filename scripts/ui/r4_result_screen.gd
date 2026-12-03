@@ -171,7 +171,13 @@ func _ready() -> void:
 	_button("next","下一頁").pressed.connect(func():page=clampi(page+1,0,_page_count()-1);_refresh())
 	copy_seed_button=_button("copy","下一關" if victory else "複製種子")
 	copy_seed_button.pressed.connect(func():
-		if victory:GameManager.start_next_stage()
+		var nxt_story := str(displayed_summary.get("next_story_chapter_id", ""))
+		if victory and nxt_story != "":
+			var story_cat := preload("res://scripts/services/story_campaign_catalog.gd")
+			var story_ov := preload("res://scripts/ui/story_dialogue_overlay.gd")
+			story_ov.present(get_tree(), story_cat.chapter_by_id(nxt_story), func(cid: String, buff: String):
+				GameManager.start_story_chapter_run(cid, buff))
+		elif victory:GameManager.start_next_stage()
 		elif endless_end:_on_world_map_pressed()
 		else:GameManager.copy_current_run_seed_to_clipboard())
 	main_menu_button=_button("menu","下局整備")
@@ -241,7 +247,7 @@ func show_summary(summary: Dictionary) -> void:
 	else:title_label.remove_theme_color_override("font_color")
 	state_rim.queue_redraw()
 	controls.primary.text="繼續無盡" if victory else "免費整備" if GameManager.active_starting_formal and MetaProgress.starting_vouchers>0 else "重試保存" if not GameManager.pending_starting_settlements.is_empty() else "再來一局"
-	copy_seed_button.text=("下一關" if str(summary.get("next_stage_id",""))!="" else "世界地圖") if victory else "回世界地圖" if endless_end else "複製種子"
+	copy_seed_button.text=("下一章劇情" if str(summary.get("next_story_chapter_id",""))!="" else ("下一關" if str(summary.get("next_stage_id",""))!="" else "世界地圖")) if victory else "回世界地圖" if endless_end else "複製種子"
 	main_menu_button.text="下局整備" if GameManager.active_starting_formal else "世界地圖" if victory else "回主選單"
 	_refresh()
 	_doubled_loot_claimed = false

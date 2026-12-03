@@ -2797,6 +2797,9 @@ func get_village_badges() -> Dictionary:
 	for b in get_bounty_rows():
 		if bool(b.claimable):
 			v_cnt += 1
+	var afk_prev := get_afk_patrol_preview()
+	if int(afk_prev.get("shards", 0)) > 0:
+		v_cnt += 1
 
 	var a_cnt := 0
 	if not newbie_pack_claimed:
@@ -2829,6 +2832,11 @@ func get_village_badges() -> Dictionary:
 			h_cnt += 1
 
 	var p_cnt := 1 if daily_rift_cleared_ids.is_empty() else 0
+	for ch in STORY_CAMPAIGN.all_chapters():
+		var cid := str(ch.id)
+		if STORY_CAMPAIGN.is_chapter_unlocked(cid, story_chapters_cleared) and not story_chapters_cleared.has(cid):
+			p_cnt += 1
+			break
 	return {
 		"village": v_cnt,
 		"portal": p_cnt,
@@ -2895,6 +2903,12 @@ func claim_all_ready_rewards() -> Dictionary:
 			total_shards += int(r.get("shards", 0))
 			total_tickets += int(r.get("tickets", 0))
 			total_cores += int(r.get("cores", 0))
+	if int(get_afk_patrol_preview().get("shards", 0)) > 0:
+		var afk_r := claim_afk_patrol(false)
+		if bool(afk_r.get("ok", false)):
+			claimed += 1
+			total_shards += int(afk_r.get("shards", 0))
+			total_cores += int(afk_r.get("cores", 0))
 	return {
 		"ok": claimed > 0,
 		"claimed": claimed,

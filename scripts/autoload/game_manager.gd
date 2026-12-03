@@ -641,6 +641,18 @@ func get_special_mode_banner_text() -> String:
 		var tdef := SPECIAL_TRIAL_CATALOG.trial_by_id(special_trial_id)
 		var rem := maxi(0, int(tdef.target_kills) - kills)
 		return "%s・剩 %d 擊殺" % [str(tdef.name), rem]
+	if special_mode == "story":
+		var sch := STORY_CAMPAIGN_CATALOG.chapter_by_id(story_chapter_id)
+		var rem := maxi(0, int(sch.target_kills) - kills)
+		return "%s・目標 %d/%d（剩 %d）" % [str(sch.name), mini(kills, int(sch.target_kills)), int(sch.target_kills), rem]
+	if special_mode == "elemental":
+		var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
+		var rem := maxi(0, int(edef.target_kills) - kills)
+		return "%s・剩 %d 擊殺" % [str(edef.name), rem]
+	if special_mode == "boss_rush":
+		var bdef := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
+		var rem := maxi(0, int(bdef.target_kills) - kills)
+		return "%s・剩 %d 擊殺" % [str(bdef.name), rem]
 	return ""
 
 
@@ -884,6 +896,21 @@ func _tick_special_mode() -> void:
 		if kills >= int(tdef.target_kills):
 			_complete_special_mode_victory()
 		return
+	if special_mode == "story":
+		var sch := STORY_CAMPAIGN_CATALOG.chapter_by_id(story_chapter_id)
+		if kills >= int(sch.target_kills):
+			_complete_special_mode_victory()
+		return
+	if special_mode == "elemental":
+		var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
+		if kills >= int(edef.target_kills):
+			_complete_special_mode_victory()
+		return
+	if special_mode == "boss_rush":
+		var bdef := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
+		if kills >= int(bdef.target_kills):
+			_complete_special_mode_victory()
+		return
 	if special_mode == "dungeon":
 		var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
 		if kills >= int(fdef.target_kills):
@@ -922,6 +949,17 @@ func _complete_special_mode_victory() -> void:
 	_request_system_pause("stage_victory")
 	emit_stats()
 	var mode_title := "裂隙地宮全通關" if special_mode == "dungeon" else ("世界王討伐結算" if special_mode == "world_boss" else ("裂隙高塔第 %d 層通關" % spire_floor if special_mode == "spire" else "星輝金庫滿載而歸"))
+	var next_story_id := ""
+	if special_mode == "story":
+		var sch := STORY_CAMPAIGN_CATALOG.chapter_by_id(story_chapter_id)
+		mode_title = "主線通關：%s" % str(sch.name)
+		next_story_id = STORY_CAMPAIGN_CATALOG.next_chapter_id(story_chapter_id)
+	elif special_mode == "elemental":
+		var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
+		mode_title = "屬性試煉通關：%s" % str(edef.name)
+	elif special_mode == "boss_rush":
+		var bdef := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
+		mode_title = "首領連戰通關：%s" % str(bdef.name)
 	var summary := {
 		"elapsed_time": elapsed_time,
 		"kills": kills,
@@ -938,7 +976,9 @@ func _complete_special_mode_victory() -> void:
 		"stage_id": selected_stage_id,
 		"stage_name": mode_title,
 		"boss_name": mode_title,
-		"next_stage_id": ""
+		"next_stage_id": "",
+		"story_chapter_id": story_chapter_id if special_mode == "story" else "",
+		"next_story_chapter_id": next_story_id,
 	}
 	summary["settlement_reason"] = "victory"
 	stage_victory_requested.emit(_summary_with_echo(summary))
@@ -1213,6 +1253,7 @@ func add_kill(amount: int = 1, credit_owner: String = "") -> void:
 	_record_combo_kill(amount)
 	if AchievementProgress != null and AchievementProgress.has_method("record_kills"):
 		AchievementProgress.record_kills(kills)
+	_tick_special_mode()
 	queue_stats_emit()
 
 
