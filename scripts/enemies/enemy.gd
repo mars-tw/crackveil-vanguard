@@ -2101,7 +2101,7 @@ func _ensure_visual_nodes() -> void:
 	hit_flash_overlay.material = _shared_hit_flash_material()
 	hit_flash_overlay.centered = true
 	hit_flash_overlay.z_index = 2
-	elite_halo.texture = preload("res://assets/ui/r9_vector/icon_elite_halo.svg")
+	elite_halo.texture = preload("res://assets/art/r86/icon_elite_halo.webp")
 	elite_halo.centered = true
 	elite_halo.z_index = -1
 

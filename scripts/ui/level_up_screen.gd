@@ -9,16 +9,16 @@ const UPGRADE_PREVIEW := preload("res://scripts/services/upgrade_preview.gd")
 const PROBE := preload("res://scripts/services/qa_bridge.gd")
 const R33_ANIMATION := preload("res://scripts/animation/true_animation_library.gd")
 const R9_ICONS := {
-	"damage": preload("res://assets/ui/r9_vector/icon_damage.svg"),
-	"cooldown": preload("res://assets/ui/r9_vector/icon_cooldown.svg"),
-	"projectiles": preload("res://assets/ui/r9_vector/icon_projectiles.svg"),
-	"qualitative": preload("res://assets/ui/r9_vector/icon_qualitative.svg"),
-	"evolution": preload("res://assets/ui/r9_vector/icon_evolution.svg"),
-	"recruit": preload("res://assets/ui/r9_vector/icon_recruit.svg"),
-	"speed": preload("res://assets/ui/r9_vector/icon_speed.svg"),
-	"hp": preload("res://assets/ui/r9_vector/icon_hp.svg"),
-	"pickup": preload("res://assets/ui/r9_vector/icon_pickup.svg"),
-	"supply": preload("res://assets/ui/r9_vector/icon_supply.svg"),
+	"damage": preload("res://assets/art/r86/icon_damage.webp"),
+	"cooldown": preload("res://assets/art/r86/icon_cooldown.webp"),
+	"projectiles": preload("res://assets/art/r86/icon_projectiles.webp"),
+	"qualitative": preload("res://assets/art/r86/icon_qualitative.webp"),
+	"evolution": preload("res://assets/art/r86/icon_evolution.webp"),
+	"recruit": preload("res://assets/art/r86/icon_recruit.webp"),
+	"speed": preload("res://assets/art/r86/icon_speed.webp"),
+	"hp": preload("res://assets/art/r86/icon_hp.webp"),
+	"pickup": preload("res://assets/art/r86/icon_pickup.webp"),
+	"supply": preload("res://assets/art/r86/icon_supply.webp"),
 }
 const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
 const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")

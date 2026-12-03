@@ -166,7 +166,7 @@ func _ensure_bond_flash_line() -> Line2D:
 		bond_flash_line.name = "BondFlashLine"
 		bond_flash_line.width = 5.0
 		bond_flash_line.default_color = Color(1.0, 0.92, 0.55, 1.0)
-		bond_flash_line.texture = preload("res://assets/ui/r10_vector/bond_flash.svg")
+		bond_flash_line.texture = preload("res://assets/art/r86/bond_flash.webp")
 		bond_flash_line.texture_mode = Line2D.LINE_TEXTURE_STRETCH
 		bond_flash_line.z_index = 6
 		bond_flash_line.visible = false

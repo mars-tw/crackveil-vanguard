@@ -232,7 +232,7 @@ func _draw_rune(at: Vector2, color: Color, size: float) -> void:
 
 # The danger zone itself names the formation that answers it, from the same
 # accepts() table that gates the seal; it blinks red while the squad is wrong.
-const BADGES := {"wedge": preload("res://assets/ui/r8_vector/badge_wedge.svg"), "ring": preload("res://assets/ui/r8_vector/badge_ring.svg"), "scatter": preload("res://assets/ui/r8_vector/badge_scatter.svg")}
+const BADGES := {"wedge": preload("res://assets/art/r86/badge_wedge.webp"), "ring": preload("res://assets/art/r86/badge_ring.webp"), "scatter": preload("res://assets/art/r86/badge_scatter.webp")}
 const WRONG_RING := preload("res://assets/ui/r8_vector/badge_wrong_ring.svg")
 const BADGE_SIZE := 64.0
 
