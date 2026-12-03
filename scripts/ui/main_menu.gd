@@ -294,6 +294,13 @@ func _build_ui() -> void:
 	realm_button.pressed.connect(_show_panel.bind("realm"))
 	bottom_row.add_child(realm_button)
 
+	var walk_village_btn := _make_menu_button("逛村莊")
+	walk_village_btn.name = "WalkVillageBtn"
+	walk_village_btn.clip_text = true
+	walk_village_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	walk_village_btn.pressed.connect(_open_sidescroll_village)
+	bottom_row.add_child(walk_village_btn)
+
 	settings_button = _make_menu_button("設定")
 	settings_button.clip_text = true
 	settings_button.pressed.connect(_show_panel.bind("settings"))
@@ -611,6 +618,27 @@ func _unlock_text() -> String:
 			int(unlock.get("required_lifetime_shards", 0))
 		])
 	return "\n".join(lines)
+
+
+func _open_sidescroll_village() -> void:
+	var ov_script := preload("res://scripts/ui/village_sidescroll_overlay.gd")
+	ov_script.present(get_tree(), _on_sidescroll_village_feature)
+
+
+func _on_sidescroll_village_feature(target_id: String) -> void:
+	match target_id:
+		"story":
+			_open_realm_shortcut("dungeon")
+		"gacha":
+			_open_realm_shortcut("gacha")
+		"talent":
+			_open_realm_shortcut("village", "totem")
+		"ads":
+			_open_realm_shortcut("ads")
+		"start_run":
+			_on_start_pressed()
+		_:
+			_show_panel("realm")
 
 
 func _open_realm_shortcut(tab_id: String, village_sub_id: String = "") -> void:

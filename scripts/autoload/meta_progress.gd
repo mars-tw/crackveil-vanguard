@@ -51,6 +51,7 @@ const WAVE_SHOP := preload("res://scripts/services/wave_shop_catalog.gd")
 const SPIRE_BOARD := preload("res://scripts/services/spire_board_catalog.gd")
 const STORY_CAMPAIGN := preload("res://scripts/services/story_campaign_catalog.gd")
 const TALENT_TREE := preload("res://scripts/services/talent_tree_catalog.gd")
+const VILLAGE_NPC := preload("res://scripts/services/village_npc_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -162,6 +163,8 @@ var spire_board_buff: float = 0.0
 var spire_board_clears: int = 0
 var story_chapters_cleared: Array[String] = []
 var talent_levels: Dictionary = {}
+var village_npc_talked: Array[String] = []
+var village_npc_quests_claimed: Array[String] = []
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -375,6 +378,16 @@ func load_progress() -> void:
 	var saved_tal: Variant = config.get_value("r79", "talent_levels", {})
 	if saved_tal is Dictionary:
 		talent_levels = saved_tal.duplicate(true)
+	village_npc_talked.clear()
+	for vt_v in config.get_value("r83", "village_npc_talked", []):
+		var vt_s := str(vt_v)
+		if vt_s != "" and not village_npc_talked.has(vt_s):
+			village_npc_talked.append(vt_s)
+	village_npc_quests_claimed.clear()
+	for vq_v in config.get_value("r83", "village_npc_quests_claimed", []):
+		var vq_s := str(vq_v)
+		if vq_s != "" and not village_npc_quests_claimed.has(vq_s):
+			village_npc_quests_claimed.append(vq_s)
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -543,6 +556,8 @@ func save_progress() -> bool:
 	config.set_value("r77", "spire_board_clears", spire_board_clears)
 	config.set_value("r79", "story_chapters_cleared", story_chapters_cleared)
 	config.set_value("r79", "talent_levels", talent_levels)
+	config.set_value("r83", "village_npc_talked", village_npc_talked)
+	config.set_value("r83", "village_npc_quests_claimed", village_npc_quests_claimed)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -1013,6 +1028,8 @@ func _reset_runtime_defaults() -> void:
 	spire_board_clears = 0
 	story_chapters_cleared.clear()
 	talent_levels.clear()
+	village_npc_talked.clear()
+	village_npc_quests_claimed.clear()
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -1984,6 +2001,55 @@ func get_next_story_chapter() -> Dictionary:
 		if STORY_CAMPAIGN.is_chapter_unlocked(cid, story_chapters_cleared) and not story_chapters_cleared.has(cid):
 			return ch
 	return {}
+
+
+# --- R83: Side-Scrolling Outpost Village NPC Quests ---
+func mark_village_npc_talked(npc_id: String) -> void:
+	if npc_id == "" or village_npc_talked.has(npc_id):
+		return
+	village_npc_talked.append(npc_id)
+	save_progress()
+
+
+func is_village_npc_quest_ready(quest_id: String) -> bool:
+	if village_npc_quests_claimed.has(quest_id):
+		return false
+	var q := VILLAGE_NPC.quest_by_id(quest_id)
+	if q.is_empty():
+		return false
+	match str(q.get("condition", "")):
+		"talk_chief":
+			return village_npc_talked.has("npc_chief")
+		"pulls_1":
+			return gacha_total_pulls >= 1
+		"talent_1":
+			var tot_lv := 0
+			for v in talent_levels.values():
+				tot_lv += int(v)
+			return tot_lv >= 1
+		"runs_or_story_1":
+			return total_lifetime_kills >= 1 or not story_chapters_cleared.is_empty()
+		"kills_20":
+			return total_lifetime_kills >= 20
+		_:
+			return false
+
+
+func claim_village_npc_quest(quest_id: String) -> Dictionary:
+	if not is_village_npc_quest_ready(quest_id):
+		return {"ok": false}
+	var q := VILLAGE_NPC.quest_by_id(quest_id)
+	var sr := int(q.get("shards", 0))
+	var tr := int(q.get("tickets", 0))
+	var cr := int(q.get("cores", 0))
+	village_npc_quests_claimed.append(quest_id)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "id": quest_id, "shards": sr, "tickets": tr, "cores": cr}
 
 
 func _equip_array_for_category(cat: String) -> Array[String]:

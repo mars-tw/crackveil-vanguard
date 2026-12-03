@@ -1,0 +1,438 @@
+extends CanvasLayer
+
+# R83: Playable Side-Scrolling Outpost Village with Walkable Captain, Camera Follow, and 5 Quest NPCs.
+
+const NPC_CATALOG := preload("res://scripts/services/village_npc_catalog.gd")
+const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
+const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
+
+signal feature_requested(target_id: String)
+
+var player_x: float = 220.0
+var target_walk_x: float = -1.0
+var pending_interact_npc_id: String = ""
+var facing_dir: float = 1.0
+var walk_phase: float = 0.0
+var anim_time: float = 0.0
+var camera_x: float = 0.0
+var move_left_held: bool = false
+var move_right_held: bool = false
+var active_npc_id: String = ""
+
+var _root_ctrl: Control
+var _world_canvas: Control
+var _wallet_lbl: Label
+var _hint_lbl: Label
+var _interact_btn: Button
+var _dlg_panel: PanelContainer
+var _dlg_title: Label
+var _dlg_body: Label
+var _dlg_quest_lbl: Label
+var _dlg_claim_btn: Button
+var _dlg_action_btn: Button
+
+const WALK_SPEED := 340.0
+const INTERACT_RANGE := 96.0
+
+static func present(tree: SceneTree, on_feature: Callable = Callable()) -> CanvasLayer:
+	if tree == null or tree.root == null:
+		return null
+	var existing := tree.root.get_node_or_null("VillageSideScrollOverlay")
+	if existing != null:
+		existing.queue_free()
+	var script_res: GDScript = load("res://scripts/ui/village_sidescroll_overlay.gd")
+	var ov: CanvasLayer = script_res.new()
+	ov.name = "VillageSideScrollOverlay"
+	if on_feature.is_valid():
+		ov.feature_requested.connect(on_feature)
+	tree.root.add_child(ov)
+	return ov
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 50
+
+	_root_ctrl = Control.new()
+	_root_ctrl.name = "VillageSideScrollRoot"
+	_root_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root_ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_root_ctrl)
+
+	_world_canvas = Control.new()
+	_world_canvas.name = "VillageWorldCanvas"
+	_world_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_world_canvas.mouse_filter = Control.MOUSE_FILTER_STOP
+	_world_canvas.draw.connect(_draw_world)
+	_world_canvas.gui_input.connect(_on_world_input)
+	_root_ctrl.add_child(_world_canvas)
+
+	# Top Bar: Wallet + Exit Button
+	var top_bar := HBoxContainer.new()
+	top_bar.name = "VillageTopBar"
+	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_bar.offset_left = 14.0
+	top_bar.offset_right = -14.0
+	top_bar.offset_top = 12.0
+	top_bar.offset_bottom = 54.0
+	top_bar.add_theme_constant_override("separation", 8)
+	_root_ctrl.add_child(top_bar)
+
+	var wallet_panel := PanelContainer.new()
+	wallet_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var wst := StyleBoxFlat.new()
+	wst.bg_color = Color(0.05, 0.09, 0.16, 0.88)
+	wst.border_color = Color("ffcf5c")
+	wst.set_border_width_all(1)
+	wst.set_corner_radius_all(8)
+	wst.content_margin_left = 10
+	wst.content_margin_right = 10
+	wallet_panel.add_theme_stylebox_override("panel", wst)
+	_wallet_lbl = Label.new()
+	_wallet_lbl.add_theme_font_size_override("font_size", 13)
+	_wallet_lbl.add_theme_color_override("font_color", Color("ffe38a"))
+	_wallet_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	wallet_panel.add_child(_wallet_lbl)
+	top_bar.add_child(wallet_panel)
+
+	var exit_btn := Button.new()
+	exit_btn.name = "VillageExitBtn"
+	exit_btn.text = "✕ 返回"
+	exit_btn.custom_minimum_size = Vector2(82.0, 40.0)
+	exit_btn.pressed.connect(queue_free)
+	top_bar.add_child(exit_btn)
+
+	# Bottom Hint + Touch Controls
+	var bottom_box := VBoxContainer.new()
+	bottom_box.name = "VillageControlsBox"
+	bottom_box.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_box.offset_left = 14.0
+	bottom_box.offset_right = -14.0
+	bottom_box.offset_top = -94.0
+	bottom_box.offset_bottom = -12.0
+	bottom_box.add_theme_constant_override("separation", 6)
+	_root_ctrl.add_child(bottom_box)
+
+	_hint_lbl = Label.new()
+	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_lbl.add_theme_font_size_override("font_size", 13)
+	_hint_lbl.add_theme_color_override("font_color", Color("d8efff"))
+	_hint_lbl.text = "點擊地面或用方向鍵左右移動，靠近 NPC 接取任務！"
+	bottom_box.add_child(_hint_lbl)
+
+	var ctrl_row := HBoxContainer.new()
+	ctrl_row.add_theme_constant_override("separation", 10)
+	bottom_box.add_child(ctrl_row)
+
+	var left_btn := Button.new()
+	left_btn.name = "VillageMoveLeftBtn"
+	left_btn.text = "◀ 左移"
+	left_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_btn.custom_minimum_size = Vector2(0.0, 48.0)
+	left_btn.button_down.connect(func(): move_left_held = true; target_walk_x = -1.0)
+	left_btn.button_up.connect(func(): move_left_held = false)
+	ctrl_row.add_child(left_btn)
+
+	_interact_btn = Button.new()
+	_interact_btn.name = "VillageInteractBtn"
+	_interact_btn.text = "對話互動"
+	_interact_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_interact_btn.custom_minimum_size = Vector2(0.0, 48.0)
+	_interact_btn.disabled = true
+	_interact_btn.pressed.connect(_interact_nearest_npc)
+	ctrl_row.add_child(_interact_btn)
+
+	var right_btn := Button.new()
+	right_btn.name = "VillageMoveRightBtn"
+	right_btn.text = "右移 ▶"
+	right_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_btn.custom_minimum_size = Vector2(0.0, 48.0)
+	right_btn.button_down.connect(func(): move_right_held = true; target_walk_x = -1.0)
+	right_btn.button_up.connect(func(): move_right_held = false)
+	ctrl_row.add_child(right_btn)
+
+	# NPC Dialogue & Quest Modal Drawer
+	_dlg_panel = PanelContainer.new()
+	_dlg_panel.name = "NpcDialoguePanel"
+	_dlg_panel.visible = false
+	var dst := StyleBoxFlat.new()
+	dst.bg_color = Color(0.05, 0.10, 0.19, 0.97)
+	dst.border_color = Color("ffcf5c")
+	dst.set_border_width_all(2)
+	dst.set_corner_radius_all(12)
+	dst.content_margin_left = 16
+	dst.content_margin_right = 16
+	dst.content_margin_top = 14
+	dst.content_margin_bottom = 14
+	_dlg_panel.add_theme_stylebox_override("panel", dst)
+	_root_ctrl.add_child(_dlg_panel)
+
+	var dv := VBoxContainer.new()
+	dv.add_theme_constant_override("separation", 8)
+	_dlg_panel.add_child(dv)
+
+	_dlg_title = Label.new()
+	_dlg_title.add_theme_font_size_override("font_size", 17)
+	_dlg_title.add_theme_color_override("font_color", Color("ffe38a"))
+	dv.add_child(_dlg_title)
+
+	_dlg_body = Label.new()
+	_dlg_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dlg_body.add_theme_font_size_override("font_size", 14)
+	_dlg_body.add_theme_color_override("font_color", Color("eef7ff"))
+	dv.add_child(_dlg_body)
+
+	_dlg_quest_lbl = Label.new()
+	_dlg_quest_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dlg_quest_lbl.add_theme_font_size_override("font_size", 13)
+	_dlg_quest_lbl.add_theme_color_override("font_color", Color("8ae0b2"))
+	dv.add_child(_dlg_quest_lbl)
+
+	_dlg_claim_btn = Button.new()
+	_dlg_claim_btn.name = "NpcQuestClaimBtn"
+	_dlg_claim_btn.custom_minimum_size = Vector2(0.0, 44.0)
+	_dlg_claim_btn.pressed.connect(_on_claim_npc_quest)
+	dv.add_child(_dlg_claim_btn)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 8)
+	_dlg_action_btn = Button.new()
+	_dlg_action_btn.name = "NpcOpenFeatureBtn"
+	_dlg_action_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dlg_action_btn.custom_minimum_size = Vector2(0.0, 42.0)
+	_dlg_action_btn.pressed.connect(_on_npc_feature_action)
+	btn_row.add_child(_dlg_action_btn)
+
+	var close_dlg := Button.new()
+	close_dlg.name = "NpcDialogueCloseBtn"
+	close_dlg.text = "繼續逛村"
+	close_dlg.custom_minimum_size = Vector2(96.0, 42.0)
+	close_dlg.pressed.connect(func():
+		active_npc_id = ""
+		_dlg_panel.visible = false)
+	btn_row.add_child(close_dlg)
+	dv.add_child(btn_row)
+
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_apply_layout):
+		get_viewport().size_changed.connect(_apply_layout)
+	_apply_layout()
+	_refresh_wallet()
+
+func _apply_layout() -> void:
+	if not is_instance_valid(_root_ctrl):
+		return
+	var raw_vp := get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(393.0, 852.0)
+	if raw_vp.x <= 0.0:
+		raw_vp = Vector2(393.0, 852.0)
+	var vp := MOBILE_TUNING.apply_web_canvas_scale(self, raw_vp, _root_ctrl)
+	var dw := minf(vp.x - 28.0, 500.0)
+	var dh := minf(vp.y - 170.0, 320.0)
+	_dlg_panel.size = Vector2(maxf(240.0, dw), maxf(220.0, dh))
+	_dlg_panel.position = Vector2((vp.x - _dlg_panel.size.x) * 0.5, maxf(64.0, (vp.y - _dlg_panel.size.y) * 0.45))
+
+func _refresh_wallet() -> void:
+	if not is_instance_valid(_wallet_lbl):
+		return
+	var mp := get_node_or_null("/root/MetaProgress")
+	if mp != null:
+		_wallet_lbl.text = "前哨村莊｜殘響 %d｜契約券 %d｜核心 %d" % [int(mp.shards), int(mp.summon_tickets), int(mp.forge_cores)]
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_E or kc == KEY_SPACE or kc == KEY_ENTER:
+			if not _dlg_panel.visible:
+				_interact_nearest_npc()
+		elif kc == KEY_ESCAPE:
+			if _dlg_panel.visible:
+				active_npc_id = ""
+				_dlg_panel.visible = false
+			else:
+				queue_free()
+
+func _on_world_input(event: InputEvent) -> void:
+	if _dlg_panel.visible:
+		return
+	var tap_pos := Vector2(-1.0, -1.0)
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		tap_pos = (event as InputEventMouseButton).position
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		tap_pos = (event as InputEventScreenTouch).position
+	if tap_pos.x < 0.0:
+		return
+	var world_tap_x := clampf(tap_pos.x + camera_x, 80.0, NPC_CATALOG.WORLD_WIDTH - 80.0)
+	target_walk_x = world_tap_x
+	pending_interact_npc_id = ""
+	for npc in NPC_CATALOG.all_npcs():
+		if absf(world_tap_x - float(npc.x)) <= 56.0:
+			pending_interact_npc_id = str(npc.id)
+			target_walk_x = float(npc.x) - 36.0 if player_x < float(npc.x) else float(npc.x) + 36.0
+			break
+
+func _process(delta: float) -> void:
+	anim_time += delta
+	var dir := 0.0
+	if not _dlg_panel.visible:
+		if move_left_held or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			dir -= 1.0
+			target_walk_x = -1.0
+			pending_interact_npc_id = ""
+		if move_right_held or Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			dir += 1.0
+			target_walk_x = -1.0
+			pending_interact_npc_id = ""
+		if dir == 0.0 and target_walk_x >= 0.0:
+			var diff := target_walk_x - player_x
+			if absf(diff) <= 8.0:
+				player_x = target_walk_x
+				target_walk_x = -1.0
+				if pending_interact_npc_id != "":
+					var nid := pending_interact_npc_id
+					pending_interact_npc_id = ""
+					open_npc_dialogue(nid)
+			else:
+				dir = signf(diff)
+	if dir != 0.0:
+		facing_dir = dir
+		player_x = clampf(player_x + dir * WALK_SPEED * delta, 70.0, NPC_CATALOG.WORLD_WIDTH - 70.0)
+		walk_phase += delta * 11.0
+	var view_w := _world_canvas.size.x if _world_canvas.size.x > 0.0 else 400.0
+	var desired_cam := clampf(player_x - view_w * 0.5, 0.0, maxf(0.0, NPC_CATALOG.WORLD_WIDTH - view_w))
+	camera_x = lerpf(camera_x, desired_cam, minf(1.0, delta * 9.0))
+	var nearest := _find_nearest_npc()
+	if not nearest.is_empty():
+		_interact_btn.disabled = false
+		_interact_btn.text = "對話：%s" % str(nearest.name)
+		_hint_lbl.text = "已靠近【%s】（%s）— 點擊對話接取任務！" % [str(nearest.name), str(nearest.role)]
+	else:
+		_interact_btn.disabled = true
+		_interact_btn.text = "對話互動"
+		_hint_lbl.text = "橫向捲軸村莊：點擊地面或左右鍵探索，找 NPC 解任務！"
+	_world_canvas.queue_redraw()
+
+func _find_nearest_npc() -> Dictionary:
+	var best: Dictionary = {}
+	var best_d := INTERACT_RANGE
+	for npc in NPC_CATALOG.all_npcs():
+		var d := absf(player_x - float(npc.x))
+		if d <= best_d:
+			best_d = d
+			best = npc
+	return best
+
+func _interact_nearest_npc() -> void:
+	var nearest := _find_nearest_npc()
+	if not nearest.is_empty():
+		open_npc_dialogue(str(nearest.id))
+
+func open_npc_dialogue(npc_id: String) -> void:
+	var npc := NPC_CATALOG.npc_by_id(npc_id)
+	active_npc_id = str(npc.id)
+	var mp := get_node_or_null("/root/MetaProgress")
+	if mp != null and mp.has_method("mark_village_npc_talked"):
+		mp.mark_village_npc_talked(active_npc_id)
+	var q: Dictionary = npc.get("quest", {})
+	var qid := str(q.get("id", ""))
+	var claimed: bool = mp != null and mp.village_npc_quests_claimed.has(qid)
+	var ready: bool = mp != null and mp.has_method("is_village_npc_quest_ready") and bool(mp.is_village_npc_quest_ready(qid))
+	_dlg_title.text = "【%s】%s" % [str(npc.name), str(npc.role)]
+	_dlg_body.text = str(npc.greeting)
+	var rw_txt := "獎勵：殘響+%d・券+%d・核+%d" % [int(q.get("shards", 0)), int(q.get("tickets", 0)), int(q.get("cores", 0))]
+	var status_txt := "✓ 任務已完成（獎勵已領取）" if claimed else ("★ 任務達成！點擊下方領取獎勵" if ready else "進行中：%s" % str(q.get("desc", "")))
+	_dlg_quest_lbl.text = "%s\n%s\n%s" % [str(q.get("title", "")), status_txt, rw_txt]
+	_dlg_claim_btn.visible = not claimed
+	_dlg_claim_btn.disabled = not ready
+	_dlg_claim_btn.text = "✓ 完成任務・領取獎勵" if ready else "任務進行中（達成後可領）"
+	_dlg_action_btn.text = str(npc.get("action_label", "前往功能 ▶"))
+	_dlg_panel.visible = true
+	_refresh_wallet()
+
+func _on_claim_npc_quest() -> void:
+	var npc := NPC_CATALOG.npc_by_id(active_npc_id)
+	var q: Dictionary = npc.get("quest", {})
+	var qid := str(q.get("id", ""))
+	var mp := get_node_or_null("/root/MetaProgress")
+	if mp != null and mp.has_method("claim_village_npc_quest"):
+		mp.claim_village_npc_quest(qid)
+	open_npc_dialogue(active_npc_id)
+
+func _on_npc_feature_action() -> void:
+	var npc := NPC_CATALOG.npc_by_id(active_npc_id)
+	var target := str(npc.get("action_target", ""))
+	queue_free()
+	if target != "":
+		feature_requested.emit(target)
+
+func _draw_world() -> void:
+	var sz := _world_canvas.size
+	if sz.x <= 0.0 or sz.y <= 0.0:
+		return
+	var ground_y := sz.y * NPC_CATALOG.GROUND_Y_RATIO
+	# 1. Twilight Sky & Stars
+	_world_canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.08, 0.16))
+	_world_canvas.draw_rect(Rect2(Vector2(0.0, ground_y * 0.45), Vector2(sz.x, ground_y * 0.55)), Color(0.08, 0.13, 0.24, 0.7))
+	for i in range(28):
+		var sx := fmod(float(i * 173 + 41) - camera_x * 0.18 + 2400.0, sz.x + 80.0) - 40.0
+		var sy := float((i * 59) % int(maxf(60.0, ground_y * 0.55))) + 18.0
+		var a := 0.45 + 0.35 * sin(anim_time * 2.0 + float(i))
+		_world_canvas.draw_circle(Vector2(sx, sy), 1.8, Color(0.85, 0.94, 1.0, a))
+	# 2. Parallax Distant Ridges
+	for m in range(7):
+		var mx := float(m * 360) - camera_x * 0.38
+		var pts := PackedVector2Array([
+			Vector2(mx - 120.0, ground_y),
+			Vector2(mx + 140.0, ground_y - 115.0 - float((m % 3) * 28)),
+			Vector2(mx + 400.0, ground_y),
+		])
+		_world_canvas.draw_colored_polygon(pts, Color(0.09, 0.15, 0.25, 0.85))
+	# 3. Cobblestone Village Road
+	_world_canvas.draw_rect(Rect2(Vector2(0.0, ground_y), Vector2(sz.x, sz.y - ground_y)), Color(0.14, 0.16, 0.22))
+	_world_canvas.draw_line(Vector2(0.0, ground_y), Vector2(sz.x, ground_y), Color(0.42, 0.56, 0.72, 0.8), 3.0)
+	for tile in range(int(NPC_CATALOG.WORLD_WIDTH / 64.0)):
+		var tx := float(tile * 64) - camera_x
+		if tx >= -64.0 and tx <= sz.x + 64.0:
+			_world_canvas.draw_rect(Rect2(Vector2(tx + 4.0, ground_y + 8.0), Vector2(54.0, 14.0)), Color(0.20, 0.23, 0.31, 0.85))
+
+	var mp := get_node_or_null("/root/MetaProgress")
+	# 4. Village Buildings & Interactive NPCs
+	for npc in NPC_CATALOG.all_npcs():
+		var nx := float(npc.x) - camera_x
+		if nx < -140.0 or nx > sz.x + 140.0:
+			continue
+		var col := Color(str(npc.color))
+		# Stall / Outpost Building behind NPC
+		_world_canvas.draw_rect(Rect2(Vector2(nx - 52.0, ground_y - 98.0), Vector2(104.0, 98.0)), Color(0.11, 0.15, 0.24, 0.92))
+		_world_canvas.draw_rect(Rect2(Vector2(nx - 52.0, ground_y - 98.0), Vector2(104.0, 98.0)), Color(col.r, col.g, col.b, 0.45), false, 2.0)
+		var roof := PackedVector2Array([Vector2(nx - 62.0, ground_y - 96.0), Vector2(nx, ground_y - 126.0), Vector2(nx + 62.0, ground_y - 96.0)])
+		_world_canvas.draw_colored_polygon(roof, Color(col.r * 0.45, col.g * 0.45, col.b * 0.45, 0.95))
+		# Proximity ring
+		if absf(player_x - float(npc.x)) <= INTERACT_RANGE:
+			_world_canvas.draw_circle(Vector2(nx, ground_y - 24.0), 34.0 + sin(anim_time * 5.0) * 3.0, Color(col.r, col.g, col.b, 0.22))
+		# NPC Body & Head
+		_world_canvas.draw_rect(Rect2(Vector2(nx - 12.0, ground_y - 42.0), Vector2(24.0, 34.0)), col)
+		_world_canvas.draw_circle(Vector2(nx, ground_y - 52.0), 12.0, Color(0.97, 0.87, 0.76))
+		# Quest Marker (! if unclaimed & ready, ? if unclaimed in-progress)
+		var q: Dictionary = npc.get("quest", {})
+		var qid := str(q.get("id", ""))
+		var claimed: bool = mp != null and mp.village_npc_quests_claimed.has(qid)
+		var ready: bool = mp != null and mp.has_method("is_village_npc_quest_ready") and bool(mp.is_village_npc_quest_ready(qid))
+		if not claimed:
+			var bob := sin(anim_time * 4.5) * 4.0
+			var badge_col := Color("ffcf5c") if ready else Color("6fd4ff")
+			var mark := "!" if ready else "?"
+			_world_canvas.draw_circle(Vector2(nx, ground_y - 84.0 + bob), 12.0, badge_col)
+			_world_canvas.draw_string(FONT, Vector2(nx - 4.0, ground_y - 79.0 + bob), mark, HORIZONTAL_ALIGNMENT_CENTER, -1, 15, Color(0.05, 0.08, 0.14))
+		# NPC Nameplate
+		_world_canvas.draw_string(FONT, Vector2(nx - 46.0, ground_y - 132.0), str(npc.name), HORIZONTAL_ALIGNMENT_CENTER, 92.0, 13, Color("ffe38a"))
+
+	# 5. Walkable Captain Avatar
+	var px := player_x - camera_x
+	var stride := absf(sin(walk_phase)) * 5.0
+	_world_canvas.draw_circle(Vector2(px, ground_y - 2.0), 14.0, Color(0.0, 0.0, 0.0, 0.4))
+	# Cloak & Armor
+	_world_canvas.draw_rect(Rect2(Vector2(px - 13.0, ground_y - 46.0 - stride), Vector2(26.0, 38.0)), Color("2c6be0"))
+	_world_canvas.draw_rect(Rect2(Vector2(px - 13.0, ground_y - 46.0 - stride), Vector2(26.0, 38.0)), Color("9ce8ff"), false, 2.0)
+	# Head + Hair
+	_world_canvas.draw_circle(Vector2(px, ground_y - 56.0 - stride), 12.0, Color(0.98, 0.89, 0.78))
+	# Radiant Blade held in facing direction
+	_world_canvas.draw_line(Vector2(px + facing_dir * 10.0, ground_y - 30.0 - stride), Vector2(px + facing_dir * 34.0, ground_y - 44.0 - stride), Color("e8fbff"), 3.5)
+	_world_canvas.draw_string(FONT, Vector2(px - 32.0, ground_y - 74.0 - stride), "先鋒隊長", HORIZONTAL_ALIGNMENT_CENTER, 64.0, 12, Color("ffffff"))

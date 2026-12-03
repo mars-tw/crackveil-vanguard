@@ -265,6 +265,13 @@ func refresh() -> void:
 		jump_row.add_child(jbtn)
 	add_child(jump_row)
 
+	var walk_btn := _button("★ 進入橫向捲軸村莊（自由走動・NPC 接任務）", 38.0)
+	walk_btn.name = "EnterSideScrollVillageBtn"
+	walk_btn.pressed.connect(func():
+		var v_ov := preload("res://scripts/ui/village_sidescroll_overlay.gd")
+		v_ov.present(get_tree(), _on_sidescroll_feature_from_hub))
+	add_child(walk_btn)
+
 	# Streamlined Quick Action Strip: One-Click Claim All + Auto-Equip Best Loadout
 	var quick_row := HBoxContainer.new()
 	quick_row.name = "VillageQuickBar"
@@ -1405,3 +1412,21 @@ func _finish_pull_refresh() -> void:
 	_pull_in_flight = false
 	if is_inside_tree():
 		refresh()
+
+
+func _on_sidescroll_feature_from_hub(target_id: String) -> void:
+	match target_id:
+		"story":
+			set_tab("dungeon")
+		"gacha":
+			set_tab("gacha")
+		"talent":
+			set_tab("village")
+			village_sub = "totem"
+			refresh()
+		"ads":
+			set_tab("ads")
+		"start_run":
+			stage_launch_requested.emit(GameManager.selected_stage_id if GameManager != null else "moon")
+		_:
+			refresh()
