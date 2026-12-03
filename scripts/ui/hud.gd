@@ -1111,6 +1111,9 @@ func _build_pause_village_page() -> void:
 	board.boss_rush_launch_requested.connect(func(brid: String):
 		GameManager.set_manual_pause(false)
 		GameManager.start_boss_rush_run(brid))
+	board.story_chapter_launch_requested.connect(func(chid: String, buff: String):
+		GameManager.set_manual_pause(false)
+		GameManager.start_story_chapter_run(chid, buff))
 	pause_village_page.add_child(board)
 
 

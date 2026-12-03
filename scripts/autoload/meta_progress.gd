@@ -49,6 +49,8 @@ const LUCKY_WHEEL_EVO := preload("res://scripts/services/lucky_wheel_evo_catalog
 const GOD_BLESSING := preload("res://scripts/services/god_blessing_catalog.gd")
 const WAVE_SHOP := preload("res://scripts/services/wave_shop_catalog.gd")
 const SPIRE_BOARD := preload("res://scripts/services/spire_board_catalog.gd")
+const STORY_CAMPAIGN := preload("res://scripts/services/story_campaign_catalog.gd")
+const TALENT_TREE := preload("res://scripts/services/talent_tree_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -158,6 +160,8 @@ var wave_shop_locked: Array[String] = []
 var spire_board_floor: int = 1
 var spire_board_buff: float = 0.0
 var spire_board_clears: int = 0
+var story_chapters_cleared: Array[String] = []
+var talent_levels: Dictionary = {}
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -363,6 +367,14 @@ func load_progress() -> void:
 	spire_board_floor = clampi(int(config.get_value("r77", "spire_board_floor", 1)), 1, SPIRE_BOARD.MAX_FLOOR)
 	spire_board_buff = clampf(float(config.get_value("r77", "spire_board_buff", 0.0)), 0.0, 0.8)
 	spire_board_clears = maxi(0, int(config.get_value("r77", "spire_board_clears", 0)))
+	story_chapters_cleared.clear()
+	for sc_v in config.get_value("r79", "story_chapters_cleared", []):
+		var sc_s := str(sc_v)
+		if sc_s != "" and not story_chapters_cleared.has(sc_s):
+			story_chapters_cleared.append(sc_s)
+	var saved_tal: Variant = config.get_value("r79", "talent_levels", {})
+	if saved_tal is Dictionary:
+		talent_levels = saved_tal.duplicate(true)
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -529,6 +541,8 @@ func save_progress() -> bool:
 	config.set_value("r77", "spire_board_floor", spire_board_floor)
 	config.set_value("r77", "spire_board_buff", spire_board_buff)
 	config.set_value("r77", "spire_board_clears", spire_board_clears)
+	config.set_value("r79", "story_chapters_cleared", story_chapters_cleared)
+	config.set_value("r79", "talent_levels", talent_levels)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -745,6 +759,10 @@ func get_relic_bonuses() -> Dictionary:
 	for k in ws_b.keys():
 		if total.has(k):
 			total[k] = float(total[k]) + float(ws_b[k])
+	var tal_b := TALENT_TREE.aggregate_bonuses(talent_levels)
+	for k in tal_b.keys():
+		if total.has(k):
+			total[k] = float(total[k]) + float(tal_b[k])
 	return total
 
 
@@ -993,6 +1011,8 @@ func _reset_runtime_defaults() -> void:
 	spire_board_floor = 1
 	spire_board_buff = 0.0
 	spire_board_clears = 0
+	story_chapters_cleared.clear()
+	talent_levels.clear()
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -1876,6 +1896,59 @@ func parse_pvp_ghost_code(code: String) -> Dictionary:
 		"sss_count": int(parts[4].trim_prefix("S")),
 		"rating": int(parts[5].trim_prefix("R")),
 	}
+
+
+# --- R79: Main Story Campaign & Vanguard Talent Tree ---
+func record_story_chapter_clear(chapter_id: String, kills: int = 0) -> Dictionary:
+	var ch := STORY_CAMPAIGN.chapter_by_id(chapter_id)
+	var cid := str(ch.id)
+	var first_clear := not story_chapters_cleared.has(cid)
+	var sr := int(ch.shards) if first_clear else int(ch.shards / 3)
+	var tr := int(ch.tickets) if first_clear else 1
+	var cr := int(ch.cores) if first_clear else 1
+	var at := int(ch.get("ad_tokens", 0)) if first_clear else 0
+	if first_clear:
+		story_chapters_cleared.append(cid)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	ad_summon_tokens += at
+	save_progress()
+	progress_changed.emit()
+	return {
+		"ok": true,
+		"id": cid,
+		"name": str(ch.name),
+		"first_clear": first_clear,
+		"kills": kills,
+		"shards": sr,
+		"tickets": tr,
+		"cores": cr,
+		"ad_tokens": at,
+	}
+
+
+func can_upgrade_talent(talent_id: String) -> bool:
+	var tdef := TALENT_TREE.talent_by_id(talent_id)
+	if tdef.is_empty():
+		return false
+	var lv := int(talent_levels.get(talent_id, 0))
+	if lv >= TALENT_TREE.MAX_LEVEL:
+		return false
+	return shards >= TALENT_TREE.upgrade_cost(talent_id, lv)
+
+
+func upgrade_talent(talent_id: String) -> Dictionary:
+	if not can_upgrade_talent(talent_id):
+		return {"ok": false}
+	var lv := int(talent_levels.get(talent_id, 0))
+	var cost := TALENT_TREE.upgrade_cost(talent_id, lv)
+	shards -= cost
+	talent_levels[talent_id] = lv + 1
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "id": talent_id, "level": lv + 1, "cost": cost}
 
 
 func _equip_array_for_category(cat: String) -> Array[String]:

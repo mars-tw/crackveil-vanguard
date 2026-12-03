@@ -10,6 +10,7 @@ signal daily_rift_launch_requested(rift_id: String)
 signal special_trial_launch_requested(trial_id: String)
 signal elemental_stage_launch_requested(elem_id: String)
 signal boss_rush_launch_requested(tier_id: String)
+signal story_chapter_launch_requested(chapter_id: String, choice_buff: String)
 signal content_refreshed
 
 const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
@@ -41,6 +42,9 @@ const LUCKY_WHEEL_EVO := preload("res://scripts/services/lucky_wheel_evo_catalog
 const GOD_BLESSING := preload("res://scripts/services/god_blessing_catalog.gd")
 const WAVE_SHOP := preload("res://scripts/services/wave_shop_catalog.gd")
 const SPIRE_BOARD := preload("res://scripts/services/spire_board_catalog.gd")
+const STORY_CAMPAIGN := preload("res://scripts/services/story_campaign_catalog.gd")
+const TALENT_TREE := preload("res://scripts/services/talent_tree_catalog.gd")
+const STORY_OVERLAY := preload("res://scripts/ui/story_dialogue_overlay.gd")
 const ABYSS_GACHA := preload("res://scripts/services/abyss_gacha_catalog.gd")
 const ABYSS_EXPEDITION := preload("res://scripts/services/abyss_expedition_catalog.gd")
 const DAILY_RIFT := preload("res://scripts/services/daily_rift_catalog.gd")
@@ -503,8 +507,6 @@ func _build_village_station(vprog: Dictionary) -> void:
 				refresh())
 			br_row.add_child(ch_btn)
 		sbb.add_child(br_row)
-		var ghost_code := MetaProgress.export_pvp_ghost_code()
-		sbb.add_child(_text("非同步 PvP 戰隊分享碼：%s" % ghost_code, 11, Color("b9d3e3")))
 		add_child(sb_card)
 		return
 
@@ -557,6 +559,30 @@ func _build_village_station(vprog: Dictionary) -> void:
 				refresh())
 			tlbox.add_child(b)
 		add_child(title_card)
+
+		# R79: Vanguard Talent Tree (3 Archetype Branches, Lv.0-5 each)
+		var tal_card := _card(Color("5ec8ff"))
+		tal_card.name = "TalentTreeCard"
+		var talb := VBoxContainer.new()
+		talb.add_theme_constant_override("separation", 5)
+		tal_card.add_child(talb)
+		talb.add_child(_text("★ 先鋒天賦樹（猛攻／生存／財富 3 大系｜消耗殘響永久強化）", 13, Color("ffe38a")))
+		for tal in TALENT_TREE.all_talents():
+			var tid := str(tal.id)
+			var lv := int(MetaProgress.talent_levels.get(tid, 0))
+			var cost := TALENT_TREE.upgrade_cost(tid, lv)
+			var lbl := "%s Lv.%d/%d（%s）" % [str(tal.name), lv, TALENT_TREE.MAX_LEVEL, str(tal.desc)]
+			lbl += "｜已滿級" if lv >= TALENT_TREE.MAX_LEVEL else ("｜升等 %d 殘響" % cost)
+			var tbtn := _button(lbl, 38.0)
+			tbtn.name = "TalentUp_" + tid
+			tbtn.disabled = not MetaProgress.can_upgrade_talent(tid)
+			tbtn.pressed.connect(func():
+				var r := MetaProgress.upgrade_talent(tid)
+				if bool(r.get("ok", false)):
+					last_action_note = "天賦強化：【%s】Lv.%d！" % [str(tal.name), int(r.level)]
+				refresh())
+			talb.add_child(tbtn)
+		add_child(tal_card)
 		return
 
 	if village_sub == "expedition":
@@ -732,6 +758,26 @@ func _build_portal_station(vlv: int) -> void:
 			tbtn.pressed.connect(func(): special_trial_launch_requested.emit(tid))
 			tbox.add_child(tbtn)
 			add_child(tcard)
+		# R79: Main Story Campaign (6 Chapters with Dialogue + Tactical Choice!)
+		var story_card := _card(Color("ffcf5c"))
+		story_card.name = "StoryCampaignSection"
+		var stbox := VBoxContainer.new()
+		stbox.add_theme_constant_override("separation", 5)
+		story_card.add_child(stbox)
+		stbox.add_child(_text("★ 主線劇情戰役（已通關 %d／%d 章｜含劇情對話與戰術抉擇）" % [MetaProgress.story_chapters_cleared.size(), STORY_CAMPAIGN.CHAPTERS.size()], 14, Color("ffe38a")))
+		for ch in STORY_CAMPAIGN.all_chapters():
+			var cid := str(ch.id)
+			var unlocked := STORY_CAMPAIGN.is_chapter_unlocked(cid, MetaProgress.story_chapters_cleared)
+			var cleared := MetaProgress.story_chapters_cleared.has(cid)
+			var status := "✓ 已通關（可重溫）" if cleared else ("▶ 進入劇情" if unlocked else "🔒 需通關前章")
+			var cbtn := _button("%s｜%s（首通券+%d・核+%d）" % [str(ch.name), status, int(ch.tickets), int(ch.cores)], 42.0)
+			cbtn.name = "StoryChapterBtn_" + cid
+			cbtn.disabled = not unlocked
+			cbtn.pressed.connect(func():
+				STORY_OVERLAY.present(get_tree(), ch, func(conf_id: String, buff_id: String):
+					story_chapter_launch_requested.emit(conf_id, buff_id)))
+			stbox.add_child(cbtn)
+		add_child(story_card)
 		# R74: 4 Elemental Stages (Light / Dark / Fire / Frost)
 		var elem_header := _card(Color("ffe38a"))
 		elem_header.name = "ElementalStagesSection"

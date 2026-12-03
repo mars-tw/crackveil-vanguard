@@ -42,6 +42,8 @@ var daily_rift_id: String = ""
 var special_trial_id: String = ""
 var elemental_stage_id: String = ""
 var boss_rush_id: String = ""
+var story_chapter_id: String = ""
+var story_choice_buff: String = ""
 var special_stage_settled: bool = false
 var run_revive_used: bool = false
 const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
@@ -53,6 +55,7 @@ const DAILY_RIFT_CATALOG := preload("res://scripts/services/daily_rift_catalog.g
 const SPECIAL_TRIAL_CATALOG := preload("res://scripts/services/special_trial_catalog.gd")
 const ELEMENTAL_STAGE_CATALOG := preload("res://scripts/services/elemental_stage_catalog.gd")
 const BOSS_RUSH_CATALOG := preload("res://scripts/services/boss_rush_catalog.gd")
+const STORY_CAMPAIGN_CATALOG := preload("res://scripts/services/story_campaign_catalog.gd")
 var campaign_clears: Array[String] = []
 var campaign_save_path: String = "user://campaign.cfg"
 var run_mode: String = "campaign"
@@ -496,6 +499,22 @@ func start_boss_rush_run(tier_id: String = "rush_tier1") -> bool:
 	return true
 
 
+func start_story_chapter_run(chapter_id: String = "ch1_moon_alert", choice_buff: String = "dmg") -> bool:
+	var ch := STORY_CAMPAIGN_CATALOG.chapter_by_id(chapter_id)
+	var ok := _start_stage(str(ch.stage_id), "campaign")
+	if not ok:
+		return false
+	special_mode = "story"
+	story_chapter_id = str(ch.id)
+	story_choice_buff = choice_buff
+	dungeon_blessings.clear()
+	world_boss_id = ""
+	special_stage_settled = false
+	var buff_txt := "傷害 +15%" if choice_buff == "dmg" else "生命 +25%"
+	queue_toast("主線劇情：%s（%s・目標 %d 擊殺）" % [str(ch.name), buff_txt, int(ch.target_kills)])
+	return true
+
+
 func revive_leader_in_place() -> bool:
 	if run_revive_used:
 		return false
@@ -532,6 +551,8 @@ func get_special_mode_damage_multiplier() -> float:
 	if special_mode == "elemental":
 		var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
 		return float(edef.get("player_dmg_mult", 1.2))
+	if special_mode == "story" and story_choice_buff == "dmg":
+		return 1.15
 	return 1.0
 
 
@@ -561,6 +582,9 @@ func get_special_mode_enemy_hp_multiplier() -> float:
 		"boss_rush":
 			var bdef2 := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
 			return float(bdef2.get("enemy_hp_mult", 2.0))
+		"story":
+			var sch := STORY_CAMPAIGN_CATALOG.chapter_by_id(story_chapter_id)
+			return float(sch.get("enemy_hp_mult", 1.0))
 		_:
 			return 1.0
 
@@ -2464,6 +2488,10 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 			var brdef := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
 			if kills >= int(brdef.target_kills) or stage_victory_pending:
 				enriched["special_reward"] = MetaProgress.record_boss_rush_clear(boss_rush_id, kills)
+		elif special_mode == "story":
+			var sch := STORY_CAMPAIGN_CATALOG.chapter_by_id(story_chapter_id)
+			if kills >= int(sch.target_kills) or stage_victory_pending:
+				enriched["special_reward"] = MetaProgress.record_story_chapter_clear(story_chapter_id, kills)
 	# Mission rewards use the same saved echo wallet; report the balance after both awards.
 	enriched["echo_progress"] = MetaProgress.get_progress_summary()
 	return enriched
