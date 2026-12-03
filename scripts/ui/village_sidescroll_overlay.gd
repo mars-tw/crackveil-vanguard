@@ -5,8 +5,23 @@ extends CanvasLayer
 const NPC_CATALOG := preload("res://scripts/services/village_npc_catalog.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
+const TRUE_ANIM := preload("res://scripts/animation/true_animation_library.gd")
+const VILLAGE_BG_PATH := "res://assets/art/r85/village_panorama.webp"
+
+const NPC_SPRITE_IDS := {
+	"npc_chief": "hero_orbit_guard",
+	"npc_oracle": "hero_echo_singer",
+	"npc_blacksmith": "hero_ember_grenadier",
+	"npc_merchant": "hero_shepherd",
+	"npc_commander": "hero_rift_sniper",
+}
 
 signal feature_requested(target_id: String)
+
+var _bg_tex: Texture2D = null
+var _sprite_frames_cache: Dictionary = {}
+var _dlg_portrait: TextureRect
+var _is_moving: bool = false
 
 var player_x: float = 220.0
 var target_walk_x: float = -1.0
@@ -170,10 +185,21 @@ func _ready() -> void:
 	dv.add_theme_constant_override("separation", 8)
 	_dlg_panel.add_child(dv)
 
+	var dhead := HBoxContainer.new()
+	dhead.add_theme_constant_override("separation", 10)
+	_dlg_portrait = TextureRect.new()
+	_dlg_portrait.name = "NpcPortraitRect"
+	_dlg_portrait.custom_minimum_size = Vector2(56.0, 56.0)
+	_dlg_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_dlg_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dhead.add_child(_dlg_portrait)
 	_dlg_title = Label.new()
+	_dlg_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dlg_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_dlg_title.add_theme_font_size_override("font_size", 17)
 	_dlg_title.add_theme_color_override("font_color", Color("ffe38a"))
-	dv.add_child(_dlg_title)
+	dhead.add_child(_dlg_title)
+	dv.add_child(dhead)
 
 	_dlg_body = Label.new()
 	_dlg_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -214,8 +240,30 @@ func _ready() -> void:
 
 	if get_viewport() != null and not get_viewport().size_changed.is_connected(_apply_layout):
 		get_viewport().size_changed.connect(_apply_layout)
+	if ResourceLoader.exists(VILLAGE_BG_PATH):
+		_bg_tex = load(VILLAGE_BG_PATH) as Texture2D
+	_preload_character_sprites()
 	_apply_layout()
 	_refresh_wallet()
+
+
+func _preload_character_sprites() -> void:
+	for sid in ["hero_captain", "hero_orbit_guard", "hero_echo_singer", "hero_ember_grenadier", "hero_shepherd", "hero_rift_sniper"]:
+		var sf: SpriteFrames = TRUE_ANIM.get_sprite_frames(sid)
+		if sf != null:
+			_sprite_frames_cache[sid] = sf
+
+
+func _get_anim_frame(sid: String, anim_name: StringName, t: float) -> Texture2D:
+	var sf: SpriteFrames = _sprite_frames_cache.get(sid, null)
+	if sf == null or not sf.has_animation(anim_name):
+		return null
+	var cnt := sf.get_frame_count(anim_name)
+	if cnt <= 0:
+		return null
+	var fps := maxf(1.0, sf.get_animation_speed(anim_name))
+	var idx := int(floor(t * fps)) % cnt
+	return sf.get_frame_texture(anim_name, idx)
 
 func _apply_layout() -> void:
 	if not is_instance_valid(_root_ctrl):
@@ -291,7 +339,8 @@ func _process(delta: float) -> void:
 					open_npc_dialogue(nid)
 			else:
 				dir = signf(diff)
-	if dir != 0.0:
+	_is_moving = dir != 0.0
+	if _is_moving:
 		facing_dir = dir
 		player_x = clampf(player_x + dir * WALK_SPEED * delta, 70.0, NPC_CATALOG.WORLD_WIDTH - 70.0)
 		walk_phase += delta * 11.0
@@ -335,6 +384,9 @@ func open_npc_dialogue(npc_id: String) -> void:
 	var claimed: bool = mp != null and mp.village_npc_quests_claimed.has(qid)
 	var ready: bool = mp != null and mp.has_method("is_village_npc_quest_ready") and bool(mp.is_village_npc_quest_ready(qid))
 	_dlg_title.text = "【%s】%s" % [str(npc.name), str(npc.role)]
+	if is_instance_valid(_dlg_portrait):
+		var p_sid := str(NPC_SPRITE_IDS.get(active_npc_id, "hero_captain"))
+		_dlg_portrait.texture = _get_anim_frame(p_sid, &"idle", 0.0)
 	_dlg_body.text = str(npc.greeting)
 	var rw_txt := "獎勵：殘響+%d・券+%d・核+%d" % [int(q.get("shards", 0)), int(q.get("tickets", 0)), int(q.get("cores", 0))]
 	var status_txt := "✓ 任務已完成（獎勵已領取）" if claimed else ("★ 任務達成！點擊下方領取獎勵" if ready else "進行中：%s" % str(q.get("desc", "")))
@@ -367,50 +419,36 @@ func _draw_world() -> void:
 	if sz.x <= 0.0 or sz.y <= 0.0:
 		return
 	var ground_y := sz.y * NPC_CATALOG.GROUND_Y_RATIO
-	# 1. Twilight Sky & Stars
-	_world_canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.08, 0.16))
-	_world_canvas.draw_rect(Rect2(Vector2(0.0, ground_y * 0.45), Vector2(sz.x, ground_y * 0.55)), Color(0.08, 0.13, 0.24, 0.7))
-	for i in range(28):
-		var sx := fmod(float(i * 173 + 41) - camera_x * 0.18 + 2400.0, sz.x + 80.0) - 40.0
-		var sy := float((i * 59) % int(maxf(60.0, ground_y * 0.55))) + 18.0
-		var a := 0.45 + 0.35 * sin(anim_time * 2.0 + float(i))
-		_world_canvas.draw_circle(Vector2(sx, sy), 1.8, Color(0.85, 0.94, 1.0, a))
-	# 2. Parallax Distant Ridges
-	for m in range(7):
-		var mx := float(m * 360) - camera_x * 0.38
-		var pts := PackedVector2Array([
-			Vector2(mx - 120.0, ground_y),
-			Vector2(mx + 140.0, ground_y - 115.0 - float((m % 3) * 28)),
-			Vector2(mx + 400.0, ground_y),
-		])
-		_world_canvas.draw_colored_polygon(pts, Color(0.09, 0.15, 0.25, 0.85))
-	# 3. Cobblestone Village Road
-	_world_canvas.draw_rect(Rect2(Vector2(0.0, ground_y), Vector2(sz.x, sz.y - ground_y)), Color(0.14, 0.16, 0.22))
-	_world_canvas.draw_line(Vector2(0.0, ground_y), Vector2(sz.x, ground_y), Color(0.42, 0.56, 0.72, 0.8), 3.0)
-	for tile in range(int(NPC_CATALOG.WORLD_WIDTH / 64.0)):
-		var tx := float(tile * 64) - camera_x
-		if tx >= -64.0 and tx <= sz.x + 64.0:
-			_world_canvas.draw_rect(Rect2(Vector2(tx + 4.0, ground_y + 8.0), Vector2(54.0, 14.0)), Color(0.20, 0.23, 0.31, 0.85))
+	# 1. Painted Panoramic Side-Scrolling Village Backdrop (R85 — zero ugly SVG/flat boxes!)
+	if _bg_tex != null:
+		var bg_rect := Rect2(Vector2(-camera_x, 0.0), Vector2(NPC_CATALOG.WORLD_WIDTH, sz.y))
+		_world_canvas.draw_texture_rect(_bg_tex, bg_rect, false)
+	else:
+		_world_canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.08, 0.16))
+	# Soft bottom vignette for readable touch controls
+	_world_canvas.draw_rect(Rect2(Vector2(0.0, sz.y - 108.0), Vector2(sz.x, 108.0)), Color(0.03, 0.05, 0.10, 0.72))
 
 	var mp := get_node_or_null("/root/MetaProgress")
-	# 4. Village Buildings & Interactive NPCs
+	# 2. Interactive Painted Animated NPCs (TrueAnimationLibrary frame-by-frame sprites!)
 	for npc in NPC_CATALOG.all_npcs():
 		var nx := float(npc.x) - camera_x
 		if nx < -140.0 or nx > sz.x + 140.0:
 			continue
 		var col := Color(str(npc.color))
-		# Stall / Outpost Building behind NPC
-		_world_canvas.draw_rect(Rect2(Vector2(nx - 52.0, ground_y - 98.0), Vector2(104.0, 98.0)), Color(0.11, 0.15, 0.24, 0.92))
-		_world_canvas.draw_rect(Rect2(Vector2(nx - 52.0, ground_y - 98.0), Vector2(104.0, 98.0)), Color(col.r, col.g, col.b, 0.45), false, 2.0)
-		var roof := PackedVector2Array([Vector2(nx - 62.0, ground_y - 96.0), Vector2(nx, ground_y - 126.0), Vector2(nx + 62.0, ground_y - 96.0)])
-		_world_canvas.draw_colored_polygon(roof, Color(col.r * 0.45, col.g * 0.45, col.b * 0.45, 0.95))
-		# Proximity ring
-		if absf(player_x - float(npc.x)) <= INTERACT_RANGE:
-			_world_canvas.draw_circle(Vector2(nx, ground_y - 24.0), 34.0 + sin(anim_time * 5.0) * 3.0, Color(col.r, col.g, col.b, 0.22))
-		# NPC Body & Head
-		_world_canvas.draw_rect(Rect2(Vector2(nx - 12.0, ground_y - 42.0), Vector2(24.0, 34.0)), col)
-		_world_canvas.draw_circle(Vector2(nx, ground_y - 52.0), 12.0, Color(0.97, 0.87, 0.76))
-		# Quest Marker (! if unclaimed & ready, ? if unclaimed in-progress)
+		var near := absf(player_x - float(npc.x)) <= INTERACT_RANGE
+		# Soft ground shadow & proximity glow ring
+		_world_canvas.draw_circle(Vector2(nx, ground_y + 2.0), 22.0, Color(0.0, 0.0, 0.0, 0.45))
+		if near:
+			_world_canvas.draw_circle(Vector2(nx, ground_y - 34.0), 42.0 + sin(anim_time * 5.0) * 3.0, Color(col.r, col.g, col.b, 0.24))
+		# Painted animated NPC sprite
+		var nid := str(npc.id)
+		var sid := str(NPC_SPRITE_IDS.get(nid, "hero_orbit_guard"))
+		var ntex := _get_anim_frame(sid, &"idle", anim_time + float(npc.x) * 0.01)
+		if ntex != null:
+			var sprite_w := 92.0
+			var sprite_h := 92.0
+			_world_canvas.draw_texture_rect(ntex, Rect2(Vector2(nx - sprite_w * 0.5, ground_y - sprite_h + 10.0), Vector2(sprite_w, sprite_h)), false)
+		# Floating Quest Marker (! if ready, ? if in-progress)
 		var q: Dictionary = npc.get("quest", {})
 		var qid := str(q.get("id", ""))
 		var claimed: bool = mp != null and mp.village_npc_quests_claimed.has(qid)
@@ -419,20 +457,26 @@ func _draw_world() -> void:
 			var bob := sin(anim_time * 4.5) * 4.0
 			var badge_col := Color("ffcf5c") if ready else Color("6fd4ff")
 			var mark := "!" if ready else "?"
-			_world_canvas.draw_circle(Vector2(nx, ground_y - 84.0 + bob), 12.0, badge_col)
-			_world_canvas.draw_string(FONT, Vector2(nx - 4.0, ground_y - 79.0 + bob), mark, HORIZONTAL_ALIGNMENT_CENTER, -1, 15, Color(0.05, 0.08, 0.14))
-		# NPC Nameplate
-		_world_canvas.draw_string(FONT, Vector2(nx - 46.0, ground_y - 132.0), str(npc.name), HORIZONTAL_ALIGNMENT_CENTER, 92.0, 13, Color("ffe38a"))
+			_world_canvas.draw_circle(Vector2(nx, ground_y - 98.0 + bob), 13.0, badge_col)
+			_world_canvas.draw_string(FONT, Vector2(nx - 4.0, ground_y - 93.0 + bob), mark, HORIZONTAL_ALIGNMENT_CENTER, -1, 15, Color(0.05, 0.08, 0.14))
+		# Readable Nameplate pill
+		_world_canvas.draw_rect(Rect2(Vector2(nx - 50.0, ground_y - 126.0), Vector2(100.0, 20.0)), Color(0.04, 0.07, 0.14, 0.82))
+		_world_canvas.draw_string(FONT, Vector2(nx - 48.0, ground_y - 112.0), str(npc.name), HORIZONTAL_ALIGNMENT_CENTER, 96.0, 12, Color("ffe38a"))
 
-	# 5. Walkable Captain Avatar
+	# 3. Walkable Captain Avatar (TrueAnimationLibrary 8-frame walk / 4-frame idle sprite!)
 	var px := player_x - camera_x
-	var stride := absf(sin(walk_phase)) * 5.0
-	_world_canvas.draw_circle(Vector2(px, ground_y - 2.0), 14.0, Color(0.0, 0.0, 0.0, 0.4))
-	# Cloak & Armor
-	_world_canvas.draw_rect(Rect2(Vector2(px - 13.0, ground_y - 46.0 - stride), Vector2(26.0, 38.0)), Color("2c6be0"))
-	_world_canvas.draw_rect(Rect2(Vector2(px - 13.0, ground_y - 46.0 - stride), Vector2(26.0, 38.0)), Color("9ce8ff"), false, 2.0)
-	# Head + Hair
-	_world_canvas.draw_circle(Vector2(px, ground_y - 56.0 - stride), 12.0, Color(0.98, 0.89, 0.78))
-	# Radiant Blade held in facing direction
-	_world_canvas.draw_line(Vector2(px + facing_dir * 10.0, ground_y - 30.0 - stride), Vector2(px + facing_dir * 34.0, ground_y - 44.0 - stride), Color("e8fbff"), 3.5)
-	_world_canvas.draw_string(FONT, Vector2(px - 32.0, ground_y - 74.0 - stride), "先鋒隊長", HORIZONTAL_ALIGNMENT_CENTER, 64.0, 12, Color("ffffff"))
+	_world_canvas.draw_circle(Vector2(px, ground_y + 3.0), 22.0, Color(0.0, 0.0, 0.0, 0.48))
+	var cap_anim: StringName = &"walk" if _is_moving else &"idle"
+	var cap_tex := _get_anim_frame("hero_captain", cap_anim, anim_time)
+	if cap_tex != null:
+		var cw := 98.0
+		var ch := 98.0
+		var dst_rect := Rect2(Vector2(px - cw * 0.5, ground_y - ch + 10.0), Vector2(cw, ch))
+		if facing_dir < 0.0:
+			_world_canvas.draw_set_transform(Vector2(px, 0.0), 0.0, Vector2(-1.0, 1.0))
+			_world_canvas.draw_texture_rect(cap_tex, Rect2(Vector2(-cw * 0.5, ground_y - ch + 10.0), Vector2(cw, ch)), false)
+			_world_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			_world_canvas.draw_texture_rect(cap_tex, dst_rect, false)
+	_world_canvas.draw_rect(Rect2(Vector2(px - 36.0, ground_y - 102.0), Vector2(72.0, 18.0)), Color(0.06, 0.16, 0.30, 0.85))
+	_world_canvas.draw_string(FONT, Vector2(px - 34.0, ground_y - 89.0), "先鋒隊長", HORIZONTAL_ALIGNMENT_CENTER, 68.0, 12, Color("ffffff"))

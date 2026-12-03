@@ -277,6 +277,7 @@ jobs:
           CV_QA_PROFILE=content_r82 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r82_ux_gacha_ad_fix_test.gd
           CV_QA_PROFILE=content_r83 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r83_sidescroll_village_test.gd
           CV_QA_PROFILE=content_r84 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r84_hud_gacha_glow_test.gd
+          CV_QA_PROFILE=content_r85 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r85_painted_art_upgrade_test.gd
           "${GODOT_BIN}" --headless --fixed-fps 60 --path . res://scenes/debug/R31EndgameGate.tscn -- --qa-endgame=r31
           node tools/test_r32_loading_recovery.mjs
           node tools/test_r36_webgl_state_cache.cjs

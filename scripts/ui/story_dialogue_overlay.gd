@@ -3,6 +3,17 @@ extends CanvasLayer
 # R79: Visual-Novel Style Main Story Dialogue & Tactical Choice Overlay (mobile-scaled & responsive).
 
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
+const TRUE_ANIM := preload("res://scripts/animation/true_animation_library.gd")
+const STORY_ART_PATH := "res://assets/art/cover.png"
+
+const SPEAKER_SPRITES := {
+	"先鋒隊長": "hero_captain",
+	"回聲歌者": "hero_echo_singer",
+	"裂隙牧者": "hero_shepherd",
+	"燼脈爆破手": "hero_ember_grenadier",
+	"星穹狙擊手": "hero_rift_sniper",
+	"虛空織者": "hero_void_weaver",
+}
 
 signal chapter_battle_confirmed(chapter_id: String, choice_buff: String)
 
@@ -11,6 +22,7 @@ var _line_index: int = 0
 var _root_ctrl: Control
 var _panel: PanelContainer
 var _title_lbl: Label
+var _portrait_rect: TextureRect
 var _speaker_lbl: Label
 var _body_lbl: Label
 var _next_btn: Button
@@ -64,23 +76,47 @@ func _ready() -> void:
 	vbox.add_theme_constant_override("separation", 10)
 	_panel.add_child(vbox)
 
+	if ResourceLoader.exists(STORY_ART_PATH):
+		var stex := load(STORY_ART_PATH) as Texture2D
+		if stex != null:
+			var banner := TextureRect.new()
+			banner.name = "StoryBannerArt"
+			banner.texture = stex
+			banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			banner.custom_minimum_size = Vector2(0.0, 84.0)
+			banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			vbox.add_child(banner)
+
 	_title_lbl = Label.new()
 	_title_lbl.text = "★ 主線劇情：%s" % str(_chapter.get("name", ""))
 	_title_lbl.add_theme_font_size_override("font_size", 18)
 	_title_lbl.add_theme_color_override("font_color", Color("ffe38a"))
 	vbox.add_child(_title_lbl)
 
+	var sp_row := HBoxContainer.new()
+	sp_row.add_theme_constant_override("separation", 10)
+	_portrait_rect = TextureRect.new()
+	_portrait_rect.name = "StorySpeakerPortrait"
+	_portrait_rect.custom_minimum_size = Vector2(56.0, 56.0)
+	_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sp_row.add_child(_portrait_rect)
+	var txt_box := VBoxContainer.new()
+	txt_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt_box.add_theme_constant_override("separation", 4)
 	_speaker_lbl = Label.new()
 	_speaker_lbl.add_theme_font_size_override("font_size", 15)
 	_speaker_lbl.add_theme_color_override("font_color", Color("6fd4ff"))
-	vbox.add_child(_speaker_lbl)
-
+	txt_box.add_child(_speaker_lbl)
 	_body_lbl = Label.new()
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body_lbl.custom_minimum_size = Vector2(0.0, 76.0)
-	_body_lbl.add_theme_font_size_override("font_size", 16)
+	_body_lbl.custom_minimum_size = Vector2(0.0, 62.0)
+	_body_lbl.add_theme_font_size_override("font_size", 15)
 	_body_lbl.add_theme_color_override("font_color", Color("eef7ff"))
-	vbox.add_child(_body_lbl)
+	txt_box.add_child(_body_lbl)
+	sp_row.add_child(txt_box)
+	vbox.add_child(sp_row)
 
 	var nav_row := HBoxContainer.new()
 	nav_row.add_theme_constant_override("separation", 8)
@@ -138,7 +174,7 @@ func _apply_layout() -> void:
 		raw_vp = Vector2(393.0, 852.0)
 	var vp := MOBILE_TUNING.apply_web_canvas_scale(self, raw_vp, _root_ctrl)
 	var w := minf(vp.x - 32.0, 560.0)
-	var h := minf(vp.y - 48.0, 360.0)
+	var h := minf(vp.y - 48.0, 440.0)
 	_panel.size = Vector2(maxf(240.0, w), maxf(240.0, h))
 	_panel.position = Vector2((vp.x - _panel.size.x) * 0.5, (vp.y - _panel.size.y) * 0.5)
 
@@ -149,7 +185,13 @@ func _render_line() -> void:
 		return
 	var idx := clampi(_line_index, 0, lines.size() - 1)
 	var line: Dictionary = lines[idx]
-	_speaker_lbl.text = "【%s】　對話 %d/%d" % [str(line.get("speaker", "先鋒隊長")), idx + 1, lines.size()]
+	var speaker_name := str(line.get("speaker", "先鋒隊長"))
+	_speaker_lbl.text = "【%s】　對話 %d/%d" % [speaker_name, idx + 1, lines.size()]
+	if is_instance_valid(_portrait_rect):
+		var sid := str(SPEAKER_SPRITES.get(speaker_name, "hero_captain"))
+		var sf: SpriteFrames = TRUE_ANIM.get_sprite_frames(sid)
+		if sf != null and sf.has_animation(&"idle") and sf.get_frame_count(&"idle") > 0:
+			_portrait_rect.texture = sf.get_frame_texture(&"idle", 0)
 	_body_lbl.text = str(line.get("text", ""))
 	if idx >= lines.size() - 1:
 		_show_choices()

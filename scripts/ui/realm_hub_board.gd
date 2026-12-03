@@ -598,6 +598,17 @@ func _build_village_station(vprog: Dictionary) -> void:
 		var talb := VBoxContainer.new()
 		talb.add_theme_constant_override("separation", 5)
 		tal_card.add_child(talb)
+		if ResourceLoader.exists("res://assets/art/r85/banner_talent_tree.webp"):
+			var t_tex := load("res://assets/art/r85/banner_talent_tree.webp") as Texture2D
+			if t_tex != null:
+				var t_img := TextureRect.new()
+				t_img.name = "TalentBannerArt"
+				t_img.texture = t_tex
+				t_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				t_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				t_img.custom_minimum_size = Vector2(0.0, 82.0)
+				t_img.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				talb.add_child(t_img)
 		talb.add_child(_text("★ 先鋒天賦樹（猛攻／生存／財富 3 大系｜消耗殘響永久強化）", 13, Color("ffe38a")))
 		var any_tal_afford := false
 		for tal_chk in TALENT_TREE.all_talents():
@@ -810,6 +821,17 @@ func _build_portal_station(vlv: int) -> void:
 		var stbox := VBoxContainer.new()
 		stbox.add_theme_constant_override("separation", 5)
 		story_card.add_child(stbox)
+		if ResourceLoader.exists("res://assets/art/cover.png"):
+			var s_tex := load("res://assets/art/cover.png") as Texture2D
+			if s_tex != null:
+				var s_img := TextureRect.new()
+				s_img.name = "StoryCampaignBannerArt"
+				s_img.texture = s_tex
+				s_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				s_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				s_img.custom_minimum_size = Vector2(0.0, 86.0)
+				s_img.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				stbox.add_child(s_img)
 		stbox.add_child(_text("★ 主線劇情戰役（已通關 %d／%d 章｜含劇情對話與戰術抉擇）" % [MetaProgress.story_chapters_cleared.size(), STORY_CAMPAIGN.CHAPTERS.size()], 14, Color("ffe38a")))
 		var st_bar := ProgressBar.new()
 		st_bar.name = "StoryProgressBar"
