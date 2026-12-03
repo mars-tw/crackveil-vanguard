@@ -3,6 +3,7 @@ extends CanvasLayer
 # R83: Playable Side-Scrolling Outpost Village with Walkable Captain, Camera Follow, and 5 Quest NPCs.
 
 const NPC_CATALOG := preload("res://scripts/services/village_npc_catalog.gd")
+const VILLAGE_STORY := preload("res://scripts/services/village_story_link_catalog.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const TRUE_ANIM := preload("res://scripts/animation/true_animation_library.gd")
@@ -44,7 +45,10 @@ var _dlg_title: Label
 var _dlg_body: Label
 var _dlg_quest_lbl: Label
 var _dlg_claim_btn: Button
+var _dlg_side_quest_btn: Button
 var _dlg_action_btn: Button
+var _campfire_panel: PanelContainer
+var _campfire_box: VBoxContainer
 
 const WALK_SPEED := 340.0
 const INTERACT_RANGE := 96.0
@@ -108,6 +112,13 @@ func _ready() -> void:
 	_wallet_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	wallet_panel.add_child(_wallet_lbl)
 	top_bar.add_child(wallet_panel)
+
+	var campfire_btn := Button.new()
+	campfire_btn.name = "VillageCampfireBtn"
+	campfire_btn.text = "營火祝福"
+	campfire_btn.custom_minimum_size = Vector2(86.0, 40.0)
+	campfire_btn.pressed.connect(_open_campfire_panel)
+	top_bar.add_child(campfire_btn)
 
 	var exit_btn := Button.new()
 	exit_btn.name = "VillageExitBtn"
@@ -219,6 +230,13 @@ func _ready() -> void:
 	_dlg_claim_btn.pressed.connect(_on_claim_npc_quest)
 	dv.add_child(_dlg_claim_btn)
 
+	_dlg_side_quest_btn = Button.new()
+	_dlg_side_quest_btn.name = "NpcStorySideQuestBtn"
+	_dlg_side_quest_btn.visible = false
+	_dlg_side_quest_btn.custom_minimum_size = Vector2(0.0, 42.0)
+	_dlg_side_quest_btn.pressed.connect(_on_claim_story_side_quest)
+	dv.add_child(_dlg_side_quest_btn)
+
 	var btn_row := HBoxContainer.new()
 	btn_row.add_theme_constant_override("separation", 8)
 	_dlg_action_btn = Button.new()
@@ -237,6 +255,16 @@ func _ready() -> void:
 		_dlg_panel.visible = false)
 	btn_row.add_child(close_dlg)
 	dv.add_child(btn_row)
+
+	# R87: Campfire Pre-Battle Buff Drawer
+	_campfire_panel = PanelContainer.new()
+	_campfire_panel.name = "CampfireBuffPanel"
+	_campfire_panel.visible = false
+	_campfire_panel.add_theme_stylebox_override("panel", dst)
+	_root_ctrl.add_child(_campfire_panel)
+	_campfire_box = VBoxContainer.new()
+	_campfire_box.add_theme_constant_override("separation", 8)
+	_campfire_panel.add_child(_campfire_box)
 
 	if get_viewport() != null and not get_viewport().size_changed.is_connected(_apply_layout):
 		get_viewport().size_changed.connect(_apply_layout)
@@ -274,15 +302,66 @@ func _apply_layout() -> void:
 	var vp := MOBILE_TUNING.apply_web_canvas_scale(self, raw_vp, _root_ctrl)
 	var dw := minf(vp.x - 28.0, 500.0)
 	var dh := minf(vp.y - 170.0, 320.0)
-	_dlg_panel.size = Vector2(maxf(240.0, dw), maxf(220.0, dh))
+	_dlg_panel.size = Vector2(maxf(240.0, dw), maxf(240.0, dh + 36.0))
 	_dlg_panel.position = Vector2((vp.x - _dlg_panel.size.x) * 0.5, maxf(64.0, (vp.y - _dlg_panel.size.y) * 0.45))
+	if is_instance_valid(_campfire_panel):
+		_campfire_panel.size = Vector2(maxf(240.0, dw), maxf(240.0, dh))
+		_campfire_panel.position = Vector2((vp.x - _campfire_panel.size.x) * 0.5, maxf(64.0, (vp.y - _campfire_panel.size.y) * 0.45))
 
 func _refresh_wallet() -> void:
 	if not is_instance_valid(_wallet_lbl):
 		return
 	var mp := get_node_or_null("/root/MetaProgress")
 	if mp != null:
-		_wallet_lbl.text = "前哨村莊｜殘響 %d｜契約券 %d｜核心 %d" % [int(mp.shards), int(mp.summon_tickets), int(mp.forge_cores)]
+		var tier := VILLAGE_STORY.current_reconstruction_tier(mp.story_chapters_cleared)
+		var cb: Dictionary = mp.get_active_campfire_buff_def() if mp.has_method("get_active_campfire_buff_def") else {}
+		var buff_txt := "｜祝福:%s" % str(cb.get("name", "")) if not cb.is_empty() else ""
+		_wallet_lbl.text = "Lv.%d %s（主線 %d/6）｜殘響 %d｜券 %d%s" % [int(tier.level), str(tier.name), mp.story_chapters_cleared.size(), int(mp.shards), int(mp.summon_tickets), buff_txt]
+
+
+func _open_campfire_panel() -> void:
+	if not is_instance_valid(_campfire_panel) or not is_instance_valid(_campfire_box):
+		return
+	_dlg_panel.visible = false
+	for ch in _campfire_box.get_children():
+		_campfire_box.remove_child(ch)
+		ch.queue_free()
+	var mp := get_node_or_null("/root/MetaProgress")
+	var cleared: Array = mp.story_chapters_cleared if mp != null else []
+	var tier := VILLAGE_STORY.current_reconstruction_tier(cleared)
+	var title := Label.new()
+	title.text = "★ 前哨營火祝福（村莊 Lv.%d・%s）" % [int(tier.level), str(tier.name)]
+	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_color_override("font_color", Color("ffe38a"))
+	_campfire_box.add_child(title)
+	var sub := Label.new()
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.text = str(tier.desc)
+	sub.add_theme_font_size_override("font_size", 13)
+	sub.add_theme_color_override("font_color", Color("c9e3f5"))
+	_campfire_box.add_child(sub)
+	for b in VILLAGE_STORY.all_campfire_buffs():
+		var bid := str(b.id)
+		var unlocked := VILLAGE_STORY.is_campfire_buff_unlocked(bid, cleared)
+		var active := mp != null and str(mp.active_campfire_buff) == bid
+		var btn := Button.new()
+		btn.name = "CampfireBuff_" + bid
+		btn.custom_minimum_size = Vector2(0.0, 42.0)
+		btn.disabled = not unlocked
+		btn.text = ("✓ 生效中：%s" % str(b.name)) if active else ("%s（%s）" % [str(b.name), str(b.desc)])
+		btn.pressed.connect(func():
+			if mp != null and mp.has_method("select_campfire_buff"):
+				mp.select_campfire_buff(bid)
+			_refresh_wallet()
+			_open_campfire_panel())
+		_campfire_box.add_child(btn)
+	var cbtn := Button.new()
+	cbtn.name = "CampfireCloseBtn"
+	cbtn.text = "關閉營火"
+	cbtn.custom_minimum_size = Vector2(0.0, 38.0)
+	cbtn.pressed.connect(func(): _campfire_panel.visible = false)
+	_campfire_box.add_child(cbtn)
+	_campfire_panel.visible = true
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
@@ -387,16 +466,41 @@ func open_npc_dialogue(npc_id: String) -> void:
 	if is_instance_valid(_dlg_portrait):
 		var p_sid := str(NPC_SPRITE_IDS.get(active_npc_id, "hero_captain"))
 		_dlg_portrait.texture = _get_anim_frame(p_sid, &"idle", 0.0)
-	_dlg_body.text = str(npc.greeting)
+	var cleared_ch: Array = mp.story_chapters_cleared if mp != null else []
+	_dlg_body.text = VILLAGE_STORY.dynamic_npc_greeting(active_npc_id, str(npc.greeting), cleared_ch)
 	var rw_txt := "獎勵：殘響+%d・券+%d・核+%d" % [int(q.get("shards", 0)), int(q.get("tickets", 0)), int(q.get("cores", 0))]
 	var status_txt := "✓ 任務已完成（獎勵已領取）" if claimed else ("★ 任務達成！點擊下方領取獎勵" if ready else "進行中：%s" % str(q.get("desc", "")))
 	_dlg_quest_lbl.text = "%s\n%s\n%s" % [str(q.get("title", "")), status_txt, rw_txt]
 	_dlg_claim_btn.visible = not claimed
 	_dlg_claim_btn.disabled = not ready
 	_dlg_claim_btn.text = "✓ 完成任務・領取獎勵" if ready else "任務進行中（達成後可領）"
+	# R87: Story-Linked Side Quest per NPC
+	var sq := VILLAGE_STORY.side_quest_for_npc(active_npc_id)
+	if is_instance_valid(_dlg_side_quest_btn):
+		if sq.is_empty():
+			_dlg_side_quest_btn.visible = false
+		else:
+			var sqid := str(sq.id)
+			var sq_claimed: bool = mp != null and mp.story_side_quests_claimed.has(sqid)
+			var sq_ready: bool = mp != null and mp.has_method("is_story_side_quest_ready") and bool(mp.is_story_side_quest_ready(sqid))
+			_dlg_side_quest_btn.visible = not sq_claimed
+			_dlg_side_quest_btn.disabled = not sq_ready
+			_dlg_side_quest_btn.text = "★ 領取%s（殘響+%d・券+%d）" % [str(sq.title), int(sq.shards), int(sq.tickets)] if sq_ready else "%s（需通關對應主線）" % str(sq.title)
 	_dlg_action_btn.text = str(npc.get("action_label", "前往功能 ▶"))
+	if is_instance_valid(_campfire_panel):
+		_campfire_panel.visible = false
 	_dlg_panel.visible = true
 	_refresh_wallet()
+
+
+func _on_claim_story_side_quest() -> void:
+	var sq := VILLAGE_STORY.side_quest_for_npc(active_npc_id)
+	if sq.is_empty():
+		return
+	var mp := get_node_or_null("/root/MetaProgress")
+	if mp != null and mp.has_method("claim_story_side_quest"):
+		mp.claim_story_side_quest(str(sq.id))
+	open_npc_dialogue(active_npc_id)
 
 func _on_claim_npc_quest() -> void:
 	var npc := NPC_CATALOG.npc_by_id(active_npc_id)

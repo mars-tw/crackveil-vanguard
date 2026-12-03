@@ -1949,6 +1949,10 @@ func get_outgoing_damage_multiplier(source: Node = null) -> float:
 	if active_starting_node=="bond_rail" and is_instance_valid(squad_manager) and squad_manager.has_active_bond("bond_void_rail"):
 		multiplier*=1.12 if is_instance_valid(player) and player.velocity.length()>10 else 0.85
 	multiplier *= get_combo_fever_damage_mult()
+	if MetaProgress != null and MetaProgress.has_method("get_active_campfire_buff_def"):
+		var cb := MetaProgress.get_active_campfire_buff_def()
+		if not cb.is_empty():
+			multiplier *= float(cb.get("dmg_mult", 1.0))
 	return multiplier
 
 func get_combo_fever_tier() -> int:

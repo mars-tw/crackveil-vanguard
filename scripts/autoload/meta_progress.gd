@@ -52,6 +52,7 @@ const SPIRE_BOARD := preload("res://scripts/services/spire_board_catalog.gd")
 const STORY_CAMPAIGN := preload("res://scripts/services/story_campaign_catalog.gd")
 const TALENT_TREE := preload("res://scripts/services/talent_tree_catalog.gd")
 const VILLAGE_NPC := preload("res://scripts/services/village_npc_catalog.gd")
+const VILLAGE_STORY := preload("res://scripts/services/village_story_link_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -165,6 +166,8 @@ var story_chapters_cleared: Array[String] = []
 var talent_levels: Dictionary = {}
 var village_npc_talked: Array[String] = []
 var village_npc_quests_claimed: Array[String] = []
+var active_campfire_buff: String = ""
+var story_side_quests_claimed: Array[String] = []
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -388,6 +391,12 @@ func load_progress() -> void:
 		var vq_s := str(vq_v)
 		if vq_s != "" and not village_npc_quests_claimed.has(vq_s):
 			village_npc_quests_claimed.append(vq_s)
+	active_campfire_buff = str(config.get_value("r87", "active_campfire_buff", ""))
+	story_side_quests_claimed.clear()
+	for sq_v in config.get_value("r87", "story_side_quests_claimed", []):
+		var sq_s := str(sq_v)
+		if sq_s != "" and not story_side_quests_claimed.has(sq_s):
+			story_side_quests_claimed.append(sq_s)
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -558,6 +567,8 @@ func save_progress() -> bool:
 	config.set_value("r79", "talent_levels", talent_levels)
 	config.set_value("r83", "village_npc_talked", village_npc_talked)
 	config.set_value("r83", "village_npc_quests_claimed", village_npc_quests_claimed)
+	config.set_value("r87", "active_campfire_buff", active_campfire_buff)
+	config.set_value("r87", "story_side_quests_claimed", story_side_quests_claimed)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -778,6 +789,10 @@ func get_relic_bonuses() -> Dictionary:
 	for k in tal_b.keys():
 		if total.has(k):
 			total[k] = float(total[k]) + float(tal_b[k])
+	var recon := VILLAGE_STORY.current_reconstruction_tier(story_chapters_cleared)
+	for rk in ["damage", "max_hp", "crit_chance"]:
+		if total.has(rk):
+			total[rk] = float(total[rk]) + float(recon.get(rk, 0.0))
 	return total
 
 
@@ -1030,6 +1045,8 @@ func _reset_runtime_defaults() -> void:
 	talent_levels.clear()
 	village_npc_talked.clear()
 	village_npc_quests_claimed.clear()
+	active_campfire_buff = ""
+	story_side_quests_claimed.clear()
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -2050,6 +2067,51 @@ func claim_village_npc_quest(quest_id: String) -> Dictionary:
 	save_progress()
 	progress_changed.emit()
 	return {"ok": true, "id": quest_id, "shards": sr, "tickets": tr, "cores": cr}
+
+
+# --- R87: Story-Linked Village Campfire Buffs & Story Side-Quests ---
+func select_campfire_buff(buff_id: String) -> Dictionary:
+	if not VILLAGE_STORY.is_campfire_buff_unlocked(buff_id, story_chapters_cleared):
+		return {"ok": false, "reason": "locked"}
+	active_campfire_buff = buff_id
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "buff": VILLAGE_STORY.campfire_buff_by_id(buff_id)}
+
+
+func get_active_campfire_buff_def() -> Dictionary:
+	if active_campfire_buff == "":
+		return {}
+	if not VILLAGE_STORY.is_campfire_buff_unlocked(active_campfire_buff, story_chapters_cleared):
+		return {}
+	return VILLAGE_STORY.campfire_buff_by_id(active_campfire_buff)
+
+
+func is_story_side_quest_ready(sq_id: String) -> bool:
+	if story_side_quests_claimed.has(sq_id):
+		return false
+	var sq := VILLAGE_STORY.side_quest_by_id(sq_id)
+	if sq.is_empty():
+		return false
+	var req := str(sq.get("req_chapter", ""))
+	return req == "" or story_chapters_cleared.has(req)
+
+
+func claim_story_side_quest(sq_id: String) -> Dictionary:
+	if not is_story_side_quest_ready(sq_id):
+		return {"ok": false}
+	var sq := VILLAGE_STORY.side_quest_by_id(sq_id)
+	var sr := int(sq.get("shards", 0))
+	var tr := int(sq.get("tickets", 0))
+	var cr := int(sq.get("cores", 0))
+	story_side_quests_claimed.append(sq_id)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "id": sq_id, "shards": sr, "tickets": tr, "cores": cr}
 
 
 func _equip_array_for_category(cat: String) -> Array[String]:
