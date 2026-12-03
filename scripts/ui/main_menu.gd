@@ -121,6 +121,17 @@ func _on_viewport_size_changed() -> void:
 
 
 func _process(delta: float) -> void:
+	if quick_hub_grid != null and is_instance_valid(quick_hub_grid):
+		var qg := quick_hub_grid.get_node_or_null("QuickGachaBtn") as Button
+		if qg != null:
+			var ad_rem := MetaProgress.remaining_ad_rewards_today() if MetaProgress != null and MetaProgress.has_method("remaining_ad_rewards_today") else 0
+			if ad_rem > 0:
+				var p := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.005)
+				qg.text = "★ 抽卡召喚(%d)" % ad_rem
+				qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
+			else:
+				qg.text = "★ 抽卡召喚"
+				qg.self_modulate = Color.WHITE
 	_layout_watch_timer += delta
 	if _layout_watch_timer < 0.15:
 		return

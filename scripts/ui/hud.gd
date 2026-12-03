@@ -36,6 +36,10 @@ var time_label: Label
 var score_label: Label
 var pause_button: Button
 var hud_village_button: Button
+var hud_gacha_button: Button
+var _gacha_glow_time: float = 0.0
+var _gacha_glow_style: StyleBoxFlat
+var _gacha_normal_style: StyleBoxFlat
 var dash_button: Button
 var _last_hud_layout_sig: String = ""
 var _hud_layout_watch_timer: float = 0.0
@@ -266,6 +270,7 @@ func _process(_delta: float) -> void:
 	_sync_exp_caption()
 	_sync_hp_bar()
 	_maybe_show_stage_title()
+	_update_hud_gacha_glow(_delta)
 	var blocked := get_tree().paused or not GameManager.game_running
 	if blocked and not touch_input_blocked:
 		_reset_touch_input()
@@ -526,6 +531,37 @@ func _build_ui() -> void:
 		GameManager.set_manual_pause(true)
 		_show_pause_tab("village"))
 	root.add_child(hud_village_button)
+
+	hud_gacha_button = Button.new()
+	hud_gacha_button.name = "HudGachaButton"
+	hud_gacha_button.text = "★抽卡"
+	hud_gacha_button.clip_text = true
+	hud_gacha_button.anchor_left = 1.0
+	hud_gacha_button.anchor_right = 1.0
+	hud_gacha_button.offset_left = -246.0
+	hud_gacha_button.offset_right = -176.0
+	hud_gacha_button.offset_top = 10.0
+	hud_gacha_button.offset_bottom = 50.0
+	_gacha_normal_style = StyleBoxFlat.new()
+	_gacha_normal_style.bg_color = Color(0.08, 0.14, 0.24, 0.90)
+	_gacha_normal_style.border_color = Color(0.45, 0.72, 0.95, 0.80)
+	_gacha_normal_style.set_border_width_all(1)
+	_gacha_normal_style.set_corner_radius_all(8)
+	_gacha_glow_style = StyleBoxFlat.new()
+	_gacha_glow_style.bg_color = Color(0.24, 0.16, 0.04, 0.95)
+	_gacha_glow_style.border_color = Color("ffcf5c")
+	_gacha_glow_style.set_border_width_all(2)
+	_gacha_glow_style.set_corner_radius_all(8)
+	_gacha_glow_style.shadow_color = Color(1.0, 0.82, 0.25, 0.65)
+	_gacha_glow_style.shadow_size = 6
+	hud_gacha_button.add_theme_stylebox_override("normal", _gacha_normal_style)
+	hud_gacha_button.pressed.connect(func():
+		_reset_touch_input()
+		GameManager.set_manual_pause(true)
+		_show_pause_tab("village")
+		if pause_village_board != null and is_instance_valid(pause_village_board) and pause_village_board.has_method("set_tab"):
+			pause_village_board.set_tab("gacha"))
+	root.add_child(hud_gacha_button)
 
 	dash_button = Button.new()
 	dash_button.name = "DashButton"
@@ -1117,6 +1153,25 @@ func _build_pause_village_page() -> void:
 	pause_village_page.add_child(board)
 
 
+func _update_hud_gacha_glow(delta: float) -> void:
+	if hud_gacha_button == null or not is_instance_valid(hud_gacha_button):
+		return
+	var ad_rem := MetaProgress.remaining_ad_rewards_today() if MetaProgress != null and MetaProgress.has_method("remaining_ad_rewards_today") else 0
+	if ad_rem > 0:
+		_gacha_glow_time += delta
+		var pulse := 0.5 + 0.5 * sin(_gacha_glow_time * 5.0)
+		hud_gacha_button.text = "★抽卡"
+		if _gacha_glow_style != null:
+			_gacha_glow_style.border_color = Color("ffcf5c").lerp(Color("fff6b8"), pulse)
+			hud_gacha_button.add_theme_stylebox_override("normal", _gacha_glow_style)
+		hud_gacha_button.self_modulate = Color(1.0 + 0.22 * pulse, 0.96 + 0.16 * pulse, 0.78 + 0.14 * pulse, 1.0)
+	else:
+		hud_gacha_button.text = "抽卡"
+		if _gacha_normal_style != null:
+			hud_gacha_button.add_theme_stylebox_override("normal", _gacha_normal_style)
+		hud_gacha_button.self_modulate = Color.WHITE
+
+
 func _show_pause_tab(tab_id: String) -> void:
 	pause_active_tab = tab_id
 	if pause_settings_page != null:
@@ -1448,6 +1503,17 @@ func _apply_responsive_layout() -> void:
 		if MetaProgress != null and MetaProgress.has_method("get_village_badges"):
 			var tot_b := int(MetaProgress.get_village_badges().get("total_claimable", 0))
 			hud_village_button.text = "村莊(%d)" % tot_b if tot_b > 0 else "村莊"
+	if hud_gacha_button != null and hud_village_button != null:
+		hud_gacha_button.anchor_left = 1.0
+		hud_gacha_button.anchor_right = 1.0
+		var g_width: float = max(touch_height, 76.0) if mobile else 72.0
+		hud_gacha_button.offset_right = hud_village_button.offset_left - 8.0
+		hud_gacha_button.offset_left = hud_gacha_button.offset_right - g_width
+		hud_gacha_button.offset_top = pause_button.offset_top
+		hud_gacha_button.offset_bottom = pause_button.offset_bottom
+		hud_gacha_button.visible = pause_button.visible
+		hud_gacha_button.disabled = pause_button.disabled
+		_update_hud_gacha_glow(0.0)
 
 	var overlay_width: float = min(viewport_size.x - safe_l - safe_r - (20.0 if mobile else 48.0), 560.0 if mobile else 580.0)
 	var overlay_height: float = min(viewport_size.y - safe_t - safe_b - (16.0 if mobile else 44.0), 740.0 if mobile else 640.0)
@@ -1827,6 +1893,13 @@ func _apply_phone_battle_layout(view: Vector2, phone: bool) -> void:
 		hud_village_button.add_theme_font_size_override("font_size", 13)
 		hud_village_button.position = Vector2(view.x - 64 - safe_r, top + 66)
 		hud_village_button.size = Vector2(56, 44)
+	if hud_gacha_button != null:
+		hud_gacha_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		hud_gacha_button.custom_minimum_size = Vector2(56, 44)
+		hud_gacha_button.add_theme_font_size_override("font_size", 13)
+		hud_gacha_button.position = Vector2(view.x - 64 - safe_r - 66, top + 66)
+		hud_gacha_button.size = Vector2(56, 44)
+		_update_hud_gacha_glow(0.0)
 	active_ability_button.custom_minimum_size = Vector2.ONE * MOBILE_TUNING.ability_button_size(view)
 	active_ability_button.add_theme_font_size_override("font_size", 24)
 	# Reducing a font/minimum does not shrink a Control that already grew.
