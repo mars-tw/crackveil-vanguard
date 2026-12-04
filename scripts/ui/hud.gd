@@ -1570,8 +1570,8 @@ func _apply_responsive_layout() -> void:
 			hud_ad_button.disabled = pause_button.disabled
 		_update_hud_gacha_glow(0.0)
 
-	var overlay_width: float = min(viewport_size.x - safe_l - safe_r - (20.0 if mobile else 48.0), 560.0 if mobile else 580.0)
-	var overlay_height: float = min(viewport_size.y - safe_t - safe_b - (16.0 if mobile else 44.0), 740.0 if mobile else 640.0)
+	var overlay_width: float = (viewport_size.x - safe_l - safe_r - 24.0) if portrait else min(viewport_size.x - safe_l - safe_r - (20.0 if mobile else 48.0), 560.0 if mobile else 580.0)
+	var overlay_height: float = (viewport_size.y - safe_t - safe_b - 48.0) if portrait else min(viewport_size.y - safe_t - safe_b - (16.0 if mobile else 44.0), 740.0 if mobile else 640.0)
 	var compact_land := mobile and not portrait and overlay_height < 420.0
 	if pause_overlay != null:
 		pause_overlay.anchor_left = 0.5

@@ -76,10 +76,10 @@ func _ready() -> void:
 			pst.texture_margin_right = 36.0
 			pst.texture_margin_top = 36.0
 			pst.texture_margin_bottom = 36.0
-			pst.content_margin_left = 22.0
-			pst.content_margin_right = 22.0
-			pst.content_margin_top = 20.0
-			pst.content_margin_bottom = 20.0
+			pst.content_margin_left = 26.0
+			pst.content_margin_right = 26.0
+			pst.content_margin_top = 34.0
+			pst.content_margin_bottom = 26.0
 			_panel.add_theme_stylebox_override("panel", pst)
 	if not _panel.has_theme_stylebox_override("panel"):
 		var st := StyleBoxFlat.new()
