@@ -1,23 +1,32 @@
 ; Engine configuration file.
-; It is best edited using the editor UI and not directly,
+; It's best edited using the editor UI and not directly,
 ; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
+
+[admob]
+
+general/android/app_id="ca-app-pub-7093461193478903~3101676480"
+general/ios/app_id="ca-app-pub-7093461193478903~9609702526"
+
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
 config/name="Crackveil Vanguard"
-run/main_scene="res://scenes/ui/MainMenu.tscn"
 config/version="1.0.0-content-r90"
-config/build_date="2026-12-02"
-config/features=PackedStringArray("4.2")
-config/icon="res://web/icons/icon_512x512.png"
-boot_splash/image="res://assets/art/r33/r33_keyart.png"
-boot_splash/show_image=true
-boot_splash/stretch_mode=5
-boot_splash/use_filter=true
-boot_splash/fullsize=true
+run/main_scene="res://scenes/ui/MainMenu.tscn"
+config/features=PackedStringArray("4.7")
 boot_splash/bg_color=Color(0.015, 0.027, 0.059, 1)
+boot_splash/image="res://assets/art/r33/r33_keyart.png"
+config/icon="res://web/icons/icon_512x512.png"
+config/build_date="2026-12-02"
 
 [autoload]
 
@@ -27,6 +36,7 @@ EntityFactory="*res://scripts/autoload/entity_factory.gd"
 MetaProgress="*res://scripts/autoload/meta_progress.gd"
 AchievementProgress="*res://scripts/autoload/achievement_progress.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
+AdMobService="*res://scripts/autoload/admob_service.gd"
 
 [display]
 
@@ -36,6 +46,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/admob/plugin.cfg")
+
 [gui]
 
 theme/custom="res://assets/fonts/default_theme.tres"
@@ -44,5 +58,4 @@ theme/custom="res://assets/fonts/default_theme.tres"
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-
 textures/vram_compression/import_etc2_astc=true

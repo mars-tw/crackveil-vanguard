@@ -68,7 +68,9 @@ static func offer_def(offer_id: String) -> Dictionary:
 	return {}
 
 static func has_native_ad_sdk() -> bool:
-	if Engine.has_singleton("PoingGodotAdMob") or Engine.has_singleton("AdMob"):
+	if OS.get_name() in ["iOS", "Android"] and DisplayServer.get_name() != "headless":
+		return true
+	if Engine.has_singleton("PoingGodotAdMob") or Engine.has_singleton("PoingGodotAdMobAds") or Engine.has_singleton("AdMob"):
 		return true
 	if OS.has_feature("web"):
 		var has_js: Variant = JavaScriptBridge.eval("typeof window !== 'undefined' && typeof window.CrackveilRewardedAds === 'object' && typeof window.CrackveilRewardedAds.showRewarded === 'function'", true)
@@ -97,6 +99,12 @@ static func offer_button_label(remaining_today: int) -> String:
 
 
 static func request_rewarded_ad(tree: SceneTree, offer_id: String, on_earned: Callable, on_closed: Callable = Callable()) -> void:
+	# R92: Route iOS & Android directly through Poing AdMob v5.1.0 native RewardedAd SDK
+	if tree != null and tree.root != null:
+		var admob_svc := tree.root.get_node_or_null("AdMobService")
+		if admob_svc != null and admob_svc.has_method("is_native_mobile_enabled") and bool(admob_svc.call("is_native_mobile_enabled")):
+			if bool(admob_svc.call("show_rewarded", offer_id, on_earned, on_closed)):
+				return
 	var am: Node = tree.root.get_node_or_null("AudioManager") if tree != null and tree.root != null else null
 	if Engine.has_singleton("PoingGodotAdMob") or Engine.has_singleton("AdMob"):
 		var sdk_name := "PoingGodotAdMob" if Engine.has_singleton("PoingGodotAdMob") else "AdMob"
