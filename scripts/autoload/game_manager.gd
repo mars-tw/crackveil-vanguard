@@ -694,6 +694,8 @@ func _save_campaign() -> bool:
 
 
 func start_next_stage() -> void:
+	if MetaProgress != null and MetaProgress.has_method("sync_hero_level"):
+		MetaProgress.sync_hero_level(level, xp, xp_required)
 	var next_id := STAGE_CATALOG.get_next_stage_id(selected_stage_id)
 	if next_id == "":
 		return_to_world_map()
@@ -743,9 +745,9 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	kills = 0
 	gold = wallet_gold
 	gold_earned = 0
-	level = 1
-	xp = 0
-	xp_required = 24
+	level = maxi(1, int(MetaProgress.persistent_hero_level)) if MetaProgress != null else 1
+	xp = maxi(0, int(MetaProgress.persistent_hero_xp)) if MetaProgress != null and level > 1 else 0
+	xp_required = maxi(24, int(MetaProgress.persistent_hero_xp_required)) if MetaProgress != null and level > 1 else 24
 	stats_timer = 0.0
 	touch_move_vector = Vector2.ZERO
 	upgrade_counts.clear()
@@ -1677,6 +1679,8 @@ func _try_request_pending_level_up() -> bool:
 	xp -= xp_required
 	level += 1
 	xp_required = int(round(float(xp_required) * 1.25 + 5.0))
+	if MetaProgress != null and MetaProgress.has_method("sync_hero_level"):
+		MetaProgress.sync_hero_level(level, xp, xp_required)
 	level_flash_requested.emit()
 	_request_level_up()
 	return true

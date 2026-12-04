@@ -173,6 +173,9 @@ var saved_run_snapshot: Dictionary = {}
 var perfect_dodges_total: int = 0
 var best_combo_streak: int = 0
 var elite_bounties_claimed: Array[String] = []
+var persistent_hero_level: int = 1
+var persistent_hero_xp: int = 0
+var persistent_hero_xp_required: int = 24
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -434,6 +437,9 @@ func load_progress() -> void:
 		var eb_s := str(eb_v)
 		if eb_s != "" and not elite_bounties_claimed.has(eb_s):
 			elite_bounties_claimed.append(eb_s)
+	persistent_hero_level = maxi(1, int(config.get_value("r90", "persistent_hero_level", 1)))
+	persistent_hero_xp = maxi(0, int(config.get_value("r90", "persistent_hero_xp", 0)))
+	persistent_hero_xp_required = maxi(24, int(config.get_value("r90", "persistent_hero_xp_required", 24)))
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -610,6 +616,9 @@ func save_progress() -> bool:
 	config.set_value("r89", "perfect_dodges_total", perfect_dodges_total)
 	config.set_value("r89", "best_combo_streak", best_combo_streak)
 	config.set_value("r89", "elite_bounties_claimed", elite_bounties_claimed)
+	config.set_value("r90", "persistent_hero_level", persistent_hero_level)
+	config.set_value("r90", "persistent_hero_xp", persistent_hero_xp)
+	config.set_value("r90", "persistent_hero_xp_required", persistent_hero_xp_required)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -1092,6 +1101,9 @@ func _reset_runtime_defaults() -> void:
 	perfect_dodges_total = 0
 	best_combo_streak = 0
 	elite_bounties_claimed.clear()
+	persistent_hero_level = 1
+	persistent_hero_xp = 0
+	persistent_hero_xp_required = 24
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -2238,6 +2250,17 @@ func claim_elite_bounty(bid: String) -> Dictionary:
 	save_progress()
 	progress_changed.emit()
 	return {"ok": true, "id": bid, "shards": sr, "tickets": tr, "cores": cr}
+
+
+# --- R90: Persistent Hero Level & XP Across Stage Transitions ---
+func sync_hero_level(lv: int, cur_xp: int, req_xp: int) -> void:
+	var next_lv := maxi(persistent_hero_level, maxi(1, lv))
+	var changed := next_lv != persistent_hero_level or cur_xp != persistent_hero_xp or req_xp != persistent_hero_xp_required
+	persistent_hero_level = next_lv
+	persistent_hero_xp = maxi(0, cur_xp)
+	persistent_hero_xp_required = maxi(24, req_xp)
+	if changed:
+		save_progress()
 
 
 func _equip_array_for_category(cat: String) -> Array[String]:
