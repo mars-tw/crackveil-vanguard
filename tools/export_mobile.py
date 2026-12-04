@@ -73,8 +73,9 @@ def verify_android(apk, aab, config, sdk, jdk, bundletool):
     identity = "package: name='%s' versionCode='%d' versionName='%s'" % (config["appId"], int(config["nativeBuild"]), version_name)
     if identity not in badging or "targetSdkVersion:'36'" not in badging or "application-debuggable" in badging:
         raise ValueError("APK identity/version/target/release mismatch")
-    if "uses-permission: name='android.permission.INTERNET'" in badging:
-        raise ValueError("Offline game unexpectedly requests INTERNET")
+    # R92 起內建 AdMob 激勵廣告，必須連網；原本「離線遊戲不得要求 INTERNET」的規則反過來。
+    if "uses-permission: name='android.permission.INTERNET'" not in badging:
+        raise ValueError("Ad-supported game must request INTERNET for AdMob rewarded ads")
     java = jdk / "bin" / ("java.exe" if os.name == "nt" else "java")
     xml = ET.fromstring(run([java, "-jar", bundletool, "dump", "manifest", "--bundle=" + str(aab_argument), "--module=base"]))
     ns = "{http://schemas.android.com/apk/res/android}"

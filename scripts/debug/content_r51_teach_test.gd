@@ -333,16 +333,20 @@ func _template_checks(arena: Node, squad: Node) -> Dictionary:
 		# The template picks the switch up on its next frame.
 		await process_frame
 		var frames := 1
+		# R93：戰鬥命中的頓格（Engine.time_scale 0.18）讓同樣 0.3 秒的遊戲時間多佔幾格，
+		# 改用遊戲時間（縮放後的 delta）量；門檻不變，仍是 60fps 下 16～22 格（0.267～0.367 秒）。
+		var game_seconds := get_root().get_process_delta_time()
 		var midway := false
 		while template.morph_progress() < 1.0 and frames < 60:
 			await process_frame
 			frames += 1
+			game_seconds += get_root().get_process_delta_time()
 			if frames == 9:
 				var points: PackedVector2Array = template.current_points()
 				var target: PackedVector2Array = TEMPLATE.shape_points(id)
 				midway = points[0].distance_to(target[0]) > 1.0 or points[12].distance_to(target[12]) > 1.0
-		morphs[id] = {"frames": frames, "seconds": snappedf(frames / 60.0, 0.01), "midway": midway}
-		check(frames >= 16 and frames <= 22, "%s morph takes about 0.3 s (%d frames)" % [id, frames])
+		morphs[id] = {"frames": frames, "seconds": snappedf(game_seconds, 0.001), "midway": midway}
+		check(game_seconds >= 16.0 / 60.0 - 0.001 and game_seconds <= 22.0 / 60.0 + 0.001, "%s morph takes about 0.3 s of game time (%d frames, %.3f s)" % [id, frames, game_seconds])
 		check(midway, "%s morph passes through in-between shapes" % id)
 		check(template.probe().shape == id, "template now shows %s" % id)
 		var settled: int = template.redraws

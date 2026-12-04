@@ -1,4 +1,5 @@
 extends Node
+const RELEASE_VERSION := preload("res://scripts/debug/release_version_contract.gd")
 
 const BACKGROUND_SCRIPT := preload("res://scripts/arena/r34_world_background.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
@@ -120,8 +121,8 @@ func _test_hero10_content_and_bonds() -> bool:
 		_fail("bond did not deactivate immediately on member death")
 		return false
 	manager.queue_free()
-	if str(ProjectSettings.get_setting("application/config/version", "")) not in ["0.93.0-content-r64"]:
-		_fail("R34/R5 release version drifted")
+	if not RELEASE_VERSION.is_consistent():
+		_fail("R34/R5 release version drifted: " + RELEASE_VERSION.label())
 		return false
 	if not is_equal_approx(float(R24_ORBIT_WEAPON.get("sprite_scale")), 1.09) or not is_equal_approx(float(R24_BOOMERANG_WEAPON.get("sprite_scale")), 1.18):
 		_fail("R24 orbit/boomerang readability scale drifted")
@@ -658,9 +659,23 @@ func _test_ui_spacing_at_size(spec: Dictionary) -> bool:
 	viewport.add_child(menu)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if not _assert_adjacent_gap([menu.start_button, menu.guide_button, menu.meta_button, menu.achievements_button, menu.settings_button], true, 8.0, "main menu %s" % str(size)):
+	# R93：R69 起主選單只留「開始遊戲」、快捷 2×2（抽卡／補給／主線／天賦）與底列（前哨村莊／逛村莊／設定），
+	# 玩法、殘響、成就與種子列收進其他入口並隱藏。檢查對象改成畫面上真的看得到的按鈕：
+	# 上下相鄰的列間距 ≥8px、同列左右間距 ≥8px、每顆都在畫面內且 ≥44px，而且一定看得到「設定」。
+	var menu_rows := _visible_menu_rows(menu)
+	var menu_stack: Array = []
+	var menu_buttons: Array = []
+	for row in menu_rows:
+		menu_stack.append(row[0])
+		menu_buttons.append_array(row)
+		if not _assert_adjacent_gap(row, false, 8.0, "main menu row %s" % str(size)):
+			return false
+	if not menu_buttons.has(menu.settings_button) or not menu_buttons.has(menu.start_button):
+		_fail("main menu %s lost its start or settings button" % str(size))
 		return false
-	if not _assert_reachable([menu.start_button, menu.guide_button, menu.meta_button, menu.achievements_button, menu.settings_button, menu.seed_input, menu.seed_start_button], size, "main menu %s" % str(size)):
+	if not _assert_adjacent_gap(menu_stack, true, 8.0, "main menu %s" % str(size)):
+		return false
+	if not _assert_reachable(menu_buttons, size, "main menu %s" % str(size)):
 		return false
 	menu._show_panel("settings")
 	await get_tree().process_frame
@@ -832,6 +847,29 @@ func _assert_reachable(controls: Array, size: Vector2, label: String) -> bool:
 				return false
 			ancestor = ancestor_control.get_parent()
 	return true
+
+
+# R93：主選單畫面上看得到的按鈕，依列分組（由上到下；同列由左到右）。
+func _visible_menu_rows(menu: Node) -> Array:
+	var rows: Array = []
+	if menu.continue_run_button != null and menu.continue_run_button.is_visible_in_tree():
+		rows.append([menu.continue_run_button])
+	rows.append([menu.start_button])
+	if menu.quick_hub_grid != null and menu.quick_hub_grid.is_visible_in_tree():
+		var quick: Array = []
+		for child in menu.quick_hub_grid.get_children():
+			if child is Button and (child as Button).is_visible_in_tree():
+				quick.append(child)
+		var columns := maxi(1, int(menu.quick_hub_grid.columns))
+		for start in range(0, quick.size(), columns):
+			rows.append(quick.slice(start, start + columns))
+	var bottom: Array = []
+	for child in menu.bottom_row.get_children():
+		if child is Button and (child as Button).is_visible_in_tree():
+			bottom.append(child)
+	if not bottom.is_empty():
+		rows.append(bottom)
+	return rows
 
 
 func _assert_adjacent_gap(controls: Array, vertical: bool, minimum_gap: float, label: String) -> bool:

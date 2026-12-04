@@ -91,6 +91,8 @@ const LEGEND_OUTLINE:=Color("061018")
 const CARD_TEXT_PAD:=10.0
 # R53: portrait gold lines start with this much line spacing (landscape 4).
 const PORTRAIT_GOLD_SPACING:=8
+# R93: the portrait ad row (2x echoes / revive) under the footer: a 44 px button plus 6 px air.
+const AD_ROW_H:=50.0
 
 func _ready() -> void:
 	process_mode=PROCESS_MODE_ALWAYS
@@ -131,14 +133,13 @@ func _ready() -> void:
 	# R36: a little more air between the gold lines.
 	gain_label.add_theme_constant_override("line_spacing",4)
 	gain_label.add_theme_color_override("font_color",Color("ffdc82"))
+	# R93：R78 把這顆按鈕錨在 root 右上角；root 在網頁與手機上是整個畫面大小，按鈕就壓在
+	# 結算面板的標題與角飾上（320 寬時還超出面板邊框）。改成面板最底下獨立一列，
+	# 由 _apply_responsive_layout 讓出空間，跟頁尾三顆按鈕同寬、不重疊。
 	ad_promo_button = Button.new()
 	ad_promo_button.name = "AdPromoResultBtn"
-	ad_promo_button.anchor_left = 1.0
-	ad_promo_button.anchor_right = 1.0
-	ad_promo_button.offset_left = -240.0
-	ad_promo_button.offset_right = -14.0
-	ad_promo_button.offset_top = 10.0
-	ad_promo_button.offset_bottom = 52.0
+	ad_promo_button.visible = false
+	ad_promo_button.custom_minimum_size = Vector2(44, 44)
 	ad_promo_button.add_theme_font_size_override("font_size", 14)
 	var astyle := StyleBoxFlat.new()
 	astyle.bg_color = Color(0.24, 0.16, 0.03, 0.96)
@@ -148,7 +149,7 @@ func _ready() -> void:
 	ad_promo_button.add_theme_stylebox_override("normal", astyle)
 	ad_promo_button.add_theme_color_override("font_color", Color("ffe89e"))
 	ad_promo_button.pressed.connect(_on_ad_promo_pressed)
-	root.add_child(ad_promo_button)
+	panel.add_child(ad_promo_button)
 	progress_label=_label(12)
 	page_label=_label(12)
 	for number in range(3):
@@ -278,7 +279,9 @@ func _on_ad_promo_pressed() -> void:
 			MetaProgress.save_progress()
 			MetaProgress.progress_changed.emit()
 			ad_promo_button.disabled = true
-			ad_promo_button.text = "✓ 已領取 2 倍殘響 +%d！" % bonus)
+			ad_promo_button.text = "✓ 已領取 2 倍殘響 +%d！" % bonus
+			# R93：文字變長，重新量字級，320 寬也不超出按鈕。
+			_apply_responsive_layout())
 	else:
 		if GameManager.run_revive_used:
 			return
@@ -905,6 +908,10 @@ func _apply_responsive_layout() -> void:
 	column_gold_floor=CARD_MIN_FONT if portrait else 0
 	var w:=size.x-inset*2
 	var scale:=PlayerSettings.get_ui_scale_multiplier()
+	# R93：廣告鈕（2 倍殘響／原地復活）。直向放在面板最底下獨立一列（頁尾、翻頁、卡片往上讓出 AD_ROW_H）；
+	# 橫向左欄與卡片都已經很擠，改成頁尾的第四顆按鈕，其他區塊不動。
+	var ad_shown:=ad_promo_button!=null and ad_promo_button.visible
+	var ad_row:=AD_ROW_H if ad_shown and portrait else 0.0
 	title_label.add_theme_font_size_override("font_size",roundi(23*scale))
 	summary_label.add_theme_font_size_override("font_size",roundi((12 if portrait and view.x<=360 else 14)*scale))
 	for label in [gain_label]:label.add_theme_font_size_override("font_size",roundi(14*scale))
@@ -928,10 +935,10 @@ func _apply_responsive_layout() -> void:
 		# R51: the single card below keeps room for the tallest 紀錄 card, so
 		# the tabs may not rise into it; the column above fits that room.
 		var record_room:=_record_need(w)
-		var tab_cap:=minf(size.y-226,size.y-108-4-record_room-50)
+		var tab_cap:=minf(size.y-226-ad_row,size.y-108-ad_row-4-record_room-50)
 		# R52: the column gives up PORTRAIT_GAP for the air under the summary.
 		tab_cap-=PORTRAIT_GAP
-		_fit_column(left_w,left_w,tab_cap-58.0,0.0,size.y-300)
+		_fit_column(left_w,left_w,tab_cap-58.0,0.0,size.y-300-ad_row)
 		var summary_h:=column_summary_h
 		var gain_h:=column_gain_h
 		_place(summary_scroll,inset,50,left_w,summary_h)
@@ -940,7 +947,7 @@ func _apply_responsive_layout() -> void:
 		progress_label.visible=not progress_in_records
 		_place(progress_label,inset,54+summary_h+gain_h+PORTRAIT_GAP,left_w,progress_h)
 		tab_y=minf(tab_cap,58+summary_h+gain_h+progress_h)+PORTRAIT_GAP
-		detail_card_room=Vector2(w,(size.y-108-4-tab_y-50)/float(page_capacity)-4)
+		detail_card_room=Vector2(w,(size.y-108-ad_row-4-tab_y-50)/float(page_capacity)-4)
 	else:
 		# Same real-line stacking in landscape; maximum UI scale needs more
 		# than the old fixed 150 px for six summary lines.
@@ -974,9 +981,11 @@ func _apply_responsive_layout() -> void:
 	# Fitted before placing, so a smaller word never leaves a wider button.
 	for number in range(3):_fit_button(tabs[number],(right_w-8)/3)
 	for id in ["previous","next"]:_fit_button(controls[id],right_w*0.34)
-	for button in [copy_seed_button,main_menu_button,controls.primary]:_fit_button(button,(w-8)/3)
+	var footer: Array=[copy_seed_button,main_menu_button,controls.primary]
+	if ad_shown and not portrait:footer.push_front(ad_promo_button)
+	for button in footer:_fit_button(button,(w+4)/footer.size()-4)
 	for number in range(3):_place(tabs[number],right_x+number*(right_w+4)/3,tab_y,(right_w-8)/3,44)
-	var pager_y:=size.y-108
+	var pager_y:=size.y-108-ad_row
 	var card_y:=tab_y+50
 	var card_h: float=(pager_y-card_y-4)/page_capacity
 	if portrait and page_capacity>1 and card_h<PORTRAIT_CARD_MIN_H*scale and not portrait_single_card:
@@ -1022,7 +1031,11 @@ func _apply_responsive_layout() -> void:
 	# R53: 「1 / 1 頁」 sits centred between the two pager buttons.
 	page_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	_place(controls.next,right_x+right_w*0.66,pager_y,right_w*0.34,44)
-	for number in range(3):_place([copy_seed_button,main_menu_button,controls.primary][number],inset+number*(w+4)/3,size.y-(58.0 if portrait else 56.0),(w-8)/3,44)
+	var footer_y:=size.y-(58.0 if portrait else 56.0)
+	for number in range(footer.size()):_place(footer[number],inset+number*(w+4)/footer.size(),footer_y-ad_row,(w+4)/footer.size()-4,44)
+	if ad_row>0.0:
+		_fit_button(ad_promo_button,w)
+		_place(ad_promo_button,inset,footer_y,w,44)
 	# Card font sizes are fitted per-card above so names never wrap.
 	# R51: lines that moved to (or back from) 紀錄 change its cards and pages.
 	if root.visible and not _relaying and moved_before!=[gain_moved,key_moved,progress_in_records,detail_card_room]:

@@ -29,7 +29,8 @@ RUNTIME_SHA256 = {
     "assets/art/r36/tile_frost.png": "edd466ef080f92d1f99a06a7aab463e25599fef28aebb124456f3439017b043a",
     "assets/art/r36/landmarks.png": "f705cc48b91a0e5e3359166514221703af5a898ebb242b4070cd56b7f4d48767",
     "assets/pets/r36/pet_atlas.png": "0b086f97619ae2769bc1c1b0e7f91ec4840e8075a50a635be8788cd437fbee87",
-    "assets/audio/critical_impact.wav": "730995d49cf96080aad02aa55159c92bf5d111813c8e69244e58a1270365ce66",
+    # R91 以立體聲 44.1 kHz 重製暴擊音效（c9202d9，15920 -> 49436 bytes）；R93 照規定明確登記新檔指紋。
+    "assets/audio/critical_impact.wav": "f1a5499d2edce5f0c8563513b3e78ac5d444cbac3a4657d3328f67479b0b7e16",
 }
 REQUIRED_WEB_FILES = ("web/webgl_state_cache.js", "web/loading_recovery.mjs", "web/offline.html")
 
@@ -88,9 +89,26 @@ def validate(project_root: Path) -> list[dict]:
         project_match = re.search(r'^config/version="([^"]+)"', project, re.M)
         finalizer_match = re.search(r'^RELEASE = "([^"]+)"', finalizer, re.M)
         version = project_match.group(1) if project_match else "missing"
-        check(finalizer_match is not None and version == finalizer_match.group(1) and f'<meta name=\\"rift-cache-version\\" content=\\"{version}\\"' in preset, "release_markers_match", version)
+        native = json.loads((project_root / "native/build-config.json").read_text(encoding="utf-8"))
+        check(finalizer_match is not None and version == finalizer_match.group(1) and f'<meta name=\\"rift-cache-version\\" content=\\"{version}\\"' in preset and native.get("sourceVersion") == version, "release_markers_match", version)
+        # R93：商店版號只有一個來源（native/build-config.json），Android 兩個預設與 iOS 預設都必須相同。
+        store_version = str(native.get("nativeVersion"))
+        store_build = str(native.get("nativeBuild"))
+        store_markers = {
+            "android_version_name": re.findall(r'^version/name="([^"]*)"', preset, re.M),
+            "android_version_code": re.findall(r"^version/code=(\d+)", preset, re.M),
+            "ios_short_version": re.findall(r'^application/short_version="([^"]*)"', preset, re.M),
+            "ios_build": re.findall(r'^application/version="([^"]*)"', preset, re.M),
+        }
+        store_ok = (
+            store_markers["android_version_name"] == [store_version, store_version]
+            and store_markers["android_version_code"] == [store_build, store_build]
+            and store_markers["ios_short_version"] == [store_version]
+            and store_markers["ios_build"] == [store_build]
+        )
+        check(store_ok, "native_store_version_match", f"{store_version}({store_build}) {store_markers}")
         check('extends "res://scripts/arena/r36_loop_world_background.gd"' in (project_root / "scripts/arena/arena_background.gd").read_text(encoding="utf-8"), "current_loop_world_entrypoint")
-    except OSError as error:
+    except (OSError, ValueError) as error:
         check(False, "release_wiring_read", str(error))
 
     # Godot 4.4+ script/shader UIDs must travel with their source files.

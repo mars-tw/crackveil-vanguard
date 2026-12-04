@@ -1,4 +1,5 @@
 extends SceneTree
+const RELEASE_VERSION := preload("res://scripts/debug/release_version_contract.gd")
 
 var checks := 0
 var failures: Array[String] = []
@@ -78,7 +79,7 @@ func _initialize() -> void:
 	_check(zones.score.position.x - zones.mission.end.x >= 18.0, "the phone top bar ends well before the kill box")
 	var desktop: Dictionary = layout.regions(Vector2(1366, 600), false)
 	_check(desktop.mission.size.x == 1366.0 - 360.0 - 214.0, "the desktop top bar is unchanged")
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.93.0-content-r64", "project version is 0.93.0-content-r64")
+	_check(RELEASE_VERSION.is_consistent(), RELEASE_VERSION.label())
 	if failures.is_empty():
 		print("R44_REGRESSION status=PASS checks=%d" % checks)
 	else:

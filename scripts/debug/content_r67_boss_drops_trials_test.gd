@@ -71,9 +71,11 @@ func _run() -> void:
 	await process_frame
 	menu._show_panel("realm")
 	await process_frame
-	menu.realm_board.set_tab("altar")
+	# R93：R91 把祭壇分成「抽卡召喚」（預設）與「突破・圖鑑裝備」兩個子分頁，王武秘寶卡在後者；
+	# set_tab("growth") 就是祭壇的突破子分頁。
+	menu.realm_board.set_tab("growth")
 	await process_frame
-	_check(menu.realm_board.find_child("SpecialDropVaultCard", true, false) != null, "SpecialDropVaultCard renders in Altar")
+	_check(menu.realm_board.altar_sub == "upgrade" and menu.realm_board.find_child("SpecialDropVaultCard", true, false) != null, "SpecialDropVaultCard renders in Altar (upgrade sub-tab)")
 	menu.realm_board.set_tab("dungeon")
 	await process_frame
 	_check(menu.realm_board.find_child("SpecialTrial_trial_dunes", true, false) != null, "Special Trial stages render in Portal")

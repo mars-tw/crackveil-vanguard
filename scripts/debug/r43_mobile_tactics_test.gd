@@ -284,7 +284,10 @@ func _test_persistence() -> void:
 	_check(MetaProgress.get_tactical_medal_count()==30,"collection not reachable")
 	_check(is_equal_approx(MetaProgress.get_tactical_damage_bonus(),0.05),"mastery cap not5percent")
 	var damage := MetaProgress.get_damage_multiplier()
-	_check(is_equal_approx(damage,1.05),"damage multiplier missing mastery")
+	# R93：R76 起每位玩家預設裝備「先鋒新兵」稱號（傷害 +3%），會乘進總倍率；
+	# 這裡仍要求精通加成剛好是 ×1.05，只是把其他來源（稱號、殘響升級）照實乘進期望值。
+	var other_damage := (1.0+float(MetaProgress.get_upgrade_level("echo_focus"))*0.015)*(1.0+float(MetaProgress.get_relic_bonuses().get("damage",0.0)))
+	_check(is_equal_approx(damage,1.05*other_damage),"damage multiplier missing mastery")
 	MetaProgress.debug_use_save_path("user://r43_unwritable/missing/meta.cfg",true)
 	_check(MetaProgress.award_tactical_medal("moon","clear")==-1 and MetaProgress.shards==0 and MetaProgress.get_tactical_medal_count()==0,"failed save granted medal")
 	MetaProgress.debug_use_save_path("user://r43_meta.cfg",false)

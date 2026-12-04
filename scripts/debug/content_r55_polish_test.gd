@@ -1,4 +1,5 @@
 extends SceneTree
+const RELEASE_VERSION := preload("res://scripts/debug/release_version_contract.gd")
 
 # R55 presentation checks: countable foot dots without moving the ring radii,
 # full elite names, tide hue split, verdict gap, bloom text above the columns,
@@ -33,7 +34,10 @@ func _test_feet_and_ring() -> void:
 	_check(squad.RING_INNER_RADIUS == 96.0 and squad.RING_OUTER_RADIUS == 158.0, "ring radii stay 96 and 158")
 	_check(squad.FOOT_MARKER_Z >= 90 and squad.FOOT_MARKER_Z < squad.BOND_TEXT_Z, "foot dots sit above sprites and under bond text")
 	var src := FileAccess.get_file_as_string("res://scripts/heroes/squad_manager.gd")
-	_check(src.contains("Color(\"e8fbff\"") and src.contains("Color(\"f6e7b8\")") and src.contains("z_as_relative = false"), "each member has a pale cyan dot with a white-gold rim on a top layer")
+	# R93：R68 照使用者要求拿掉腳下定位點（淡青點＋白金框）；保留的是那一層本身（頂層、不跟著角色排序），
+	# 規則改成「這一層還在、但什麼都不畫」。
+	var ssrc := src
+	_check(src.contains("foot_layer.z_as_relative = false") and ssrc.get_slice("func _draw_foot_markers() -> void:\n", 1).get_slice("\nfunc ", 0).strip_edges().ends_with("return") and not ssrc.get_slice("func _draw_foot_markers() -> void:\n", 1).get_slice("\nfunc ", 0).contains("draw_"), "R68: the top-layer foot marker pass stays empty (no dots or rims)")
 	var follower := FileAccess.get_file_as_string("res://scripts/heroes/follower_controller.gd")
 	_check(follower.contains("const SEPARATION_RADIUS := 42.0") and follower.contains("func _clamp_ring_goal"), "followers push apart, then stay inside the existing ring radius")
 	_check(not follower.contains("RING_INNER_RADIUS") and not follower.contains("158.0"), "the follower does not rewrite the ring radii")
@@ -101,7 +105,7 @@ func _test_edge_rings() -> void:
 	_check(ember.contains("clipped_ring_radius") and vine.contains("clipped_ring_radius"), "ember and vine rings use the same edge test")
 
 func _test_version() -> void:
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.93.0-content-r64", "project version is 0.93.0-content-r64")
+	_check(RELEASE_VERSION.is_consistent(), RELEASE_VERSION.label())
 
 func _contrast(a: Color, b: Color) -> float:
 	var l1 := _lum(a)

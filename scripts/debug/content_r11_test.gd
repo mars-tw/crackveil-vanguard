@@ -1,4 +1,5 @@
 extends SceneTree
+const RELEASE_VERSION := preload("res://scripts/debug/release_version_contract.gd")
 
 var checks := 0
 var failures: Array[String] = []
@@ -33,9 +34,13 @@ func _test_scatter_rings() -> void:
 	_check(squad.scatter_ring_alpha() <= 0.3, "scatter ring stays faint when idle")
 	squad.free()
 	var source := FileAccess.get_file_as_string("res://scripts/heroes/squad_manager.gd")
-	_check(source.contains("if formation_id == \"scatter\" and member == leader:"), "only the captain draws the scatter pickup ring")
+	# R93：R68 照使用者要求拿掉戰場上所有定位點與線組（含隊長的散兵拾取圈），
+	# 規則從「只有隊長畫、用淡出透明度」改成「地上完全不畫圈」。上面 scatter_ring_alpha 的淡出上限照舊檢查。
+	var draw_body := source.get_slice("func _draw() -> void:\n", 1).get_slice("\nfunc ", 0)
+	var foot_body := source.get_slice("func _draw_foot_markers() -> void:\n", 1).get_slice("\nfunc ", 0)
+	_check(not source.contains("if formation_id == \"scatter\" and member == leader:") and not draw_body.contains("get_pickup_radius()"), "R68: no member, not even the captain, draws a scatter pickup ring on the field")
 	_check(not source.contains("Color(color,0.70),2.4,true)"), "old opaque per-member scatter rings are gone")
-	_check(source.contains("Color(color, scatter_ring_alpha()), 1.8, true)"), "scatter ring uses the fading alpha and a thinner stroke")
+	_check(not draw_body.contains("draw_arc(") and not draw_body.contains("draw_circle(") and foot_body.strip_edges().ends_with("return") and not foot_body.contains("draw_"), "R68: the squad draws no rings, dots or foot markers on the ground")
 
 func _test_elite_label_slots() -> void:
 	var enemy_script: GDScript = load("res://scripts/enemies/enemy.gd")
@@ -134,4 +139,4 @@ func _test_seal_toast() -> void:
 	_check(enemy_source.contains("special_label.z_index = ELITE_LABEL_Z") and enemy_source.contains("special_label.z_as_relative = false"), "elite plates draw above seal frames and auras")
 
 func _test_version() -> void:
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.93.0-content-r64", "project version is 0.93.0-content-r64")
+	_check(RELEASE_VERSION.is_consistent(), RELEASE_VERSION.label())

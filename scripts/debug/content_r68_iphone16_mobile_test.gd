@@ -14,9 +14,10 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	# 1. Verify full portrait/landscape sensor rotation is enabled in ProjectSettings
+	# 1. Verify the handheld orientation setting
+	# R93：R91 依「遊戲以手機為主」改鎖直向（orientation=1），取代 R68／R72 的全向旋轉。
 	var orient := int(ProjectSettings.get_setting("display/window/handheld/orientation", 0))
-	_check(orient == 6, "handheld orientation set to 6 (SENSOR: portrait+landscape), got %d" % orient)
+	_check(orient == 1, "handheld orientation is 1 (portrait lock since R91), got %d" % orient)
 
 	var meta := root.get_node("MetaProgress")
 	var save_path := "user://r68_iphone16_test_%d.cfg" % Time.get_ticks_usec()
@@ -67,7 +68,17 @@ func _run() -> void:
 	var shards_before := int(meta.shards)
 	ad_btn.pressed.emit()
 	await process_frame
-	_check(int(meta.shards) > shards_before, "Clicking 100x Ad button awards shards immediately")
+	# R93：R82 起沒有原生廣告時要看完 5 秒倒數、按「領取」才發獎（不能按下就白拿）。
+	# 這裡照現行規則走完：按鈕會開出倒數畫面、倒數前不發獎、看完領取後殘響增加。
+	var ad_ov := root.get_node_or_null("AdWatchOverlay")
+	_check(ad_ov != null and int(meta.shards) == shards_before, "Clicking 100x Ad button opens the ad countdown without an instant reward")
+	if ad_ov != null:
+		ad_ov.advance_time_for_test(5.2)
+		var claim := ad_ov.find_child("AdClaimBtn", true, false) as Button
+		if claim != null:
+			claim.pressed.emit()
+		await process_frame
+	_check(int(meta.shards) > shards_before, "Clicking 100x Ad button awards shards after the ad countdown")
 
 	menu.queue_free()
 	await process_frame

@@ -18,6 +18,9 @@ from fontTools.ttLib import TTFont
 
 PROJECT_EXTENSIONS = {".gd", ".tscn", ".tres", ".godot"}
 EXCLUDED_DIRS = {".git", ".godot", "export", "exports", "build", "dist"}
+# R93: the AdMob plugin's sample scenes are excluded from every export preset;
+# their Simplified Chinese strings never render in the game, so they stay out of the subset.
+EXCLUDED_RELATIVE_DIRS = ("addons/admob/gdscript/sample/",)
 
 FONT_SOURCE_URL = (
     "https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/"
@@ -63,6 +66,8 @@ def scan_project_han_chars(project_root: Path) -> tuple[set[str], int]:
         if any(part in EXCLUDED_DIRS for part in path.parts):
             continue
         if not path.is_file() or path.suffix not in PROJECT_EXTENSIONS:
+            continue
+        if path.relative_to(project_root).as_posix().startswith(EXCLUDED_RELATIVE_DIRS):
             continue
 
         scanned_files += 1

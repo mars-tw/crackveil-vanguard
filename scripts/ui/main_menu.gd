@@ -51,6 +51,8 @@ var force_joystick_check: CheckBox
 var high_contrast_check: CheckBox
 var ui_scale_label: Label
 var ui_scale_slider: HSlider
+# R93：UMP 回報需要隱私選項時才顯示，讓玩家重新開啟廣告同意表單。
+var privacy_options_button: Button
 var syncing_settings: bool = false
 var syncing_audio: bool = false
 var active_panel_id: String = "meta"
@@ -95,6 +97,9 @@ func _ready() -> void:
 		PlayerSettings.settings_changed.connect(_sync_settings_controls)
 	if AudioManager.has_signal("settings_changed") and not AudioManager.settings_changed.is_connected(_sync_audio_controls):
 		AudioManager.settings_changed.connect(_sync_audio_controls)
+	var ads := _ad_service()
+	if ads != null and ads.has_signal("privacy_options_changed") and not ads.privacy_options_changed.is_connected(_on_privacy_options_changed):
+		ads.privacy_options_changed.connect(_on_privacy_options_changed)
 
 
 func _exit_tree() -> void:
@@ -450,6 +455,17 @@ func _build_ui() -> void:
 			expedition_board.request_stage())
 	side_panel.add_child(side_footer_button)
 
+	# R93：Google 歐盟同意規定要有入口讓玩家之後改選擇。只有設定頁、且 UMP 回報 REQUIRED 才顯示；
+	# 網頁版與不需要的地區一律隱藏。跟 R52 的地圖鈕一樣釘在面板底部（捲動區讓出位置），
+	# 直向、橫向都不必捲動就按得到，也不會壓到設定清單。
+	privacy_options_button = Button.new()
+	privacy_options_button.name = "AdPrivacyOptionsButton"
+	privacy_options_button.text = "廣告隱私設定"
+	privacy_options_button.visible = false
+	_apply_menu_button_style(privacy_options_button)
+	privacy_options_button.pressed.connect(_on_privacy_options_pressed)
+	side_panel.add_child(privacy_options_button)
+
 	version_label = Label.new()
 	version_label.text = _build_version_text()
 	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -535,6 +551,7 @@ func _show_panel(panel_id: String) -> void:
 	expedition_board = null
 	realm_board = null
 	side_footer_button.visible = false
+	privacy_options_button.visible = false
 	match panel_id:
 		"realm":
 			side_title.text = "地宮・秘境・祈願"
@@ -918,8 +935,45 @@ func _build_settings_panel() -> void:
 	ui_scale_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ui_scale_slider.value_changed.connect(_on_ui_scale_slider_changed)
 	side_content.add_child(ui_scale_slider)
+	_sync_privacy_options_button(false)
 	_sync_audio_controls()
 	_sync_settings_controls()
+
+
+func _ad_service() -> Node:
+	return get_node_or_null("/root/AdMobService")
+
+
+func _sync_privacy_options_button(relayout: bool = true) -> void:
+	if privacy_options_button == null or not is_instance_valid(privacy_options_button):
+		return
+	var ads := _ad_service()
+	var required := ads != null and ads.has_method("is_privacy_options_required") and bool(ads.call("is_privacy_options_required"))
+	var show := required and active_panel_id == "settings" and side_panel != null and side_panel.visible
+	if privacy_options_button.visible == show:
+		return
+	privacy_options_button.visible = show
+	if relayout:
+		_apply_responsive_layout()
+
+
+func _on_privacy_options_changed(_required: bool) -> void:
+	_sync_privacy_options_button()
+
+
+func _visible_pinned_footer() -> Button:
+	if side_footer_button != null and side_footer_button.visible:
+		return side_footer_button
+	if privacy_options_button != null and is_instance_valid(privacy_options_button) and privacy_options_button.visible:
+		return privacy_options_button
+	return null
+
+
+func _on_privacy_options_pressed() -> void:
+	var ads := _ad_service()
+	if ads == null or not ads.has_method("open_privacy_options"):
+		return
+	ads.call("open_privacy_options", Callable(self, "_sync_privacy_options_button"))
 
 
 func _build_guide_panel() -> void:
@@ -1182,7 +1236,9 @@ func _apply_responsive_layout() -> void:
 	if mobile:
 		margin = 16.0 if portrait else 14.0
 	var touch_height := MOBILE_TUNING.touch_target(viewport_size)
-	var button_height := (52.0 if mobile and not portrait else 60.0) if mobile else 48.0
+	# R93：手機橫向主按鈕回到 56px（R14 門檻、也是橫向觸控目標）；R68 為擠進 iPhone 橫向改成 52px，
+	# 現在按鈕堆改用實際高度定位（見本函式結尾），56px 在 390px 高也放得下。
+	var button_height := (56.0 if mobile and not portrait else 60.0) if mobile else 48.0
 	var button_gap := 8.0 if mobile else 10.0
 	var ui_multiplier := _ui_scale_multiplier()
 	if key_art != null:
@@ -1236,7 +1292,9 @@ func _apply_responsive_layout() -> void:
 	var quick_btn_h := 50.0 if (mobile or portrait) else 44.0
 	var quick_rows_h := quick_btn_h * 2.0 + 8.0
 	var bottom_h := 48.0 if (mobile or portrait) else 42.0
-	var menu_width: float = clampf(usable_w * (0.90 if portrait else 0.46), 300.0, minf(usable_w, 560.0 if portrait else 440.0))
+	# R93：直向主按鈕至少佔畫面寬 84%（R14 的手機可讀性門檻）；R91 只取可用寬 90%，390px 寬時只有 82.6%。
+	var portrait_width := maxf(usable_w * 0.90, viewport_size.x * 0.84)
+	var menu_width: float = clampf(portrait_width if portrait else usable_w * 0.46, 300.0, minf(usable_w, 560.0 if portrait else 440.0))
 	var menu_x := safe_left + margin + (usable_w - menu_width) * 0.5
 	var bottom_pad := maxf(safe_bottom + 24.0, 28.0 if portrait else 16.0)
 	var menu_block_height := start_h + quick_rows_h + bottom_h + float(button_gap) * 2.0 + (resume_h + float(button_gap) if has_resume else 0.0)
@@ -1326,14 +1384,16 @@ func _apply_responsive_layout() -> void:
 		var scroll_bottom := 0.0 if mobile and not portrait else 24.0 if mobile else 92.0
 		side_scroll.position = Vector2(24.0 if mobile else 28.0, scroll_y)
 		var scroll_height := panel_height - scroll_y - scroll_bottom
-		if side_footer_button != null and side_footer_button.visible:
+		var pinned_footer := _visible_pinned_footer()
+		if pinned_footer != null:
 			# R52: the pinned footer button takes the bottom of the page and
 			# keeps the panel's rounded rim (14 px) below it.
+			# R93：設定頁的「廣告隱私設定」用同一個釘底位置。
 			var footer_bottom := maxf(scroll_bottom, 14.0)
-			side_footer_button.custom_minimum_size = Vector2(0.0, touch_height)
-			side_footer_button.position = Vector2(side_scroll.position.x, panel_height - footer_bottom - touch_height)
-			side_footer_button.size = Vector2(panel_width - (48.0 if mobile else 56.0), touch_height)
-			scroll_height = side_footer_button.position.y - 10.0 - scroll_y
+			pinned_footer.custom_minimum_size = Vector2(0.0, touch_height)
+			pinned_footer.position = Vector2(side_scroll.position.x, panel_height - footer_bottom - touch_height)
+			pinned_footer.size = Vector2(panel_width - (48.0 if mobile else 56.0), touch_height)
+			scroll_height = pinned_footer.position.y - 10.0 - scroll_y
 		side_scroll.size = Vector2(panel_width - (48.0 if mobile else 56.0), scroll_height)
 		side_fade.position = Vector2(side_scroll.position.x, side_scroll.position.y + scroll_height - 32.0)
 		side_fade.size = Vector2(side_scroll.size.x, 32.0)
@@ -1418,6 +1478,18 @@ func _apply_responsive_layout() -> void:
 			button.custom_minimum_size=Vector2(96,44)
 			button.reset_size()
 	_apply_accessibility_palette()
+	# R93：手機的觸控放大（apply_control_tree）把快捷鈕與底列拉到觸控高度（直向 76px），
+	# 實際按鈕堆比上面的估計值高約 90px；原本用估計值定位，直向時底列（前哨村莊／逛村莊／設定）
+	# 被推出畫面下緣。改用量到的實際最小高度重新定位，並讓出右下角版本字的高度。
+	var measured_block := menu_box.get_combined_minimum_size().y
+	if measured_block > menu_block_height + 0.5:
+		menu_block_height = measured_block
+	# 手機的版本字放大後幾乎橫跨整個寬度，按鈕堆要讓出它的高度；桌機版本字只在右下角，不受影響。
+	var version_clearance := ceilf(version_label.get_combined_minimum_size().y) + 10.0 if mobile else 0.0
+	var stack_bottom_pad := maxf(bottom_pad, version_clearance)
+	var stack_top_limit := logo_label.offset_bottom + 8.0
+	menu_y = clampf(viewport_size.y - stack_bottom_pad - menu_block_height, stack_top_limit, maxf(stack_top_limit, viewport_size.y - stack_bottom_pad - menu_block_height))
+	menu_box.position = Vector2(menu_box.position.x, menu_y)
 	call_deferred("_publish_settled_reachability_probe")
 	# Font/minimum notifications are deferred by containers. Apply the measured
 	# width after those notifications so a previous orientation cannot persist.
@@ -1471,10 +1543,11 @@ func _fit_scaled_texts(viewport_size: Vector2, margin: float) -> void:
 		if side_scroll != null:
 			side_scroll.size.x = side_panel.size.x - (48.0 if MOBILE_TUNING.use_mobile_ui(viewport_size) else 56.0)
 		# R52: the pinned map button fits its words like the page's buttons.
-		if side_footer_button != null and side_footer_button.visible:
-			var footer_style := side_footer_button.get_theme_stylebox("normal")
-			_fit_font(side_footer_button, side_scroll.size.x - (footer_style.get_minimum_size().x if footer_style != null else 0.0) - 4.0)
-			side_footer_button.size.x = side_scroll.size.x
+		var pinned_footer := _visible_pinned_footer()
+		if pinned_footer != null:
+			var footer_style := pinned_footer.get_theme_stylebox("normal")
+			_fit_font(pinned_footer, side_scroll.size.x - (footer_style.get_minimum_size().x if footer_style != null else 0.0) - 4.0)
+			pinned_footer.size.x = side_scroll.size.x
 	_refresh_version_visibility()
 
 

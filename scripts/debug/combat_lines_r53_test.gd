@@ -180,7 +180,10 @@ func _unit_checks() -> void:
 	_check(tsrc.contains("tint = DANGER if feature else ORDINARY") and not tsrc.contains("Color(\"e59468\")"), "ordinary attack cues use the rose ORDINARY, not the R49 salmon")
 	# --- the squad's own ground marks
 	var ssrc := FileAccess.get_file_as_string("res://scripts/heroes/squad_manager.gd")
-	_check(ssrc.contains("var color: Color = GROUND_TEMPLATE.COLORS.get(formation_id, get_formation_definition().get(\"color\", Color.WHITE))"), "the squad's foot rings and switch marks take the ground template colour")
+	# R93：R68 照使用者要求拿掉腳下圈、切陣記號等地面標記，已經沒有要配色的地面標記；
+	# 規則改成「隊伍自己完全不在地上畫圈」，這樣也一定不會和敵方紅色系提示搞混。
+	var squad_draw := ssrc.get_slice("func _draw() -> void:\n", 1).get_slice("\nfunc ", 0)
+	_check(not squad_draw.contains("draw_arc(") and not squad_draw.contains("draw_circle(") and not squad_draw.contains("_draw_formation_switch("), "the squad draws no foot rings or switch marks on the ground (R68), so none can share the enemy cues' red family")
 	_check(not ssrc.contains("var tip := origin + forward * 135") and not ssrc.contains("var tip := point + forward * 36"), "no second wedge V (captain at its open end) and no member chevrons")
 	# --- the wedge's V: small, the captain at its point
 	var points: PackedVector2Array = TEMPLATE.shape_points("wedge")

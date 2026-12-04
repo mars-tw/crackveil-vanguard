@@ -1,4 +1,5 @@
 extends SceneTree
+const RELEASE_VERSION := preload("res://scripts/debug/release_version_contract.gd")
 
 # R54 presentation checks: spirit-flower beacons, one walk direction, plate
 # clearance, opaque damage numbers, and the three interface nits from the
@@ -77,7 +78,8 @@ func _test_plates_and_ring() -> void:
 	var squad: GDScript = load("res://scripts/heroes/squad_manager.gd")
 	_check(squad.RING_INNER_RADIUS == 96.0 and squad.RING_OUTER_RADIUS == 158.0, "ring radius stays on the frost-gap and cover boundary")
 	var ssrc := FileAccess.get_file_as_string("res://scripts/heroes/squad_manager.gd")
-	_check(ssrc.contains("Color(\"e8fbff\""), "each member has a pale foot dot")
+	# R93：R68 照使用者要求拿掉戰場上的腳下定位點（原本每人一顆淡色點），規則改成「腳下不畫點」。
+	_check(ssrc.get_slice("func _draw_foot_markers() -> void:\n", 1).get_slice("\nfunc ", 0).strip_edges().ends_with("return") and not ssrc.get_slice("func _draw_foot_markers() -> void:\n", 1).get_slice("\nfunc ", 0).contains("draw_"), "R68: members carry no foot dots on the ground")
 	var relay := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")
 	_check(relay.contains("CLARITY.name_plate_rects(self)") and not relay.contains("elite_plate_rects"), "verdict words step off name plates without moving the seal marker")
 
@@ -130,7 +132,7 @@ func _test_interface() -> void:
 	_check(relay.contains("var tone: Color = Color(\"08121f\", 0.75) if pass_index == 0 else stage_edge"), "the seal arrow beside the captain still uses the seal colour")
 
 func _test_version() -> void:
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.93.0-content-r64", "project version is 0.93.0-content-r64")
+	_check(RELEASE_VERSION.is_consistent(), RELEASE_VERSION.label())
 
 func _contrast(a: Color, b: Color) -> float:
 	var l1 := _lum(a)

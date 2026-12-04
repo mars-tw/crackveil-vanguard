@@ -1,4 +1,5 @@
 extends SceneTree
+const RELEASE_VERSION := preload("res://scripts/debug/release_version_contract.gd")
 
 # R47 unit gate: the tenth stage's gear core (時輪齒核). Positions, words,
 # pick-up, both sockets, overload and the guards are driven step by step on
@@ -32,7 +33,7 @@ func _initialize() -> void:
 	_test_catalog_and_words()
 	_test_positions()
 	await _test_live_core()
-	_check(str(ProjectSettings.get_setting("application/config/version")) == "0.93.0-content-r64", "current project version is 0.93.0-content-r64")
+	_check(RELEASE_VERSION.is_consistent(), RELEASE_VERSION.label())
 	if failures.is_empty():
 		print("R47_REGRESSION status=PASS checks=%d" % checks)
 	else:

@@ -22,6 +22,10 @@ func _initialize() -> void:
     for qa_path in ["res://scenes/debug/ContentR1Review.tscn", "res://scripts/debug/content_r1_review.gd"]:
         if ResourceLoader.exists(qa_path):
             failures.append(qa_path + ":QA_fixture_in_release")
+    # R93: the AdMob plugin's donation logos, sample art, font, music and sample scene stay out of every package.
+    for sample_path in ["res://addons/admob/assets/donate/PayPal.svg", "res://addons/admob/assets/donate/Ko-fi_Logo_RGB_ColorBg.png", "res://addons/admob/assets/icon-1024.png", "res://addons/admob/assets/fonts/NotoSansSC-Regular.otf", "res://addons/admob/assets/music.ogg", "res://addons/admob/assets/theme_modern.tres", "res://addons/admob/gdscript/sample/Main.tscn", "res://addons/admob/docs/architecture/general.md"]:
+        if ResourceLoader.exists(sample_path) or FileAccess.file_exists(sample_path):
+            failures.append(sample_path + ":admob_sample_in_release")
     var assets: Array = %s
     for path in assets:
         if not ResourceLoader.exists(path):

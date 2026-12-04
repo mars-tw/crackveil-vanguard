@@ -1,4 +1,5 @@
 extends SceneTree
+const RELEASE_VERSION := preload("res://scripts/debug/release_version_contract.gd")
 
 const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 const GACHA_OVERLAY := preload("res://scripts/ui/gacha_reveal_overlay.gd")
@@ -16,11 +17,12 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	# 1. Verify orientation=6 (SENSOR) and version string
+	# 1. Verify orientation and version string
+	# R93：R91 依「遊戲以手機為主」把方向改鎖直向（orientation=1，iOS 匯出為 Portrait＋UIRequiresFullScreen），
+	# 取代 R72 的 6（全向感應）。這裡改成檢查現行設定；要恢復旋轉請改 project.godot 並同步這行。
 	var orient := int(ProjectSettings.get_setting("display/window/handheld/orientation", 0))
-	_check(orient == 6, "handheld orientation is 6 (SENSOR), got %d" % orient)
-	var ver := str(ProjectSettings.get_setting("application/config/version", ""))
-	_check(ver.begins_with("1.0.0-content-r"), "project version is 1.0.0-content-r*, got %s" % ver)
+	_check(orient == 1, "handheld orientation is 1 (portrait lock since R91), got %d" % orient)
+	_check(RELEASE_VERSION.is_consistent(), RELEASE_VERSION.label())
 
 	# 2. Verify all 5 pre-baked biome BGM WAV files exist & load as looping AudioStreamWAV
 	var am := root.get_node("AudioManager")
