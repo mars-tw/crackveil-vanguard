@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const GACHA := preload("res://scripts/services/gacha_catalog.gd")
+const EQUIP_ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 
 var _results: Array = []
@@ -140,13 +141,25 @@ func _ready() -> void:
 		st.content_margin_bottom = 8
 		card.add_theme_stylebox_override("panel", st)
 		var tag := "★ 新獲得" if bool(item.get("is_new", false)) else ("升星 Lv.%d" % int(item.get("level", 1)))
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation", 8)
+		var icon_rect := TextureRect.new()
+		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_rect.custom_minimum_size = Vector2(44.0, 44.0)
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_rect.texture = EQUIP_ICONS.get_item_icon(str(item.get("category", "relic")), r, str(item.get("id", "")))
+		row.add_child(icon_rect)
 		var lbl := Label.new()
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.text = "[%s・%s]\n%s\n%s" % [r, str(item.get("category_label", "聖物")), str(item.get("name", "")), tag]
 		lbl.add_theme_font_size_override("font_size", 13)
 		lbl.add_theme_color_override("font_color", col)
-		card.add_child(lbl)
+		row.add_child(lbl)
+		card.add_child(row)
 		card.modulate.a = 0.0
 		card.scale = Vector2(0.82, 0.82)
 		_cards_grid.add_child(card)

@@ -53,6 +53,7 @@ const CELESTIAL_GACHA := preload("res://scripts/services/celestial_gacha_catalog
 const GUILD_RAID := preload("res://scripts/services/guild_raid_catalog.gd")
 const SPECIAL_DROP := preload("res://scripts/services/special_drop_catalog.gd")
 const SPECIAL_TRIAL := preload("res://scripts/services/special_trial_catalog.gd")
+const EQUIP_ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const GACHA_REVEAL := preload("res://scripts/ui/gacha_reveal_overlay.gd")
 
 const ART_PATHS := {
@@ -1161,6 +1162,31 @@ func _build_altar_station() -> void:
 		MetaProgress.gacha_gear_equipped.size(), GACHA.MAX_EQUIPPED_GEAR,
 		MetaProgress.relic_equipped.size(), GACHA.MAX_EQUIPPED,
 	], 12, Color("ffe38a")))
+	# R88: Visual Equipped Loadout Strip with Icons (zero text-only slots!)
+	var eq_strip := HBoxContainer.new()
+	eq_strip.name = "EquippedLoadoutVisualBar"
+	eq_strip.add_theme_constant_override("separation", 6)
+	for slot_info in [
+		["follower", "隨從", MetaProgress.gacha_followers_equipped],
+		["skill", "技能", MetaProgress.gacha_skills_equipped],
+		["gear", "神裝", MetaProgress.gacha_gear_equipped],
+		["relic", "聖物", MetaProgress.relic_equipped],
+	]:
+		var cat_k := str(slot_info[0])
+		var arr: Array = slot_info[2]
+		var first_id := str(arr[0]) if not arr.is_empty() else ""
+		var pill := HBoxContainer.new()
+		pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pill.add_theme_constant_override("separation", 4)
+		var ir := TextureRect.new()
+		ir.custom_minimum_size = Vector2(32.0, 32.0)
+		ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ir.texture = EQUIP_ICONS.get_item_icon(cat_k, "SSR" if not arr.is_empty() else "R", first_id)
+		pill.add_child(ir)
+		pill.add_child(_text("%s×%d" % [str(slot_info[1]), arr.size()], 11, Color("ffe38a") if not arr.is_empty() else Color("9db4c4")))
+		eq_strip.add_child(pill)
+	ibox.add_child(eq_strip)
 	var pull_row := HBoxContainer.new()
 	pull_row.add_theme_constant_override("separation", 8)
 	var pull1 := _button("單抽（%s）" % MetaProgress.gacha_cost_text(1, gacha_pool_filter), 44.0)
@@ -1197,7 +1223,16 @@ func _build_altar_station() -> void:
 			var rarity := str(item.rarity)
 			var c := _card(GACHA.rarity_color(rarity))
 			var tag := "新獲得" if bool(item.is_new) else ("升星 Lv.%d" % int(item.level))
-			c.add_child(_text("[%s・%s] %s\n%s" % [rarity, str(item.get("category_label", "聖物")), str(item.name), tag], 12, GACHA.rarity_color(rarity)))
+			var prow := HBoxContainer.new()
+			prow.add_theme_constant_override("separation", 6)
+			var picon := TextureRect.new()
+			picon.custom_minimum_size = Vector2(36.0, 36.0)
+			picon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			picon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			picon.texture = EQUIP_ICONS.get_item_icon(str(item.get("category", "relic")), rarity, str(item.get("id", "")))
+			prow.add_child(picon)
+			prow.add_child(_text("[%s・%s] %s\n%s" % [rarity, str(item.get("category_label", "聖物")), str(item.name), tag], 12, GACHA.rarity_color(rarity)))
+			c.add_child(prow)
 			grid.add_child(c)
 		rbox.add_child(grid)
 		add_child(res_card)
@@ -1230,7 +1265,17 @@ func _build_altar_station() -> void:
 		var vbox := VBoxContainer.new()
 		vbox.add_theme_constant_override("separation", 4)
 		card.add_child(vbox)
-		vbox.add_child(_text("[%s・%s] %s Lv.%d｜%s" % [def.rarity, GACHA.category_label(cat), def.name, lv, def.desc], 12, GACHA.rarity_color(str(def.rarity)) if equipped else Color("d8eaf5")))
+		var item_head := HBoxContainer.new()
+		item_head.add_theme_constant_override("separation", 8)
+		var b_icon := TextureRect.new()
+		b_icon.name = "BagItemIcon_" + rid
+		b_icon.custom_minimum_size = Vector2(42.0, 42.0)
+		b_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		b_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		b_icon.texture = EQUIP_ICONS.get_item_icon(cat, str(def.rarity), rid)
+		item_head.add_child(b_icon)
+		item_head.add_child(_text("[%s・%s] %s Lv.%d｜%s" % [def.rarity, GACHA.category_label(cat), def.name, lv, def.desc], 12, GACHA.rarity_color(str(def.rarity)) if equipped else Color("d8eaf5")))
+		vbox.add_child(item_head)
 		var btn_row := HBoxContainer.new()
 		btn_row.add_theme_constant_override("separation", 6)
 		var eq := _button("已裝備" if equipped else "裝備", 36.0)

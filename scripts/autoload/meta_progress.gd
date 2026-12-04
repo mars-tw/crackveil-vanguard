@@ -168,6 +168,7 @@ var village_npc_talked: Array[String] = []
 var village_npc_quests_claimed: Array[String] = []
 var active_campfire_buff: String = ""
 var story_side_quests_claimed: Array[String] = []
+var saved_run_snapshot: Dictionary = {}
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -224,6 +225,23 @@ func _notification(what: int) -> void:
 			save_progress()
 
 
+func _mirror_web_storage_write(text_payload: String) -> void:
+	if not OS.has_feature("web") or save_path != SAVE_PATH:
+		return
+	var b64 := Marshalls.utf8_to_base64(text_payload)
+	JavaScriptBridge.eval("try{window.localStorage.setItem('crackveil_meta_v1','%s');}catch(e){}" % b64, true)
+
+
+func _mirror_web_storage_read() -> String:
+	if not OS.has_feature("web") or save_path != SAVE_PATH:
+		return ""
+	var raw: Variant = JavaScriptBridge.eval("try{window.localStorage.getItem('crackveil_meta_v1')||''}catch(e){''}", true)
+	var s := str(raw)
+	if s == "":
+		return ""
+	return Marshalls.base64_to_utf8(s)
+
+
 func load_progress() -> void:
 	_reset_runtime_defaults()
 	var recovered := _recover_transaction()
@@ -231,6 +249,11 @@ func load_progress() -> void:
 	var source := save_path
 	if not recovered and FileAccess.file_exists(save_path+".r3-backup"): source=save_path+".r3-backup"
 	var error := config.load(source)
+	if error != OK and OS.has_feature("web") and save_path == SAVE_PATH:
+		var web_txt := _mirror_web_storage_read()
+		if web_txt != "" and config.parse(web_txt) == OK:
+			error = OK
+			_write_verified(save_path, web_txt.to_utf8_buffer())
 	if error != OK:
 		if not recovered:
 			starting_ready=false
@@ -397,6 +420,9 @@ func load_progress() -> void:
 		var sq_s := str(sq_v)
 		if sq_s != "" and not story_side_quests_claimed.has(sq_s):
 			story_side_quests_claimed.append(sq_s)
+	var saved_snap: Variant = config.get_value("r88", "saved_run_snapshot", {})
+	if saved_snap is Dictionary:
+		saved_run_snapshot = saved_snap.duplicate(true)
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -569,6 +595,7 @@ func save_progress() -> bool:
 	config.set_value("r83", "village_npc_quests_claimed", village_npc_quests_claimed)
 	config.set_value("r87", "active_campfire_buff", active_campfire_buff)
 	config.set_value("r87", "story_side_quests_claimed", story_side_quests_claimed)
+	config.set_value("r88", "saved_run_snapshot", saved_run_snapshot)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -1047,6 +1074,7 @@ func _reset_runtime_defaults() -> void:
 	village_npc_quests_claimed.clear()
 	active_campfire_buff = ""
 	story_side_quests_claimed.clear()
+	saved_run_snapshot.clear()
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -1263,6 +1291,7 @@ func _save_verified_transaction(config: ConfigFile) -> bool:
 		result=DirAccess.rename_absolute(temporary,save_path)
 	if result==OK and FileAccess.get_file_as_bytes(save_path)==expected:
 		if fault!="interrupt_after_install": _clear_transaction()
+		_mirror_web_storage_write(config.encode_to_text())
 		return true
 	var restored:=not existed and not FileAccess.file_exists(save_path)
 	if existed:
@@ -2112,6 +2141,25 @@ func claim_story_side_quest(sq_id: String) -> Dictionary:
 	save_progress()
 	progress_changed.emit()
 	return {"ok": true, "id": sq_id, "shards": sr, "tickets": tr, "cores": cr}
+
+
+# --- R88: Mid-Run Auto-Save & Resume Snapshot ---
+func save_run_snapshot(snap: Dictionary) -> void:
+	if snap.is_empty():
+		return
+	saved_run_snapshot = snap.duplicate(true)
+	save_progress()
+
+
+func has_saved_run() -> bool:
+	return not saved_run_snapshot.is_empty() and int(saved_run_snapshot.get("level", 0)) >= 1 and str(saved_run_snapshot.get("stage_id", "")) != ""
+
+
+func clear_run_snapshot() -> void:
+	if saved_run_snapshot.is_empty():
+		return
+	saved_run_snapshot.clear()
+	save_progress()
 
 
 func _equip_array_for_category(cat: String) -> Array[String]:

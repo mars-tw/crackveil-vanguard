@@ -21,6 +21,7 @@ var guide_button: Button
 var meta_button: Button
 var achievements_button: Button
 var bottom_row: HBoxContainer
+var continue_run_button: Button
 var quick_hub_grid: GridContainer
 var realm_button: Button
 var settings_button: Button
@@ -240,6 +241,14 @@ func _build_ui() -> void:
 	menu_box.name = "MenuBox"
 	menu_box.add_theme_constant_override("separation", 10)
 	root.add_child(menu_box)
+
+	continue_run_button = _make_menu_button("▶ 繼續上次戰鬥")
+	continue_run_button.name = "ContinueRunBtn"
+	continue_run_button.visible = false
+	continue_run_button.clip_text = true
+	continue_run_button.pressed.connect(func():
+		GameManager.resume_saved_run())
+	menu_box.add_child(continue_run_button)
 
 	start_button = _make_menu_button("開始遊戲")
 	start_button.pressed.connect(_on_start_pressed)
@@ -1169,17 +1178,27 @@ func _apply_responsive_layout() -> void:
 	achievements_button.visible = false
 	bottom_row.visible = true
 	seed_row.visible = false
-	var start_h := 54.0 if mobile else 52.0
-	var quick_btn_h := 44.0 if mobile else 42.0
+	var has_resume: bool = MetaProgress != null and MetaProgress.has_method("has_saved_run") and bool(MetaProgress.has_saved_run())
+	var resume_h := (46.0 if mobile else 44.0) if has_resume else 0.0
+	if continue_run_button != null:
+		continue_run_button.visible = has_resume
+		if has_resume:
+			var snap: Dictionary = MetaProgress.saved_run_snapshot
+			continue_run_button.text = "▶ 繼續進度（Lv.%d・擊殺 %d）" % [int(snap.get("level", 1)), int(snap.get("kills", 0))]
+	var start_h := 52.0 if mobile else 50.0
+	var quick_btn_h := 42.0 if mobile else 40.0
 	var quick_rows_h := quick_btn_h * 2.0 + 8.0
-	var bottom_h := 42.0 if mobile else 40.0
+	var bottom_h := 40.0 if mobile else 38.0
 	var menu_width: float = clampf(usable_w * (0.86 if portrait else 0.44), 240.0, 360.0)
 	var menu_x := safe_left + margin + (usable_w - menu_width) * 0.5
-	var bottom_pad := maxf(safe_bottom + 14.0, 22.0 if portrait else 14.0)
-	var menu_block_height := start_h + quick_rows_h + bottom_h + float(button_gap) * 2.0
+	var bottom_pad := maxf(safe_bottom + 12.0, 18.0 if portrait else 12.0)
+	var menu_block_height := start_h + quick_rows_h + bottom_h + float(button_gap) * 2.0 + (resume_h + float(button_gap) if has_resume else 0.0)
 	var menu_y := clampf(viewport_size.y - bottom_pad - menu_block_height, logo_label.offset_bottom + 8.0, maxf(logo_label.offset_bottom + 8.0, viewport_size.y - bottom_pad - menu_block_height))
 	menu_box.size = Vector2(menu_width, menu_block_height)
 	menu_box.position = Vector2(menu_x, menu_y)
+	if continue_run_button != null and has_resume:
+		continue_run_button.custom_minimum_size = Vector2(menu_width, resume_h)
+		continue_run_button.add_theme_font_size_override("font_size", 16 if mobile else 15)
 	start_button.custom_minimum_size = Vector2(menu_width, start_h)
 	start_button.add_theme_font_size_override("font_size", int(round(float(22 if mobile else 20) * ui_multiplier)))
 	if quick_hub_grid != null:

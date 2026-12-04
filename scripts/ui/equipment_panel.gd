@@ -1,6 +1,7 @@
 extends Control
 
 const CATALOG := preload("res://scripts/services/equipment_catalog.gd")
+const EQUIP_ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 
 var service: Node = null
@@ -140,6 +141,8 @@ func update_from_stats(stats: Dictionary) -> void:
 			slot_name = "核心"
 		var tier := int(item.get("rarity", -1))
 		var accent := CATALOG.RARITY_COLORS[tier] if tier >= 0 else Color(0.42, 0.52, 0.6)
+		buttons[index].icon = EQUIP_ICONS.get_slot_icon(CATALOG.SLOTS[index], tier)
+		buttons[index].expand_icon = true
 		buttons[index].text = "%s · %s" % [slot_name, str(item.get("rarity_name", "空"))] if compact else str(item.get("name", slot_name + " · 空"))
 		if tier < 0:
 			buttons[index].text = slot_name + " · 空"

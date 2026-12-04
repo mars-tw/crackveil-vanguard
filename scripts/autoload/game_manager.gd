@@ -946,6 +946,8 @@ func _complete_special_mode_victory() -> void:
 	waiting_for_contract = false
 	system_pause_owners.clear()
 	stage_victory_pending = true
+	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
+		MetaProgress.clear_run_snapshot()
 	_request_system_pause("stage_victory")
 	emit_stats()
 	var mode_title := "裂隙地宮全通關" if special_mode == "dungeon" else ("世界王討伐結算" if special_mode == "world_boss" else ("裂隙高塔第 %d 層通關" % spire_floor if special_mode == "spire" else "星輝金庫滿載而歸"))
@@ -2681,9 +2683,62 @@ func toggle_pause() -> void:
 func set_manual_pause(value: bool) -> void:
 	if waiting_for_contract or waiting_for_upgrade or waiting_for_shop or stage_victory_pending or is_game_over or not game_running:
 		return
+	if value:
+		save_active_run_snapshot()
 	manual_paused = value
 	_sync_pause_state()
 	_emit_pause_changed()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if game_running and not is_game_over and not stage_victory_pending:
+			save_active_run_snapshot()
+
+
+func save_active_run_snapshot() -> void:
+	if not game_running or is_game_over or stage_victory_pending or MetaProgress == null or not MetaProgress.has_method("save_run_snapshot"):
+		return
+	var snap := {
+		"stage_id": selected_stage_id,
+		"run_mode": run_mode,
+		"special_mode": special_mode,
+		"story_chapter_id": story_chapter_id,
+		"story_choice_buff": story_choice_buff,
+		"level": level,
+		"xp": xp,
+		"xp_required": xp_required,
+		"kills": kills,
+		"gold": gold,
+		"gold_earned": gold_earned,
+		"elapsed_time": elapsed_time,
+		"hp": float(player.current_hp) if player != null and is_instance_valid(player) else 0.0,
+		"max_hp": float(player.max_hp) if player != null and is_instance_valid(player) else 0.0,
+	}
+	MetaProgress.save_run_snapshot(snap)
+
+
+func resume_saved_run() -> bool:
+	if MetaProgress == null or not MetaProgress.has_method("has_saved_run") or not MetaProgress.has_saved_run():
+		return false
+	var snap: Dictionary = MetaProgress.saved_run_snapshot.duplicate(true)
+	var ok := false
+	if str(snap.get("special_mode", "")) == "story" and str(snap.get("story_chapter_id", "")) != "":
+		ok = start_story_chapter_run(str(snap.get("story_chapter_id", "ch1_moon_alert")), str(snap.get("story_choice_buff", "dmg")))
+	else:
+		ok = _start_stage(str(snap.get("stage_id", "moon")), str(snap.get("run_mode", "campaign")))
+	if not ok:
+		return false
+	level = maxi(1, int(snap.get("level", 1)))
+	xp = maxi(0, int(snap.get("xp", 0)))
+	xp_required = maxi(10, int(snap.get("xp_required", xp_required)))
+	kills = maxi(0, int(snap.get("kills", 0)))
+	gold = maxi(0, int(snap.get("gold", 0)))
+	gold_earned = maxi(0, int(snap.get("gold_earned", 0)))
+	elapsed_time = maxf(0.0, float(snap.get("elapsed_time", 0.0)))
+	queue_toast("已恢復存檔進度：Lv.%d・擊殺 %d" % [level, kills])
+	queue_stats_emit()
+	return true
 	emit_stats()
 
 
