@@ -1269,6 +1269,8 @@ func _record_combo_kill(amount: int) -> void:
 		last_combo_pulse_count = 0
 		last_combo_milestone_count = 0
 	combo_last_kill_time = elapsed_time
+	if combo_count >= 15 and MetaProgress != null and MetaProgress.has_method("record_combo_streak"):
+		MetaProgress.record_combo_streak(combo_count)
 	if combo_count < 3:
 		return
 	var combo_position := Vector2.ZERO

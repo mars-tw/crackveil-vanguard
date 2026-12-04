@@ -53,6 +53,7 @@ const STORY_CAMPAIGN := preload("res://scripts/services/story_campaign_catalog.g
 const TALENT_TREE := preload("res://scripts/services/talent_tree_catalog.gd")
 const VILLAGE_NPC := preload("res://scripts/services/village_npc_catalog.gd")
 const VILLAGE_STORY := preload("res://scripts/services/village_story_link_catalog.gd")
+const ELITE_BOUNTY := preload("res://scripts/services/elite_bounty_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -169,6 +170,9 @@ var village_npc_quests_claimed: Array[String] = []
 var active_campfire_buff: String = ""
 var story_side_quests_claimed: Array[String] = []
 var saved_run_snapshot: Dictionary = {}
+var perfect_dodges_total: int = 0
+var best_combo_streak: int = 0
+var elite_bounties_claimed: Array[String] = []
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
@@ -423,6 +427,13 @@ func load_progress() -> void:
 	var saved_snap: Variant = config.get_value("r88", "saved_run_snapshot", {})
 	if saved_snap is Dictionary:
 		saved_run_snapshot = saved_snap.duplicate(true)
+	perfect_dodges_total = maxi(0, int(config.get_value("r89", "perfect_dodges_total", 0)))
+	best_combo_streak = maxi(0, int(config.get_value("r89", "best_combo_streak", 0)))
+	elite_bounties_claimed.clear()
+	for eb_v in config.get_value("r89", "elite_bounties_claimed", []):
+		var eb_s := str(eb_v)
+		if eb_s != "" and not elite_bounties_claimed.has(eb_s):
+			elite_bounties_claimed.append(eb_s)
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -596,6 +607,9 @@ func save_progress() -> bool:
 	config.set_value("r87", "active_campfire_buff", active_campfire_buff)
 	config.set_value("r87", "story_side_quests_claimed", story_side_quests_claimed)
 	config.set_value("r88", "saved_run_snapshot", saved_run_snapshot)
+	config.set_value("r89", "perfect_dodges_total", perfect_dodges_total)
+	config.set_value("r89", "best_combo_streak", best_combo_streak)
+	config.set_value("r89", "elite_bounties_claimed", elite_bounties_claimed)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -1075,6 +1089,9 @@ func _reset_runtime_defaults() -> void:
 	active_campfire_buff = ""
 	story_side_quests_claimed.clear()
 	saved_run_snapshot.clear()
+	perfect_dodges_total = 0
+	best_combo_streak = 0
+	elite_bounties_claimed.clear()
 	gacha_followers_equipped.clear()
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
@@ -2162,6 +2179,67 @@ func clear_run_snapshot() -> void:
 	save_progress()
 
 
+# --- R89: Elite Combat Challenge Bounties ---
+func record_perfect_dodge() -> void:
+	perfect_dodges_total += 1
+	save_progress()
+
+
+func record_combo_streak(streak: int) -> void:
+	if streak > best_combo_streak:
+		best_combo_streak = streak
+
+
+func get_elite_bounty_progress(bid: String) -> int:
+	var b := ELITE_BOUNTY.bounty_by_id(bid)
+	if b.is_empty():
+		return 0
+	match str(b.get("metric", "")):
+		"kills":
+			return total_lifetime_kills
+		"best_combo":
+			return best_combo_streak
+		"perfect_dodges":
+			return perfect_dodges_total
+		"story_clears":
+			return story_chapters_cleared.size()
+		"talent_total":
+			var tot := 0
+			for v in talent_levels.values():
+				tot += int(v)
+			return tot
+		"npc_quests":
+			return village_npc_quests_claimed.size() + story_side_quests_claimed.size()
+		_:
+			return 0
+
+
+func is_elite_bounty_ready(bid: String) -> bool:
+	if elite_bounties_claimed.has(bid):
+		return false
+	var b := ELITE_BOUNTY.bounty_by_id(bid)
+	if b.is_empty():
+		return false
+	return get_elite_bounty_progress(bid) >= int(b.get("target", 1))
+
+
+func claim_elite_bounty(bid: String) -> Dictionary:
+	if not is_elite_bounty_ready(bid):
+		return {"ok": false}
+	var b := ELITE_BOUNTY.bounty_by_id(bid)
+	var sr := int(b.get("shards", 0))
+	var tr := int(b.get("tickets", 0))
+	var cr := int(b.get("cores", 0))
+	elite_bounties_claimed.append(bid)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	save_progress()
+	progress_changed.emit()
+	return {"ok": true, "id": bid, "shards": sr, "tickets": tr, "cores": cr}
+
+
 func _equip_array_for_category(cat: String) -> Array[String]:
 	match cat:
 		"follower":
@@ -3011,6 +3089,9 @@ func get_village_badges() -> Dictionary:
 	var afk_prev := get_afk_patrol_preview()
 	if int(afk_prev.get("shards", 0)) > 0:
 		v_cnt += 1
+	for eb in ELITE_BOUNTY.all_bounties():
+		if is_elite_bounty_ready(str(eb.id)):
+			v_cnt += 1
 
 	var a_cnt := 0
 	if not newbie_pack_claimed:
@@ -3120,6 +3201,14 @@ func claim_all_ready_rewards() -> Dictionary:
 			claimed += 1
 			total_shards += int(afk_r.get("shards", 0))
 			total_cores += int(afk_r.get("cores", 0))
+	for eb in ELITE_BOUNTY.all_bounties():
+		if is_elite_bounty_ready(str(eb.id)):
+			var ebr := claim_elite_bounty(str(eb.id))
+			if bool(ebr.get("ok", false)):
+				claimed += 1
+				total_shards += int(ebr.get("shards", 0))
+				total_tickets += int(ebr.get("tickets", 0))
+				total_cores += int(ebr.get("cores", 0))
 	return {
 		"ok": claimed > 0,
 		"claimed": claimed,

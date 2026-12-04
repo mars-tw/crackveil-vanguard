@@ -53,6 +53,7 @@ const CELESTIAL_GACHA := preload("res://scripts/services/celestial_gacha_catalog
 const GUILD_RAID := preload("res://scripts/services/guild_raid_catalog.gd")
 const SPECIAL_DROP := preload("res://scripts/services/special_drop_catalog.gd")
 const SPECIAL_TRIAL := preload("res://scripts/services/special_trial_catalog.gd")
+const ELITE_BOUNTY := preload("res://scripts/services/elite_bounty_catalog.gd")
 const EQUIP_ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const GACHA_REVEAL := preload("res://scripts/ui/gacha_reveal_overlay.gd")
 
@@ -272,6 +273,12 @@ func refresh() -> void:
 		var v_ov := preload("res://scripts/ui/village_sidescroll_overlay.gd")
 		v_ov.present(get_tree(), _on_sidescroll_feature_from_hub))
 	add_child(walk_btn)
+	if GameManager != null and bool(GameManager.game_running) and bool(GameManager.manual_paused):
+		var resume_btn := _button("▶ 立即返回戰鬥", 40.0)
+		resume_btn.name = "PauseQuickResumeBtn"
+		resume_btn.pressed.connect(func():
+			GameManager.set_manual_pause(false))
+		add_child(resume_btn)
 
 	# Streamlined Quick Action Strip: One-Click Claim All + Auto-Equip Best Loadout
 	var quick_row := HBoxContainer.new()
@@ -372,6 +379,30 @@ func _build_village_station(vprog: Dictionary) -> void:
 		v_sub.add_child(sb)
 	add_child(v_sub)
 
+	if village_sub == "quests":
+		var eb_card := _card(Color("ffcf5c"))
+		eb_card.name = "EliteBountyCard"
+		var ebbox := VBoxContainer.new()
+		ebbox.add_theme_constant_override("separation", 5)
+		eb_card.add_child(ebbox)
+		ebbox.add_child(_text("★ 精英懸賞令（達成戰鬥挑戰即領殘響／契約券／核心）", 13, Color("ffe38a")))
+		for eb in ELITE_BOUNTY.all_bounties():
+			var bid := str(eb.id)
+			var prog := MetaProgress.get_elite_bounty_progress(bid)
+			var tgt := int(eb.target)
+			var claimed := MetaProgress.elite_bounties_claimed.has(bid)
+			var ready := MetaProgress.is_elite_bounty_ready(bid)
+			var txt := "%s（%d/%d）｜%s" % [str(eb.title), mini(prog, tgt), tgt, "✓ 已領取" if claimed else ("★ 可領取" if ready else str(eb.desc))]
+			var bbtn := _button(txt, 38.0)
+			bbtn.name = "EliteBountyBtn_" + bid
+			bbtn.disabled = not ready
+			bbtn.pressed.connect(func():
+				var r := MetaProgress.claim_elite_bounty(bid)
+				if bool(r.get("ok", false)):
+					last_action_note = "精英懸賞完成：殘響 +%d・券 +%d・核 +%d" % [int(r.shards), int(r.tickets), int(r.cores)]
+				refresh())
+			ebbox.add_child(bbtn)
+		add_child(eb_card)
 	if village_sub == "rogue":
 		# 1. Offline AFK Patrol + Junk Pet 3-to-1 Fusion Furnace
 		var afk_prev := MetaProgress.get_afk_patrol_preview()

@@ -428,6 +428,8 @@ func try_dash_dodge() -> bool:
 	if perfect_dodge:
 		temporary_shield_hp = maxf(temporary_shield_hp, max_hp * 0.15)
 		temporary_shield_timer = maxf(temporary_shield_timer, 2.0)
+		if MetaProgress != null and MetaProgress.has_method("record_perfect_dodge"):
+			MetaProgress.record_perfect_dodge()
 		if EntityFactory != null and EntityFactory.has_method("spawn_death_burst"):
 			EntityFactory.spawn_death_burst(global_position, Color(1.0, 0.85, 0.32), 1.55)
 		if GameManager != null and GameManager.has_method("show_toast"):
