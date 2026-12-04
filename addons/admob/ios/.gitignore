@@ -1,2 +1,1 @@
-# Remove /bin folder line if you want to commit
-/bin
+# Keep /bin tracked for CI and release builds
