@@ -1808,7 +1808,9 @@ func get_afk_patrol_preview() -> Dictionary:
 	var now_u := int(Time.get_unix_time_from_system())
 	if afk_last_claim_unix <= 0:
 		afk_last_claim_unix = now_u - 1800
-	var mins := maxi(1, int((now_u - afk_last_claim_unix) / 60))
+	var mins := maxi(0, int((now_u - afk_last_claim_unix) / 60))
+	if mins <= 0:
+		return {"minutes": 0, "shards": 0, "cores": 0, "season_xp": 0}
 	var vlv := int(VILLAGE.compute_level(self).level)
 	return PET_FUSION_AFK.afk_rewards_for_minutes(mins, vlv)
 
@@ -1820,7 +1822,9 @@ func claim_afk_patrol(double_via_ad: bool = false) -> Dictionary:
 	var cr := int(prev.cores) * mult
 	var xp := int(prev.season_xp) * mult
 	if sr <= 0:
-		return {"ok": false}
+		return {"ok": false, "reason": "no_time"}
+	if double_via_ad and not consume_ad_quota():
+		return {"ok": false, "reason": "daily_cap"}
 	afk_last_claim_unix = int(Time.get_unix_time_from_system())
 	shards += sr
 	lifetime_shards += sr
@@ -1835,6 +1839,8 @@ func claim_afk_patrol(double_via_ad: bool = false) -> Dictionary:
 func spin_boss_wheel(rng: RandomNumberGenerator = null, grant_via_ad: bool = false) -> Dictionary:
 	if not grant_via_ad and boss_wheel_keys < 1:
 		return {"ok": false, "reason": "no_keys"}
+	if grant_via_ad and not consume_ad_quota():
+		return {"ok": false, "reason": "daily_cap"}
 	var gen := rng
 	if gen == null:
 		gen = RandomNumberGenerator.new()
@@ -2612,7 +2618,7 @@ func claim_season_tier(tier_num: int) -> Dictionary:
 
 func _sync_ad_daily_window() -> void:
 	var today := Time.get_date_string_from_system()
-	if ad_rewards_today_date != today:
+	if ad_rewards_today_date == "" or today > ad_rewards_today_date:
 		ad_rewards_today_date = today
 		ad_rewards_today_count = 0
 
@@ -2620,6 +2626,15 @@ func _sync_ad_daily_window() -> void:
 func remaining_ad_rewards_today() -> int:
 	_sync_ad_daily_window()
 	return maxi(0, AD_REWARDS.DAILY_CAP - ad_rewards_today_count)
+
+
+func consume_ad_quota() -> bool:
+	_sync_ad_daily_window()
+	if ad_rewards_today_count >= AD_REWARDS.DAILY_CAP:
+		return false
+	ad_rewards_today_count += 1
+	ad_rewards_claimed += 1
+	return true
 
 
 func claim_ad_reward(offer_id: String) -> Dictionary:

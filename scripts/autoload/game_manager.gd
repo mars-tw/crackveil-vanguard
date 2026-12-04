@@ -330,8 +330,16 @@ func select_stage(stage_id: String) -> bool:
 	return true
 
 
+var _pending_resume_snapshot: Dictionary = {}
+
+
 func start_selected_stage(mode: String = "campaign") -> bool:
 	return _start_stage(selected_stage_id, mode)
+
+
+func start_campaign_stage(stage_id: String = "") -> bool:
+	var target := selected_stage_id if stage_id == "" else stage_id
+	return _start_stage(target, "campaign")
 
 
 func _start_stage(stage_id: String, mode: String) -> bool:
@@ -518,27 +526,53 @@ func start_story_chapter_run(chapter_id: String = "ch1_moon_alert", choice_buff:
 func revive_leader_in_place() -> bool:
 	if run_revive_used:
 		return false
+	if MetaProgress != null and MetaProgress.has_method("consume_ad_quota"):
+		MetaProgress.consume_ad_quota()
 	run_revive_used = true
 	is_game_over = false
 	game_running = true
 	waiting_for_upgrade = false
 	waiting_for_shop = false
 	waiting_for_contract = false
+	manual_paused = false
+	system_pause_owners.erase("game_over")
 	if is_inside_tree():
-		get_tree().paused = false
 		var leader := get_tree().get_first_node_in_group("player")
-		if leader != null and is_instance_valid(leader) and leader.has_method("revive_in_place"):
-			leader.revive_in_place()
+		if leader != null and is_instance_valid(leader):
+			player = leader
+			leader.set_process(true)
+			leader.set_physics_process(true)
+			if leader.has_method("revive_in_place"):
+				leader.revive_in_place()
+	_sync_pause_state()
 	emit_stats()
 	queue_toast("滿血原地復活！無敵 3 秒清場！")
 	return true
 
 
 func apply_all_level_up_options(options: Array) -> void:
+	if not waiting_for_upgrade or is_game_over:
+		return
+	if MetaProgress != null and MetaProgress.has_method("consume_ad_quota"):
+		MetaProgress.consume_ad_quota()
+	var valid_opts: Array[Dictionary] = []
 	for opt in options:
 		if opt is Dictionary:
-			apply_upgrade(opt)
+			valid_opts.append(opt)
+	if valid_opts.is_empty():
+		return
+	upgrade_entry_token += 1
+	clear_time_scale_owners()
+	for opt in valid_opts:
+		_apply_upgrade_effect_only(opt)
+	if AudioManager != null and AudioManager.has_method("play_sfx"):
+		AudioManager.play_sfx("upgrade")
+	waiting_for_upgrade = false
 	queue_toast("三個技能全部解鎖！")
+	if _try_request_pending_level_up():
+		return
+	_release_system_pause("upgrade")
+	emit_stats()
 
 
 func get_special_mode_damage_multiplier() -> float:
@@ -704,6 +738,9 @@ func start_next_stage() -> void:
 
 
 func return_to_world_map() -> void:
+	_pending_resume_snapshot.clear()
+	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
+		MetaProgress.clear_run_snapshot()
 	game_running = false
 	stage_victory_pending = false
 	manual_paused = false
@@ -833,6 +870,20 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 		player.reset_for_run()
 	_apply_meta_progress_start_effects()
 	_apply_gacha_loadout_to_run()
+	if not _pending_resume_snapshot.is_empty():
+		var snap := _pending_resume_snapshot.duplicate(true)
+		_pending_resume_snapshot.clear()
+		level = maxi(1, int(snap.get("level", level)))
+		xp = maxi(0, int(snap.get("xp", xp)))
+		xp_required = maxi(10, int(snap.get("xp_required", xp_required)))
+		kills = maxi(0, int(snap.get("kills", 0)))
+		gold = maxi(0, int(snap.get("gold", gold)))
+		gold_earned = maxi(0, int(snap.get("gold_earned", 0)))
+		elapsed_time = maxf(0.0, float(snap.get("elapsed_time", 0.0)))
+		var snap_hp := float(snap.get("hp", 0.0))
+		if snap_hp > 0.0 and player != null and is_instance_valid(player):
+			player.current_hp = clampf(snap_hp, 1.0, float(player.max_hp))
+		queue_toast("已恢復存檔進度：Lv.%d・擊殺 %d" % [level, kills])
 	_schedule_survival_achievement_timer(run_token)
 
 	if _should_request_contract():
@@ -948,6 +999,8 @@ func _complete_special_mode_victory() -> void:
 	waiting_for_contract = false
 	system_pause_owners.clear()
 	stage_victory_pending = true
+	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
+		MetaProgress.clear_run_snapshot()
 	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
 		MetaProgress.clear_run_snapshot()
 	_request_system_pause("stage_victory")
@@ -1510,12 +1563,7 @@ func _build_upgrade_choices() -> Array:
 	return choices
 
 
-func apply_upgrade(upgrade: Dictionary) -> void:
-	if not waiting_for_upgrade or is_game_over:
-		return
-	upgrade_entry_token += 1
-	clear_time_scale_owners()
-
+func _apply_upgrade_effect_only(upgrade: Dictionary) -> void:
 	_register_upgrade_pick(upgrade)
 	var upgrade_id := str(upgrade.get("id", ""))
 	var was_fallback := _apply_fallback_upgrade(upgrade_id)
@@ -1525,6 +1573,15 @@ func apply_upgrade(upgrade: Dictionary) -> void:
 		squad_manager.apply_upgrade(upgrade)
 	elif player != null and is_instance_valid(player) and player.has_method("apply_upgrade"):
 		player.apply_upgrade(upgrade)
+
+
+func apply_upgrade(upgrade: Dictionary) -> void:
+	if not waiting_for_upgrade or is_game_over:
+		return
+	upgrade_entry_token += 1
+	clear_time_scale_owners()
+
+	_apply_upgrade_effect_only(upgrade)
 	if AudioManager != null and AudioManager.has_method("play_sfx"):
 		AudioManager.play_sfx("upgrade")
 
@@ -2406,7 +2463,7 @@ func _apply_gacha_loadout_to_run() -> void:
 			squad_manager.recruit_hero(hero_id)
 	if MetaProgress.has_method("get_equipped_gacha_skill_ids"):
 		for skill_id in MetaProgress.get_equipped_gacha_skill_ids():
-			apply_upgrade({"id": "summon_skill", "skill_id": skill_id})
+			_apply_upgrade_effect_only({"id": "summon_skill", "skill_id": skill_id})
 	apply_current_meta_progress_to_squad()
 
 
@@ -2728,24 +2785,16 @@ func resume_saved_run() -> bool:
 	if MetaProgress == null or not MetaProgress.has_method("has_saved_run") or not MetaProgress.has_saved_run():
 		return false
 	var snap: Dictionary = MetaProgress.saved_run_snapshot.duplicate(true)
+	_pending_resume_snapshot = snap
 	var ok := false
 	if str(snap.get("special_mode", "")) == "story" and str(snap.get("story_chapter_id", "")) != "":
 		ok = start_story_chapter_run(str(snap.get("story_chapter_id", "ch1_moon_alert")), str(snap.get("story_choice_buff", "dmg")))
 	else:
 		ok = _start_stage(str(snap.get("stage_id", "moon")), str(snap.get("run_mode", "campaign")))
 	if not ok:
+		_pending_resume_snapshot.clear()
 		return false
-	level = maxi(1, int(snap.get("level", 1)))
-	xp = maxi(0, int(snap.get("xp", 0)))
-	xp_required = maxi(10, int(snap.get("xp_required", xp_required)))
-	kills = maxi(0, int(snap.get("kills", 0)))
-	gold = maxi(0, int(snap.get("gold", 0)))
-	gold_earned = maxi(0, int(snap.get("gold_earned", 0)))
-	elapsed_time = maxf(0.0, float(snap.get("elapsed_time", 0.0)))
-	queue_toast("已恢復存檔進度：Lv.%d・擊殺 %d" % [level, kills])
-	queue_stats_emit()
 	return true
-	emit_stats()
 
 
 func set_touch_move_vector(direction: Vector2) -> void:
@@ -2759,6 +2808,8 @@ func get_touch_move_vector() -> Vector2:
 func player_died() -> void:
 	if is_game_over:
 		return
+	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
+		MetaProgress.clear_run_snapshot()
 
 	var dead_player := player
 	var captain_truly_dead: bool=is_instance_valid(dead_player) and dead_player.current_hp<=0 and not dead_player.is_alive
@@ -2892,6 +2943,8 @@ func try_complete_campaign_victory() -> void:
 	waiting_for_contract = false
 	system_pause_owners.clear()
 	stage_victory_pending = true
+	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
+		MetaProgress.clear_run_snapshot()
 	if not campaign_clears.has(selected_stage_id):
 		campaign_clears.append(selected_stage_id)
 		_save_campaign()

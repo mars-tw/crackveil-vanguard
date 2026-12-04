@@ -76,7 +76,7 @@ func _run() -> void:
 	q_gacha.pressed.emit()
 	await process_frame
 	_check(menu.realm_board != null and menu.realm_board.active_tab == "gacha", "1-tap QuickGachaBtn opens Gacha directly")
-	_check(menu.realm_board.find_child("QuickJumpStrip", true, false) != null, "RealmHubBoard displays 1-tap QuickJumpStrip")
+	_check(menu.realm_board.find_child("VillageStations", true, false) != null and menu.realm_board.find_child("VillageQuickBar", true, false) != null, "RealmHubBoard displays streamlined 2-row station + quick-action bar")
 	menu.queue_free()
 
 	meta.debug_use_save_path("", false)

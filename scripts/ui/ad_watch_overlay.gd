@@ -1,10 +1,12 @@
 extends CanvasLayer
 
-# R82: Mandatory Rewarded-Ad Countdown Overlay (prevents instant free ad rewards without waiting).
+# R82/R91: Rewarded-Ad Countdown Overlay with CenterContainer layout, clear reward preview,
+# high-contrast claim CTA, and guaranteed floating reward confirmation toast.
 
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
+const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 
-const WATCH_DURATION_SEC := 5.0
+const WATCH_DURATION_SEC := 3.0
 
 var _offer_id: String = ""
 var _on_earned: Callable = Callable()
@@ -14,11 +16,14 @@ var _completed: bool = false
 var _claimed: bool = false
 
 var _root_ctrl: Control
+var _center: CenterContainer
 var _panel: PanelContainer
 var _status_lbl: Label
 var _progress_bar: ProgressBar
 var _claim_btn: Button
 var _abandon_btn: Button
+var _btn_wait_style: StyleBoxFlat
+var _btn_ready_style: StyleBoxFlat
 
 static func present(tree: SceneTree, offer_id: String, on_earned: Callable, on_closed: Callable = Callable()) -> CanvasLayer:
 	if tree == null or tree.root == null:
@@ -50,41 +55,64 @@ func _ready() -> void:
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.01, 0.02, 0.05, 0.96)
+	bg.color = Color(0.01, 0.02, 0.05, 0.90)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root_ctrl.add_child(bg)
 
+	_center = CenterContainer.new()
+	_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_center.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root_ctrl.add_child(_center)
+
 	_panel = PanelContainer.new()
 	_panel.name = "AdWatchPanel"
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.06, 0.10, 0.18, 0.98)
-	st.border_color = Color("ffcf5c")
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(12)
-	st.content_margin_left = 18
-	st.content_margin_right = 18
-	st.content_margin_top = 16
-	st.content_margin_bottom = 16
-	_panel.add_theme_stylebox_override("panel", st)
-	_root_ctrl.add_child(_panel)
+	_panel.custom_minimum_size = Vector2(320.0, 0.0)
+	if ResourceLoader.exists("res://assets/art/r91/ui_panel_frame.webp"):
+		var ptex := load("res://assets/art/r91/ui_panel_frame.webp") as Texture2D
+		if ptex != null:
+			var pst := StyleBoxTexture.new()
+			pst.texture = ptex
+			pst.texture_margin_left = 36.0
+			pst.texture_margin_right = 36.0
+			pst.texture_margin_top = 36.0
+			pst.texture_margin_bottom = 36.0
+			pst.content_margin_left = 22.0
+			pst.content_margin_right = 22.0
+			pst.content_margin_top = 20.0
+			pst.content_margin_bottom = 20.0
+			_panel.add_theme_stylebox_override("panel", pst)
+	if not _panel.has_theme_stylebox_override("panel"):
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.06, 0.11, 0.20, 0.98)
+		st.border_color = Color("ffcf5c")
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(14)
+		st.content_margin_left = 20
+		st.content_margin_right = 20
+		st.content_margin_top = 18
+		st.content_margin_bottom = 18
+		_panel.add_theme_stylebox_override("panel", st)
+	_center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 12)
 	_panel.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "★ 激勵廣告播放中（看完領取獎勵）"
+	title.text = "★ 激勵補給倒數中"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_font_size_override("font_size", 19)
 	title.add_theme_color_override("font_color", Color("ffe38a"))
 	vbox.add_child(title)
 
+	var offer := AD_REWARDS.offer_def(_offer_id)
+	var reward_summary := _build_reward_preview(offer)
 	var desc := Label.new()
-	desc.text = "請等待倒數完成後點擊領取；提前關閉將無法獲得獎勵。"
+	desc.text = reward_summary
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 14)
-	desc.add_theme_color_override("font_color", Color("c9e3f5"))
+	desc.add_theme_color_override("font_color", Color("d8f0ff"))
 	vbox.add_child(desc)
 
 	_status_lbl = Label.new()
@@ -103,11 +131,29 @@ func _ready() -> void:
 	_progress_bar.custom_minimum_size = Vector2(0.0, 14.0)
 	vbox.add_child(_progress_bar)
 
+	_btn_wait_style = StyleBoxFlat.new()
+	_btn_wait_style.bg_color = Color(0.14, 0.18, 0.26, 0.90)
+	_btn_wait_style.border_color = Color(0.36, 0.45, 0.56, 0.85)
+	_btn_wait_style.set_border_width_all(1)
+	_btn_wait_style.set_corner_radius_all(10)
+
+	_btn_ready_style = StyleBoxFlat.new()
+	_btn_ready_style.bg_color = Color(0.09, 0.48, 0.30, 1.0)
+	_btn_ready_style.border_color = Color("ffe38a")
+	_btn_ready_style.set_border_width_all(2)
+	_btn_ready_style.set_corner_radius_all(10)
+
 	_claim_btn = Button.new()
 	_claim_btn.name = "AdClaimBtn"
 	_claim_btn.text = "廣告播放中（請稍候）"
 	_claim_btn.disabled = true
-	_claim_btn.custom_minimum_size = Vector2(0.0, 48.0)
+	_claim_btn.custom_minimum_size = Vector2(0.0, 52.0)
+	_claim_btn.add_theme_font_size_override("font_size", 17)
+	_claim_btn.add_theme_stylebox_override("disabled", _btn_wait_style)
+	_claim_btn.add_theme_stylebox_override("normal", _btn_ready_style)
+	_claim_btn.add_theme_stylebox_override("hover", _btn_ready_style)
+	_claim_btn.add_theme_stylebox_override("pressed", _btn_ready_style)
+	_claim_btn.add_theme_color_override("font_color", Color("ffffff"))
 	_claim_btn.pressed.connect(_on_claim_pressed)
 	vbox.add_child(_claim_btn)
 
@@ -115,6 +161,7 @@ func _ready() -> void:
 	_abandon_btn.name = "AdAbandonBtn"
 	_abandon_btn.text = "放棄獎勵（提前關閉）"
 	_abandon_btn.custom_minimum_size = Vector2(0.0, 40.0)
+	_abandon_btn.add_theme_font_size_override("font_size", 13)
 	_abandon_btn.pressed.connect(_on_abandon_pressed)
 	vbox.add_child(_abandon_btn)
 
@@ -123,6 +170,19 @@ func _ready() -> void:
 	_apply_layout()
 	_update_visuals()
 
+func _build_reward_preview(offer: Dictionary) -> String:
+	if not offer.is_empty():
+		var parts: Array[String] = []
+		if int(offer.get("shards", 0)) > 0:
+			parts.append("殘響 +%d" % int(offer.shards))
+		if int(offer.get("tickets", 0)) > 0:
+			parts.append("契約券 +%d" % int(offer.tickets))
+		if int(offer.get("cores", 0)) > 0:
+			parts.append("鍛造核心 +%d" % int(offer.cores))
+		var detail := "・".join(parts)
+		return "【%s】\n%s\n倒數完成後點擊下方綠色按鈕即可入袋！" % [str(offer.get("name", "補給獎勵")), detail]
+	return "倒數完成後點擊下方綠色按鈕即可領取獎勵；提前關閉將無法獲得獎勵。"
+
 func _apply_layout() -> void:
 	if not is_instance_valid(_root_ctrl) or not is_instance_valid(_panel):
 		return
@@ -130,10 +190,20 @@ func _apply_layout() -> void:
 	if raw_vp.x <= 0.0:
 		raw_vp = Vector2(393.0, 852.0)
 	var vp := MOBILE_TUNING.apply_web_canvas_scale(self, raw_vp, _root_ctrl)
-	var w := minf(vp.x - 32.0, 460.0)
-	var h := minf(vp.y - 48.0, 320.0)
-	_panel.size = Vector2(maxf(240.0, w), maxf(240.0, h))
-	_panel.position = Vector2((vp.x - _panel.size.x) * 0.5, (vp.y - _panel.size.y) * 0.5)
+	var w := clampf(vp.x - 40.0, 280.0, 460.0)
+	_panel.custom_minimum_size = Vector2(w, 0.0)
+	_panel.size = Vector2(w, 0.0)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _completed:
+			_on_claim_pressed()
+		else:
+			_on_abandon_pressed()
+	elif event.is_action_pressed("ui_accept") and _completed:
+		get_viewport().set_input_as_handled()
+		_on_claim_pressed()
 
 func _process(delta: float) -> void:
 	if _completed:
@@ -151,10 +221,10 @@ func _update_visuals() -> void:
 		return
 	_progress_bar.value = WATCH_DURATION_SEC - _remaining
 	if _completed:
-		_status_lbl.text = "✓ 觀看完成！可以領取獎勵"
+		_status_lbl.text = "✓ 觀看完成！請點擊下方領取"
 		_status_lbl.add_theme_color_override("font_color", Color("8ae0b2"))
 		_claim_btn.disabled = false
-		_claim_btn.text = "✓ 領取獎勵"
+		_claim_btn.text = "✓ 立即領取獎勵"
 		_abandon_btn.visible = false
 	else:
 		_status_lbl.text = "剩餘 %d 秒" % int(ceil(_remaining))
@@ -166,15 +236,71 @@ func _restore_audio() -> void:
 	if am != null and am.has_method("set_ad_audio_paused"):
 		am.call("set_ad_audio_paused", false)
 
+static func _show_reward_toast(tree: SceneTree, offer_id: String) -> void:
+	if tree == null or tree.root == null:
+		return
+	var offer := AD_REWARDS.offer_def(offer_id)
+	var msg := "✓ 獎勵已領取入袋！"
+	if not offer.is_empty():
+		var parts: Array[String] = []
+		if int(offer.get("shards", 0)) > 0:
+			parts.append("殘響 +%d" % int(offer.shards))
+		if int(offer.get("tickets", 0)) > 0:
+			parts.append("契約券 +%d" % int(offer.tickets))
+		if int(offer.get("cores", 0)) > 0:
+			parts.append("核心 +%d" % int(offer.cores))
+		msg = "✓ 已領取【%s】（%s）" % [str(offer.get("name", "補給")), "・".join(parts)]
+	var old := tree.root.get_node_or_null("AdRewardToast")
+	if old != null:
+		old.queue_free()
+	var toast := CanvasLayer.new()
+	toast.name = "AdRewardToast"
+	toast.layer = 64
+	toast.process_mode = Node.PROCESS_MODE_ALWAYS
+	var wrap := CenterContainer.new()
+	wrap.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	wrap.offset_top = 24.0
+	wrap.offset_bottom = 84.0
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.add_child(wrap)
+	var box := PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.06, 0.24, 0.16, 0.96)
+	st.border_color = Color("8ae0b2")
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(10)
+	st.content_margin_left = 16
+	st.content_margin_right = 16
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	box.add_theme_stylebox_override("panel", st)
+	wrap.add_child(box)
+	var lbl := Label.new()
+	lbl.text = msg
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_color_override("font_color", Color("ffe38a"))
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(lbl)
+	tree.root.add_child(toast)
+	var tw := toast.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_interval(2.0)
+	tw.tween_property(box, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(toast.queue_free)
+
 func _on_claim_pressed() -> void:
 	if not _completed or _claimed:
 		return
 	_claimed = true
 	_restore_audio()
+	var tree := get_tree()
 	if _on_earned.is_valid():
 		_on_earned.call(_offer_id)
 	if _on_closed.is_valid():
 		_on_closed.call()
+	_show_reward_toast(tree, _offer_id)
 	queue_free()
 
 func _on_abandon_pressed() -> void:

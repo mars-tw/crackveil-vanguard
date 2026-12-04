@@ -123,16 +123,28 @@ func _on_viewport_size_changed() -> void:
 
 func _process(delta: float) -> void:
 	if quick_hub_grid != null and is_instance_valid(quick_hub_grid):
+		var p := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.005)
+		var ad_rem := MetaProgress.remaining_ad_rewards_today() if MetaProgress != null and MetaProgress.has_method("remaining_ad_rewards_today") else 0
+		var tickets := int(MetaProgress.summon_tickets) if MetaProgress != null else 0
 		var qg := quick_hub_grid.get_node_or_null("QuickGachaBtn") as Button
 		if qg != null:
-			var ad_rem := MetaProgress.remaining_ad_rewards_today() if MetaProgress != null and MetaProgress.has_method("remaining_ad_rewards_today") else 0
 			if ad_rem > 0:
-				var p := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.005)
 				qg.text = "★ 抽卡召喚(%d)" % ad_rem
 				qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
+			elif tickets > 0:
+				qg.text = "★ 抽卡召喚(%d券)" % tickets
+				qg.self_modulate = Color(1.0 + 0.20 * p, 0.96 + 0.14 * p, 0.80 + 0.12 * p, 1.0)
 			else:
 				qg.text = "★ 抽卡召喚"
 				qg.self_modulate = Color.WHITE
+		var qa := quick_hub_grid.get_node_or_null("QuickAdBtn") as Button
+		if qa != null:
+			if ad_rem > 0:
+				qa.text = "★ 補給領獎(剩%d)" % ad_rem
+				qa.self_modulate = Color(0.86 + 0.18 * p, 1.0 + 0.22 * p, 0.88 + 0.16 * p, 1.0)
+			else:
+				qa.text = "★ 補給領獎"
+				qa.self_modulate = Color.WHITE
 	_layout_watch_timer += delta
 	if _layout_watch_timer < 0.15:
 		return
@@ -251,6 +263,23 @@ func _build_ui() -> void:
 	menu_box.add_child(continue_run_button)
 
 	start_button = _make_menu_button("開始遊戲")
+	if ResourceLoader.exists("res://assets/art/r91/ui_button_gold.webp"):
+		var btex := load("res://assets/art/r91/ui_button_gold.webp") as Texture2D
+		if btex != null:
+			var bst := StyleBoxTexture.new()
+			bst.texture = btex
+			bst.texture_margin_left = 28.0
+			bst.texture_margin_right = 28.0
+			bst.texture_margin_top = 14.0
+			bst.texture_margin_bottom = 14.0
+			bst.content_margin_left = 14.0
+			bst.content_margin_right = 14.0
+			bst.content_margin_top = 8.0
+			bst.content_margin_bottom = 8.0
+			start_button.add_theme_stylebox_override("normal", bst)
+			start_button.add_theme_stylebox_override("hover", bst)
+			start_button.add_theme_stylebox_override("pressed", bst)
+			start_button.add_theme_color_override("font_color", Color("fff4cf"))
 	start_button.pressed.connect(_on_start_pressed)
 	menu_box.add_child(start_button)
 	world_button = _make_menu_button("世界地圖")
@@ -286,9 +315,9 @@ func _build_ui() -> void:
 	quick_hub_grid.add_theme_constant_override("v_separation", 8)
 	for qentry in [
 		["QuickGachaBtn", "★ 抽卡召喚", "gacha", ""],
+		["QuickAdBtn", "★ 補給領獎", "ads", ""],
 		["QuickStoryBtn", "★ 主線劇情", "dungeon", ""],
 		["QuickTalentBtn", "★ 天賦強化", "village", "totem"],
-		["QuickAdBtn", "★ 廣告補給", "ads", ""],
 	]:
 		var qb := _make_menu_button(str(qentry[1]))
 		qb.name = str(qentry[0])
@@ -674,7 +703,10 @@ func _build_realm_panel() -> void:
 	var board := preload("res://scripts/ui/realm_hub_board.gd").new()
 	board.name = "RealmHubBoard"
 	realm_board = board
-	board.content_refreshed.connect(func(): call_deferred("_apply_responsive_layout"))
+	board.content_refreshed.connect(func():
+		if side_title != null and is_instance_valid(board) and board.has_method("current_section_title"):
+			side_title.text = str(board.current_section_title())
+		call_deferred("_apply_responsive_layout"))
 	board.stage_launch_requested.connect(func(stage_id: String): GameManager.start_campaign_stage(stage_id))
 	board.dungeon_launch_requested.connect(func(floor_num: int): GameManager.start_dungeon_run(floor_num))
 	board.bonus_launch_requested.connect(func(): GameManager.start_bonus_stage_run())
@@ -984,8 +1016,20 @@ func _close_side_panel() -> void:
 	call_deferred("_publish_settled_reachability_probe")
 
 
+func _has_blocking_top_overlay() -> bool:
+	var tree := get_tree()
+	if tree == null or tree.root == null:
+		return false
+	for ov_name in ["AdWatchOverlay", "GachaRevealOverlay", "VillageSideScrollOverlay", "StoryDialogueOverlay"]:
+		if tree.root.get_node_or_null(ov_name) != null:
+			return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	# R29 P0-2：ui_cancel（Esc／Android back）關閉面板，脫離模態陷阱。
+	# R29 P0-2 / R91：ui_cancel（Esc／Android back）關閉面板，若有更高層彈窗則不搶鍵。
+	if _has_blocking_top_overlay():
+		return
 	if side_panel != null and side_panel.visible and event.is_action_pressed("ui_cancel"):
 		_close_side_panel()
 		get_viewport().set_input_as_handled()
@@ -1009,6 +1053,9 @@ func _on_meta_upgrade_pressed(track_id: String) -> void:
 func _refresh_active_panel() -> void:
 	if is_instance_valid(meta_button): meta_button.text="免費整備・殘響" if MetaProgress.starting_vouchers>0 else "編成・殘響"
 	if side_panel != null and side_panel.visible:
+		if active_panel_id == "realm" and realm_board != null and is_instance_valid(realm_board) and realm_board.has_method("refresh"):
+			realm_board.refresh()
+			return
 		_show_panel(active_panel_id)
 
 
@@ -1185,13 +1232,13 @@ func _apply_responsive_layout() -> void:
 		if has_resume:
 			var snap: Dictionary = MetaProgress.saved_run_snapshot
 			continue_run_button.text = "▶ 繼續進度（Lv.%d・擊殺 %d）" % [int(snap.get("level", 1)), int(snap.get("kills", 0))]
-	var start_h := 52.0 if mobile else 50.0
-	var quick_btn_h := 42.0 if mobile else 40.0
+	var start_h := 58.0 if (mobile or portrait) else 54.0
+	var quick_btn_h := 50.0 if (mobile or portrait) else 44.0
 	var quick_rows_h := quick_btn_h * 2.0 + 8.0
-	var bottom_h := 40.0 if mobile else 38.0
-	var menu_width: float = clampf(usable_w * (0.86 if portrait else 0.44), 240.0, 360.0)
+	var bottom_h := 48.0 if (mobile or portrait) else 42.0
+	var menu_width: float = clampf(usable_w * (0.90 if portrait else 0.46), 300.0, minf(usable_w, 560.0 if portrait else 440.0))
 	var menu_x := safe_left + margin + (usable_w - menu_width) * 0.5
-	var bottom_pad := maxf(safe_bottom + 12.0, 18.0 if portrait else 12.0)
+	var bottom_pad := maxf(safe_bottom + 24.0, 28.0 if portrait else 16.0)
 	var menu_block_height := start_h + quick_rows_h + bottom_h + float(button_gap) * 2.0 + (resume_h + float(button_gap) if has_resume else 0.0)
 	var menu_y := clampf(viewport_size.y - bottom_pad - menu_block_height, logo_label.offset_bottom + 8.0, maxf(logo_label.offset_bottom + 8.0, viewport_size.y - bottom_pad - menu_block_height))
 	menu_box.size = Vector2(menu_width, menu_block_height)
@@ -1200,23 +1247,26 @@ func _apply_responsive_layout() -> void:
 		continue_run_button.custom_minimum_size = Vector2(menu_width, resume_h)
 		continue_run_button.add_theme_font_size_override("font_size", 16 if mobile else 15)
 	start_button.custom_minimum_size = Vector2(menu_width, start_h)
-	start_button.add_theme_font_size_override("font_size", int(round(float(22 if mobile else 20) * ui_multiplier)))
+	start_button.add_theme_font_size_override("font_size", int(round(float(22 if (mobile or portrait) else 20) * ui_multiplier)))
 	if quick_hub_grid != null:
 		quick_hub_grid.visible = true
 		quick_hub_grid.custom_minimum_size = Vector2(menu_width, quick_rows_h)
 		for child in quick_hub_grid.get_children():
 			if child is Button:
-				(child as Button).custom_minimum_size = Vector2((menu_width - 8.0) * 0.5, quick_btn_h)
-				(child as Button).add_theme_font_size_override("font_size", 15 if mobile and portrait else 14)
+				(child as Button).custom_minimum_size = Vector2(0.0, quick_btn_h)
+				(child as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				(child as Button).add_theme_font_size_override("font_size", 16 if (mobile or portrait) else 14)
 	bottom_row.custom_minimum_size = Vector2(menu_width, bottom_h)
 	for button in [world_button, guide_button]:
 		button.custom_minimum_size = Vector2((menu_width - 8.0) * 0.5, button_height)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 20 if mobile and portrait else 16 if mobile else 18)
-	for button in [realm_button, settings_button]:
-		button.custom_minimum_size = Vector2(0.0, button_height)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size", 18 if mobile and portrait else 15 if mobile else 17)
+	for child in bottom_row.get_children():
+		if child is Button:
+			var b := child as Button
+			b.custom_minimum_size = Vector2(0.0, bottom_h)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.add_theme_font_size_override("font_size", 15 if (mobile or portrait) else 16)
 
 	var seed_height := 56.0 if mobile and not portrait else touch_height
 	var seed_gap: float = float(ceil(MOBILE_TUNING.BASE_CONTAINER_SEPARATION * MOBILE_TUNING.spacing_scale(viewport_size)))
@@ -1245,13 +1295,13 @@ func _apply_responsive_layout() -> void:
 	if not mobile and not portrait and viewport_size.y <= 640.0:
 		panel_y = 96.0
 	var panel_x := viewport_size.x - panel_width - margin
-	if mobile:
-		# R68/R72: On mobile (both iPhone 16 portrait & landscape), open SidePanel as a
-		# full safe-area modal sheet while respecting R29's <= viewport-24px clamp.
+	if mobile or portrait:
+		# R68/R72/R91: On mobile and portrait screens, open SidePanel as a
+		# full safe-area modal sheet with zero overflow or wasted gap.
 		panel_x = safe_left + 12.0
-		panel_y = safe_top + 8.0
+		panel_y = safe_top + 10.0
 		panel_width = viewport_size.x - safe_left - safe_right - 24.0
-		panel_height = viewport_size.y - safe_top - safe_bottom - 16.0
+		panel_height = viewport_size.y - safe_top - safe_bottom - 20.0
 	# R29 P0-1b：面板寬統一收口 ≤ viewport−24px，任何檔位不得水平溢出。
 	# R29.1 L1：加 160px 正值下限——極小視口不得算出零寬/負寬面板。
 	panel_width = maxf(minf(panel_width, viewport_size.x - safe_left - safe_right - 24.0), 160.0)

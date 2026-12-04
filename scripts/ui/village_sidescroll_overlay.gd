@@ -364,20 +364,28 @@ func _open_campfire_panel() -> void:
 	_campfire_panel.visible = true
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _campfire_panel != null and _campfire_panel.visible:
+			_campfire_panel.visible = false
+		elif _dlg_panel != null and _dlg_panel.visible:
+			active_npc_id = ""
+			_dlg_panel.visible = false
+		else:
+			queue_free()
+		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
+		if kc == KEY_P:
+			get_viewport().set_input_as_handled()
+			return
 		if kc == KEY_E or kc == KEY_SPACE or kc == KEY_ENTER:
-			if not _dlg_panel.visible:
+			if not _dlg_panel.visible and (_campfire_panel == null or not _campfire_panel.visible):
 				_interact_nearest_npc()
-		elif kc == KEY_ESCAPE:
-			if _dlg_panel.visible:
-				active_npc_id = ""
-				_dlg_panel.visible = false
-			else:
-				queue_free()
+				get_viewport().set_input_as_handled()
 
 func _on_world_input(event: InputEvent) -> void:
-	if _dlg_panel.visible:
+	if _dlg_panel.visible or (_campfire_panel != null and _campfire_panel.visible):
 		return
 	var tap_pos := Vector2(-1.0, -1.0)
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:

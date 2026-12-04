@@ -9,10 +9,11 @@ const BUS_NAME := "Master"
 const PLAYER_POOL_SIZE := 18
 # R42：戰鬥背景音樂（本機 ACE-Step 原創生成，來源見 CREDITS.md）。
 const BATTLE_MUSIC_PATH := "res://assets/audio/r42_battle_loop.ogg"
-const BATTLE_MUSIC_DB := -14.0
-const MENU_MUSIC_DB := -19.0
-const MUSIC_FADE_SECONDS := 1.2
+const BATTLE_MUSIC_DB := -8.0
+const MENU_MUSIC_DB := -11.0
+const MUSIC_FADE_SECONDS := 1.0
 const BIOME_BGM_PATHS: Dictionary = {
+	"bgm_menu": "res://assets/audio/bgm_menu.wav",
 	"bgm_grove": "res://assets/audio/bgm_grove.wav",
 	"bgm_forge": "res://assets/audio/bgm_forge.wav",
 	"bgm_storm": "res://assets/audio/bgm_storm.wav",
@@ -36,7 +37,10 @@ const SFX_PATHS: Dictionary = {
 	"combo_milestone": "res://assets/audio/combo_milestone.wav",
 	"boomerang_catch": "res://assets/audio/boomerang_catch.wav",
 	"explosion": "res://assets/audio/explosion.wav",
-	"ui_click": "res://assets/audio/ui_click.wav"
+	"ui_click": "res://assets/audio/ui_click.wav",
+	"gacha_ssr": "res://assets/audio/gacha_ssr.wav",
+	"gacha_sr": "res://assets/audio/gacha_sr.wav",
+	"gacha_open": "res://assets/audio/gacha_open.wav"
 }
 const SFX_ALIASES: Dictionary = {
 	"attack_hit": "hit",
@@ -336,8 +340,9 @@ func _get_or_build_bgm_stream(key: String) -> AudioStream:
 			var wav := loaded as AudioStreamWAV
 			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			wav.loop_begin = 0
+			var bytes_per_frame := 4 if wav.stereo else 2
 			if wav.loop_end <= 0 and wav.data.size() > 0:
-				wav.loop_end = int(wav.data.size() / 2)
+				wav.loop_end = int(wav.data.size() / bytes_per_frame)
 		if loaded != null:
 			bgm_streams[key] = loaded
 			return loaded
@@ -432,7 +437,7 @@ func _process(delta: float) -> void:
 	if OS.has_feature("web") and not unlocked:
 		want = false
 	if want:
-		var desired_key := bgm_key_for_context(str(GameManager.selected_stage_id), str(GameManager.special_mode)) if in_battle else "bgm_grove"
+		var desired_key := bgm_key_for_context(str(GameManager.selected_stage_id), str(GameManager.special_mode)) if in_battle else "bgm_menu"
 		if desired_key != current_bgm_key:
 			current_bgm_key = desired_key
 			music_player.stream = _get_or_build_bgm_stream(desired_key)
@@ -488,9 +493,12 @@ func _load_streams() -> void:
 	sfx_streams["elite_cast"] = _make_combat_synth_stream("elite_cast")
 	sfx_streams["enemy_shot"] = _make_combat_synth_stream("enemy_shot")
 	sfx_streams["gacha_roll"] = _make_combat_synth_stream("gacha_roll")
-	sfx_streams["gacha_ssr"] = _make_combat_synth_stream("gacha_ssr")
-	sfx_streams["gacha_sr"] = _make_combat_synth_stream("gacha_sr")
-	sfx_streams["gacha_open"] = _make_combat_synth_stream("gacha_open")
+	if not sfx_streams.has("gacha_ssr"):
+		sfx_streams["gacha_ssr"] = _make_combat_synth_stream("gacha_ssr")
+	if not sfx_streams.has("gacha_sr"):
+		sfx_streams["gacha_sr"] = _make_combat_synth_stream("gacha_sr")
+	if not sfx_streams.has("gacha_open"):
+		sfx_streams["gacha_open"] = _make_combat_synth_stream("gacha_open")
 
 
 func _make_combat_synth_stream(kind: String) -> AudioStreamWAV:
