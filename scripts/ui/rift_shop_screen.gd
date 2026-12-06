@@ -95,7 +95,8 @@ func show_options(options: Array) -> void:
 	for option in options:
 		var button := Button.new()
 		button.text = _option_text(option, GameManager.gold)
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# R93.2：中文沒有空格，照「字」換行；照「詞」換行時整句被當成一個詞，卡片被撐到好幾百 px 寬、說明被切。
+		button.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 		button.disabled = _option_disabled(option, GameManager.gold)
 		button.set_meta("shop_option", option)
 		button.add_theme_font_size_override("font_size", 19)
@@ -183,16 +184,24 @@ func _apply_responsive_layout() -> void:
 	var compact_landscape := mobile and not portrait
 	var outer_margin := 12.0 if mobile else 28.0
 	var touch_height := MOBILE_TUNING.touch_target(viewport_size)
-	var panel_width: float = min(viewport_size.x - outer_margin * 2.0, 900.0 if not portrait else 620.0)
+	# R93.2：面板放在系統安全區內；邊距取原本的外框留白和安全區的較大值。
+	var insets := MOBILE_TUNING.safe_insets(viewport_size)
+	var pad_left := maxf(outer_margin, float(insets.left))
+	var pad_right := maxf(outer_margin, float(insets.right))
+	var pad_top := maxf(outer_margin, float(insets.top))
+	var pad_bottom := maxf(outer_margin, float(insets.bottom))
+	var inner := viewport_size - Vector2(pad_left + pad_right, pad_top + pad_bottom)
+	var panel_width: float = min(inner.x, 900.0 if not portrait else 620.0)
 	var panel_height: float = min(viewport_size.y - (outer_margin * 2.0 if mobile else 54.0), 460.0 if not portrait else 620.0)
+	panel_height = minf(panel_height, inner.y)
 	if mobile and not portrait:
-		panel_height = viewport_size.y - outer_margin * 2.0
+		panel_height = inner.y
 
 	panel.anchor_left = 0.0
 	panel.anchor_right = 0.0
 	panel.anchor_top = 0.0
 	panel.anchor_bottom = 0.0
-	panel.position = Vector2((viewport_size.x - panel_width) * 0.5, (viewport_size.y - panel_height) * 0.5)
+	panel.position = Vector2(pad_left, pad_top) + Vector2((inner.x - panel_width) * 0.5, (inner.y - panel_height) * 0.5)
 	panel.size = Vector2(panel_width, panel_height)
 
 	title_label.offset_top = 12.0 if compact_landscape else 16.0 if mobile else 18.0
@@ -213,6 +222,10 @@ func _apply_responsive_layout() -> void:
 		card_scroll.anchor_top = 0.0
 		card_scroll.anchor_bottom = 0.0
 		card_scroll.position = Vector2(scroll_left, scroll_top)
+		# R93.2：先把卡片區的最小寬度歸零再設捲動區大小；轉方向後舊的最小寬度會把捲動區卡在橫拿的寬度。
+		card_grid.custom_minimum_size = Vector2.ZERO
+		for button in option_buttons:
+			button.custom_minimum_size = Vector2.ZERO
 		card_scroll.size = Vector2(max(1.0, panel_width - scroll_left * 2.0), max(1.0, panel_height - scroll_top - scroll_bottom))
 		card_grid.custom_minimum_size = Vector2(max(1.0, card_scroll.size.x), 0.0)
 
@@ -239,6 +252,17 @@ func _apply_responsive_layout() -> void:
 	skip_button.position = Vector2((panel_width - skip_width) * 0.5, panel_height - skip_height - (18.0 if mobile else 24.0))
 	skip_button.size = Vector2(skip_width, skip_height)
 	MOBILE_TUNING.apply_control_tree(root, viewport_size)
+	# R93.2：通用倍率把標題放大到 40px 以上、壓到下面的金幣數字；標題與金幣字級鎖回排版值，金幣放在標題實際高度之下。
+	title_label.add_theme_font_size_override("font_size", (24 if portrait else 22) if mobile else 30)
+	gold_label.add_theme_font_size_override("font_size", (15 if portrait else 17) if mobile else 18)
+	var title_bottom := title_label.offset_top + title_label.get_combined_minimum_size().y
+	if gold_label.offset_top < title_bottom:
+		var shift := title_bottom - gold_label.offset_top
+		gold_label.offset_top += shift
+		gold_label.offset_bottom += shift
+		if card_scroll != null:
+			card_scroll.position.y += shift
+			card_scroll.size.y = maxf(1.0, card_scroll.size.y - shift)
 	for button in option_buttons:
 		button.custom_minimum_size = Vector2(card_width, card_height)
 		button.add_theme_font_size_override("font_size", 15 if mobile and portrait else 16 if mobile else 18 if portrait else 19)

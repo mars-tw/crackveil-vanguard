@@ -172,11 +172,20 @@ func _apply_layout() -> void:
 	var raw_vp := get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(393.0, 852.0)
 	if raw_vp.x <= 0.0:
 		raw_vp = Vector2(393.0, 852.0)
-	var vp := MOBILE_TUNING.apply_web_canvas_scale(self, raw_vp, _root_ctrl)
+	var full_vp := MOBILE_TUNING.apply_web_canvas_scale(self, raw_vp, _root_ctrl)
+	# R93.2：對話框放在系統安全區內（橫拿時底部的「稍後再戰」原本落在手勢條上）。
+	var insets := MOBILE_TUNING.safe_insets(full_vp)
+	var origin := Vector2(float(insets.left), float(insets.top))
+	var vp := full_vp - Vector2(float(insets.left) + float(insets.right), float(insets.top) + float(insets.bottom))
 	var w := minf(vp.x - 32.0, 560.0)
 	var h := minf(vp.y - 48.0, 440.0)
+	# 矮的橫拿畫面（讓開安全區後不到 420）先收起上方的劇情橫幅圖，對話與按鈕才放得進框。
+	var banner := _panel.find_child("StoryBannerArt", true, false) as Control
+	if banner != null:
+		banner.visible = vp.y >= 420.0
+	_panel.reset_size()
 	_panel.size = Vector2(maxf(240.0, w), maxf(240.0, h))
-	_panel.position = Vector2((vp.x - _panel.size.x) * 0.5, (vp.y - _panel.size.y) * 0.5)
+	_panel.position = origin + Vector2((vp.x - _panel.size.x) * 0.5, (vp.y - _panel.size.y) * 0.5)
 
 func _render_line() -> void:
 	var lines: Array = _chapter.get("lines", [])

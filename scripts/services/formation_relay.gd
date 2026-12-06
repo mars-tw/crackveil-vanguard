@@ -509,6 +509,11 @@ func _update_label() -> void:
 	var formation_button := marker_label.get_parent().get_node_or_null("FormationButton") as Control
 	if is_instance_valid(formation_button) and formation_button.is_visible_in_tree():
 		formation_button_rect = formation_button.get_global_rect().grow(8.0)
+	# R93.2：「第 N 道」封隙標籤也要讓開衝刺鍵（稽核看到標籤畫在衝刺鍵上）。
+	var dash_button_rect := Rect2()
+	var dash_button := marker_label.get_parent().get_node_or_null("DashButton") as Control
+	if is_instance_valid(dash_button) and dash_button.is_visible_in_tree():
+		dash_button_rect = dash_button.get_global_rect().grow(8.0)
 	# R12: the marker also keeps clear of rule text other nodes reserved this
 	# frame (the seal's "需：X" badge, verdict lines), in the same pixel space.
 	Enemy.clear_label_areas(marker_label)
@@ -533,6 +538,7 @@ func _update_label() -> void:
 			for region in reserved.values():
 				if candidate_rect.intersects(region):clear=false
 			if formation_button_rect.size.x > 0.0 and candidate_rect.intersects(formation_button_rect):clear=false
+			if dash_button_rect.size.x > 0.0 and candidate_rect.intersects(dash_button_rect):clear=false
 			if covers_hud(candidate_rect, hud_rects):clear=false
 			if marker_hits_text(Rect2(candidate_rect.position*scale_factor,candidate_rect.size*scale_factor),text_areas):clear=false
 			if avoid_members and not CLARITY.r50_layout and link_crosses_text(link_points(candidate_rect, link_goal), scale_factor, other_text):clear=false

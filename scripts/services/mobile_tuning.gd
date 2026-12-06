@@ -52,6 +52,11 @@ static var _cached_web_raw_size := Vector2.ZERO
 static var _cached_web_size_msec := -10000
 static var _cached_web_hints: Dictionary = {}
 static var _cached_web_hints_msec := -10000
+# R93.2：系統安全區（瀏海、動態島、手勢條）。測試可注入假的安全區；網頁版讀 CSS env(safe-area-inset-*)。
+static var _safe_area_override: Dictionary = {}
+static var _cached_web_safe: Dictionary = {}
+static var _cached_web_safe_msec := -10000
+const TABLET_SAFE_BOTTOM := 20.0
 
 static func invalidate_web_cache() -> void:
 	_cached_web_size_msec = -10000
@@ -61,6 +66,12 @@ static func invalidate_web_cache() -> void:
 static func set_device_hints_override_for_tests(device_hints: Dictionary = {}) -> void:
 	_device_hints_override = device_hints.duplicate(true)
 	invalidate_web_cache()
+
+
+## 測試用：注入系統安全區（排版單位），例如 {"top": 59, "bottom": 34}。空字典＝不注入。
+static func set_safe_area_override_for_tests(insets: Dictionary = {}) -> void:
+	_safe_area_override = insets.duplicate(true)
+	_cached_web_safe_msec = -10000
 
 
 static func layout_tier(viewport_size: Vector2, force_phone: bool = false, device_hints: Dictionary = {}) -> int:
@@ -201,58 +212,96 @@ static func touch_target(viewport_size: Vector2, force_mobile: bool = false, dev
 
 
 static func safe_top_padding(viewport_size: Vector2, force_mobile: bool = false) -> float:
-	if not use_mobile_ui(viewport_size, force_mobile):
-		return 0.0
-	var size := _safe_viewport_size(viewport_size)
-	var portrait := size.y > size.x
-	if portrait and size.x <= 430.0:
-		return 26.0
-	return 16.0 if portrait else 10.0
+	return float(safe_insets(viewport_size, force_mobile).top)
 
 
 static func safe_bottom_padding(viewport_size: Vector2, force_mobile: bool = false) -> float:
-	if not use_mobile_ui(viewport_size, force_mobile):
-		return 0.0
-	var size := _safe_viewport_size(viewport_size)
-	return 10.0 if size.y > size.x else 6.0
+	return float(safe_insets(viewport_size, force_mobile).bottom)
 
 
+## R93.2：介面要讓開的邊距（排版單位）。手機：原本寫死的上下留白和系統安全區取較大值，左右照系統安全區；
+## 平板：照系統安全區，底部至少 20（有手勢條的 iPad）；桌機：0。原本只有手機讀系統安全區，
+## 而且戰鬥介面多半只用寫死的上留白，直拿時動態島蓋到血量框、橫拿時瀏海那側的按鈕落在不安全帶。
 static func safe_insets(viewport_size: Vector2, force_mobile: bool = false) -> Dictionary:
 	var size := _safe_viewport_size(viewport_size)
-	var mobile := use_mobile_ui(size, force_mobile)
 	var out := {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
-	if not mobile:
+	var tier := layout_tier(size, force_mobile)
+	if tier == LayoutTier.DESKTOP:
+		return out
+	var system := system_safe_insets(size)
+	for key in out:
+		out[key] = float(system[key])
+	if tier == LayoutTier.TABLET:
+		out["bottom"] = maxf(float(out["bottom"]), TABLET_SAFE_BOTTOM)
 		return out
 	var portrait := size.y > size.x
-	out["top"] = safe_top_padding(size, force_mobile)
-	out["bottom"] = safe_bottom_padding(size, force_mobile)
-	# On real iOS/Android devices (e.g. iPhone 16 Dynamic Island & Home Indicator),
-	# read DisplayServer.get_display_safe_area() and map it into UI layout coordinates.
+	out["top"] = maxf(float(out["top"]), 26.0 if portrait and size.x <= 430.0 else 16.0 if portrait else 10.0)
+	out["bottom"] = maxf(float(out["bottom"]), 10.0 if portrait else 6.0)
+	if OS.has_feature("ios"):
+		# Conservative floor for notched / Dynamic Island iPhones if safe_rect reports 0 during rotation frame
+		if portrait:
+			out["top"] = maxf(float(out["top"]), 44.0)
+			out["bottom"] = maxf(float(out["bottom"]), 24.0)
+		else:
+			out["left"] = maxf(float(out["left"]), 36.0)
+			out["right"] = maxf(float(out["right"]), 36.0)
+			out["bottom"] = maxf(float(out["bottom"]), 18.0)
+	return out
+
+
+## 系統回報的安全區，換成排版單位；沒有資料時全是 0。
+## 原生 iOS／Android 讀 DisplayServer.get_display_safe_area()；網頁讀 CSS env(safe-area-inset-*)
+## （匯出的 viewport 已設 viewport-fit=cover，iPhone 上瀏海與手勢條區域會算進去）。
+static func system_safe_insets(viewport_size: Vector2) -> Dictionary:
+	var out := {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
+	if OS.is_debug_build() and not _safe_area_override.is_empty():
+		for key in out:
+			out[key] = float(_safe_area_override.get(key, 0.0))
+		return out
 	if OS.has_feature("ios") or OS.has_feature("android"):
+		var size := ui_layout_size(viewport_size)
 		var screen_sz := Vector2(DisplayServer.screen_get_size())
 		var safe_rect := DisplayServer.get_display_safe_area()
 		if screen_sz.x > 0.0 and screen_sz.y > 0.0 and safe_rect.size.x > 0.0 and safe_rect.size.y > 0.0:
 			var sx := size.x / screen_sz.x
 			var sy := size.y / screen_sz.y
-			out["left"] = maxf(float(out["left"]), float(safe_rect.position.x) * sx)
-			out["top"] = maxf(float(out["top"]), float(safe_rect.position.y) * sy)
-			out["right"] = maxf(float(out["right"]), float(screen_sz.x - safe_rect.end.x) * sx)
-			out["bottom"] = maxf(float(out["bottom"]), float(screen_sz.y - safe_rect.end.y) * sy)
-		if OS.has_feature("ios"):
-			# Conservative floor for notched / Dynamic Island iPhones if safe_rect reports 0 during rotation frame
-			if portrait:
-				out["top"] = maxf(float(out["top"]), 44.0)
-				out["bottom"] = maxf(float(out["bottom"]), 24.0)
-			else:
-				out["left"] = maxf(float(out["left"]), 36.0)
-				out["right"] = maxf(float(out["right"]), 36.0)
-				out["bottom"] = maxf(float(out["bottom"]), 18.0)
+			out["left"] = maxf(0.0, float(safe_rect.position.x) * sx)
+			out["top"] = maxf(0.0, float(safe_rect.position.y) * sy)
+			out["right"] = maxf(0.0, float(screen_sz.x - safe_rect.end.x) * sx)
+			out["bottom"] = maxf(0.0, float(screen_sz.y - safe_rect.end.y) * sy)
+		return out
+	if OS.has_feature("web"):
+		var now := Time.get_ticks_msec()
+		if now - _cached_web_safe_msec < 250 and not _cached_web_safe.is_empty():
+			return _cached_web_safe.duplicate()
+		var raw: Variant = JavaScriptBridge.eval("(()=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';(document.body||document.documentElement).appendChild(d);const s=getComputedStyle(d);const r=[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft].map(v=>parseFloat(v)||0);d.remove();return JSON.stringify(r)})()", true)
+		var parsed: Variant = JSON.parse_string(str(raw))
+		if parsed is Array and (parsed as Array).size() == 4:
+			var values := parsed as Array
+			out["top"] = maxf(0.0, float(values[0]))
+			out["right"] = maxf(0.0, float(values[1]))
+			out["bottom"] = maxf(0.0, float(values[2]))
+			out["left"] = maxf(0.0, float(values[3]))
+		_cached_web_safe = out.duplicate()
+		_cached_web_safe_msec = now
 	return out
+
+
+## 讓開安全區之後可以放介面的範圍（排版單位）。
+static func safe_rect(viewport_size: Vector2, force_mobile: bool = false) -> Rect2:
+	var size := _safe_viewport_size(viewport_size)
+	var insets := safe_insets(size, force_mobile)
+	return Rect2(Vector2(float(insets.left), float(insets.top)), size - Vector2(float(insets.left) + float(insets.right), float(insets.top) + float(insets.bottom)))
 
 
 static func layout_signature(viewport_size: Vector2) -> String:
 	var size := _safe_viewport_size(viewport_size)
 	var sig := "%dx%d" % [int(round(size.x)), int(round(size.y))]
+	# R93.2：同比例縮放視窗（例如台前調度）時 Godot 的畫面尺寸不變，但 CSS 尺寸變了；安全區轉方向時也會變。
+	# 兩者都算進簽章，排版監看器才會重排。
+	var layout := ui_layout_size(viewport_size)
+	var insets := system_safe_insets(viewport_size)
+	sig += "|%dx%d|%d,%d,%d,%d" % [int(round(layout.x)), int(round(layout.y)), int(insets.left), int(insets.top), int(insets.right), int(insets.bottom)]
 	if OS.has_feature("ios") or OS.has_feature("android"):
 		var sr := DisplayServer.get_display_safe_area()
 		sig += "|%d,%d,%d,%d" % [sr.position.x, sr.position.y, sr.size.x, sr.size.y]
@@ -269,22 +318,25 @@ static func ability_button_size(viewport_size: Vector2, force_mobile: bool = fal
 static func ability_button_position(viewport_size: Vector2, force_mobile: bool = false) -> Vector2:
 	var size := _safe_viewport_size(viewport_size)
 	var button_size := ability_button_size(size, force_mobile)
+	var insets := safe_insets(size, force_mobile)
 	if not use_mobile_ui(size, force_mobile):
-		var desktop_bottom := 34.0 if size.y > size.x else 28.0
-		return Vector2(size.x - button_size - 24.0, size.y - button_size - desktop_bottom)
+		# R93.2：平板讓開安全區，旋斬下方的「按住旋斬」說明字也要在手勢條之上。
+		var desktop_bottom := maxf(34.0 if size.y > size.x else 28.0, float(insets.bottom) + 24.0)
+		return Vector2(size.x - button_size - 24.0 - float(insets.right), size.y - button_size - desktop_bottom)
 	var portrait := size.y > size.x
-	var right_margin := 12.0
-	var bottom_margin := safe_bottom_padding(size, force_mobile) + (24.0 if portrait else 18.0)
+	var right_margin := 12.0 + float(insets.right)
+	var bottom_margin := float(insets.bottom) + (24.0 if portrait else 18.0)
 	return Vector2(size.x - button_size - right_margin, size.y - button_size - bottom_margin)
 
 
 static func joystick_margin(viewport_size: Vector2, joystick_size: Vector2, force_mobile: bool = false) -> Vector2:
 	var size := _safe_viewport_size(viewport_size)
+	var insets := safe_insets(size, force_mobile)
 	if not use_mobile_ui(size, force_mobile):
 		var desktop_margin: float = max(14.0, joystick_size.x * 0.08)
-		return Vector2(desktop_margin, desktop_margin)
+		return Vector2(desktop_margin + float(insets.left), maxf(desktop_margin, float(insets.bottom) + 4.0))
 	var portrait := size.y > size.x
-	return Vector2(12.0, safe_bottom_padding(size, force_mobile) + (24.0 if portrait else 18.0))
+	return Vector2(12.0 + float(insets.left), float(insets.bottom) + (24.0 if portrait else 18.0))
 
 
 static func joystick_rect(viewport_size: Vector2, joystick_size: Vector2, force_mobile: bool = false) -> Rect2:
@@ -530,6 +582,19 @@ static func _safe_viewport_size(viewport_size: Vector2) -> Vector2:
 	return Vector2(1280.0, 720.0)
 
 
+## R93.2：原生版的排版單位。設計稿用的是點（CSS px），所以：
+## - iOS：Godot 4.7 的 screen_get_dpi() 是實體像素密度（查機型表：iPad 264、iPhone 460 等），
+##   用「像素 × 160 ÷ dpi」換算，iPad Air／Pro 會多出約 21% 的排版單位，介面實際小約 17%。
+##   iOS 改用「像素 ÷ screen_get_scale()」（UIScreen.scale：iPad 2、多數 iPhone 3），就是點。
+## - Android：screen_get_dpi() 是 densityDpi，「像素 × 160 ÷ dpi」就是 dp，維持原算法。
+static func native_ui_metrics(ios: bool, screen_px: Vector2, window_px: Vector2, dpi: float, scale: float) -> Dictionary:
+	var factor := 160.0 / maxf(160.0, dpi)
+	if ios and scale > 0.0:
+		factor = 1.0 / scale
+	var short_units := minf(screen_px.x, screen_px.y) * factor
+	return {"form_factor": "phone" if short_units < 600.0 else "tablet", "ui_size": window_px * factor, "factor": factor}
+
+
 static func _runtime_device_hints() -> Dictionary:
 	# Test-only device hints never apply in a release build.
 	if OS.is_debug_build() and not _device_hints_override.is_empty():
@@ -540,11 +605,9 @@ static func _runtime_device_hints() -> Dictionary:
 	var native_form_factor := ""
 	var native_ui_size := Vector2.ZERO
 	if mobile_os:
-		var native_size := Vector2(DisplayServer.screen_get_size())
-		var native_dpi := maxf(160.0, float(DisplayServer.screen_get_dpi()))
-		var shortest_dp := minf(native_size.x, native_size.y) * 160.0 / native_dpi
-		native_form_factor = "phone" if shortest_dp < 600.0 else "tablet"
-		native_ui_size = Vector2(DisplayServer.window_get_size()) * 160.0 / native_dpi
+		var metrics := native_ui_metrics(OS.has_feature("ios"), Vector2(DisplayServer.screen_get_size()), Vector2(DisplayServer.window_get_size()), float(DisplayServer.screen_get_dpi()), float(DisplayServer.screen_get_scale()))
+		native_form_factor = str(metrics.form_factor)
+		native_ui_size = metrics.ui_size
 	var touch_available := false
 	if DisplayServer.has_method("is_touchscreen_available"):
 		touch_available = DisplayServer.call("is_touchscreen_available") == true

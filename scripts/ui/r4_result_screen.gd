@@ -35,6 +35,8 @@ var root: Control
 const TAP_GUARD_SECONDS := 1.2
 # R93.2：直向戰敗頁尾右邊那顆的寬度比重（另外兩顆是 1）。
 const FOOTER_SAFE_WEIGHT := 1.3
+# R93.2：面板角飾 48px＋4px 空隙；最下面一排從這裡開始。
+const CORNER_CLEAR := 52.0
 const TAP_GUARD := preload("res://scripts/ui/tap_guard.gd")
 var tap_guard: Node
 var panel: Panel
@@ -282,7 +284,7 @@ func is_tap_guard_active() -> bool:
 	return tap_guard!=null and tap_guard.is_active()
 
 
-## 頁尾按鈕的 x 與寬度（4 px 間隔），依比重分配。
+## 頁尾按鈕的 x 與寬度：按比重分配，按鈕之間留 4 px。
 func _footer_slots(left: float, width: float, weights: Array) -> Array[Vector2]:
 	var total:=0.0
 	for weight in weights:total+=float(weight)
@@ -931,8 +933,12 @@ func _apply_responsive_layout() -> void:
 	var moved_before:=[gain_moved,key_moved,progress_in_records,detail_card_room]
 	# R51: a tall phone gives the page up to 760 px (it was 620 with ~110 px of
 	# empty dim above and below), so the gold lines keep 11 px and stay on it.
-	var size:=Vector2(minf(920,view.x-16),minf(760.0 if view.y>view.x else 620.0,view.y-16))
-	panel.position=(view-size)*0.5
+	# R93.2：面板放在系統安全區內（瀏海、動態島、手勢條）。
+	var insets:=MobileTuning.safe_insets(view)
+	var safe_origin:=Vector2(float(insets.left),float(insets.top))
+	var safe_size:=view-Vector2(float(insets.left)+float(insets.right),float(insets.top)+float(insets.bottom))
+	var size:=Vector2(minf(920,safe_size.x-16),minf(760.0 if view.y>view.x else 620.0,safe_size.y-16))
+	panel.position=safe_origin+(safe_size-size)*0.5
 	panel.size=size
 	var portrait:=view.y>view.x
 	# R52: portrait content (text, tabs, cards, pager, footer) starts
@@ -1022,7 +1028,11 @@ func _apply_responsive_layout() -> void:
 	var footer_weights: Array=[1.0,1.0,1.0]
 	if portrait and not victory:footer_weights=[1.0,1.0,FOOTER_SAFE_WEIGHT]
 	elif footer.size()==4:footer_weights=[1.0,1.0,1.0,1.0]
-	var footer_slots:=_footer_slots(inset,w,footer_weights)
+	# R93.2：最下面那一排讓開面板四角 48px 的角飾；原本按鈕壓在框角上。
+	var bottom_left:=maxf(inset,CORNER_CLEAR)
+	var bottom_w:=size.x-bottom_left*2.0
+	var footer_is_bottom:=ad_row<=0.0
+	var footer_slots:=_footer_slots(bottom_left if footer_is_bottom else inset,bottom_w if footer_is_bottom else w,footer_weights)
 	for number in range(footer.size()):_fit_button(footer[number],footer_slots[number].y)
 	for number in range(3):_place(tabs[number],right_x+number*(right_w+4)/3,tab_y,(right_w-8)/3,44)
 	var pager_y:=size.y-108-ad_row
@@ -1074,8 +1084,8 @@ func _apply_responsive_layout() -> void:
 	var footer_y:=size.y-(58.0 if portrait else 56.0)
 	for number in range(footer.size()):_place(footer[number],footer_slots[number].x,footer_y-ad_row,footer_slots[number].y,44)
 	if ad_row>0.0:
-		_fit_button(ad_promo_button,w)
-		_place(ad_promo_button,inset,footer_y,w,44)
+		_fit_button(ad_promo_button,bottom_w)
+		_place(ad_promo_button,bottom_left,footer_y,bottom_w,44)
 	# Card font sizes are fitted per-card above so names never wrap.
 	# R51: lines that moved to (or back from) 紀錄 change its cards and pages.
 	if root.visible and not _relaying and moved_before!=[gain_moved,key_moved,progress_in_records,detail_card_room]:

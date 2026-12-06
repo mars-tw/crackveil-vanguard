@@ -44,6 +44,7 @@ func _run() -> void:
 		await _check_gacha(size)
 	await _check_ad_title()
 	await _check_double_claim()
+	await _check_card_swipe()
 	_check(not AD_REWARDS.has_native_ad_sdk(), "the test runs without the native ad SDK (web wording)")
 	var label := AD_REWARDS.runtime_mode_label()
 	_check(not label.contains("AdMob") and not label.contains("原生"), "the web supply page has no developer wording (%s)" % label)
@@ -195,6 +196,49 @@ func _check_double_claim() -> void:
 		_check(screen.summary_label.text.contains("現有 1120"), "the result's 現有 echoes update right after the claim")
 	view.queue_free()
 	await _frames(2)
+
+
+# ---------- 7：滑動卡片清單不會選走卡片（設備稽核 D2 第 3 項） ----------
+
+func _check_card_swipe() -> void:
+	var view := _view(Vector2i(390, 844))
+	var screen: CanvasLayer = load("res://scripts/ui/level_up_screen.gd").new()
+	view.add_child(screen)
+	await _frames(2)
+	var picked := [0]
+	screen.upgrade_selected.connect(func(_upgrade: Dictionary) -> void: picked[0] += 1)
+	screen.show_options([{"id": "a", "name": "測試甲", "description": "x"}, {"id": "b", "name": "測試乙", "description": "y"}, {"id": "c", "name": "測試丙", "description": "z"}])
+	await _frames(4)
+	var card: Button = screen.option_buttons[1]
+	_check(card.mouse_filter == Control.MOUSE_FILTER_PASS, "level-up cards pass the swipe to the scroll list")
+	var spot := _rect(card).get_center()
+	_mouse(view, spot, true)
+	for step in range(1, 5):
+		var motion := InputEventMouseMotion.new()
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		motion.position = spot + Vector2(0, -10.0 * step)
+		motion.global_position = motion.position
+		motion.relative = Vector2(0, -10)
+		view.push_input(motion, true)
+	_mouse(view, spot + Vector2(0, -40), true, false)
+	await _frames(2)
+	_check(picked[0] == 0 and screen.root.visible, "a swipe that starts on a card does not pick it")
+	_mouse(view, spot, true)
+	_mouse(view, spot, true, false)
+	await _frames(2)
+	_check(picked[0] == 1, "a plain tap on a card still picks it (%d)" % picked[0])
+	view.queue_free()
+	await _frames(2)
+
+
+func _mouse(view: SubViewport, spot: Vector2, _left: bool, down: bool = true) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = down
+	click.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	click.position = spot
+	click.global_position = spot
+	view.push_input(click, true)
 
 
 func _finish() -> void:

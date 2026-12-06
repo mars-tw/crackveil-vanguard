@@ -49,7 +49,7 @@ func _test_no_new_cover() -> void:
 	var long_line := "重盾正面推進・攻勢生效・可用：楔形／圓陣・陣形正確・慢封・反擊 10 秒"
 	var size: int = hud_script.fitted_hint_size("圓陣｜封隙 0/3
 " + long_line, font, 420.0, 15)
-	_check(font.get_string_size(long_line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= 420.0 or size == 10, "a long top-bar line shrinks to its box instead of running under the kill/gold panel")
+	_check(font.get_string_size(long_line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= 420.0 or size == hud_script.BAR_FLOOR_SIZE, "a long top-bar line shrinks to its box (down to the 12 px floor) instead of running under the kill/gold panel")
 	_check(hud_script.fitted_hint_size("短", font, 420.0, 15) == 15, "short top-bar lines keep their normal size")
 	var pressure_src := FileAccess.get_file_as_string("res://scripts/services/encounter_pressure.gd")
 	var squad_src := FileAccess.get_file_as_string("res://scripts/heroes/squad_manager.gd")

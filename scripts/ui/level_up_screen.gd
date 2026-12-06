@@ -22,6 +22,7 @@ const R9_ICONS := {
 }
 const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
 const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
+const DRAG_GUARD := preload("res://scripts/ui/drag_guard.gd")
 
 signal upgrade_selected(upgrade: Dictionary)
 
@@ -36,6 +37,17 @@ var ad_take_all_button: Button = null
 var _last_options: Array = []
 var pending_mobile_confirm_button: Button = null
 var pending_mobile_confirm_started_msec: int = 0
+# R93.2：直向時三張卡要一次放得下。高度不夠放原本的直式卡（圖示在上）時改成精簡卡（圖示在左上、標題在右）。
+var compact_cards := false
+const PORTRAIT_CARD_FLOOR := 200.0
+# 精簡卡：卡片間距較小；高度不夠時最低 180（390×844 以上的手機算出來都在 200 以上）。
+const COMPACT_CARD_GAP := 12.0
+const COMPACT_CARD_FLOOR := 180.0
+const COMPACT_ICON := 44.0
+# 橫向卡片可用高度低於這個值（手機橫拿）也改精簡卡。
+const LANDSCAPE_COMPACT_BELOW := 300.0
+# 面板最多能長到的高度（_fit_card_text 量到實際字高後，卡片放不下時面板往上下長）。
+var _panel_max_height := 0.0
 
 
 func _ready() -> void:
@@ -142,7 +154,14 @@ func show_options(options: Array) -> void:
 		button.set_meta("upgrade_option", option)
 		_build_card_content(button, title, UPGRADE_PREVIEW.card_main_text(option), option)
 		_apply_card_style(button, option)
-		button.pressed.connect(_on_upgrade_pressed.bind(option))
+		# R93.2：卡片把拖動交給外層捲動區（直拿時三張卡放不下也能用手指捲），手指移動過就不算點選；
+		# 原本卡片吃掉滑動手勢，一滑就把手指下那張選走。
+		button.mouse_filter = Control.MOUSE_FILTER_PASS
+		DRAG_GUARD.watch(button)
+		button.pressed.connect(func():
+			if DRAG_GUARD.was_dragged(button):
+				return
+			_on_upgrade_pressed(option))
 		button.mouse_entered.connect(_on_card_focus.bind(button, true))
 		button.mouse_exited.connect(_on_card_focus.bind(button, false))
 		button.focus_entered.connect(_on_card_focus.bind(button, true))
@@ -151,6 +170,9 @@ func show_options(options: Array) -> void:
 		option_buttons.append(button)
 
 	_apply_responsive_layout()
+	# R93.2：每次升級都從第一張卡開始看（上次捲到底，下次打開還停在下面）。
+	if card_scroll != null:
+		card_scroll.scroll_vertical = 0
 	root.visible = true
 	call_deferred("_animate_cards_in")
 	call_deferred("_publish_probe")
@@ -369,6 +391,13 @@ func _layout_card_content(button: Button, portrait: bool, mobile: bool) -> void:
 	var secondary := button.get_node_or_null("CardSecondary") as Label
 	if icon == null or category == null or card_title == null or description == null:
 		return
+	if compact_cards:
+		_layout_compact_card(icon, category, card_title, description, secondary, mobile)
+		return
+	icon.anchor_left = 0.5
+	icon.anchor_right = 0.5
+	category.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var card_width := maxf(button.size.x, button.custom_minimum_size.x)
 	var icon_size := clampf(card_width * 0.30, 48.0, 96.0) if card_width > 0.0 else (58.0 if mobile and portrait else 48.0)
 	var icon_top := 16.0 if mobile else 14.0
@@ -422,6 +451,54 @@ func _layout_card_content(button: Button, portrait: bool, mobile: bool) -> void:
 				description.offset_bottom = secondary.offset_top - 4.0
 
 
+## R93.2：精簡卡（直向、高度不夠時）：圖示在左上，分類與標題在圖示右側，說明與副資訊在下方全寬。
+## 內容高度約 170～200px，三張卡在手機與平板直拿都能一次看到。
+func _layout_compact_card(icon: TextureRect, category: Label, card_title: Label, description: Label, secondary: Label, mobile: bool) -> void:
+	var icon_size := COMPACT_ICON
+	var pad := 14.0
+	icon.anchor_left = 0.0
+	icon.anchor_right = 0.0
+	icon.offset_left = pad
+	icon.offset_right = pad + icon_size
+	icon.offset_top = 12.0
+	icon.offset_bottom = 12.0 + icon_size
+	var text_left := pad + icon_size + 10.0
+	category.anchor_left = 0.0
+	category.anchor_right = 1.0
+	category.offset_left = text_left
+	category.offset_right = -pad
+	category.offset_top = 12.0
+	category.offset_bottom = 32.0
+	category.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	category.add_theme_font_size_override("font_size", 13 if mobile else 12)
+	card_title.anchor_left = 0.0
+	card_title.anchor_right = 1.0
+	card_title.offset_left = text_left
+	card_title.offset_right = -pad
+	card_title.offset_top = 32.0
+	card_title.offset_bottom = 12.0 + icon_size + 2.0
+	card_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	card_title.add_theme_font_size_override("font_size", 18 if mobile else 17)
+	description.anchor_left = 0.0
+	description.anchor_right = 1.0
+	description.anchor_bottom = 1.0
+	description.offset_left = pad
+	description.offset_right = -pad
+	description.offset_top = 12.0 + icon_size + 4.0
+	description.offset_bottom = -44.0
+	description.add_theme_font_size_override("font_size", 15)
+	if secondary != null:
+		secondary.anchor_left = 0.0
+		secondary.anchor_right = 1.0
+		secondary.anchor_top = 1.0
+		secondary.anchor_bottom = 1.0
+		secondary.offset_left = pad
+		secondary.offset_right = -pad
+		secondary.offset_top = -40.0
+		secondary.offset_bottom = -8.0
+		secondary.add_theme_font_size_override("font_size", 12)
+
+
 func _apply_card_style(button: Button, option: Dictionary) -> void:
 	var normal := StyleBoxFlat.new()
 	var category := str(option.get("upgrade_category", "standard"))
@@ -473,19 +550,49 @@ func _apply_responsive_layout() -> void:
 	var portrait := viewport_size.y > viewport_size.x
 	var mobile := MOBILE_TUNING.use_mobile_ui(viewport_size)
 	var outer_margin := 12.0 if mobile else 28.0
-	var panel_width: float = min(viewport_size.x - outer_margin * 2.0, 920.0 if not portrait else 620.0)
-	var panel_height: float = min(viewport_size.y - (outer_margin * 2.0 if mobile else 54.0), 476.0 if not portrait else 790.0)
+	# R93.2：面板放在系統安全區內（瀏海、動態島、手勢條），原本用整個畫面算，底部按鈕落在手勢條上。
+	# 邊距取「原本的外框留白」和安全區的較大值（不疊加），小手機才放得下三張卡。
+	var insets := MOBILE_TUNING.safe_insets(viewport_size)
+	var pad_left := maxf(outer_margin, float(insets.left))
+	var pad_right := maxf(outer_margin, float(insets.right))
+	var pad_top := maxf(outer_margin, float(insets.top))
+	var pad_bottom := maxf(outer_margin, float(insets.bottom))
+	var safe_size := viewport_size - Vector2(pad_left + pad_right - outer_margin * 2.0, pad_top + pad_bottom - outer_margin * 2.0)
+	var safe_shift := Vector2(pad_left - pad_right, pad_top - pad_bottom) * 0.5
+	var panel_width: float = min(safe_size.x - outer_margin * 2.0, 920.0 if not portrait else 620.0)
+	var panel_height: float = min(safe_size.y - (outer_margin * 2.0 if mobile else 54.0), 476.0 if not portrait else 790.0)
 	if mobile:
-		panel_height = viewport_size.y - outer_margin * 2.0
+		panel_height = safe_size.y - outer_margin * 2.0
+	_panel_max_height = safe_size.y - 24.0
+	# R93.2：直向（平板也一樣）面板高度照「三張卡＋標題列＋底部按鈕列」算，放不下原尺寸的卡時改精簡卡。
+	# 平板直拿原本面板最高 790，三張 244 高的卡只放得下兩張半，第三張要拖很細的捲軸才看得到。
+	var chrome_top := 92.0 if mobile else 94.0
+	var chrome_bottom := (20.0 if mobile else 26.0) + (52.0 if portrait and ad_take_all_button != null and ad_take_all_button.visible else 0.0)
+	var card_gap := 22.0 if mobile else 14.0
+	var design_card_height := 270.0 if mobile and portrait else 244.0
+	compact_cards = false
+	if portrait:
+		var needed_full := chrome_top + design_card_height * 3.0 + card_gap * 2.0 + chrome_bottom
+		if not mobile:
+			panel_height = minf(needed_full, safe_size.y - 54.0)
+			if panel_height < needed_full:
+				panel_height = minf(needed_full, safe_size.y - 24.0)
+		var per_card := (panel_height - chrome_top - chrome_bottom - card_gap * 2.0) / 3.0
+		compact_cards = per_card < design_card_height
+		if compact_cards:
+			per_card = (panel_height - chrome_top - chrome_bottom - COMPACT_CARD_GAP * 2.0) / 3.0
+			design_card_height = clampf(per_card, COMPACT_CARD_FLOOR, design_card_height)
+		else:
+			design_card_height = clampf(per_card, PORTRAIT_CARD_FLOOR, design_card_height)
 
 	panel.anchor_left = 0.5
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -panel_width * 0.5
-	panel.offset_right = panel_width * 0.5
-	panel.offset_top = -panel_height * 0.5
-	panel.offset_bottom = panel_height * 0.5
+	panel.offset_left = safe_shift.x - panel_width * 0.5
+	panel.offset_right = safe_shift.x + panel_width * 0.5
+	panel.offset_top = safe_shift.y - panel_height * 0.5
+	panel.offset_bottom = safe_shift.y + panel_height * 0.5
 
 	title_label.offset_top = 16.0 if mobile else 18.0
 	title_label.offset_bottom = title_label.offset_top + (52.0 if mobile else 40.0)
@@ -498,7 +605,7 @@ func _apply_responsive_layout() -> void:
 
 	card_grid.columns = 1 if portrait else 3
 	card_grid.add_theme_constant_override("h_separation", 26 if mobile else 18)
-	card_grid.add_theme_constant_override("v_separation", 22 if mobile else 14)
+	card_grid.add_theme_constant_override("v_separation", COMPACT_CARD_GAP if portrait and compact_cards else (22 if mobile else 14))
 	if card_scroll != null:
 		card_scroll.offset_left = 20.0 if mobile else 26.0
 		card_scroll.offset_right = -card_scroll.offset_left
@@ -507,10 +614,22 @@ func _apply_responsive_layout() -> void:
 		card_grid.custom_minimum_size = Vector2(max(1.0, panel_width - card_scroll.offset_left * 2.0), 0.0)
 
 	var side_padding := 40.0 if mobile else 52.0
-	var card_width: float = panel_width - side_padding if portrait else max(190.0, (panel_width - side_padding - 36.0) / 3.0)
+	# R93.2：手機橫拿讓開瀏海後面板變窄，三欄卡片最小寬度放寬到 140（精簡卡排得下），面板才不會被撐出安全區。
+	var card_width: float = panel_width - side_padding if portrait else max(140.0 if mobile else 190.0, (panel_width - side_padding - 36.0) / 3.0)
 	var card_scroll_top := card_scroll.offset_top if card_scroll != null else title_label.offset_bottom + 14.0
 	var available_card_height := panel_height - card_scroll_top - (20.0 if mobile else 26.0)
-	var card_height: float = 270.0 if mobile and portrait else 244.0 if portrait else clamp(available_card_height, 224.0 if not mobile else 224.0, 340.0 if not mobile else 280.0)
+	if not portrait:
+		compact_cards = available_card_height < LANDSCAPE_COMPACT_BELOW
+	var card_height: float = design_card_height if portrait else clamp(available_card_height, 224.0 if not mobile else 224.0, 340.0 if not mobile else 280.0)
+	if not portrait and compact_cards:
+		# 手機橫拿：卡片高度就是可用高度（不再固定至少 224），內容改用精簡卡排。
+		card_height = maxf(160.0, available_card_height)
+	if compact_cards and card_scroll != null:
+		# 精簡卡可能要捲動：卡片區先扣掉捲軸寬度，捲軸出現時捲動區才不會被撐出面板。
+		var bar_w := card_scroll.get_v_scroll_bar().get_combined_minimum_size().x + 2.0
+		card_grid.custom_minimum_size.x = maxf(1.0, card_grid.custom_minimum_size.x - bar_w)
+		if not portrait:
+			card_width = maxf(120.0, card_width - bar_w / 3.0)
 	for button in option_buttons:
 		button.custom_minimum_size = Vector2(card_width, card_height)
 	# R25: a landscape offer with fewer than three cards sits centred in the
@@ -525,9 +644,14 @@ func _apply_responsive_layout() -> void:
 		card_grid.custom_minimum_size = Vector2(used_width, 0.0)
 	MOBILE_TUNING.apply_control_tree(root, viewport_size)
 	progress_label.add_theme_font_size_override("font_size", 12 if mobile else 14)
-	_layout_take_all_button(panel_width, panel_height, portrait, mobile)
+	# R93.2：通用倍率會把卡片間距撐大（取較大的值），精簡卡算好的間距要放回去，三張卡才剛好放得下。
+	card_grid.add_theme_constant_override("v_separation", COMPACT_CARD_GAP if portrait and compact_cards else (22 if mobile else 14))
 	if mobile and OS.has_feature("web"):
 		title_label.add_theme_font_size_override("font_size", 24 if portrait else 22)
+	else:
+		# R93.2：平板的通用倍率把標題放大到 37px 以上，壓到下面的「第 N 次強化」；鎖回排版字級。
+		title_label.add_theme_font_size_override("font_size", (24 if portrait else 28) if mobile else (28 if portrait else 30))
+	_layout_take_all_button(panel_width, panel_height, portrait, mobile)
 	for button in option_buttons:
 		_layout_card_content(button, portrait, mobile)
 	call_deferred("_fit_card_text")
@@ -576,12 +700,62 @@ func _fit_card_text() -> void:
 		var description := button.get_node_or_null("CardDescription") as Label
 		if description == null:
 			continue
+		if compact_cards:
+			_reflow_compact_title(button, description)
+		# R93.2：副資訊（效果細節、連動、階段）照實際換行後的高度往上長；原本用估計的字型量，
+		# 平板橫拿常常實際多一行，最後一行被卡片下緣切掉。
+		var secondary := button.get_node_or_null("CardSecondary") as Label
+		if secondary != null and secondary.visible and secondary.text != "":
+			var bottom_gap := -secondary.offset_bottom
+			var secondary_height := secondary.get_minimum_size().y
+			secondary.offset_top = -bottom_gap - secondary_height
+			description.offset_bottom = secondary.offset_top - 4.0
 		var text_height := description.get_minimum_size().y
 		# R93：說明文字下方還有固定的副資訊區（description.offset_bottom 是負值，含「連動：…」兩三行），
 		# 原本只留 18px，長說明會壓到副資訊上。卡片高度要容得下「上緣＋說明全文＋下方保留區」。
 		var needed_height := description.offset_top + text_height - description.offset_bottom + 4.0
 		if needed_height > button.custom_minimum_size.y:
 			button.custom_minimum_size.y = ceilf(needed_height)
+	await get_tree().process_frame
+	_grow_panel_for_cards()
+
+
+## R93.2：精簡卡的標題放不進圖示右側（換成兩行以上）時，改放在圖示下方整列，說明往下移。
+func _reflow_compact_title(button: Button, description: Label) -> void:
+	var icon := button.get_node_or_null("UpgradeIcon") as Control
+	var card_title := button.get_node_or_null("CardTitle") as Label
+	if icon == null or card_title == null:
+		return
+	var slot := card_title.offset_bottom - card_title.offset_top
+	var title_height := card_title.get_minimum_size().y
+	if title_height <= slot + 1.0:
+		return
+	var font := card_title.get_theme_font("font")
+	var font_size := card_title.get_theme_font_size("font_size")
+	var width := maxf(1.0, maxf(button.size.x, button.custom_minimum_size.x) - icon.offset_left * 2.0)
+	var full_height := font.get_multiline_string_size(card_title.text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y + 4.0
+	card_title.offset_left = icon.offset_left
+	card_title.offset_top = icon.offset_bottom + 4.0
+	card_title.offset_bottom = card_title.offset_top + full_height
+	description.offset_top = card_title.offset_bottom + 4.0
+
+
+## R93.2：卡片量完實際字高後如果比捲動區高，面板在畫面內往上下長（最多到畫面邊 12px），
+## 仍放不下才留給捲動。
+func _grow_panel_for_cards() -> void:
+	if card_scroll == null or card_grid == null or panel == null or not is_instance_valid(panel):
+		return
+	var need := card_grid.get_combined_minimum_size().y - card_scroll.size.y
+	if need <= 0.5:
+		return
+	var current := panel.offset_bottom - panel.offset_top
+	var grow := minf(need, maxf(0.0, _panel_max_height - current))
+	if grow <= 0.0:
+		return
+	panel.offset_top -= grow * 0.5
+	panel.offset_bottom += grow * 0.5
+	if ad_take_all_button != null and ad_take_all_button.visible and ad_take_all_button.position.y > title_label.offset_bottom:
+		ad_take_all_button.position.y += grow
 
 
 func _animate_cards_in() -> void:

@@ -160,6 +160,7 @@ func _ready() -> void:
 	left_btn.name = "VillageMoveLeftBtn"
 	left_btn.text = "◀ 左移"
 	left_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_btn.clip_text = true
 	left_btn.custom_minimum_size = Vector2(0.0, 48.0)
 	left_btn.button_down.connect(func(): move_left_held = true; target_walk_x = -1.0)
 	left_btn.button_up.connect(func(): move_left_held = false)
@@ -169,6 +170,7 @@ func _ready() -> void:
 	_interact_btn.name = "VillageInteractBtn"
 	_interact_btn.text = "對話互動"
 	_interact_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_interact_btn.clip_text = true
 	_interact_btn.custom_minimum_size = Vector2(0.0, 48.0)
 	_interact_btn.disabled = true
 	_interact_btn.pressed.connect(_interact_nearest_npc)
@@ -178,6 +180,7 @@ func _ready() -> void:
 	right_btn.name = "VillageMoveRightBtn"
 	right_btn.text = "右移 ▶"
 	right_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_btn.clip_text = true
 	right_btn.custom_minimum_size = Vector2(0.0, 48.0)
 	right_btn.button_down.connect(func(): move_right_held = true; target_walk_x = -1.0)
 	right_btn.button_up.connect(func(): move_right_held = false)
@@ -321,23 +324,37 @@ func _apply_layout() -> void:
 	var raw_vp := get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(393.0, 852.0)
 	if raw_vp.x <= 0.0:
 		raw_vp = Vector2(393.0, 852.0)
-	var vp := MOBILE_TUNING.apply_web_canvas_scale(self, raw_vp, _root_ctrl)
-	var header_bottom := _layout_top_bar(vp)
+	var full_vp := MOBILE_TUNING.apply_web_canvas_scale(self, raw_vp, _root_ctrl)
+	# R93.2：按鈕與資訊框都放在系統安全區內（橫拿 iPhone 的瀏海側、底部手勢條）；背景照樣畫滿整個畫面。
+	var insets := MOBILE_TUNING.safe_insets(full_vp)
+	var origin := Vector2(float(insets.left), float(insets.top))
+	var vp := full_vp - Vector2(float(insets.left) + float(insets.right), float(insets.top) + float(insets.bottom))
+	var header_bottom := _layout_top_bar(vp, origin)
+	var controls_box := _root_ctrl.get_node_or_null("VillageControlsBox") as Control
+	if controls_box != null:
+		# 窄手機（不到 400 寬）左右邊距收到 8，三顆移動鍵才放得下。
+		var side := 8.0 if vp.x < 400.0 else 14.0
+		controls_box.offset_left = side + float(insets.left)
+		controls_box.offset_right = -side - float(insets.right)
+		controls_box.offset_top = -94.0 - float(insets.bottom)
+		controls_box.offset_bottom = -12.0 - float(insets.bottom)
 	var dw := minf(vp.x - 28.0, 500.0)
 	var dh := minf(vp.y - 170.0, 320.0)
 	_dlg_panel.size = Vector2(maxf(240.0, dw), maxf(240.0, dh + 36.0))
-	_dlg_panel.position = Vector2((vp.x - _dlg_panel.size.x) * 0.5, maxf(header_bottom + 8.0, (vp.y - _dlg_panel.size.y) * 0.45))
+	_dlg_panel.position = origin + Vector2((vp.x - _dlg_panel.size.x) * 0.5, maxf(header_bottom - origin.y + 8.0, (vp.y - _dlg_panel.size.y) * 0.45))
 	if is_instance_valid(_campfire_panel):
 		_campfire_panel.size = Vector2(maxf(240.0, dw), maxf(240.0, dh))
-		_campfire_panel.position = Vector2((vp.x - _campfire_panel.size.x) * 0.5, maxf(header_bottom + 8.0, (vp.y - _campfire_panel.size.y) * 0.45))
+		_campfire_panel.position = origin + Vector2((vp.x - _campfire_panel.size.x) * 0.5, maxf(header_bottom - origin.y + 8.0, (vp.y - _campfire_panel.size.y) * 0.45))
+	# 窄手機直拿時底部「左移／對話互動／右移」放不下：字縮小（不小於 12px），還不夠就換行。
+	_fit_texts_later()
 
 
 ## 放右上角的營火＋返回鍵與資源列，回傳頂部區塊的下緣。
-func _layout_top_bar(vp: Vector2) -> float:
+func _layout_top_bar(vp: Vector2, origin: Vector2 = Vector2.ZERO) -> float:
 	if not is_instance_valid(_top_buttons) or not is_instance_valid(_wallet_panel):
-		return TOP_MARGIN + TOP_BUTTON_H
+		return origin.y + TOP_MARGIN + TOP_BUTTON_H
 	var buttons_size := _top_buttons.get_combined_minimum_size()
-	_top_buttons.position = Vector2(vp.x - SIDE_MARGIN - buttons_size.x, TOP_MARGIN)
+	_top_buttons.position = origin + Vector2(vp.x - SIDE_MARGIN - buttons_size.x, TOP_MARGIN)
 	_top_buttons.size = buttons_size
 	var row_room := _top_buttons.position.x - 8.0 - SIDE_MARGIN
 	var portrait := vp.y > vp.x
@@ -346,15 +363,23 @@ func _layout_top_bar(vp: Vector2) -> float:
 		var full := vp.x - SIDE_MARGIN * 2.0
 		# 自動換行的字要先給定寬度，不然最小高度會照「一字一行」算，整塊撐到幾百 px 高。
 		_wallet_lbl.custom_minimum_size = Vector2(full - label_pad, 0.0)
-		_wallet_panel.position = Vector2(SIDE_MARGIN, TOP_MARGIN + buttons_size.y + 8.0)
+		_wallet_panel.position = origin + Vector2(SIDE_MARGIN, TOP_MARGIN + buttons_size.y + 8.0)
 		_wallet_panel.size = Vector2(full, 0.0)
 		_wallet_panel.reset_size()
 		_wallet_panel.size = Vector2(full, maxf(_wallet_panel.get_combined_minimum_size().y, 40.0))
 		return _wallet_panel.position.y + _wallet_panel.size.y
 	_wallet_lbl.custom_minimum_size = Vector2(row_room - label_pad, 0.0)
-	_wallet_panel.position = Vector2(SIDE_MARGIN, TOP_MARGIN)
+	_wallet_panel.position = origin + Vector2(SIDE_MARGIN, TOP_MARGIN)
 	_wallet_panel.size = Vector2(row_room, maxf(buttons_size.y, _wallet_panel.get_combined_minimum_size().y))
-	return TOP_MARGIN + _wallet_panel.size.y
+	return origin.y + TOP_MARGIN + _wallet_panel.size.y
+
+func _fit_texts_later() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if is_inside_tree() and is_instance_valid(_root_ctrl):
+		preload("res://scripts/ui/text_fit.gd").fit_tree(_root_ctrl)
+
 
 func _refresh_wallet() -> void:
 	if not is_instance_valid(_wallet_lbl):

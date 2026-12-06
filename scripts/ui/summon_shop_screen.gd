@@ -3,6 +3,7 @@ extends CanvasLayer
 signal draw_requested(kind: String)
 signal choice_selected(draw_id: String, index: int)
 signal closed
+const DRAG_GUARD := preload("res://scripts/ui/drag_guard.gd")
 const PET := preload("res://scripts/services/pet_catalog.gd")
 const SKILL := preload("res://scripts/services/skill_catalog.gd")
 const PREVIEW := preload("res://scripts/services/upgrade_preview.gd")
@@ -252,7 +253,13 @@ func _show_choices(options: Array) -> void:
 		var option: Dictionary = options[index]
 		var button := _button("", Color("657eaf"))
 		button.custom_minimum_size.y = 190
-		button.pressed.connect(func(): choice_selected.emit(current_draw_id,index))
+		# R93.2：直拿時卡片把拖動交給外層捲動區，手指移動過就不算點選（原本一滑就選走手指下那張）。
+		button.mouse_filter = Control.MOUSE_FILTER_PASS
+		DRAG_GUARD.watch(button)
+		button.pressed.connect(func():
+			if DRAG_GUARD.was_dragged(button):
+				return
+			choice_selected.emit(current_draw_id,index))
 		var stack := VBoxContainer.new()
 		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -334,9 +341,14 @@ func _layout() -> void:
 	var size := MOBILE.apply_web_canvas_scale(self,raw_size,root)
 	var portrait := size.x < 600
 	var margin := 10.0 if size.x < 900 else 28.0
-	var width := minf(size.x-margin*2,1100.0)
-	panel.position = Vector2((size.x-width)*0.5,margin)
-	panel.size = Vector2(width,size.y-margin*2)
+	# R93.2：面板放在系統安全區內（瀏海、動態島、手勢條）。
+	var insets := MOBILE.safe_insets(size)
+	var inner := size-Vector2(float(insets.left)+float(insets.right),float(insets.top)+float(insets.bottom))
+	var width := minf(inner.x-margin*2,1100.0)
+	panel.position = Vector2(float(insets.left)+(inner.x-width)*0.5,float(insets.top)+margin)
+	panel.size = Vector2(width,inner.y-margin*2)
+	# 欄數照讓開安全區後的寬度決定（橫拿 667 寬讓開瀏海後只剩 549）。
+	portrait = inner.x < 600
 	draw_grid.columns = 1 if portrait else 2
 	choice_grid.columns = 1 if portrait else 3
 	pet_grid.columns = 1 if portrait else 3
@@ -355,7 +367,9 @@ func _settle_layout(token: int) -> void:
 		return
 	var size := MOBILE.ui_layout_size(get_viewport().get_visible_rect().size)
 	var margin := 10.0 if size.x < 900 else 28.0
-	panel.size = Vector2(minf(size.x-margin*2,1100.0),size.y-margin*2)
+	var insets := MOBILE.safe_insets(size)
+	var inner := size-Vector2(float(insets.left)+float(insets.right),float(insets.top)+float(insets.bottom))
+	panel.size = Vector2(minf(inner.x-margin*2,1100.0),inner.y-margin*2)
 	for button in choice_buttons:
 		var margin_box: MarginContainer = button.get_child(0) as MarginContainer
 		var stack: VBoxContainer = margin_box.get_child(0) as VBoxContainer

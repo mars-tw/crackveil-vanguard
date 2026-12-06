@@ -297,8 +297,16 @@ func _apply_layout() -> void:
 	var footer_height := 50.0 if compact else 56.0
 	var detail_height := 150.0 if portrait else 104.0 if compact else 136.0
 	var gap := 12.0 if compact else 18.0
-	header.position = Vector2(margin, margin)
-	header.size = Vector2(layout_size.x - margin * 2, header_height)
+	# R93.2：四邊各讓開系統安全區（瀏海、動態島、手勢條）。
+	var insets := MOBILE.safe_insets(layout_size)
+	# 取原本的邊距和安全區的較大值（不疊加），沒有瀏海的手機版面不變。
+	var m_left := maxf(margin, float(insets.left))
+	var m_right := maxf(margin, float(insets.right))
+	var m_top := maxf(margin, float(insets.top))
+	var m_bottom := maxf(margin, float(insets.bottom))
+	var inner_w := layout_size.x - m_left - m_right
+	header.position = Vector2(m_left, m_top)
+	header.size = Vector2(inner_w, header_height)
 	title.position = Vector2.ZERO
 	# R51: the 34 px title is 50 px tall; the subtitle starts below it.
 	title.size = Vector2(header.size.x * 0.65, 38 if compact else 50)
@@ -311,8 +319,8 @@ func _apply_layout() -> void:
 	progress.size = Vector2(122 if compact else 160, 24)
 	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	progress.add_theme_font_size_override("font_size", 13 if compact else 15)
-	footer.position = Vector2(margin, layout_size.y - margin - footer_height)
-	footer.size = Vector2(layout_size.x - margin * 2, footer_height)
+	footer.position = Vector2(m_left, layout_size.y - m_bottom - footer_height)
+	footer.size = Vector2(inner_w, footer_height)
 	back_button.custom_minimum_size = Vector2(82 if layout_size.x < 800 else 142 if compact else 170, footer_height)
 	back_button.text = "返回" if layout_size.x < 800 else "返回主選單"
 	start_button.text = "出擊" if layout_size.x < 360 else "關卡出擊"
@@ -323,7 +331,7 @@ func _apply_layout() -> void:
 	detail_title.add_theme_font_size_override("font_size", 18 if compact else 25)
 	detail_boss.add_theme_font_size_override("font_size", 12 if compact else 15)
 	detail_description.add_theme_font_size_override("font_size", 13 if compact else 16)
-	detail_status.add_theme_font_size_override("font_size", 11 if compact else 14)
+	detail_status.add_theme_font_size_override("font_size", 12 if compact else 14)
 	_update_selection()
 	# R52: the clear count's plate fits its words (set by _update_selection)
 	# and sits right-aligned at the top of the header.
@@ -336,8 +344,8 @@ func _apply_layout() -> void:
 	# R51: the footer was sized while its buttons still held the wider
 	# opening texts and fonts, so on a 320 px phone it kept a 355 px width
 	# until the first tap and 「無盡」 sat off the screen. Size it again now.
-	footer.size = Vector2(layout_size.x - margin * 2, footer_height)
-	var panel_width := layout_size.x - margin * 2
+	footer.size = Vector2(inner_w, footer_height)
+	var panel_width := inner_w
 	var panel_margins := detail_panel.get_theme_stylebox("panel").get_minimum_size()
 	var font := detail_description.get_theme_font("font")
 	var font_size := detail_description.get_theme_font_size("font_size")
@@ -351,18 +359,18 @@ func _apply_layout() -> void:
 	# scroll inside the existing description, with the practice advice first.
 	detail_height = clampf(ceilf(content_height), detail_height, maxf(detail_height, layout_size.y * 0.4))
 	detail_panel.size = Vector2(panel_width, detail_height)
-	detail_panel.position = Vector2(margin, footer.position.y - gap - detail_panel.size.y)
-	graph.position = Vector2(margin, header.position.y + header_height + gap)
+	detail_panel.position = Vector2(m_left, footer.position.y - gap - detail_panel.size.y)
+	graph.position = Vector2(m_left, header.position.y + header_height + gap)
 	chapter_row.visible = chapter_buttons.size() > 1
 	if chapter_row.visible:
-		chapter_row.position = graph.position if portrait else Vector2(margin + layout_size.x * 0.25, margin + 3.0)
-		chapter_row.size = Vector2(layout_size.x - margin * 2 if portrait else layout_size.x * 0.52, 40 if compact else 44)
+		chapter_row.position = graph.position if portrait else Vector2(m_left + inner_w * 0.25, m_top + 3.0)
+		chapter_row.size = Vector2(inner_w if portrait else inner_w * 0.52, 40 if compact else 44)
 		for tab in chapter_buttons:
 			tab.custom_minimum_size.y = chapter_row.size.y
 			tab.add_theme_font_size_override("font_size", 15 if compact else 18)
 		if portrait:
 			graph.position.y += chapter_row.size.y + 8.0
-	graph.size = Vector2(layout_size.x - margin * 2, maxf(80, detail_panel.position.y - gap - graph.position.y))
+	graph.size = Vector2(inner_w, maxf(80, detail_panel.position.y - gap - graph.position.y))
 	portrait_scroll.visible = portrait
 	route.visible = not portrait
 	for button in node_buttons:
@@ -508,13 +516,14 @@ func _layout_node_content(button: Button, box: Vector2) -> void:
 	name_label.add_theme_font_size_override("font_size", 13 if compact else 16)
 	boss_label.position = name_label.position + Vector2(0, 23)
 	boss_label.size = Vector2(name_label.size.x, 18)
-	boss_label.add_theme_font_size_override("font_size", 11 if compact else 13)
+	# R93.2：字級不小於 12px。
+	boss_label.add_theme_font_size_override("font_size", 12 if compact else 13)
 	difficulty.position = boss_label.position + Vector2(0, 20)
 	difficulty.size = Vector2(name_label.size.x, 16)
-	difficulty.add_theme_font_size_override("font_size", 10 if compact else 12)
+	difficulty.add_theme_font_size_override("font_size", 12)
 	# R51: a short card has no room for the difficulty line, which was drawn
 	# cut by the card edge; the details panel below states it.
-	difficulty.visible = difficulty.position.y + difficulty.get_theme_font("font").get_height(10 if compact else 12) <= box.y - 2.0
+	difficulty.visible = difficulty.position.y + difficulty.get_theme_font("font").get_height(12) <= box.y - 2.0
 
 
 func _update_selection() -> void:

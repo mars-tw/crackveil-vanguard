@@ -172,7 +172,9 @@ func _fit_menu_button_texts(menu_width: float) -> void:
 		var wide := wide_value as Button
 		if wide != null and is_instance_valid(wide) and wide.visible:
 			var wide_style: StyleBox = wide.get_theme_stylebox("normal")
-			_fit_font(wide, menu_width - (wide_style.get_minimum_size().x if wide_style != null else 0.0) - 4.0)
+			# R93.2：併排時每顆只有半寬，照按鈕自己的寬度量。
+			var wide_w := minf(menu_width, wide.custom_minimum_size.x) if wide.custom_minimum_size.x > 0.0 else menu_width
+			_fit_font(wide, wide_w - (wide_style.get_minimum_size().x if wide_style != null else 0.0) - 4.0)
 	var rows: Array = []
 	if quick_hub_grid != null and is_instance_valid(quick_hub_grid):
 		rows.append([quick_hub_grid, maxi(1, quick_hub_grid.columns), float(quick_hub_grid.get_theme_constant("h_separation"))])
@@ -585,7 +587,47 @@ func _apply_menu_button_style(button: Button) -> void:
 	button.add_theme_color_override("font_color", Color(0.86, 0.97, 1.0))
 
 
+## R93.2：「繼續進度」與「開始遊戲」併成同一排（短的橫拿螢幕）或分成上下兩排。
+var start_row: HBoxContainer
+
+
+func _arrange_start_row(side_by_side: bool) -> void:
+	if menu_box == null or start_button == null or continue_run_button == null:
+		return
+	if side_by_side:
+		if start_row == null:
+			start_row = HBoxContainer.new()
+			start_row.name = "StartRow"
+			start_row.add_theme_constant_override("separation", 8)
+		if start_row.get_parent() != menu_box:
+			var index := mini(continue_run_button.get_index(), start_button.get_index())
+			menu_box.add_child(start_row)
+			menu_box.move_child(start_row, index)
+		for button in [continue_run_button, start_button]:
+			if (button as Node).get_parent() != start_row:
+				(button as Node).reparent(start_row, false)
+			(button as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return
+	if start_row != null and start_row.get_parent() == menu_box:
+		var index := start_row.get_index()
+		continue_run_button.reparent(menu_box, false)
+		menu_box.move_child(continue_run_button, index)
+		start_button.reparent(menu_box, false)
+		menu_box.move_child(start_button, index + 1)
+		menu_box.remove_child(start_row)
+
+
+## R93.2：主選單與側欄排好後（容器在這一格結尾才排完），字級不小於 12px、放不下的字縮小或換行。
+func _fit_menu_texts() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if is_inside_tree():
+		preload("res://scripts/ui/text_fit.gd").fit_tree(self)
+
+
 func _show_panel(panel_id: String) -> void:
+	call_deferred("_fit_menu_texts")
 	# A new section opens at its own heading; refreshing an existing section
 	# after a purchase preserves the player's reading position.
 	if panel_id!=active_panel_id: side_scroll.scroll_vertical=0
@@ -1284,6 +1326,7 @@ func _key_art_alpha() -> float:
 
 
 func _apply_responsive_layout() -> void:
+	call_deferred("_fit_menu_texts")
 	if root == null:
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
@@ -1353,23 +1396,35 @@ func _apply_responsive_layout() -> void:
 		if has_resume:
 			var snap: Dictionary = MetaProgress.saved_run_snapshot
 			continue_run_button.text = "▶ 繼續進度（Lv.%d・擊殺 %d）" % [int(snap.get("level", 1)), int(snap.get("kills", 0))]
+			if not portrait and viewport_size.y < 400.0:
+				# 跟「開始遊戲」併排時只剩半寬，寫短一點才不會換成兩行把整排撐高。
+				continue_run_button.text = "▶ 繼續（Lv.%d）" % int(snap.get("level", 1))
 	var start_h := 58.0 if (mobile or portrait) else 54.0
 	var quick_btn_h := 50.0 if (mobile or portrait) else 44.0
 	var quick_rows_h := quick_btn_h * 2.0 + 8.0
 	var bottom_h := 48.0 if (mobile or portrait) else 42.0
+	# R93.2：短的橫拿螢幕（高度不到 400，例如 667×375、800×360、882×344）有「繼續進度」時多一排，
+	# 最下排被切掉。這時「繼續進度」併進「開始遊戲」那一排（左右各半），不另外佔一排。
+	var short_resume := has_resume and not portrait and viewport_size.y < 400.0
+	_arrange_start_row(short_resume)
+	if short_resume:
+		resume_h = 0.0
 	# R93：直向主按鈕至少佔畫面寬 84%（R14 的手機可讀性門檻）；R91 只取可用寬 90%，390px 寬時只有 82.6%。
 	var portrait_width := maxf(usable_w * 0.90, viewport_size.x * 0.84)
 	var menu_width: float = clampf(portrait_width if portrait else usable_w * 0.46, 300.0, minf(usable_w, 560.0 if portrait else 440.0))
 	var menu_x := safe_left + margin + (usable_w - menu_width) * 0.5
 	var bottom_pad := maxf(safe_bottom + 24.0, 28.0 if portrait else 16.0)
-	var menu_block_height := start_h + quick_rows_h + bottom_h + float(button_gap) * 2.0 + (resume_h + float(button_gap) if has_resume else 0.0)
+	if short_resume:
+		bottom_pad = maxf(safe_bottom + 8.0, 12.0)
+	var start_w := (menu_width - 8.0) * 0.5 if short_resume else menu_width
+	var menu_block_height := start_h + quick_rows_h + bottom_h + float(button_gap) * 2.0 + (resume_h + float(button_gap) if has_resume and not short_resume else 0.0)
 	var menu_y := clampf(viewport_size.y - bottom_pad - menu_block_height, logo_label.offset_bottom + 8.0, maxf(logo_label.offset_bottom + 8.0, viewport_size.y - bottom_pad - menu_block_height))
 	menu_box.size = Vector2(menu_width, menu_block_height)
 	menu_box.position = Vector2(menu_x, menu_y)
 	if continue_run_button != null and has_resume:
-		continue_run_button.custom_minimum_size = Vector2(menu_width, resume_h)
+		continue_run_button.custom_minimum_size = Vector2(start_w, start_h if short_resume else resume_h)
 		continue_run_button.add_theme_font_size_override("font_size", 16 if mobile else 15)
-	start_button.custom_minimum_size = Vector2(menu_width, start_h)
+	start_button.custom_minimum_size = Vector2(start_w, start_h)
 	start_button.add_theme_font_size_override("font_size", int(round(float(22 if (mobile or portrait) else 20) * ui_multiplier)))
 	if quick_hub_grid != null:
 		quick_hub_grid.visible = true
@@ -1521,6 +1576,11 @@ func _apply_responsive_layout() -> void:
 				(child as Button).custom_minimum_size = Vector2(menu_width, button_height)
 		seed_input.custom_minimum_size.y = seed_height
 		seed_start_button.custom_minimum_size.y = seed_height
+	if short_resume:
+		# 併排的兩顆不在 menu_box 第一層，上面的字級重設沒套到，通用倍率會把字放大到 41px、按鈕撐到 76px 高。
+		for half in [start_button, continue_run_button]:
+			(half as Button).custom_minimum_size = Vector2(start_w, button_height)
+			(half as Button).add_theme_font_size_override("font_size", int(round((18.0 if half == start_button else 15.0) * ui_multiplier)))
 	_apply_accessibility_palette()
 	# Web CanvasLayer 已換算為 CSS 像素；在此鎖視覺字級，避免通用可讀性倍率二次放大。
 	if mobile and OS.has_feature("web"):

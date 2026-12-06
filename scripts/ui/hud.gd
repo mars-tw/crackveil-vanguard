@@ -12,6 +12,7 @@ const R33_LOOT_BANNER := preload("res://scripts/ui/r33_loot_banner.gd")
 const FORMATION_PICKER := preload("res://scripts/ui/formation_picker.gd")
 const BATTLE_LAYOUT := preload("res://scripts/ui/battle_layout.gd")
 const BATTLE_JOURNAL := preload("res://scripts/ui/r4_battle_journal.gd")
+const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
 const DAMAGE_NUMBER := preload("res://scripts/vfx/damage_number.gd")
 # R51: the desktop warning banner folds into the top bar; edge hints for
 # high-threat areas hidden under the HUD.
@@ -46,6 +47,13 @@ var _ad_normal_style: StyleBoxFlat
 var dash_button: Button
 const DASH_BUTTON_SIZE := Vector2(56.0, 48.0)
 const DASH_FONT_SIZE := 16
+var _dash_place_frames := 0
+# R93.2：暫停框這次排版給「繼續／撤退」的高度、離框底的距離，以及捲動區寬度。
+var _pause_button_height := 0.0
+var _pause_button_bottom_pad := 14.0
+var _pause_scroll_width := 0.0
+var _pause_layout_state := false
+var _pause_layout_tab := ""
 var _last_hud_layout_sig: String = ""
 var _hud_layout_watch_timer: float = 0.0
 var quick_controls: Control
@@ -67,6 +75,9 @@ var energy_bar: ProgressBar
 var summon_button: Button
 var auto_button: Button
 var phone_equipment_button: Button
+var shortcut_menu_button: Button
+var shortcut_menu_open := false
+var shortcuts_collapsed := false
 var formation_button: Button
 var formation_hint_shown := false
 var formation_picker: PanelContainer
@@ -191,9 +202,12 @@ func _layout_equipment_panel() -> void:
 	var mobile := MOBILE_TUNING.use_mobile_ui(viewport_size)
 	equipment_panel.set_battle_hidden(mobile)
 	var portrait := viewport_size.y > viewport_size.x
-	var width := minf(410.0 if not mobile else 300.0, viewport_size.x - 24.0)
+	# R93.2：平板的三格裝備欄加寬，「武裝核心 · 空」才放得下（原本 410 寬每格只剩約 60px 寫字）。
+	var tablet := MOBILE_TUNING.use_tablet_ui(viewport_size)
+	var width := minf(560.0 if tablet else 410.0 if not mobile else 300.0, viewport_size.x - 24.0)
 	var height := maxf(56.0, MOBILE_TUNING.touch_target(viewport_size)) if _should_show_touch_controls() else 38.0
-	var y := viewport_size.y - height - 8.0
+	# R93.2：讓開底部安全區（平板手勢條）。
+	var y := viewport_size.y - height - 8.0 - float(MOBILE_TUNING.safe_insets(viewport_size).bottom)
 	if _should_show_touch_controls() and portrait and virtual_joystick != null:
 		y = virtual_joystick.position.y - height - 12.0
 	equipment_panel.position = Vector2((viewport_size.x - width) * 0.5, y)
@@ -730,6 +744,17 @@ func _build_ui() -> void:
 	phone_equipment_button.focus_mode = Control.FOCUS_NONE
 	phone_equipment_button.pressed.connect(_open_phone_equipment)
 	root.add_child(phone_equipment_button)
+	# R93.2：手機橫拿時，戰報／村莊／抽卡／補給收進這顆「選單」鍵（放在召喚、裝備旁邊），
+	# 原本四顆排在畫面正中央，蓋住隊長，882×344 時還壓到衝刺和陣形鍵。
+	shortcut_menu_button = Button.new()
+	shortcut_menu_button.name = "HudMenuButton"
+	shortcut_menu_button.text = "選單"
+	shortcut_menu_button.focus_mode = Control.FOCUS_NONE
+	shortcut_menu_button.visible = false
+	shortcut_menu_button.pressed.connect(func():
+		shortcut_menu_open = not shortcut_menu_open
+		_layout_battle_shortcuts(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)))
+	root.add_child(shortcut_menu_button)
 	formation_button = Button.new()
 	formation_button.name = "FormationButton"
 	formation_button.text = "陣形"
@@ -746,6 +771,8 @@ func _build_ui() -> void:
 	formation_picker.selected.connect(_select_formation)
 	formation_picker.visibility_changed.connect(_refresh_objective_marker)
 	tactical_hint = Label.new()
+	# R93.2：任務列寬度固定在任務區，太長的字換行而不是把框撐寬（橫拿窄畫面曾蓋到小地圖、擊殺框）。
+	tactical_hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	tactical_hint.name = "TacticalHint"
 	tactical_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tactical_hint.add_theme_font_size_override("font_size", 14)
@@ -1260,6 +1287,10 @@ func _show_pause_tab(tab_id: String) -> void:
 		pause_village_tab_button.button_pressed = tab_id == "village"
 	if pause_scroll != null:
 		pause_scroll.scroll_vertical = 0
+	# R93.2：換分頁後照目前畫面重排一次（成就頁的徽章寬度、捲動區寬度跟著這次的框寬）；同一頁重複打開不重排。
+	if pause_overlay != null and pause_overlay.visible and tab_id != _pause_layout_tab:
+		_pause_layout_tab = tab_id
+		call_deferred("_apply_responsive_layout")
 
 
 func _build_pause_overlay_legacy_unused() -> void:
@@ -1412,7 +1443,8 @@ func _make_hud_icon(icon_name: String, texture: Texture2D) -> TextureRect:
 
 
 func _apply_responsive_layout() -> void:
-	if root == null:
+	# R93.2：暫停切換時會延後重排一次；那時這一局可能已經結束（換場景），不在場景樹裡就不排。
+	if root == null or not is_inside_tree() or get_viewport() == null:
 		return
 	_reset_touch_input()
 	# R93：記下這次排版用的尺寸簽章。R69 的版面監看器只在自己裡面記，HUD 建好後第一次
@@ -1597,7 +1629,12 @@ func _apply_responsive_layout() -> void:
 	var overlay_width: float = (viewport_size.x - safe_l - safe_r - 24.0) if portrait else min(viewport_size.x - safe_l - safe_r - (20.0 if mobile else 48.0), 560.0 if mobile else 580.0)
 	var overlay_height: float = (viewport_size.y - safe_t - safe_b - 48.0) if portrait else min(viewport_size.y - safe_t - safe_b - (16.0 if mobile else 44.0), 740.0 if mobile else 640.0)
 	var compact_land := mobile and not portrait and overlay_height < 420.0
+	# R93.2：畫面變窄（轉方向、分割畫面、折疊機合起）時，上一次排版留下的最小寬度會把捲動區和按鈕撐住：
+	# 捲動區寬度被最小寬度卡住，內容寬度又從捲動區寬度算，只增不減，內容超出框外、「繼續／撤退」疊在一起。
+	# 每次排版先把這些最小寬度歸零，再照這次的框寬重排；超出的部分由框和捲動區裁掉。
+	_reset_pause_minimum_widths()
 	if pause_overlay != null:
+		pause_overlay.clip_contents = true
 		pause_overlay.anchor_left = 0.5
 		pause_overlay.anchor_right = 0.5
 		pause_overlay.anchor_top = 0.5
@@ -1630,6 +1667,8 @@ func _apply_responsive_layout() -> void:
 			var resume_height: float = 42.0 if compact_land else (maxf(44.0, min(touch_height, 52.0)) if mobile else touch_height)
 			var resume_width: float = (overlay_width - 38.0) * 0.5
 			var bottom_pad := 10.0 if compact_land else 14.0
+			_pause_button_height = resume_height
+			_pause_button_bottom_pad = bottom_pad
 			pause_resume_button.position = Vector2(14.0, overlay_height - resume_height - bottom_pad)
 			pause_resume_button.size = Vector2(resume_width, resume_height)
 			pause_resume_button.custom_minimum_size = Vector2(resume_width, resume_height)
@@ -1638,16 +1677,23 @@ func _apply_responsive_layout() -> void:
 				pause_menu_button.custom_minimum_size = Vector2(resume_width, resume_height)
 				pause_menu_button.size = Vector2(resume_width, resume_height)
 
+	var scroll_width := minf(viewport_size.x - 60.0, 420.0)
 	if pause_scroll != null:
 		var scroll_margin: float = 14.0 if mobile else 20.0
 		var scroll_top: float = 84.0 if compact_land else (108.0 if mobile else 106.0)
 		var scroll_bottom: float = 58.0 if compact_land else (74.0 if mobile else 68.0)
+		scroll_width = maxf(1.0, overlay_width - scroll_margin * 2.0 - 4.0)
+		_pause_scroll_width = scroll_width
+		pause_scroll.clip_contents = true
 		pause_scroll.position = Vector2(scroll_margin, scroll_top)
-		pause_scroll.size = Vector2(max(1.0, overlay_width - scroll_margin * 2.0 - 4.0), max(1.0, overlay_height - scroll_top - scroll_bottom))
+		pause_scroll.size = Vector2(scroll_width, max(1.0, overlay_height - scroll_top - scroll_bottom))
 
 	if pause_content != null:
-		var minimum_content_width: float = 240.0 if mobile else 260.0
-		var content_width: float = max(minimum_content_width, (pause_scroll.size.x if pause_scroll != null else min(viewport_size.x - 60.0, 420.0)))
+		# 內容寬度照這次要給捲動區的寬度算（不讀捲動區目前的寬度：它可能還被上一次的最小寬度撐著），
+		# 再扣掉直向捲軸的寬度，捲軸出現時捲動區才不會被撐寬。
+		var scrollbar_w: float = pause_scroll.get_v_scroll_bar().get_combined_minimum_size().x + 2.0 if pause_scroll != null else 0.0
+		var minimum_content_width: float = minf(240.0 if mobile else 260.0, scroll_width - scrollbar_w)
+		var content_width: float = max(minimum_content_width, scroll_width - scrollbar_w)
 		pause_content.custom_minimum_size = Vector2(content_width, 0.0)
 		if pause_settings_toggle_grid != null:
 			pause_settings_toggle_grid.columns = 1 if mobile and content_width < 300.0 else 2
@@ -1980,27 +2026,57 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 		for sample in samples:
 			width = maxf(width, ceilf(font.get_string_size(sample, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + pad))
 	var portrait := view.y > view.x
-	# 與 r4_battle_journal.gd 的「戰報」鈕同一套座標。
-	var journal := Rect2(view.x - 80.0, MOBILE_TUNING.safe_top_padding(view) + 228.0, 68.0, 44.0) if portrait else Rect2(view.x - 114.0, 170.0, 104.0, 44.0)
-	if portrait:
-		# 陣形鈕在技能鈕上方 10px、高 44px；快捷欄停在它上方 8px。
-		var floor_y := MOBILE_TUNING.ability_button_position(view).y - 54.0 - 8.0
-		var y := journal.end.y + 6.0
-		for button in buttons:
+	var phone := MOBILE_TUNING.use_mobile_ui(view)
+	var zones: Dictionary = BATTLE_LAYOUT.regions(view, phone)
+	var minimap: Rect2 = zones.minimap
+	var journal_button: Button = battle_journal.button if is_instance_valid(battle_journal) else null
+	shortcuts_collapsed = phone and not portrait
+	if is_instance_valid(battle_journal):
+		battle_journal.collapsed = shortcuts_collapsed and not shortcut_menu_open
+	if shortcut_menu_button != null:
+		shortcut_menu_button.visible = shortcuts_collapsed and GameManager.game_running and not get_tree().paused
+	if shortcuts_collapsed:
+		# 手機橫拿：四顆收進「選單」鍵；打開時在選單鍵上方往上排（位置在 _refresh_active_ability_button 排）。
+		var all_buttons: Array[Button] = buttons.duplicate()
+		if journal_button != null:
+			all_buttons.push_front(journal_button)
+		var anchor := shortcut_menu_button.position if shortcut_menu_button != null else Vector2(view.x * 0.5, view.y - 120.0)
+		var y := anchor.y - 50.0
+		for button in all_buttons:
 			button.custom_minimum_size = Vector2(width, 44)
 			button.size = Vector2(width, 44)
-			button.position = Vector2(journal.end.x - width, y)
-			if y + 44.0 > floor_y:
-				button.visible = false
-			y += 50.0
-	else:
-		var x := journal.position.x - 8.0
-		for button in buttons:
-			x -= width
-			button.custom_minimum_size = Vector2(width, 44)
-			button.size = Vector2(width, 44)
-			button.position = Vector2(x, journal.position.y)
-			x -= 8.0
+			button.position = Vector2(anchor.x, y)
+			button.visible = shortcut_menu_open and GameManager.game_running and not get_tree().paused
+			if button == journal_button:
+				battle_journal.placement = Rect2(button.position, button.size)
+			if not button.has_meta("r93_2_closes_menu"):
+				button.set_meta("r93_2_closes_menu", true)
+				# 選了其中一項就把選單收起來
+				button.pressed.connect(func():
+					if shortcut_menu_open:
+						shortcut_menu_open = false
+						_layout_battle_shortcuts(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)))
+			y -= 50.0
+		_update_hud_gacha_glow(0.0)
+		return
+	shortcut_menu_open = false
+	# R93.2：戰報鈕和捷徑都排在小地圖下方的右側直排（跟小地圖右緣對齊），讓開安全區，也不再寫死 170。
+	var journal_width := 68.0 if portrait else 104.0
+	var journal := Rect2(minimap.end.x - journal_width, minimap.end.y + 8.0, journal_width, 44.0)
+	if is_instance_valid(battle_journal):
+		battle_journal.placement = journal
+		battle_journal._layout()
+	var floor_y := MOBILE_TUNING.ability_button_position(view).y - 54.0 - 8.0
+	if not portrait and not phone:
+		# 平板橫拿：旋斬在右下，陣形鍵在左側；捷徑排到旋斬上方為止。
+		floor_y = MOBILE_TUNING.ability_button_position(view).y - 8.0
+	var y := journal.end.y + 6.0
+	for button in buttons:
+		button.custom_minimum_size = Vector2(width, 44)
+		button.size = Vector2(width, 44)
+		button.position = Vector2(journal.end.x - width, y)
+		button.visible = GameManager.game_running and y + 44.0 <= floor_y and not (pause_overlay != null and pause_overlay.visible)
+		y += 50.0
 	_update_hud_gacha_glow(0.0)
 
 
@@ -2292,7 +2368,9 @@ func _compact_pause_controls(mobile: bool) -> void:
 	if pause_ui_scale_label != null:
 		pause_ui_scale_label.add_theme_font_size_override("font_size", int(round(float(14 if compact_landscape else 18 if mobile else 15) * ui_multiplier)))
 	if pause_ui_scale_slider != null:
-		pause_ui_scale_slider.custom_minimum_size = Vector2(240.0, 44.0 if compact_landscape else 46.0 if mobile else 44.0)
+		# R93.2：最小寬度不超過暫停內容寬度，窄畫面不會把內容撐出框外。
+		var slider_width := minf(240.0, pause_content.custom_minimum_size.x) if pause_content != null and pause_content.custom_minimum_size.x > 0.0 else 240.0
+		pause_ui_scale_slider.custom_minimum_size = Vector2(slider_width, 44.0 if compact_landscape else 46.0 if mobile else 44.0)
 	if pause_seed_button != null:
 		pause_seed_button.add_theme_font_size_override("font_size", int(round(float(19 if mobile else 15) * ui_multiplier)))
 	if pause_guide_button != null:
@@ -2329,6 +2407,26 @@ func _settle_pause_layout(mobile: bool, portrait: bool) -> void:
 	if scroll_top > pause_scroll.position.y:
 		pause_scroll.position.y = scroll_top
 		pause_scroll.size.y = maxf(1.0, scroll_end - scroll_top)
+	# R93.2：「繼續／撤退」被通用倍率撐到 76px 高，超出暫停框下緣；鎖回排版高度並貼齊框底，
+	# 捲動區的下緣留在按鈕上方。捲動區寬度也再設一次（前面的欄數調整後，最小寬度才縮得回來）。
+	if pause_resume_button != null and pause_menu_button != null and _pause_button_height > 0.0:
+		var button_h := _pause_button_height
+		for button in [pause_resume_button, pause_menu_button]:
+			# 字級也鎖回來：通用倍率把字放大到 35px，按鈕最小高度跟著變成 74px。
+			(button as Control).add_theme_font_size_override("font_size", roundi((18.0 if mobile else 16.0) * _ui_scale_multiplier()))
+			(button as Control).custom_minimum_size.y = _pause_button_height
+			# 介面大小調到最大時字本身比排版高度高，照實際最小高度貼齊框底。
+			button_h = maxf(button_h, (button as Control).get_combined_minimum_size().y)
+		var button_y := pause_overlay.size.y - button_h - _pause_button_bottom_pad
+		for button in [pause_resume_button, pause_menu_button]:
+			(button as Control).size.y = button_h
+			(button as Control).position.y = button_y
+		var scroll_limit := button_y - 8.0
+		if pause_scroll.position.y + pause_scroll.size.y > scroll_limit:
+			pause_scroll.size.y = maxf(1.0, scroll_limit - pause_scroll.position.y)
+	if _pause_scroll_width > 0.0:
+		pause_scroll.size.x = _pause_scroll_width
+	call_deferred("_fit_pause_texts")
 	if pause_settings_toggle_grid == null or not mobile or portrait:
 		return
 	var widest := 0.0
@@ -2341,6 +2439,38 @@ func _settle_pause_layout(mobile: bool, portrait: bool) -> void:
 	var room := pause_content.custom_minimum_size.x if pause_content != null else pause_scroll.size.x
 	if shown > 4 and widest * 3.0 + gap * 2.0 <= room:
 		pause_settings_toggle_grid.columns = 3
+		if _pause_scroll_width > 0.0:
+			pause_scroll.size.x = _pause_scroll_width
+
+
+## R93.2：暫停框排好後（容器在這一格結尾才排完），字級不小於 12px、放不下的字縮小或換行；
+## 窄手機（360、344 寬）的四顆分頁原本只剩一個字。
+func _fit_pause_texts() -> void:
+	if pause_overlay == null or not pause_overlay.visible or not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if is_inside_tree() and pause_overlay != null and pause_overlay.visible:
+		TEXT_FIT.fit_tree(pause_overlay)
+
+
+## R93.2：暫停框排版前，把會跟著上一次框寬變大的最小寬度歸零（高度保留）。
+func _reset_pause_minimum_widths() -> void:
+	if pause_content != null:
+		pause_content.custom_minimum_size = Vector2.ZERO
+	# 橫向時設定勾選可能排成三欄，先收成一欄，捲動區才縮得回去；之後照這次的寬度再決定欄數。
+	if pause_settings_toggle_grid != null:
+		pause_settings_toggle_grid.columns = 1
+	for button in [pause_resume_button, pause_menu_button]:
+		if button != null and is_instance_valid(button):
+			(button as Control).custom_minimum_size.x = 0.0
+	if pause_achievements_grid != null:
+		for child in pause_achievements_grid.get_children():
+			if child is Control:
+				(child as Control).custom_minimum_size.x = 0.0
+	if pause_ui_scale_slider != null:
+		pause_ui_scale_slider.custom_minimum_size.x = 0.0
+	if pause_joystick_size_slider != null:
+		pause_joystick_size_slider.custom_minimum_size.x = 0.0
 
 
 func _layout_pause_achievement_grid(content_width: float, mobile: bool) -> void:
@@ -2608,6 +2738,11 @@ func _on_pause_changed(is_paused: bool) -> void:
 		reset_meta_confirm_pending = false
 		if pause_reset_meta_button != null:
 			pause_reset_meta_button.text = "重置殘響"
+	# R93.2：暫停中轉方向時，排版把右上三顆捷徑鍵跟著暫停鈕藏起來；按「繼續」後重排一次才會回來。
+	# 打開暫停時也重排，讓暫停框照目前的畫面大小排。只在暫停狀態真的改變時排（這個通知會重複送來）。
+	if is_paused != _pause_layout_state:
+		_pause_layout_state = is_paused
+		call_deferred("_apply_responsive_layout")
 	call_deferred("_publish_reachability_probe")
 
 
@@ -2763,6 +2898,12 @@ func _refresh_active_ability_button() -> void:
 			summon_button.add_theme_font_size_override("font_size",14)
 			phone_equipment_button.size = Vector2(44,44)
 			phone_equipment_button.position = Vector2(utilities_x + 72,utilities_y)
+			if shortcut_menu_button != null:
+				shortcut_menu_button.custom_minimum_size = Vector2(64, 44)
+				shortcut_menu_button.size = Vector2(64, 44)
+				shortcut_menu_button.add_theme_font_size_override("font_size", 14)
+				shortcut_menu_button.position = Vector2(utilities_x + 124, utilities_y)
+				_layout_battle_shortcuts(layout)
 		_layout_formation_button(layout, touch, phone, blocked, row_y, button_height)
 		pause_auto_button.text = auto_button.text
 	_refresh_formation_button(phone)
@@ -2785,18 +2926,17 @@ func _refresh_active_ability_button() -> void:
 		if visible_for_player and dash_button.custom_minimum_size != DASH_BUTTON_SIZE:
 			dash_button.custom_minimum_size = DASH_BUTTON_SIZE
 			dash_button.size = DASH_BUTTON_SIZE
-		if update_layout and visible_for_player:
+		if update_layout:
+			# 其他按鈕（戰報、旋斬說明字等）可能在同一輪稍後才排好，接下來幾格再擺一次衝刺鈕。
+			_dash_place_frames = 3
+		if visible_for_player and _dash_place_frames > 0:
+			_dash_place_frames -= 1
 			# R93：R78 把衝刺鈕放在技能鈕正上方，剛好和陣形鈕同一格而互相壓住，觸控放大後還變成 76px 高、
 			# 「衝刺」字放大到 27px 被裁。改放在陣形鈕左側同一列（沒有陣形鈕時放技能鈕左側），字級固定 16。
-			var dash_size := DASH_BUTTON_SIZE
 			dash_button.add_theme_font_size_override("font_size", DASH_FONT_SIZE)
-			dash_button.custom_minimum_size = dash_size
-			dash_button.size = dash_size
-			var dash_anchor: Control = formation_button if is_instance_valid(formation_button) and formation_button.visible else active_ability_button
-			dash_button.position = Vector2(
-				maxf(8.0, dash_anchor.position.x - 8.0 - dash_size.x),
-				dash_anchor.position.y + (dash_anchor.size.y - dash_size.y) * 0.5
-			)
+			dash_button.custom_minimum_size = DASH_BUTTON_SIZE
+			dash_button.size = DASH_BUTTON_SIZE
+			_place_dash_button(layout, phone)
 		if visible_for_player and active_player.has_method("get_dash_cooldown_remaining"):
 			var dcd: float = float(active_player.get_dash_cooldown_remaining())
 			dash_button.disabled = get_tree().paused or dcd > 0.05
@@ -3023,6 +3163,10 @@ func _update_tactical_hint() -> void:
 		var style := tactical_hint.get_theme_stylebox("normal")
 		var room_height := bar_bottom - mission_rect.position.y - (style.get_margin(SIDE_TOP) + style.get_margin(SIDE_BOTTOM) if style != null else 0.0)
 		hint_size = mini(hint_size, bar_size_for_height(tactical_hint.text, tactical_hint.get_theme_font("font"), float(tactical_hint.get_theme_constant("line_spacing")), room_height))
+	elif phone_ui:
+		var land_style := tactical_hint.get_theme_stylebox("normal")
+		var land_height := mission_rect.size.y - (land_style.get_margin(SIDE_TOP) + land_style.get_margin(SIDE_BOTTOM) if land_style != null else 0.0)
+		hint_size = mini(hint_size, bar_size_for_height(tactical_hint.text, tactical_hint.get_theme_font("font"), float(tactical_hint.get_theme_constant("line_spacing")), land_height))
 	tactical_hint.add_theme_font_size_override("font_size", hint_size)
 	# R48: the widest line at the fitted size, for the review probe.
 	var widest := 0.0
@@ -3196,13 +3340,17 @@ func _mission_zone(view: Vector2, phone: bool) -> Rect2:
 	var mission: Rect2 = zones.mission
 	if view.y > view.x:
 		return mission
+	# R93.2：窄的橫拿畫面任務列在計時下方第二排，不必跟著計時變寬而右移。
+	if mission.position.y > (zones.time as Rect2).end.y:
+		return mission
 	var grow := _time_zone(view, phone).size.x - (zones.time as Rect2).size.x
 	mission.position.x += grow
 	mission.size.x -= grow
 	return mission
 
 
-const BAR_FLOOR_SIZE := 10
+# R93.2：任務列字級下限從 10 提高到 12（全遊戲字級不小於 12px）；放不下就照「，・｜」換行。
+const BAR_FLOOR_SIZE := 12
 const BAR_BREAKS := ["，", "・", "｜"]
 const PORTRAIT_BAR_GAP := 4.0
 
@@ -3239,7 +3387,7 @@ static func fitted_hint_size(text: String, font: Font, width: float, base_size: 
 	var size := base_size
 	if font == null:
 		return size
-	while size > 10:
+	while size > BAR_FLOOR_SIZE:
 		var fits := true
 		for line in text.split("\n"):
 			if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
@@ -3249,6 +3397,55 @@ static func fitted_hint_size(text: String, font: Font, width: float, base_size: 
 			break
 		size -= 1
 	return size
+
+
+## R93.2：衝刺鈕的位置。手機的陣形鈕在旋斬鈕正上方，衝刺鈕放在陣形鈕左側；平板的陣形鈕在畫面左側
+## （x=12），照手機規則衝刺鈕會被擠到 x=8、整顆被陣形鈕蓋住。改成依序試「陣形鈕左側（只限手機）→
+## 旋斬鈕左側 → 旋斬鈕上方 → 旋斬鈕左上」，取第一個在畫面內、不壓到其他按鈕的位置。
+func _place_dash_button(layout: Vector2, phone: bool) -> void:
+	var size := DASH_BUTTON_SIZE
+	var slash := active_ability_button
+	var candidates: Array[Vector2] = []
+	if phone and is_instance_valid(formation_button) and formation_button.visible:
+		candidates.append(Vector2(formation_button.position.x - 8.0 - size.x, formation_button.position.y + (formation_button.size.y - size.y) * 0.5))
+	candidates.append(Vector2(slash.position.x - 10.0 - size.x, slash.position.y + (slash.size.y - size.y) * 0.5))
+	candidates.append(Vector2(slash.position.x + (slash.size.x - size.x) * 0.5, slash.position.y - 10.0 - size.y))
+	candidates.append(Vector2(slash.position.x - 10.0 - size.x, slash.position.y - 10.0 - size.y))
+	var insets := MOBILE_TUNING.safe_insets(layout)
+	var bounds := Rect2(Vector2(8.0 + float(insets.left), 8.0 + float(insets.top)), layout - Vector2(16.0 + float(insets.left) + float(insets.right), 16.0 + float(insets.top) + float(insets.bottom)))
+	var blockers := dash_blocker_rects()
+	for spot in candidates:
+		var rect := Rect2(spot, size)
+		if not bounds.encloses(rect):
+			continue
+		var clear := true
+		for other in blockers:
+			if rect.intersects(other.grow(4.0)):
+				clear = false
+				break
+		if clear:
+			dash_button.position = spot
+			return
+	dash_button.position = Vector2(clampf(candidates[0].x, bounds.position.x, bounds.end.x - size.x), clampf(candidates[0].y, bounds.position.y, bounds.end.y - size.y))
+
+
+## 衝刺鈕不能壓到的區塊：戰鬥中看得到的其他按鈕、搖桿、裝備列、旋斬說明字。
+func dash_blocker_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	var pending: Array[Node] = [root]
+	while not pending.is_empty():
+		var node: Node = pending.pop_back()
+		for child in node.get_children():
+			if child is Control and (child as Control).visible:
+				pending.append(child)
+		if node == dash_button or not (node is Control) or not (node as Control).is_visible_in_tree():
+			continue
+		if node is BaseButton:
+			rects.append((node as Control).get_global_rect())
+	for extra in [virtual_joystick, equipment_panel, active_ability_label, energy_panel]:
+		if extra != null and is_instance_valid(extra) and (extra as Control).is_visible_in_tree():
+			rects.append((extra as Control).get_global_rect())
+	return rects
 
 
 func _layout_formation_button(layout: Vector2, touch: bool, phone: bool, blocked: bool, row_y: float, button_height: float) -> void:
@@ -3289,7 +3486,9 @@ func _refresh_formation_button(phone: bool) -> void:
 	if phone:
 		formation_button.text = short_name if remaining <= 0.05 else "%s %d" % [short_name, ceili(remaining)]
 	else:
-		formation_button.text = ("陣形：%s（Q）" % short_name) if remaining <= 0.05 else "陣形：%s　%.1f 秒" % [short_name, remaining]
+		# R93.2：「（Q）」是鍵盤快捷鍵，觸控裝置（平板）不顯示。
+		var key_hint := "" if MOBILE_TUNING.has_confirmed_touch() else "（Q）"
+		formation_button.text = ("陣形：%s%s" % [short_name, key_hint]) if remaining <= 0.05 else "陣形：%s　%.1f 秒" % [short_name, remaining]
 	formation_button.disabled = remaining > 0.05 or get_tree().paused or not GameManager.game_running
 	formation_button.tooltip_text = "點按切換小隊陣形；長按直選" if MOBILE_TUNING.has_confirmed_touch() else "切換小隊陣形（Q）：楔形突擊 / 圓陣護衛 / 散兵游擊"
 	var color: Color = definition.get("color", Color.WHITE)
@@ -3595,6 +3794,13 @@ func _sync_settings_controls() -> void:
 		pause_joystick_size_slider.value = float(PlayerSettings.get("joystick_size_index"))
 	if pause_joystick_size_label != null:
 		pause_joystick_size_label.text = "搖桿大小：%s" % _joystick_size_label(int(PlayerSettings.get("joystick_size_index")))
+	# R93.2：介面大小與高對比漏了同步，主選單改過設定後，暫停頁的滑桿和勾選仍停在舊值。
+	if pause_ui_scale_slider != null:
+		pause_ui_scale_slider.value = float(PlayerSettings.get("ui_scale_index"))
+	if pause_ui_scale_label != null:
+		pause_ui_scale_label.text = "介面大小：%s" % _ui_scale_label(int(PlayerSettings.get("ui_scale_index")))
+	if pause_high_contrast_check != null:
+		pause_high_contrast_check.button_pressed = bool(PlayerSettings.get("high_contrast_enabled"))
 	_refresh_quick_control_labels()
 	syncing_settings_controls = false
 

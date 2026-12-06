@@ -14,6 +14,7 @@ signal story_chapter_launch_requested(chapter_id: String, choice_buff: String)
 signal content_refreshed
 
 const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
+const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
 const STAGE_CATALOG := preload("res://scripts/services/stage_catalog.gd")
 const DUNGEON := preload("res://scripts/services/dungeon_catalog.gd")
 const BONUS := preload("res://scripts/services/bonus_stage_catalog.gd")
@@ -317,6 +318,16 @@ func refresh() -> void:
 			_build_honor_station()
 	_apply_touch_scroll_pass(self)
 	content_refreshed.emit()
+	# R93.2：排好之後把小於 12px、放不下的字調整好（窄手機的分頁、抽卡子分頁、單抽／十連鈕）。
+	_fit_texts_later()
+
+
+func _fit_texts_later() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if is_inside_tree():
+		TEXT_FIT.fit_tree(self)
 
 func _build_village_station(vprog: Dictionary) -> void:
 	# R91: Sub-tabs right at top so clicking ★天賦強化 immediately shows TalentTreeCard with zero scrolling!

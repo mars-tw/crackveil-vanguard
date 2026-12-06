@@ -2,8 +2,23 @@ class_name BattleLayout
 extends RefCounted
 
 # One CSS-space contract shared by HUD, combo, notices and minimap.
-static func regions(view: Vector2, phone: bool) -> Dictionary:
-	var top := MobileTuning.safe_top_padding(view) if phone else 0.0
+static func regions(full_view: Vector2, phone: bool) -> Dictionary:
+	# R93.2：讓開系統安全區。頂部取「原本寫死的留白」和安全區頂部的較大值；左右照安全區內縮
+	# （橫拿 iPhone 的瀏海那側約 47～59pt，原本暫停、戰報、小地圖都落在那裡）。
+	var insets := MobileTuning.safe_insets(full_view)
+	var top := float(insets.top) if phone else maxf(0.0, float(insets.top))
+	var left := float(insets.left)
+	var view := Vector2(full_view.x - left - float(insets.right), full_view.y)
+	var out := _regions_in(view, phone, top)
+	if left > 0.0:
+		for key in out:
+			var rect: Rect2 = out[key]
+			rect.position.x += left
+			out[key] = rect
+	return out
+
+
+static func _regions_in(view: Vector2, phone: bool, top: float) -> Dictionary:
 	var portrait := view.y > view.x
 	if portrait:
 		var score_width := minf(100, maxf(64, view.x - 278)) if phone else 140.0
@@ -20,6 +35,22 @@ static func regions(view: Vector2, phone: bool) -> Dictionary:
 	var status_width := 202.0 if view.x < 1000 else 250.0
 	var mission_x := status_width + 110.0
 	var tail_width := 100.0 if phone else 140.0
+	var mission_width := view.x - mission_x - (184 if phone else 214)
+	if phone and mission_width < 220.0:
+		# R93.2：窄的橫拿畫面（667 寬，或讓開瀏海後只剩 550～680）頂排放不下任務列，原本被擠到 50～180px，
+		# 文字撐開後蓋住擊殺框和暫停鍵。改放第二排（計時下方），提示列再往下一排。
+		var lane_x := status_width + 20.0
+		var lane_width := view.x - lane_x - 92.0
+		return {
+			"stats": Rect2(10, top + 8, status_width, 52),
+			"score": Rect2(view.x - tail_width - 64, top + 8, tail_width, 44),
+			"pause": Rect2(view.x - 56, top + 8, 44, 44),
+			"time": Rect2(lane_x, top + 10, 80, 36),
+			"mission": Rect2(lane_x, top + 68, lane_width, 52),
+			"combo": Rect2(10, top + 68, status_width, 56),
+			"notice": Rect2(lane_x, top + 126, minf(460, lane_width), 64),
+			"minimap": Rect2(view.x - 80, top + 70, 68, 88)
+		}
 	return {
 		"stats": Rect2(10, top + 8, status_width, 52),
 		"score": Rect2(view.x - tail_width - 64, top + 8, tail_width, 44 if phone else 52),

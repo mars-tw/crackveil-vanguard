@@ -12,6 +12,10 @@ var panel: Panel
 var heading: Label
 var facts: Array[Label]=[]
 var controls: Dictionary={}
+# R93.2：HUD 決定的「戰報」鈕位置（小地圖下方右側直排）；沒設時用舊規則。
+var placement:=Rect2()
+# R93.2：手機橫拿時收進 HUD 的「選單」鍵，選單沒打開就不顯示。
+var collapsed:=false
 
 func _ready() -> void:
 	process_mode=PROCESS_MODE_ALWAYS
@@ -124,7 +128,11 @@ func _layout() -> void:
 	# R51 (integration): on a portrait phone the button joins the right column
 	# under the minimap and its stage name (it used to sit on the stage name
 	# and in the notice lane); the notice lane beside it stays clear.
-	if portrait:
+	if placement.size.x>0.0:
+		button.custom_minimum_size=placement.size
+		button.position=placement.position
+		button.size=placement.size
+	elif portrait:
 		button.custom_minimum_size=Vector2(68,44)
 		button.position=Vector2(view.x-80,MobileTuning.safe_top_padding(view)+228)
 		button.size=Vector2(68,44)
@@ -149,7 +157,7 @@ func _layout() -> void:
 	_publish()
 
 func _process(_delta: float) -> void:
-	button.visible=GameManager.game_running and not get_tree().paused
+	button.visible=GameManager.game_running and not get_tree().paused and not collapsed
 	if backdrop.visible:_publish()
 
 func _publish() -> void:
