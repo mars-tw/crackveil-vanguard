@@ -308,8 +308,14 @@ func _process(delta: float) -> void:
 	var extra_skills: Array[Dictionary] = MetaProgress.get_equipped_sss_extra_skills()
 	if extra_skills.is_empty():
 		return
-	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player == null or not is_instance_valid(player):
+	# R93.2（使用者 12/6 同意修正）：R74 這裡找 "player" 群組，但隊長在 "players" 群組（hero.gd），
+	# 永遠找不到，光／暗系 SSS 卡的實戰額外技能從來沒放出來過。改用目前的隊長。
+	var player: Node2D = null
+	if is_instance_valid(GameManager.player) and GameManager.player is Node2D:
+		player = GameManager.player
+	else:
+		player = get_tree().get_first_node_in_group("players") as Node2D
+	if player == null or not is_instance_valid(player) or player.get("is_alive") == false:
 		return
 	for sk in extra_skills:
 		var sid := str(sk.id)
@@ -330,7 +336,8 @@ func _trigger_sss_extra_skill(player: Node2D, sk: Dictionary) -> void:
 		if enemy is Node2D and is_instance_valid(enemy):
 			if (enemy as Node2D).global_position.distance_to(player.global_position) <= radius:
 				if enemy.has_method("take_damage"):
-					enemy.take_damage(dmg, true)
+					# R93.2：第二個參數是傷害來源位置（Vector2），原本傳 true 會直接報錯。
+					enemy.take_damage(dmg, player.global_position)
 					hit_any = true
 	if heal > 0.0 and player.has_method("heal"):
 		player.heal(heal)
