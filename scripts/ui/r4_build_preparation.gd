@@ -65,6 +65,9 @@ const CARD_PAD:=12.0
 var strip:=false
 const STRIP_MAX:=48.0
 var lineup_replaced:=PackedStringArray()
+const TAP_GUARD_SECONDS:=1.2
+const TAP_GUARD:=preload("res://scripts/ui/tap_guard.gd")
+var tap_guard: Node
 
 func _ready() -> void:
 	process_mode=PROCESS_MODE_ALWAYS
@@ -137,6 +140,12 @@ func _ready() -> void:
 	MetaProgress.progress_changed.connect(_refresh)
 	PlayerSettings.settings_changed.connect(_layout)
 	get_viewport().size_changed.connect(_layout)
+	# R93.2：結算連按「免費整備」會一路按到這頁的「依此出擊」，直接開下一局。
+	# 這頁打開後 TAP_GUARD_SECONDS 內、以及打開時還按著的手指放開前，「依此出擊」不接受點擊。
+	tap_guard=TAP_GUARD.new()
+	tap_guard.watch=root
+	tap_guard.protect=[controls.launch]
+	add_child(tap_guard)
 	_refresh()
 	root.hide()
 
@@ -195,6 +204,7 @@ func open() -> void:
 	if not MetaProgress.starting_ready:MetaProgress.load_progress()
 	if not GameManager.pending_starting_settlements.is_empty():notice="結算進度已保存" if GameManager.retry_starting_settlements() else "結算尚未保存，請按重試保存"
 	root.show()
+	tap_guard.arm(TAP_GUARD_SECONDS)
 	_refresh()
 
 func _close() -> void:

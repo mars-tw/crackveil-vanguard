@@ -54,6 +54,56 @@ def run(arguments, log=None, timeout=900, env=None, tolerate_theme_preload=False
     return output
 
 
+# R93.2: the AdMob plugin (Godot 4.7) writes admob_spm/Package.swift during the iOS export, but
+# links that local Swift package into the Xcode project through call_deferred(); a headless
+# --export-release exits before the deferred call runs, so Google Mobile Ads and UMP were never
+# linked. The export now runs the plugin's own patch (tools/apply_admob_spm.gd) and fails unless
+# the Xcode project really references the package and the package pins both Google SDKs.
+IOS_SPM_PACKAGES = {
+    "https://github.com/googleads/swift-package-manager-google-mobile-ads.git": "GoogleMobileAds",
+    "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git": "GoogleUserMessagingPlatform",
+}
+IOS_SPM_LOCAL_REF = 'XCLocalSwiftPackageReference "admob_spm"'
+
+
+def verify_ios_spm(target, name):
+    package = target / "admob_spm" / "Package.swift"
+    pbxproj = target / (name + ".xcodeproj") / "project.pbxproj"
+    if not package.is_file():
+        raise ValueError("AdMob Swift package admob_spm/Package.swift was not generated")
+    swift = package.read_text(encoding="utf-8")
+    pinned = {}
+    for url, product in IOS_SPM_PACKAGES.items():
+        version = re.search(r'\.package\(url: "' + re.escape(url) + r'", exact: "(\d+\.\d+\.\d+)"\)', swift)
+        repository = url.rsplit("/", 1)[1][:-len(".git")]
+        if not version or '.product(name: "%s", package: "%s")' % (product, repository) not in swift:
+            raise ValueError("AdMob Swift package does not pin " + product)
+        pinned[product] = version.group(1)
+    project = pbxproj.read_text(encoding="utf-8") if pbxproj.is_file() else ""
+    local = re.search(r'(\w{24}) /\* ' + re.escape(IOS_SPM_LOCAL_REF) + r' \*/ = \{\s*isa = XCLocalSwiftPackageReference;\s*relativePath = "admob_spm";', project)
+    product_dep = local and re.search(r'(\w{24}) /\* PoingGodotAdMobDeps \*/ = \{\s*isa = XCSwiftPackageProductDependency;\s*package = ' + local.group(1), project)
+    build = product_dep and re.search(r'(\w{24}) /\* PoingGodotAdMobDeps in Frameworks \*/ = \{isa = PBXBuildFile; productRef = ' + product_dep.group(1), project)
+    phase = project.find("isa = PBXFrameworksBuildPhase;")
+    phase_files = project[phase:project.find(");", phase)] if phase >= 0 else ""
+    linked = bool(local and product_dep and build
+                  and re.search(r"packageReferences = \([^)]*" + local.group(1), project)
+                  and re.search(r"packageProductDependencies = \([^)]*" + product_dep.group(1), project)
+                  and build.group(1) in phase_files
+                  and "$spm_package" not in project)
+    if not linked:
+        raise ValueError("Xcode project does not link the AdMob Swift package (Google Mobile Ads SDK)")
+    return {"package": "admob_spm/Package.swift", "linkedProduct": "PoingGodotAdMobDeps", "pinned": pinned}
+
+
+def link_ios_spm(godot, project, target, name, output):
+    pbxproj = target / (name + ".xcodeproj") / "project.pbxproj"
+    if not pbxproj.is_file():
+        raise ValueError("Exported Xcode project has no project.pbxproj")
+    if IOS_SPM_LOCAL_REF not in pbxproj.read_text(encoding="utf-8"):
+        run([godot, "--headless", "--path", project, "--script", "res://tools/apply_admob_spm.gd", "--", pbxproj], output / "ios-admob-spm.log")
+    return verify_ios_spm(target, name)
+
+
 def marketing_version(config):
     version = config.get("nativeVersion")
     if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
@@ -175,6 +225,7 @@ def main():
                 xcode = target / (name + ".xcodeproj")
                 if not xcode.is_dir() or not (target / (name + ".pck")).is_file():
                     raise ValueError("Xcode project or packed Godot game is missing")
+                report["iosSwiftPackages"] = link_ios_spm(godot, project, target, name, output)
                 if args.source_only:
                     report["status"] = "ios-xcode-source-created-not-compiled"
                     (output / "ios-verification.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

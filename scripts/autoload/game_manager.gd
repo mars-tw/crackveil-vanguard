@@ -779,6 +779,8 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	loot_director = new_arena.get_node_or_null("LootDirector") if is_instance_valid(new_arena) else null
 	game_running = true
 	is_game_over = false
+	# 每一局都從這裡開始（主選單、整備出擊、地圖關卡都會走到），廣告復活次數要在這裡歸零。
+	run_revive_used = false
 	waiting_for_upgrade = false
 	waiting_for_shop = false
 	waiting_for_contract = false

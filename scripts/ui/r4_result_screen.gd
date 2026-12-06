@@ -30,9 +30,13 @@ const BUTTON_PAD:=6.0
 var victory:=false
 var root: Control
 # R93：結算出現後 TAP_GUARD_SECONDS 內不接受點擊。戰敗時手指常還按在技能鍵上，
-# 「免費整備／再來一局」剛好在技能鍵正下方，連按會直接跳過結算和復活。
-const TAP_GUARD_SECONDS := 0.8
-var tap_guard_until_msec := 0
+# 連按會直接跳過結算和復活。R93.2：0.8 秒擋不住連按，改成 1.2 秒，
+# 結算出現時還按著的那根手指放開前也不算（見 tap_guard.gd）。
+const TAP_GUARD_SECONDS := 1.2
+# R93.2：直向戰敗頁尾右邊那顆的寬度比重（另外兩顆是 1）。
+const FOOTER_SAFE_WEIGHT := 1.3
+const TAP_GUARD := preload("res://scripts/ui/tap_guard.gd")
+var tap_guard: Node
 var panel: Panel
 var title_label: Label
 var summary_scroll: ScrollContainer
@@ -104,6 +108,9 @@ func _ready() -> void:
 	root=Control.new()
 	root.add_theme_font_override("font",FONT)
 	add_child(root)
+	tap_guard=TAP_GUARD.new()
+	tap_guard.watch=root
+	add_child(tap_guard)
 	var dim:=ColorRect.new()
 	dim.color=Color(0.01,0.02,0.04,0.90)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -267,19 +274,26 @@ func show_summary(summary: Dictionary) -> void:
 			ad_promo_button.text = "★ 滿血原地復活（無敵3秒）"
 	root.show()
 	_apply_responsive_layout()
-	tap_guard_until_msec=Time.get_ticks_msec()+int(TAP_GUARD_SECONDS*1000.0)
+	tap_guard.arm(TAP_GUARD_SECONDS)
 
 
 ## 結算剛出現的這段時間，點擊與觸控在進到按鈕之前就吃掉（用真實時間，暫停中也照算）。
 func is_tap_guard_active() -> bool:
-	return root!=null and root.visible and Time.get_ticks_msec()<tap_guard_until_msec
+	return tap_guard!=null and tap_guard.is_active()
 
 
-func _input(event: InputEvent) -> void:
-	if not is_tap_guard_active():
-		return
-	if event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventScreenDrag:
-		get_viewport().set_input_as_handled()
+## 頁尾按鈕的 x 與寬度（4 px 間隔），依比重分配。
+func _footer_slots(left: float, width: float, weights: Array) -> Array[Vector2]:
+	var total:=0.0
+	for weight in weights:total+=float(weight)
+	var room:=width+4.0
+	var slots: Array[Vector2]=[]
+	var x:=left
+	for weight in weights:
+		var slot:=room*float(weight)/total
+		slots.append(Vector2(x,slot-4.0))
+		x+=slot
+	return slots
 
 
 func _on_ad_promo_pressed() -> void:
@@ -297,8 +311,10 @@ func _on_ad_promo_pressed() -> void:
 			MetaProgress.progress_changed.emit()
 			ad_promo_button.disabled = true
 			ad_promo_button.text = "✓ 已領取 2 倍殘響 +%d！" % bonus
-			# R93：文字變長，重新量字級，320 寬也不超出按鈕。
-			_apply_responsive_layout())
+			# R93.2：結算上的「現有」殘響是結算當下的快照，領完沒更新；換成領取後的最新進度再重排
+			# （R93：文字變長，重新量字級，320 寬也不超出按鈕）。
+			displayed_summary["echo_progress"] = MetaProgress.get_progress_summary()
+			_refresh())
 	else:
 		if GameManager.run_revive_used:
 			return
@@ -998,9 +1014,16 @@ func _apply_responsive_layout() -> void:
 	# Fitted before placing, so a smaller word never leaves a wider button.
 	for number in range(3):_fit_button(tabs[number],(right_w-8)/3)
 	for id in ["previous","next"]:_fit_button(controls[id],right_w*0.34)
-	var footer: Array=[copy_seed_button,main_menu_button,controls.primary]
+	# R93.2：戰敗時「免費整備／再來一局」改放頁尾中間，右邊換成不會離開結算的「複製種子」。
+	# 原本最右那顆剛好疊在戰鬥中的衝刺、旋斬鍵上，連按技能鍵會直接按到它。
+	var footer: Array=[copy_seed_button,main_menu_button,controls.primary] if victory else [main_menu_button,controls.primary,copy_seed_button]
 	if ad_shown and not portrait:footer.push_front(ad_promo_button)
-	for button in footer:_fit_button(button,(w+4)/footer.size()-4)
+	# R93.2：直向戰敗時右邊那顆（複製種子）加寬，中間的「免費整備」才不會貼到戰鬥中衝刺鍵的左緣。
+	var footer_weights: Array=[1.0,1.0,1.0]
+	if portrait and not victory:footer_weights=[1.0,1.0,FOOTER_SAFE_WEIGHT]
+	elif footer.size()==4:footer_weights=[1.0,1.0,1.0,1.0]
+	var footer_slots:=_footer_slots(inset,w,footer_weights)
+	for number in range(footer.size()):_fit_button(footer[number],footer_slots[number].y)
 	for number in range(3):_place(tabs[number],right_x+number*(right_w+4)/3,tab_y,(right_w-8)/3,44)
 	var pager_y:=size.y-108-ad_row
 	var card_y:=tab_y+50
@@ -1049,7 +1072,7 @@ func _apply_responsive_layout() -> void:
 	page_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	_place(controls.next,right_x+right_w*0.66,pager_y,right_w*0.34,44)
 	var footer_y:=size.y-(58.0 if portrait else 56.0)
-	for number in range(footer.size()):_place(footer[number],inset+number*(w+4)/footer.size(),footer_y-ad_row,(w+4)/footer.size()-4,44)
+	for number in range(footer.size()):_place(footer[number],footer_slots[number].x,footer_y-ad_row,footer_slots[number].y,44)
 	if ad_row>0.0:
 		_fit_button(ad_promo_button,w)
 		_place(ad_promo_button,inset,footer_y,w,44)

@@ -141,4 +141,5 @@ static func request_rewarded_ad(tree: SceneTree, offer_id: String, on_earned: Ca
 static func runtime_mode_label() -> String:
 	if has_native_ad_sdk():
 		return "原生激勵廣告已就緒（全選看・零強制彈窗・每日上限 %d 次）" % DAILY_CAP
-	return "每日百倍體驗補給（每日上限 %d 次・原生 AdMob 版改為選看激勵廣告）" % DAILY_CAP
+	# R93.2：原本寫「原生 AdMob 版改為選看激勵廣告」，是開發說明，玩家看不懂；網頁版改寫實際做法。
+	return "每日百倍體驗補給（每日上限 %d 次・看完倒數即可領取）" % DAILY_CAP

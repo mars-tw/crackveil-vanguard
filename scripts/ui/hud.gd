@@ -44,6 +44,8 @@ var _gacha_normal_style: StyleBoxFlat
 var _ad_glow_style: StyleBoxFlat
 var _ad_normal_style: StyleBoxFlat
 var dash_button: Button
+const DASH_BUTTON_SIZE := Vector2(56.0, 48.0)
+const DASH_FONT_SIZE := 16
 var _last_hud_layout_sig: String = ""
 var _hud_layout_watch_timer: float = 0.0
 var quick_controls: Control
@@ -612,7 +614,21 @@ func _build_ui() -> void:
 	dstyle.border_color = Color(0.45, 0.90, 1.0, 0.85)
 	dstyle.set_border_width_all(2)
 	dstyle.set_corner_radius_all(24)
+	# R93.2：原本只換了 normal 的外框；按過之後按鈕停在 hover／focus／pressed，改用主題預設外框，
+	# 左右內距變大，「衝刺」被裁成只剩「衝」。每個狀態都用同一組內距，觸控鈕也不留焦點。
+	dstyle.content_margin_left = 4.0
+	dstyle.content_margin_right = 4.0
+	dash_button.focus_mode = Control.FOCUS_NONE
 	dash_button.add_theme_stylebox_override("normal", dstyle)
+	var dstyle_hot := dstyle.duplicate() as StyleBoxFlat
+	dstyle_hot.bg_color = Color(0.08, 0.22, 0.34, 0.92)
+	for state in ["hover", "pressed", "hover_pressed"]:
+		dash_button.add_theme_stylebox_override(state, dstyle_hot)
+	var dstyle_off := dstyle.duplicate() as StyleBoxFlat
+	dstyle_off.bg_color = Color(0.04, 0.09, 0.15, 0.82)
+	dstyle_off.border_color = Color(0.45, 0.90, 1.0, 0.45)
+	dash_button.add_theme_stylebox_override("disabled", dstyle_off)
+	dash_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	dash_button.pressed.connect(func():
 		# R93：原本找 "player" 群組，但隊長在 "players" 群組，衝刺鈕按了沒反應；改用目前的隊長。
 		var leader: Node = GameManager.player
@@ -1736,6 +1752,10 @@ func _apply_responsive_layout() -> void:
 		if not virtual_joystick.visible:
 			GameManager.set_touch_move_vector(Vector2.ZERO)
 	MOBILE_TUNING.apply_control_tree(root, viewport_size)
+	# R93.2：「戰報」鈕的字級與大小由 r4_battle_journal 自己排；通用手機倍率會把 12px 放大到約 23px，
+	# 開局頭幾秒「戰報 N」變很大、壓到村莊鍵，要等下一則戰報進來才變回去。放大後馬上讓它照自己的版面重排。
+	if is_instance_valid(battle_journal) and battle_journal.has_method("_layout"):
+		battle_journal._layout()
 	if compact_landscape:
 		# 通用手機倍率會把 18px 放大到約 33px；橫向矮視口在此鎖回可讀且不互壓的 CSS 字級。
 		hp_label.add_theme_font_size_override("font_size", 24)
@@ -2758,11 +2778,18 @@ func _refresh_active_ability_button() -> void:
 	active_ability_button.visible = visible_for_player
 	if dash_button != null:
 		dash_button.visible = visible_for_player and GameManager.game_running and not blocked
+		# R93.2：手機通用倍率（apply_control_tree）在別的版面更新時又把字放大，「衝刺」被裁成只剩「衝」。
+		# 字級與大小每次都鎖回來，不只在重排版面那一次。
+		if dash_button.get_theme_font_size("font_size") != DASH_FONT_SIZE:
+			dash_button.add_theme_font_size_override("font_size", DASH_FONT_SIZE)
+		if visible_for_player and dash_button.custom_minimum_size != DASH_BUTTON_SIZE:
+			dash_button.custom_minimum_size = DASH_BUTTON_SIZE
+			dash_button.size = DASH_BUTTON_SIZE
 		if update_layout and visible_for_player:
 			# R93：R78 把衝刺鈕放在技能鈕正上方，剛好和陣形鈕同一格而互相壓住，觸控放大後還變成 76px 高、
 			# 「衝刺」字放大到 27px 被裁。改放在陣形鈕左側同一列（沒有陣形鈕時放技能鈕左側），字級固定 16。
-			var dash_size := Vector2(56.0, 48.0)
-			dash_button.add_theme_font_size_override("font_size", 16)
+			var dash_size := DASH_BUTTON_SIZE
+			dash_button.add_theme_font_size_override("font_size", DASH_FONT_SIZE)
 			dash_button.custom_minimum_size = dash_size
 			dash_button.size = dash_size
 			var dash_anchor: Control = formation_button if is_instance_valid(formation_button) and formation_button.visible else active_ability_button

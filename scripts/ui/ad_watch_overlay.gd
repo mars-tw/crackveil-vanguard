@@ -12,6 +12,8 @@ var _offer_id: String = ""
 var _on_earned: Callable = Callable()
 var _on_closed: Callable = Callable()
 var _remaining: float = WATCH_DURATION_SEC
+const TITLE_COUNTING := "★ 激勵補給倒數中"
+const TITLE_DONE := "★ 激勵補給已完成"
 var _completed: bool = false
 var _claimed: bool = false
 
@@ -19,6 +21,7 @@ var _root_ctrl: Control
 var _center: CenterContainer
 var _panel: PanelContainer
 var _status_lbl: Label
+var _title_lbl: Label
 var _progress_bar: ProgressBar
 var _claim_btn: Button
 var _abandon_btn: Button
@@ -99,7 +102,9 @@ func _ready() -> void:
 	_panel.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "★ 激勵補給倒數中"
+	title.name = "AdWatchTitle"
+	title.text = TITLE_COUNTING
+	_title_lbl = title
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 19)
 	title.add_theme_color_override("font_color", Color("ffe38a"))
@@ -221,6 +226,9 @@ func _update_visuals() -> void:
 		return
 	_progress_bar.value = WATCH_DURATION_SEC - _remaining
 	if _completed:
+		# R93.2：倒數結束後標題還寫「倒數中」，跟下面的「觀看完成」矛盾。
+		if is_instance_valid(_title_lbl):
+			_title_lbl.text = TITLE_DONE
 		_status_lbl.text = "✓ 觀看完成！請點擊下方領取"
 		_status_lbl.add_theme_color_override("font_color", Color("8ae0b2"))
 		_claim_btn.disabled = false

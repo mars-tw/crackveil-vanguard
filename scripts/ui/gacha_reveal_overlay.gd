@@ -179,6 +179,9 @@ func _ready() -> void:
 	if get_viewport() != null and not get_viewport().size_changed.is_connected(_apply_layout):
 		get_viewport().size_changed.connect(_apply_layout)
 	_apply_layout()
+	# R93.2：第一次排版時標題（自動換行）還沒有寬度，會被算成很多行，整欄被撐得比畫面高，
+	# 之後不會自己縮回去：橫向十連抽第 10 張卡被切掉、「收下全部」按鈕跑到畫面外。等一格再排一次。
+	call_deferred("_apply_layout")
 	_play_summon_sequence(best_r)
 
 
@@ -269,6 +272,8 @@ func _finish_reveal() -> void:
 			node.scale = Vector2.ONE
 	if is_instance_valid(_action_btn):
 		_action_btn.text = "收下全部（關閉）"
+	# R93.2：卡片區出現後重排一次，整欄維持在畫面內，卡片多出來的部分在卡片區裡捲動。
+	call_deferred("_apply_layout")
 
 func _on_action_pressed() -> void:
 	if not _revealed_all:

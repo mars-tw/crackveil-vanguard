@@ -6,9 +6,9 @@ extends RefCounted
 ##   - native/build-config.json 的 sourceVersion
 ##   - tools/finalize_r25_web_export.py 的 RELEASE（Web 匯出收尾與 PWA 快取標記）
 ##   - export_presets.cfg Web 預設 head 裡的 rift-cache-version
-## 版本字串本身也要符合 主.次.修-content-r輪 的格式。
+## 版本字串本身也要符合 主.次.修-content-r輪 的格式；同一輪的修正版可加 .次（例如 1.1.2-content-r93.2）。
 
-const VERSION_PATTERN := "^\\d+\\.\\d+\\.\\d+-content-r\\d+$"
+const VERSION_PATTERN := "^\\d+\\.\\d+\\.\\d+-content-r\\d+(\\.\\d+)?$"
 const BUILD_CONFIG_PATH := "res://native/build-config.json"
 const FINALIZER_PATH := "res://tools/finalize_r25_web_export.py"
 const PRESETS_PATH := "res://export_presets.cfg"

@@ -3,7 +3,7 @@ extends SceneTree
 ## R93 P0：戰敗 → 看廣告「滿血原地復活」→ 回到戰場。
 ## 稽核員兩次重現：回到戰場 HP 0/0、隊長和隊員不見、搖桿無效，只能撤退。
 ## 這支照玩家實際按的路徑走一遍（結算畫面的廣告鈕 → 看完倒數 → 領取），然後檢查：
-## （另外檢查結算剛出現 0.8 秒內點到頁尾按鈕不會跳過結算，稽核員連按技能鍵時被帶走過）
+## （另外檢查結算剛出現 1.2 秒內點到頁尾按鈕不會跳過結算，稽核員連按技能鍵時被帶走過）
 ## 隊長與原本存活的隊員都在、HP 上限沿用本局建構、有無敵時間、3 秒後 HP 仍大於 0、搖桿推得動。
 
 var gm: Node
@@ -74,7 +74,7 @@ func _run() -> void:
 		return
 
 	# P1：結算剛出現時，落在「免費整備／再來一局」上的點擊（手指還在連按技能鍵）不能跳過結算
-	_check(screen.is_tap_guard_active(), "the result ignores taps for the first 0.8 s")
+	_check(screen.is_tap_guard_active(), "the result ignores taps for the first 1.2 s")
 	var primary: Button = screen.controls.primary
 	var spot := primary.get_global_rect().get_center()
 	for down in [true, false]:
@@ -89,6 +89,7 @@ func _run() -> void:
 	# 防誤觸用真實時間計算；無頭測試一格可能不到 1 毫秒，所以照時鐘等，不照格數。
 	var guard_deadline := Time.get_ticks_msec() + 3000
 	while screen.is_tap_guard_active() and Time.get_ticks_msec() < guard_deadline:
+		OS.delay_msec(10)
 		await process_frame
 	_check(not screen.is_tap_guard_active(), "the result accepts taps once the guard ends")
 
