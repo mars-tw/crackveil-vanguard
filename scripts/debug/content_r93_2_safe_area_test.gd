@@ -129,6 +129,10 @@ func _scan_node(node: Node, safe: Rect2, label: String, check_safe: bool, clip: 
 				_check(safe.grow(0.5).encloses(target), "%s: button %s %s is inside the safe area %s" % [label, _name(control), str(target), str(safe)])
 		if control is Label or control is Button:
 			_check_text(control, label)
+		elif control is RichTextLabel and (control as RichTextLabel).get_parsed_text().strip_edges() != "":
+			# R93.3：RichTextLabel 原本沒掃到（字級在 normal_font_size）
+			var rich_size := float((control as RichTextLabel).get_theme_font_size("normal_font_size")) * (_rect(control).size.y / maxf(1.0, control.size.y))
+			_check(rich_size >= float(MIN_FONT) - 0.01, "%s: %s rich text %.1f px is at least %d px" % [label, control.name, rich_size, MIN_FONT])
 		if control is ScrollContainer or (control.clip_contents and clip == null):
 			if check_safe and control is ScrollContainer:
 				_check(safe.grow(0.5).encloses(rect), "%s: scroll area %s %s is inside the safe area" % [label, _name(control), str(rect)])
@@ -177,11 +181,61 @@ func _check_text(control: Control, label: String) -> void:
 		if control is Label:
 			need = (control as Label).get_line_height() * (control as Label).get_line_count()
 		_check(need <= control.size.y + 3.0, "%s: %s wrapped text fits (%.0f / %.0f)" % [label, _name(control), need, control.size.y])
+		_check_breaks(control, text, font, font_size, room_x, label)
 	else:
 		var widest := 0.0
 		for line in text.split("\n"):
 			widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 		_check(widest <= room_x + 2.0, "%s: %s text is not cut (%.0f / %.0f px)" % [label, _name(control), widest, room_x])
+
+
+## R93.3：換行斷得難看也要抓：
+## - 短字（6 個字以內，例如「村莊(7)」）不該換行；
+## - 不在英數、數字、括號、×、／ 的中間斷開（「×1／0」「XP」「(7)」）；
+## - 不會一行只剩一個中文字（「隨從×0」一字一行）。
+## 斷行位置照控制項自己的換行模式，用 TextParagraph 量。
+func _check_breaks(control: Control, text: String, font: Font, font_size: int, width: float, label: String) -> void:
+	if width <= 1.0:
+		return
+	var mode: int = control.get("autowrap_mode")
+	var para := TextParagraph.new()
+	para.add_string(text, font, font_size)
+	para.width = width
+	var flags := TextServer.BREAK_MANDATORY
+	if mode == TextServer.AUTOWRAP_ARBITRARY:
+		flags |= TextServer.BREAK_GRAPHEME_BOUND
+	elif mode == TextServer.AUTOWRAP_WORD:
+		flags |= TextServer.BREAK_WORD_BOUND
+	else:
+		flags |= TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	para.break_flags = flags
+	var lines := para.get_line_count()
+	var compact := text.replace(" ", "").replace("
+", "")
+	if control is Button and compact.length() <= 6:
+		# 字本身分好幾行（例如成就徽章「□」＋名稱）不算
+		var designed := text.count("
+") + 1
+		_check(lines <= designed, "%s: %s short button text stays on its own lines (%d / %d)" % [label, _name(control), lines, designed])
+	var token := "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz()（）×／/.:%+-"
+	var single_lines := 0
+	for i in range(lines):
+		var r: Vector2i = para.get_line_range(i)
+		var line_text := text.substr(r.x, r.y - r.x).strip_edges()
+		var cjk := 0
+		for ch in line_text:
+			if ch.unicode_at(0) >= 0x3400:
+				cjk += 1
+		if lines > 1 and line_text.length() == 1 and cjk == 1:
+			single_lines += 1
+		if i < lines - 1:
+			var cut := r.y
+			if cut > 0 and cut < text.length():
+				var before := text[cut - 1]
+				var after := text[cut]
+				_check(not (token.contains(before) and token.contains(after)), "%s: %s does not break inside 「%s%s」" % [label, _name(control), before, after])
+	# 一字一行：兩行以上只放得下一個字（最後一行剩一個字不算）
+	_check(single_lines < 2, "%s: %s keeps more than one character per line (%d single-character lines)" % [label, _name(control), single_lines])
 
 
 func _check_no_overlap(buttons: Array[Control], label: String) -> void:
@@ -242,14 +296,30 @@ func _check_battle(name: String, size: Vector2i, safe: Rect2) -> void:
 			if button != null and (button as Control).is_visible_in_tree():
 				_check(not _rect(button).intersects(center), "%s: shortcut %s stays out of the middle of the battlefield" % [label, _name(button)])
 
+	# 「選單」鍵（手機橫拿）：補給或抽卡有可領的東西時亮小紅點
+	if hud.shortcut_menu_button.is_visible_in_tree():
+		var dot := hud.shortcut_menu_button.get_node_or_null("MenuDot") as Control
+		var has_reward: bool = meta.remaining_ad_rewards_today() > 0
+		_check(dot != null and dot.visible == has_reward, "%s battle: the 選單 red dot shows exactly when supply or gacha has rewards (%s)" % [name, str(has_reward)])
+
 	# 暫停
 	gm.set_manual_pause(true)
 	await _frames(6)
 	_scan(hud.pause_overlay, safe, "%s pause" % name)
+	if MOBILE_TUNING.use_tablet_ui(Vector2(size)) and size.y > size.x:
+		_check(hud.pause_overlay.size.y <= 820.0 and hud.pause_overlay.size.x <= 620.0, "%s pause: the tablet portrait pause frame keeps a maximum size (%s)" % [name, str(hud.pause_overlay.size)])
 	for tab in [hud.pause_settings_tab_button, hud.pause_achievements_tab_button, hud.pause_run_tab_button, hud.pause_village_tab_button]:
 		tab.pressed.emit()
 		await _frames(3)
 		_scan(hud.pause_overlay, safe, "%s pause %s" % [name, (tab as Button).text])
+	# R93.3：暫停「村莊」頁的四個子分頁都量（原本只量預設的村莊站，抽卡站的單抽／十連鈕、出戰列沒掃到）
+	hud.pause_village_tab_button.pressed.emit()
+	await _frames(3)
+	for station in ["village", "portal", "altar", "honor"]:
+		hud.pause_village_board.set_tab(station)
+		hud.pause_village_board.refresh()
+		await _frames(4)
+		_scan(hud.pause_overlay, safe, "%s pause village %s" % [name, station])
 	hud.pause_settings_tab_button.pressed.emit()
 	gm.set_manual_pause(false)
 	await _frames(3)
@@ -292,6 +362,7 @@ func _check_battle(name: String, size: Vector2i, safe: Rect2) -> void:
 		elif shop_gold.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
 			gold_x = gold_box.position.x + (gold_box.size.x - gold_w) * 0.5
 		_check(not title_text.intersects(Rect2(gold_x, gold_box.position.y, gold_w, gold_box.size.y)), "%s rift shop: the title %s does not cover the gold %s" % [name, str(title_text), str(gold_box)])
+	_check(_rect(shop.panel).grow(0.5).encloses(_rect(shop.skip_button)), "%s rift shop: 離開 %s stays inside the panel %s" % [name, str(_rect(shop.skip_button)), str(_rect(shop.panel))])
 	shop.root.visible = false
 	await _frames(2)
 
@@ -373,6 +444,16 @@ func _check_menu(name: String, size: Vector2i, safe: Rect2) -> void:
 	view.add_child(menu)
 	await _frames(8)
 	_scan(menu, safe, "%s menu" % name)
+	# 版本字不貼著按鈕（至少 8px）
+	var version: Label = menu.version_label
+	if version != null and version.is_visible_in_tree():
+		var vbox := _rect(version)
+		var vw := version.get_theme_font("font").get_string_size(version.text, HORIZONTAL_ALIGNMENT_LEFT, -1, version.get_theme_font_size("font_size")).x
+		var vx := vbox.end.x - vw if version.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT else vbox.position.x
+		var vtext := Rect2(vx, vbox.position.y, vw, vbox.size.y)
+		for button in menu.find_children("*", "BaseButton", true, false):
+			if (button as Control).is_visible_in_tree():
+				_check(not _rect(button).grow(8.0).intersects(vtext), "%s menu: the version text stays 8 px away from %s" % [name, _name(button)])
 	for panel_id in ["settings", "achievements", "realm"]:
 		menu._show_panel(panel_id)
 		await _frames(4)

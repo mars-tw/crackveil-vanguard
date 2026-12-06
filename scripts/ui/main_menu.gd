@@ -1718,7 +1718,8 @@ func _refresh_version_visibility() -> void:
 	# R93：手機橫向有「繼續進度」鈕時按鈕堆放不下，版本字會壓在最下排按鈕上；這時先不顯示版本字。
 	if menu_box != null and menu_box.visible:
 		var stack := Rect2(menu_box.position, menu_box.get_combined_minimum_size())
-		covered = covered or stack.intersects(version_label.get_global_rect())
+		# R93.3：版本字貼著按鈕也不行（800×360 時緊貼「設定」鍵），至少留 8px，不夠就先不顯示。
+		covered = covered or stack.grow(8.0).intersects(version_label.get_global_rect())
 	version_label.visible = not prepared and not covered
 
 

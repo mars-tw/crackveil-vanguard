@@ -95,8 +95,9 @@ func show_options(options: Array) -> void:
 	for option in options:
 		var button := Button.new()
 		button.text = _option_text(option, GameManager.gold)
-		# R93.2：中文沒有空格，照「字」換行；照「詞」換行時整句被當成一個詞，卡片被撐到好幾百 px 寬、說明被切。
-		button.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		# R93.3：照詞換行（中文照字、英數連在一起），「XP」不會被拆成兩行。R93.2 改成照任意字元換是為了
+		# 卡片被撐寬，真正原因是轉方向後舊的最小寬度沒歸零（已在排版時歸零）。
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.disabled = _option_disabled(option, GameManager.gold)
 		button.set_meta("shop_option", option)
 		button.add_theme_font_size_override("font_size", 19)
@@ -272,6 +273,14 @@ func _apply_responsive_layout() -> void:
 		for button in option_buttons:
 			button.add_theme_font_size_override("font_size", 15 if portrait else 16)
 		skip_button.add_theme_font_size_override("font_size", 18 if portrait else 16)
+	# R93.3：「離開」鍵的字被通用倍率放大後按鈕撐高，橫拿時壓出面板下框；字級鎖回、照實際高度貼齊面板底部。
+	if not (mobile and OS.has_feature("web")):
+		skip_button.add_theme_font_size_override("font_size", 18 if portrait else 16)
+	var skip_h := maxf(skip_button.custom_minimum_size.y, skip_button.get_combined_minimum_size().y)
+	skip_button.size.y = skip_h
+	skip_button.position.y = panel_height - skip_h - (12.0 if compact_landscape else 18.0 if mobile else 24.0)
+	if card_scroll != null and card_scroll.position.y + card_scroll.size.y > skip_button.position.y - 8.0:
+		card_scroll.size.y = maxf(1.0, skip_button.position.y - 8.0 - card_scroll.position.y)
 
 
 func _option_disabled(option: Dictionary, current_gold: int) -> bool:

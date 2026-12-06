@@ -292,6 +292,7 @@ jobs:
           CV_QA_PROFILE=content_r93_2_devices "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_2_device_layout_test.gd
           CV_QA_PROFILE=content_r93_2_safe_area "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_2_safe_area_test.gd
           CV_QA_PROFILE=content_r93_2_metrics "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_2_native_metrics_test.gd
+          CV_QA_PROFILE=content_r93_3_touch "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_3_touch_tap_test.gd
           CV_QA_PROFILE=content_r93_2_p2 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_2_p2_test.gd
           "${GODOT_BIN}" --headless --fixed-fps 60 --path . res://scenes/debug/R31EndgameGate.tscn -- --qa-endgame=r31
           node tools/test_r32_loading_recovery.mjs

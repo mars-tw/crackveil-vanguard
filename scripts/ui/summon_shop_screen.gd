@@ -197,7 +197,8 @@ func _refresh(_unused: Dictionary = {}) -> void:
 	skill_reason.text = str(can_skill.reason)
 	pet_reason.text = str(can_pet.reason)
 	var qualitative_percent := int(state.skill_qualitative_percent)
-	skill_odds.text = "每抽 1 張法術卡，未滿級法術等機率；另 2 張戰術 %d%%／質變 %d%%。\n已抽 %d 次 · 再 %d 抽保底質變卡（需有合法質變）。" % [100-qualitative_percent, qualitative_percent, int(state.skill_draws), int(state.skill_pity_remaining)]
+	# R93.3：「%／」不在中間斷行。
+	skill_odds.text = preload("res://scripts/ui/text_fit.gd").glue("每抽 1 張法術卡，未滿級法術等機率；另 2 張戰術 %d%%／質變 %d%%。\n已抽 %d 次 · 再 %d 抽保底質變卡（需有合法質變）。" % [100-qualitative_percent, qualitative_percent, int(state.skill_draws), int(state.skill_pity_remaining)])
 	if bool(state.skill_pity_active):
 		skill_odds.text += "\n本抽保底位：質變 100%。"
 	if not bool(state.skill_qualitative_available):
@@ -284,7 +285,7 @@ func _show_choices(options: Array) -> void:
 		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stack.add_child(name_label)
 		var text := str(option.get("description","")) if str(option.get("id","")) == "summon_skill" else PREVIEW.describe(option)
-		var description := _label(text,13)
+		var description := _label(preload("res://scripts/ui/text_fit.gd").glue(text),13)
 		description.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stack.add_child(description)

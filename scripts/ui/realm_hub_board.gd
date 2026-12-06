@@ -117,7 +117,7 @@ func _station_for_tab(tab_id: String) -> String:
 
 func _text(value: String, font_size: int = 14, color: Color = Color("eaf7ff")) -> Label:
 	var label := Label.new()
-	label.text = value
+	label.text = TEXT_FIT.glue(value)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -269,10 +269,14 @@ func refresh() -> void:
 	add_child(tabs)
 
 	# R91: Streamlined single action strip (逛村莊 + 一鍵全領 + 一鍵配裝) — zero redundant nav rows!
-	var quick_row := HBoxContainer.new()
+	# R93.3：窄畫面（360、375 寬的暫停村莊頁）四顆擠一排時「▶ 返回戰鬥」一字一行；改成兩欄兩排。
+	var narrow_board := size.x < 520.0 or (get_viewport() != null and get_viewport().get_visible_rect().size.x < 700.0)
+	var quick_row := GridContainer.new()
+	quick_row.columns = 2 if narrow_board else 4
 	quick_row.name = "VillageQuickBar"
 	quick_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	quick_row.add_theme_constant_override("separation", 6)
+	quick_row.add_theme_constant_override("h_separation", 6)
+	quick_row.add_theme_constant_override("v_separation", 6)
 	var walk_btn := _button("逛村莊", 38.0)
 	walk_btn.name = "EnterSideScrollVillageBtn"
 	walk_btn.pressed.connect(func():
@@ -327,7 +331,9 @@ func _fit_texts_later() -> void:
 		return
 	await get_tree().process_frame
 	if is_inside_tree():
-		TEXT_FIT.fit_tree(self)
+		# R93.3：平板畫面大，內文下限再加 1px（12px 的中文字實際筆畫只有約 10px 高，複驗看起來偏小）。
+		var tablet := MobileTuning.use_tablet_ui(MobileTuning.ui_layout_size(get_viewport().get_visible_rect().size))
+		TEXT_FIT.fit_tree(self, 13 if tablet else TEXT_FIT.MIN_FONT)
 
 func _build_village_station(vprog: Dictionary) -> void:
 	# R91: Sub-tabs right at top so clicking ★天賦強化 immediately shows TalentTreeCard with zero scrolling!
@@ -1121,7 +1127,9 @@ func _build_altar_station() -> void:
 	var ibox := VBoxContainer.new()
 	ibox.add_theme_constant_override("separation", 5)
 	info.add_child(ibox)
-	var pull_row := HBoxContainer.new()
+	var is_narrow := size.x < 520.0 or (get_viewport() != null and get_viewport().get_visible_rect().size.x < 700.0)
+	# R93.3：窄畫面（手機、暫停裡的村莊頁）兩顆抽卡鈕改成上下兩排，「十連抽（契約券 ×1／0）」才放得下一行。
+	var pull_row: BoxContainer = VBoxContainer.new() if is_narrow else HBoxContainer.new()
 	pull_row.add_theme_constant_override("separation", 8)
 	var pull1 := _button("單抽（%s）" % MetaProgress.gacha_cost_text(1, gacha_pool_filter), 46.0)
 	pull1.disabled = not MetaProgress.can_pull_gacha(1, gacha_pool_filter)
@@ -1146,9 +1154,12 @@ func _build_altar_station() -> void:
 		MetaProgress.gacha_gear_equipped.size(), GACHA.MAX_EQUIPPED_GEAR,
 		MetaProgress.relic_equipped.size(), GACHA.MAX_EQUIPPED,
 	], 12, Color("ffe38a")))
-	var eq_strip := HBoxContainer.new()
+	# R93.3：窄畫面四格擠在一排時「隨從×0」一字一行；改成兩欄。
+	var eq_strip := GridContainer.new()
 	eq_strip.name = "EquippedLoadoutVisualBar"
-	eq_strip.add_theme_constant_override("separation", 6)
+	eq_strip.columns = 2 if is_narrow else 4
+	eq_strip.add_theme_constant_override("h_separation", 6)
+	eq_strip.add_theme_constant_override("v_separation", 4)
 	for slot_info in [
 		["follower", "隨從", MetaProgress.gacha_followers_equipped],
 		["skill", "技能", MetaProgress.gacha_skills_equipped],
@@ -1167,12 +1178,11 @@ func _build_altar_station() -> void:
 		ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ir.texture = EQUIP_ICONS.get_item_icon(cat_k, "SSR" if not arr.is_empty() else "R", first_id)
 		pill.add_child(ir)
-		pill.add_child(_text("%s×%d" % [str(slot_info[1]), arr.size()], 11, Color("ffe38a") if not arr.is_empty() else Color("9db4c4")))
+		pill.add_child(_text("%s×%d" % [str(slot_info[1]), arr.size()], 12, Color("ffe38a") if not arr.is_empty() else Color("9db4c4")))
 		eq_strip.add_child(pill)
 	ibox.add_child(eq_strip)
 	add_child(info)
 
-	var is_narrow := size.x < 520.0 or (get_viewport() != null and get_viewport().get_visible_rect().size.x < 700.0)
 	var pool_grid := GridContainer.new()
 	pool_grid.columns = 2 if is_narrow else 4
 	pool_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL

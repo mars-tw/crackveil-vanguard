@@ -772,7 +772,7 @@ func _build_ui() -> void:
 	formation_picker.visibility_changed.connect(_refresh_objective_marker)
 	tactical_hint = Label.new()
 	# R93.2：任務列寬度固定在任務區，太長的字換行而不是把框撐寬（橫拿窄畫面曾蓋到小地圖、擊殺框）。
-	tactical_hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	tactical_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tactical_hint.name = "TacticalHint"
 	tactical_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tactical_hint.add_theme_font_size_override("font_size", 14)
@@ -1235,10 +1235,32 @@ func _build_pause_village_page() -> void:
 	pause_village_page.add_child(board)
 
 
+func _refresh_menu_dot(has_reward: bool) -> void:
+	if shortcut_menu_button == null or not is_instance_valid(shortcut_menu_button):
+		return
+	var dot := shortcut_menu_button.get_node_or_null("MenuDot") as Panel
+	if dot == null:
+		dot = Panel.new()
+		dot.name = "MenuDot"
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("ff4d4d")
+		style.border_color = Color("fff0f0")
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(6)
+		dot.add_theme_stylebox_override("panel", style)
+		dot.size = Vector2(12, 12)
+		shortcut_menu_button.add_child(dot)
+	dot.position = Vector2(shortcut_menu_button.size.x - 10.0, -2.0)
+	dot.visible = has_reward and not shortcut_menu_open
+
+
 func _update_hud_gacha_glow(delta: float) -> void:
 	if hud_gacha_button == null or not is_instance_valid(hud_gacha_button):
 		return
 	var ad_rem := MetaProgress.remaining_ad_rewards_today() if MetaProgress != null and MetaProgress.has_method("remaining_ad_rewards_today") else 0
+	# R93.3：手機橫拿捷徑收進「選單」時，補給或抽卡有可領的東西就在「選單」鍵右上角亮小紅點。
+	_refresh_menu_dot(ad_rem > 0)
 	if ad_rem > 0:
 		_gacha_glow_time += delta
 		var pulse := 0.5 + 0.5 * sin(_gacha_glow_time * 5.0)
@@ -1628,6 +1650,10 @@ func _apply_responsive_layout() -> void:
 
 	var overlay_width: float = (viewport_size.x - safe_l - safe_r - 24.0) if portrait else min(viewport_size.x - safe_l - safe_r - (20.0 if mobile else 48.0), 560.0 if mobile else 580.0)
 	var overlay_height: float = (viewport_size.y - safe_t - safe_b - 48.0) if portrait else min(viewport_size.y - safe_t - safe_b - (16.0 if mobile else 44.0), 740.0 if mobile else 640.0)
+	if portrait and not mobile:
+		# R93.3：平板直拿時暫停框原本撐滿整個畫面、下半大片空白；限制最大寬高，置中。
+		overlay_width = minf(overlay_width, 620.0)
+		overlay_height = minf(overlay_height, 820.0)
 	var compact_land := mobile and not portrait and overlay_height < 420.0
 	# R93.2：畫面變窄（轉方向、分割畫面、折疊機合起）時，上一次排版留下的最小寬度會把捲動區和按鈕撐住：
 	# 捲動區寬度被最小寬度卡住，內容寬度又從捲動區寬度算，只增不減，內容超出框外、「繼續／撤退」疊在一起。
