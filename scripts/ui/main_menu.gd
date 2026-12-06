@@ -134,21 +134,21 @@ func _process(delta: float) -> void:
 		var qg := quick_hub_grid.get_node_or_null("QuickGachaBtn") as Button
 		if qg != null:
 			if ad_rem > 0:
-				qg.text = "★ 抽卡召喚(%d)" % ad_rem
+				_set_quick_text(qg, "★ 抽卡召喚(%d)" % ad_rem)
 				qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
 			elif tickets > 0:
-				qg.text = "★ 抽卡召喚(%d券)" % tickets
+				_set_quick_text(qg, "★ 抽卡召喚(%d券)" % tickets)
 				qg.self_modulate = Color(1.0 + 0.20 * p, 0.96 + 0.14 * p, 0.80 + 0.12 * p, 1.0)
 			else:
-				qg.text = "★ 抽卡召喚"
+				_set_quick_text(qg, "★ 抽卡召喚")
 				qg.self_modulate = Color.WHITE
 		var qa := quick_hub_grid.get_node_or_null("QuickAdBtn") as Button
 		if qa != null:
 			if ad_rem > 0:
-				qa.text = "★ 補給領獎(剩%d)" % ad_rem
+				_set_quick_text(qa, "★ 補給領獎(剩%d)" % ad_rem)
 				qa.self_modulate = Color(0.86 + 0.18 * p, 1.0 + 0.22 * p, 0.88 + 0.16 * p, 1.0)
 			else:
-				qa.text = "★ 補給領獎"
+				_set_quick_text(qa, "★ 補給領獎")
 				qa.self_modulate = Color.WHITE
 	_layout_watch_timer += delta
 	if _layout_watch_timer < 0.15:
@@ -161,6 +161,71 @@ func _process(delta: float) -> void:
 	if sig != _last_layout_sig:
 		_last_layout_sig = sig
 		_apply_responsive_layout()
+
+
+# R93：快捷 2×2 與底列的字被手機通用放大到約 30px，按鈕寬只放得下三個字，
+# 「前哨村莊」「★ 補給領獎(剩10)」被截掉（稽核員直向、橫向都看到）。照 R51 的做法：
+# 放得下就保留放大後的字級，放不下才縮到剛好放得下；記下可用寬度，字變長時再量一次。
+func _fit_menu_button_texts(menu_width: float) -> void:
+	# 「▶ 繼續進度（Lv.23・擊殺 41234）」在直向也會被截，整排寬的按鈕一樣量。
+	for wide_value in [continue_run_button, start_button]:
+		var wide := wide_value as Button
+		if wide != null and is_instance_valid(wide) and wide.visible:
+			var wide_style: StyleBox = wide.get_theme_stylebox("normal")
+			_fit_font(wide, menu_width - (wide_style.get_minimum_size().x if wide_style != null else 0.0) - 4.0)
+	var rows: Array = []
+	if quick_hub_grid != null and is_instance_valid(quick_hub_grid):
+		rows.append([quick_hub_grid, maxi(1, quick_hub_grid.columns), float(quick_hub_grid.get_theme_constant("h_separation"))])
+	if bottom_row != null and is_instance_valid(bottom_row):
+		var shown := 0
+		for child in bottom_row.get_children():
+			if child is Button and (child as Button).visible:
+				shown += 1
+		rows.append([bottom_row, maxi(1, shown), float(bottom_row.get_theme_constant("separation"))])
+	for row in rows:
+		var container: Control = row[0]
+		var columns: int = row[1]
+		var gap: float = row[2]
+		var cell := (menu_width - gap * float(columns - 1)) / float(columns)
+		var row_buttons: Array[Button] = []
+		var row_size := 999
+		for child in container.get_children():
+			if not (child is Button) or not (child as Button).visible:
+				continue
+			var button := child as Button
+			var style := button.get_theme_stylebox("normal")
+			var room := cell - (style.get_minimum_size().x if style != null else 0.0) - 4.0
+			button.set_meta("r93_fit_room", room)
+			_fit_font(button, room)
+			row_buttons.append(button)
+			row_size = mini(row_size, button.get_theme_font_size("font_size"))
+		# 同一排用同一個字級（取最小的那顆），不會一排大小字混在一起。
+		for button in row_buttons:
+			if button.get_theme_font_size("font_size") != row_size:
+				button.add_theme_font_size_override("font_size", row_size)
+				var applied := MOBILE_TUNING.META_FONT_APPLIED_PREFIX + "font_size"
+				if button.has_meta(applied):
+					button.set_meta(applied, row_size)
+
+
+func _set_quick_text(button: Button, value: String) -> void:
+	if button.text == value:
+		return
+	button.text = value
+	if not button.has_meta("r93_fit_room"):
+		return
+	_fit_font(button, float(button.get_meta("r93_fit_room")))
+	# 字變長而縮小時，同一組快捷鈕跟著用同一個字級。
+	var size := button.get_theme_font_size("font_size")
+	var parent := button.get_parent()
+	if parent == null:
+		return
+	for sibling in parent.get_children():
+		if sibling is Button and sibling != button and (sibling as Button).get_theme_font_size("font_size") > size:
+			(sibling as Button).add_theme_font_size_override("font_size", size)
+			var applied := MOBILE_TUNING.META_FONT_APPLIED_PREFIX + "font_size"
+			if sibling.has_meta(applied):
+				sibling.set_meta(applied, size)
 
 
 func _on_web_viewport_event(_arguments: Array) -> void:
@@ -1490,6 +1555,8 @@ func _apply_responsive_layout() -> void:
 	var stack_top_limit := logo_label.offset_bottom + 8.0
 	menu_y = clampf(viewport_size.y - stack_bottom_pad - menu_block_height, stack_top_limit, maxf(stack_top_limit, viewport_size.y - stack_bottom_pad - menu_block_height))
 	menu_box.position = Vector2(menu_box.position.x, menu_y)
+	_fit_menu_button_texts(menu_width)
+	_refresh_version_visibility()
 	call_deferred("_publish_settled_reachability_probe")
 	# Font/minimum notifications are deferred by containers. Apply the measured
 	# width after those notifications so a previous orientation cannot persist.
@@ -1588,6 +1655,10 @@ func _refresh_version_visibility() -> void:
 	var preparation := get_node_or_null("BuildPreparation")
 	var prepared: bool = preparation != null and preparation.root.visible
 	var covered: bool = side_panel != null and side_panel.visible and side_panel.get_global_rect().intersects(version_label.get_global_rect())
+	# R93：手機橫向有「繼續進度」鈕時按鈕堆放不下，版本字會壓在最下排按鈕上；這時先不顯示版本字。
+	if menu_box != null and menu_box.visible:
+		var stack := Rect2(menu_box.position, menu_box.get_combined_minimum_size())
+		covered = covered or stack.intersects(version_label.get_global_rect())
 	version_label.visible = not prepared and not covered
 
 

@@ -18,10 +18,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	# 1. Verify orientation and version string
-	# R93：R91 依「遊戲以手機為主」把方向改鎖直向（orientation=1，iOS 匯出為 Portrait＋UIRequiresFullScreen），
-	# 取代 R72 的 6（全向感應）。這裡改成檢查現行設定；要恢復旋轉請改 project.godot 並同步這行。
+	# R93：使用者 12/5 決定恢復雙向（直拿橫拿都可以），R91 的直向鎖定撤回，回到 R72 的 6（感應器）。
 	var orient := int(ProjectSettings.get_setting("display/window/handheld/orientation", 0))
-	_check(orient == 1, "handheld orientation is 1 (portrait lock since R91), got %d" % orient)
+	_check(orient == 6, "handheld orientation is 6 (SENSOR), got %d" % orient)
 	_check(RELEASE_VERSION.is_consistent(), RELEASE_VERSION.label())
 
 	# 2. Verify all 5 pre-baked biome BGM WAV files exist & load as looping AudioStreamWAV

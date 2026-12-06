@@ -614,7 +614,8 @@ func _build_ui() -> void:
 	dstyle.set_corner_radius_all(24)
 	dash_button.add_theme_stylebox_override("normal", dstyle)
 	dash_button.pressed.connect(func():
-		var leader := get_tree().get_first_node_in_group("player")
+		# R93：原本找 "player" 群組，但隊長在 "players" 群組，衝刺鈕按了沒反應；改用目前的隊長。
+		var leader: Node = GameManager.player
 		if leader != null and is_instance_valid(leader) and leader.has_method("try_dash_dodge"):
 			leader.try_dash_dodge())
 	root.add_child(dash_button)
@@ -2292,6 +2293,14 @@ func _compact_pause_controls(mobile: bool) -> void:
 func _settle_pause_layout(mobile: bool, portrait: bool) -> void:
 	if pause_tab_bar == null or pause_scroll == null or pause_overlay == null:
 		return
+	# 標題「暫停」原本被通用放大到 33～43px，比排給它的 26～34px 高，下半被分頁壓住；字級固定回排版值，
+	# 分頁列再放在標題實際下緣之下。
+	if pause_title_label != null:
+		var compact_land := mobile and not portrait and pause_overlay.size.y < 420.0
+		pause_title_label.add_theme_font_size_override("font_size", 18 if compact_land else (22 if mobile else 24))
+		var title_bottom := pause_title_label.position.y + pause_title_label.get_combined_minimum_size().y
+		if pause_tab_bar.position.y < title_bottom + 2.0:
+			pause_tab_bar.position.y = title_bottom + 2.0
 	var tab_h := pause_tab_bar.get_combined_minimum_size().y
 	if pause_tab_bar.size.y < tab_h:
 		pause_tab_bar.size.y = tab_h

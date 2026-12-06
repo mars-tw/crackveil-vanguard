@@ -195,6 +195,12 @@ def main() -> int:
     all_chars = builtin_symbols()
     all_chars.update(project_chars)
     all_chars.update(safety_chars)
+    # R93：介面字串裡的非漢字符號（★ ✓ ▶ □ 等）以前沒進子集，畫成方塊。來源字型有的就收進來；
+    # 來源字型沒有的要在程式裡換字，tools/check_ui_glyphs.py 會擋。
+    from check_ui_glyphs import ui_string_chars
+    source_cmap = font_codepoints(source_font)
+    ui_symbols = {ch for ch in ui_string_chars(project_root) if not is_han(ch) and ord(ch) in source_cmap}
+    all_chars.update(ui_symbols)
 
     sorted_chars = "".join(sorted(all_chars))
     chars_output.parent.mkdir(parents=True, exist_ok=True)

@@ -884,7 +884,7 @@ func _build_portal_station(vlv: int) -> void:
 			var cid := str(ch.id)
 			var unlocked := STORY_CAMPAIGN.is_chapter_unlocked(cid, MetaProgress.story_chapters_cleared)
 			var cleared := MetaProgress.story_chapters_cleared.has(cid)
-			var status := "✓ 已通關（可重溫）" if cleared else ("▶ 進入劇情" if unlocked else "🔒 需通關前章")
+			var status := "✓ 已通關（可重溫）" if cleared else ("▶ 進入劇情" if unlocked else "未解鎖・需通關前章")
 			var cbtn := _button("%s｜%s（首通券+%d・核+%d）" % [str(ch.name), status, int(ch.tickets), int(ch.cores)], 42.0)
 			cbtn.name = "StoryChapterBtn_" + cid
 			cbtn.disabled = not unlocked

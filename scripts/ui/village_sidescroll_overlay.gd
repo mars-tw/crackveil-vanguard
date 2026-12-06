@@ -49,6 +49,13 @@ var _dlg_side_quest_btn: Button
 var _dlg_action_btn: Button
 var _campfire_panel: PanelContainer
 var _campfire_box: VBoxContainer
+# R93：頂部改成「右上角固定的營火＋返回鍵」與「資源列」兩塊，直向時資源列換到第二行。
+var _top_buttons: HBoxContainer
+var _wallet_panel: PanelContainer
+var _exit_btn: Button
+const TOP_MARGIN := 12.0
+const SIDE_MARGIN := 14.0
+const TOP_BUTTON_H := 48.0
 
 const WALK_SPEED := 340.0
 const INTERACT_RANGE := 96.0
@@ -85,19 +92,18 @@ func _ready() -> void:
 	_world_canvas.gui_input.connect(_on_world_input)
 	_root_ctrl.add_child(_world_canvas)
 
-	# Top Bar: Wallet + Exit Button
-	var top_bar := HBoxContainer.new()
-	top_bar.name = "VillageTopBar"
-	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_left = 14.0
-	top_bar.offset_right = -14.0
-	top_bar.offset_top = 12.0
-	top_bar.offset_bottom = 54.0
-	top_bar.add_theme_constant_override("separation", 8)
-	_root_ctrl.add_child(top_bar)
+	# Top Bar
+	# R93：原本資源列、營火、返回塞同一個 HBox，資源列 EXPAND_FILL 把兩顆鍵擠出直向螢幕右邊，
+	# iPhone 直向出不去。現在返回鍵與營火固定在右上角（≥44px），資源列由 _apply_layout 放：
+	# 橫向在同一列左邊，直向換到第二行。返回鍵用文字「返回」（字型沒有「✕」）。
+	_top_buttons = HBoxContainer.new()
+	_top_buttons.name = "VillageTopBar"
+	_top_buttons.add_theme_constant_override("separation", 8)
+	_root_ctrl.add_child(_top_buttons)
 
-	var wallet_panel := PanelContainer.new()
-	wallet_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_wallet_panel = PanelContainer.new()
+	_wallet_panel.name = "VillageWalletPanel"
+	_wallet_panel.clip_contents = true
 	var wst := StyleBoxFlat.new()
 	wst.bg_color = Color(0.05, 0.09, 0.16, 0.88)
 	wst.border_color = Color("ffcf5c")
@@ -105,27 +111,28 @@ func _ready() -> void:
 	wst.set_corner_radius_all(8)
 	wst.content_margin_left = 10
 	wst.content_margin_right = 10
-	wallet_panel.add_theme_stylebox_override("panel", wst)
+	_wallet_panel.add_theme_stylebox_override("panel", wst)
 	_wallet_lbl = Label.new()
 	_wallet_lbl.add_theme_font_size_override("font_size", 13)
 	_wallet_lbl.add_theme_color_override("font_color", Color("ffe38a"))
 	_wallet_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	wallet_panel.add_child(_wallet_lbl)
-	top_bar.add_child(wallet_panel)
+	_wallet_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_wallet_panel.add_child(_wallet_lbl)
+	_root_ctrl.add_child(_wallet_panel)
 
 	var campfire_btn := Button.new()
 	campfire_btn.name = "VillageCampfireBtn"
 	campfire_btn.text = "營火祝福"
-	campfire_btn.custom_minimum_size = Vector2(86.0, 40.0)
+	campfire_btn.custom_minimum_size = Vector2(96.0, TOP_BUTTON_H)
 	campfire_btn.pressed.connect(_open_campfire_panel)
-	top_bar.add_child(campfire_btn)
+	_top_buttons.add_child(campfire_btn)
 
-	var exit_btn := Button.new()
-	exit_btn.name = "VillageExitBtn"
-	exit_btn.text = "✕ 返回"
-	exit_btn.custom_minimum_size = Vector2(82.0, 40.0)
-	exit_btn.pressed.connect(queue_free)
-	top_bar.add_child(exit_btn)
+	_exit_btn = Button.new()
+	_exit_btn.name = "VillageExitBtn"
+	_exit_btn.text = "返回"
+	_exit_btn.custom_minimum_size = Vector2(88.0, TOP_BUTTON_H)
+	_exit_btn.pressed.connect(queue_free)
+	_top_buttons.add_child(_exit_btn)
 
 	# Bottom Hint + Touch Controls
 	var bottom_box := VBoxContainer.new()
@@ -192,9 +199,20 @@ func _ready() -> void:
 	_dlg_panel.add_theme_stylebox_override("panel", dst)
 	_root_ctrl.add_child(_dlg_panel)
 
+	# R93：對話框內容太多時，橫向會超出畫面底部、直向右緣被長按鈕撐出螢幕。內容改放捲動區、
+	# 標題與按鈕文字可換行；底部「前往／繼續逛村」一列固定在框內，不必捲動就按得到。
+	var dlg_outer := VBoxContainer.new()
+	dlg_outer.add_theme_constant_override("separation", 8)
+	_dlg_panel.add_child(dlg_outer)
+	var dlg_scroll := ScrollContainer.new()
+	dlg_scroll.name = "NpcDialogueScroll"
+	dlg_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dlg_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dlg_outer.add_child(dlg_scroll)
 	var dv := VBoxContainer.new()
 	dv.add_theme_constant_override("separation", 8)
-	_dlg_panel.add_child(dv)
+	dv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dlg_scroll.add_child(dv)
 
 	var dhead := HBoxContainer.new()
 	dhead.add_theme_constant_override("separation", 10)
@@ -207,6 +225,7 @@ func _ready() -> void:
 	_dlg_title = Label.new()
 	_dlg_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_dlg_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_dlg_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dlg_title.add_theme_font_size_override("font_size", 17)
 	_dlg_title.add_theme_color_override("font_color", Color("ffe38a"))
 	dhead.add_child(_dlg_title)
@@ -227,13 +246,15 @@ func _ready() -> void:
 	_dlg_claim_btn = Button.new()
 	_dlg_claim_btn.name = "NpcQuestClaimBtn"
 	_dlg_claim_btn.custom_minimum_size = Vector2(0.0, 44.0)
+	_dlg_claim_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dlg_claim_btn.pressed.connect(_on_claim_npc_quest)
 	dv.add_child(_dlg_claim_btn)
 
 	_dlg_side_quest_btn = Button.new()
 	_dlg_side_quest_btn.name = "NpcStorySideQuestBtn"
 	_dlg_side_quest_btn.visible = false
-	_dlg_side_quest_btn.custom_minimum_size = Vector2(0.0, 42.0)
+	_dlg_side_quest_btn.custom_minimum_size = Vector2(0.0, 44.0)
+	_dlg_side_quest_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dlg_side_quest_btn.pressed.connect(_on_claim_story_side_quest)
 	dv.add_child(_dlg_side_quest_btn)
 
@@ -242,19 +263,20 @@ func _ready() -> void:
 	_dlg_action_btn = Button.new()
 	_dlg_action_btn.name = "NpcOpenFeatureBtn"
 	_dlg_action_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dlg_action_btn.custom_minimum_size = Vector2(0.0, 42.0)
+	_dlg_action_btn.custom_minimum_size = Vector2(0.0, 44.0)
+	_dlg_action_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dlg_action_btn.pressed.connect(_on_npc_feature_action)
 	btn_row.add_child(_dlg_action_btn)
 
 	var close_dlg := Button.new()
 	close_dlg.name = "NpcDialogueCloseBtn"
 	close_dlg.text = "繼續逛村"
-	close_dlg.custom_minimum_size = Vector2(96.0, 42.0)
+	close_dlg.custom_minimum_size = Vector2(96.0, 44.0)
 	close_dlg.pressed.connect(func():
 		active_npc_id = ""
 		_dlg_panel.visible = false)
 	btn_row.add_child(close_dlg)
-	dv.add_child(btn_row)
+	dlg_outer.add_child(btn_row)
 
 	# R87: Campfire Pre-Battle Buff Drawer
 	_campfire_panel = PanelContainer.new()
@@ -300,13 +322,39 @@ func _apply_layout() -> void:
 	if raw_vp.x <= 0.0:
 		raw_vp = Vector2(393.0, 852.0)
 	var vp := MOBILE_TUNING.apply_web_canvas_scale(self, raw_vp, _root_ctrl)
+	var header_bottom := _layout_top_bar(vp)
 	var dw := minf(vp.x - 28.0, 500.0)
 	var dh := minf(vp.y - 170.0, 320.0)
 	_dlg_panel.size = Vector2(maxf(240.0, dw), maxf(240.0, dh + 36.0))
-	_dlg_panel.position = Vector2((vp.x - _dlg_panel.size.x) * 0.5, maxf(64.0, (vp.y - _dlg_panel.size.y) * 0.45))
+	_dlg_panel.position = Vector2((vp.x - _dlg_panel.size.x) * 0.5, maxf(header_bottom + 8.0, (vp.y - _dlg_panel.size.y) * 0.45))
 	if is_instance_valid(_campfire_panel):
 		_campfire_panel.size = Vector2(maxf(240.0, dw), maxf(240.0, dh))
-		_campfire_panel.position = Vector2((vp.x - _campfire_panel.size.x) * 0.5, maxf(64.0, (vp.y - _campfire_panel.size.y) * 0.45))
+		_campfire_panel.position = Vector2((vp.x - _campfire_panel.size.x) * 0.5, maxf(header_bottom + 8.0, (vp.y - _campfire_panel.size.y) * 0.45))
+
+
+## 放右上角的營火＋返回鍵與資源列，回傳頂部區塊的下緣。
+func _layout_top_bar(vp: Vector2) -> float:
+	if not is_instance_valid(_top_buttons) or not is_instance_valid(_wallet_panel):
+		return TOP_MARGIN + TOP_BUTTON_H
+	var buttons_size := _top_buttons.get_combined_minimum_size()
+	_top_buttons.position = Vector2(vp.x - SIDE_MARGIN - buttons_size.x, TOP_MARGIN)
+	_top_buttons.size = buttons_size
+	var row_room := _top_buttons.position.x - 8.0 - SIDE_MARGIN
+	var portrait := vp.y > vp.x
+	var label_pad := 20.0
+	if portrait or row_room < 260.0:
+		var full := vp.x - SIDE_MARGIN * 2.0
+		# 自動換行的字要先給定寬度，不然最小高度會照「一字一行」算，整塊撐到幾百 px 高。
+		_wallet_lbl.custom_minimum_size = Vector2(full - label_pad, 0.0)
+		_wallet_panel.position = Vector2(SIDE_MARGIN, TOP_MARGIN + buttons_size.y + 8.0)
+		_wallet_panel.size = Vector2(full, 0.0)
+		_wallet_panel.reset_size()
+		_wallet_panel.size = Vector2(full, maxf(_wallet_panel.get_combined_minimum_size().y, 40.0))
+		return _wallet_panel.position.y + _wallet_panel.size.y
+	_wallet_lbl.custom_minimum_size = Vector2(row_room - label_pad, 0.0)
+	_wallet_panel.position = Vector2(SIDE_MARGIN, TOP_MARGIN)
+	_wallet_panel.size = Vector2(row_room, maxf(buttons_size.y, _wallet_panel.get_combined_minimum_size().y))
+	return TOP_MARGIN + _wallet_panel.size.y
 
 func _refresh_wallet() -> void:
 	if not is_instance_valid(_wallet_lbl):
@@ -317,6 +365,8 @@ func _refresh_wallet() -> void:
 		var cb: Dictionary = mp.get_active_campfire_buff_def() if mp.has_method("get_active_campfire_buff_def") else {}
 		var buff_txt := "｜祝福:%s" % str(cb.get("name", "")) if not cb.is_empty() else ""
 		_wallet_lbl.text = "Lv.%d %s（主線 %d/6）｜殘響 %d｜券 %d%s" % [int(tier.level), str(tier.name), mp.story_chapters_cleared.size(), int(mp.shards), int(mp.summon_tickets), buff_txt]
+		# R93：直向時資源列在第二行，字數變了高度也會變，重新排一次頂部。
+		_apply_layout()
 
 
 func _open_campfire_panel() -> void:

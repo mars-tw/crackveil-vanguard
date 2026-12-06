@@ -451,15 +451,48 @@ func get_dash_cooldown_remaining() -> float:
 
 
 func revive_in_place() -> void:
+	# R93：看廣告「滿血原地復活」。_die() 與 _finalize_death() 關掉的東西要全部開回來，
+	# 否則隊長留在倒地動畫、沒有碰撞、不吃搖桿，畫面停在 HP 0/0（稽核重現 2 次）。
+	# HP 上限沿用本局的建構：局內升級加的上限都已累積在 max_hp 裡，不回到初始值。
+	death_finalized = false
 	is_alive = true
+	if max_hp <= 0.0 and hero_data != null:
+		max_hp = maxf(1.0, float(hero_data.get("max_hp")))
 	current_hp = max_hp
 	invulnerability_timer = 3.0
 	dash_cooldown_timer = 0.0
+	velocity = Vector2.ZERO
+	desired_velocity = Vector2.ZERO
+	if not is_in_group("heroes"):
+		add_to_group("heroes")
+	if is_leader and not is_in_group("players"):
+		add_to_group("players")
+	if collision_shape != null:
+		collision_shape.set_deferred("disabled", false)
+	set_process(true)
+	set_physics_process(true)
+	if weapons_root != null:
+		for child in weapons_root.get_children():
+			child.set_process(true)
+			child.set_physics_process(true)
+			if child.has_method("mark_dirty"):
+				child.mark_dirty()
+	if visual != null:
+		visual.visible = true
+		visual.modulate = Color.WHITE
+		if visual.has_method("_resume_locomotion"):
+			visual.call("_resume_locomotion")
+	if camera != null and is_leader:
+		camera.enabled = true
+	if squad_manager != null and is_instance_valid(squad_manager) and squad_manager.has_method("recompute_bonds"):
+		squad_manager.recompute_bonds()
+	queue_redraw()
 	if is_inside_tree():
 		for enemy in get_tree().get_nodes_in_group("enemies"):
 			if enemy is Node2D and is_instance_valid(enemy):
 				if (enemy as Node2D).global_position.distance_to(global_position) <= 280.0 and enemy.has_method("take_damage"):
-					enemy.take_damage(999.0, true)
+					# R93：Enemy.take_damage 第二個參數是傷害來源位置；原本傳 true 會直接報錯，清場那段沒執行。
+					enemy.take_damage(999.0, global_position)
 
 
 func _input(event: InputEvent) -> void:

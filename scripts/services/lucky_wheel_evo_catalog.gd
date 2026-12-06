@@ -56,8 +56,8 @@ static func roll_wheel(rng: RandomNumberGenerator) -> Dictionary:
 	if r <= 12:
 		return {"tier": 5, "label": "★ 五連超級大獎！", "shards": 1200, "tickets": 5, "cores": 4, "ad_tokens": 1}
 	if r <= 42:
-		return {"tier": 3, "label": "✦ 三連幸運大獎！", "shards": 550, "tickets": 2, "cores": 2, "ad_tokens": 0}
-	return {"tier": 1, "label": "✧ 單連寶箱獎勵", "shards": 220, "tickets": 1, "cores": 1, "ad_tokens": 0}
+		return {"tier": 3, "label": "◆ 三連幸運大獎！", "shards": 550, "tickets": 2, "cores": 2, "ad_tokens": 0}
+	return {"tier": 1, "label": "◇ 單連寶箱獎勵", "shards": 220, "tickets": 1, "cores": 1, "ad_tokens": 0}
 
 static func aggregate_bonuses(unlocked_ids: Array) -> Dictionary:
 	var out := {"damage": 0.0, "max_hp": 0.0, "crit": 0.0, "move_speed": 0.0, "seal_speed": 0.0, "shard_bonus": 0.0}

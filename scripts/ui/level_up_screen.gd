@@ -99,15 +99,12 @@ func _build_ui() -> void:
 	card_grid.add_theme_constant_override("v_separation", 14)
 	card_scroll.add_child(card_grid)
 
+	# R93：R78 把這顆錨在 root 右上角；手機上 root 是整個畫面、字又被放大，按鈕超出右邊並壓住標題。
+	# 改放進面板，由 _layout_take_all_button 排：橫向放在標題列右側（放得下時），否則面板底部一列。
 	ad_take_all_button = Button.new()
 	ad_take_all_button.name = "AdTakeAllSkillsBtn"
 	ad_take_all_button.text = "★ 三個技能全都要！"
-	ad_take_all_button.anchor_left = 1.0
-	ad_take_all_button.anchor_right = 1.0
-	ad_take_all_button.offset_left = -210.0
-	ad_take_all_button.offset_right = -14.0
-	ad_take_all_button.offset_top = 10.0
-	ad_take_all_button.offset_bottom = 48.0
+	ad_take_all_button.visible = false
 	ad_take_all_button.add_theme_font_size_override("font_size", 14)
 	var astyle := StyleBoxFlat.new()
 	astyle.bg_color = Color(0.24, 0.16, 0.03, 0.96)
@@ -117,7 +114,7 @@ func _build_ui() -> void:
 	ad_take_all_button.add_theme_stylebox_override("normal", astyle)
 	ad_take_all_button.add_theme_color_override("font_color", Color("ffe89e"))
 	ad_take_all_button.pressed.connect(_on_ad_take_all_pressed)
-	root.add_child(ad_take_all_button)
+	panel.add_child(ad_take_all_button)
 	_apply_responsive_layout()
 
 
@@ -528,11 +525,45 @@ func _apply_responsive_layout() -> void:
 		card_grid.custom_minimum_size = Vector2(used_width, 0.0)
 	MOBILE_TUNING.apply_control_tree(root, viewport_size)
 	progress_label.add_theme_font_size_override("font_size", 12 if mobile else 14)
+	_layout_take_all_button(panel_width, panel_height, portrait, mobile)
 	if mobile and OS.has_feature("web"):
 		title_label.add_theme_font_size_override("font_size", 24 if portrait else 22)
 	for button in option_buttons:
 		_layout_card_content(button, portrait, mobile)
 	call_deferred("_fit_card_text")
+
+
+## R93：「三個技能全都要」放進面板。橫向且標題旁放得下就放標題列右側；否則（直向、窄面板）放面板底部一列，
+## 卡片捲動區讓出這一列。按鈕至少 44px 高，字級固定，不再被通用放大撐出邊界。
+func _layout_take_all_button(panel_width: float, panel_height: float, portrait: bool, mobile: bool) -> void:
+	if ad_take_all_button == null:
+		return
+	var bottom_pad := 20.0 if mobile else 26.0
+	if card_scroll != null:
+		card_scroll.offset_bottom = -bottom_pad
+	if not ad_take_all_button.visible:
+		return
+	ad_take_all_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	ad_take_all_button.add_theme_font_size_override("font_size", 15 if mobile else 14)
+	var font := ad_take_all_button.get_theme_font("font")
+	var style := ad_take_all_button.get_theme_stylebox("normal")
+	var pad := (style.get_minimum_size().x if style != null else 0.0) + 24.0
+	var width := ceilf(font.get_string_size(ad_take_all_button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, ad_take_all_button.get_theme_font_size("font_size")).x + pad)
+	var height := 44.0
+	ad_take_all_button.custom_minimum_size = Vector2(width, height)
+	var title_font := title_label.get_theme_font("font")
+	var title_width := title_font.get_string_size(title_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_label.get_theme_font_size("font_size")).x
+	var title_right := panel_width * 0.5 + title_width * 0.5
+	var beside_title := panel_width - 16.0 - width
+	if not portrait and beside_title >= title_right + 12.0:
+		ad_take_all_button.position = Vector2(beside_title, title_label.offset_top)
+		ad_take_all_button.size = Vector2(width, height)
+		return
+	width = minf(maxf(width, 220.0), panel_width - 40.0)
+	ad_take_all_button.position = Vector2((panel_width - width) * 0.5, panel_height - bottom_pad - height)
+	ad_take_all_button.size = Vector2(width, height)
+	if card_scroll != null:
+		card_scroll.offset_bottom = -(bottom_pad + height + 8.0)
 
 
 func _fit_card_text() -> void:
@@ -546,7 +577,9 @@ func _fit_card_text() -> void:
 		if description == null:
 			continue
 		var text_height := description.get_minimum_size().y
-		var needed_height := description.offset_top + text_height + 18.0
+		# R93：說明文字下方還有固定的副資訊區（description.offset_bottom 是負值，含「連動：…」兩三行），
+		# 原本只留 18px，長說明會壓到副資訊上。卡片高度要容得下「上緣＋說明全文＋下方保留區」。
+		var needed_height := description.offset_top + text_height - description.offset_bottom + 4.0
 		if needed_height > button.custom_minimum_size.y:
 			button.custom_minimum_size.y = ceilf(needed_height)
 

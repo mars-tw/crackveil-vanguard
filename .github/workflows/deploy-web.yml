@@ -99,6 +99,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/build_font_subset.py
+          # R93: every shipped UI string must be drawable by the subset (no tofu boxes).
+          python3 tools/check_ui_glyphs.py
 
       - name: Check sprite luminance and saturation
         shell: bash
@@ -283,6 +285,7 @@ jobs:
           CV_QA_PROFILE=content_r89 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r89_hud_ad_and_elite_bounty_test.gd
           CV_QA_PROFILE=content_r90 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r90_level_persistence_test.gd
           CV_QA_PROFILE=content_r93 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_ad_privacy_test.gd
+          CV_QA_PROFILE=content_r93_revive "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_revive_test.gd
           "${GODOT_BIN}" --headless --fixed-fps 60 --path . res://scenes/debug/R31EndgameGate.tscn -- --qa-endgame=r31
           node tools/test_r32_loading_recovery.mjs
           node tools/test_r36_webgl_state_cache.cjs

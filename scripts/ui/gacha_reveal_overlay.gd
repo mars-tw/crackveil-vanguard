@@ -69,7 +69,7 @@ func _ready() -> void:
 
 	var top_bar := HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 8)
-	var headline := "★ 神話 SSS 降臨！ ★" if best_r == "SSS" else ("★ 傳說金光降臨！ ★" if best_r == "SSR" else ("✦ 史詩紫光覺醒！ ✦" if best_r == "SR" else "✧ 星輝祈願召喚 ✧"))
+	var headline := "★ 神話 SSS 降臨！ ★" if best_r == "SSS" else ("★ 傳說金光降臨！ ★" if best_r == "SSR" else ("◆ 史詩紫光覺醒！ ◆" if best_r == "SR" else "◇ 星輝祈願召喚 ◇"))
 	_phase_label = Label.new()
 	_phase_label.text = "%s（%s）" % [headline, _note] if _note != "" else headline
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -80,8 +80,10 @@ func _ready() -> void:
 	top_bar.add_child(_phase_label)
 	var close_top := Button.new()
 	close_top.name = "RevealCloseTopBtn"
-	close_top.text = "✕"
-	close_top.custom_minimum_size = Vector2(44.0, 44.0)
+	# R93：原本是「✕」，字型裡沒有這個字，畫成約 35px 的方塊。改成看得懂的「關閉」，至少 88×48。
+	close_top.text = "關閉"
+	close_top.add_theme_font_size_override("font_size", 18)
+	close_top.custom_minimum_size = Vector2(88.0, 48.0)
 	close_top.pressed.connect(queue_free)
 	top_bar.add_child(close_top)
 	_vbox.add_child(top_bar)

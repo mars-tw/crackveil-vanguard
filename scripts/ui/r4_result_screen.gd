@@ -29,6 +29,10 @@ const PORTRAIT_GAP:=8.0
 const BUTTON_PAD:=6.0
 var victory:=false
 var root: Control
+# R93：結算出現後 TAP_GUARD_SECONDS 內不接受點擊。戰敗時手指常還按在技能鍵上，
+# 「免費整備／再來一局」剛好在技能鍵正下方，連按會直接跳過結算和復活。
+const TAP_GUARD_SECONDS := 0.8
+var tap_guard_until_msec := 0
 var panel: Panel
 var title_label: Label
 var summary_scroll: ScrollContainer
@@ -263,6 +267,19 @@ func show_summary(summary: Dictionary) -> void:
 			ad_promo_button.text = "★ 滿血原地復活（無敵3秒）"
 	root.show()
 	_apply_responsive_layout()
+	tap_guard_until_msec=Time.get_ticks_msec()+int(TAP_GUARD_SECONDS*1000.0)
+
+
+## 結算剛出現的這段時間，點擊與觸控在進到按鈕之前就吃掉（用真實時間，暫停中也照算）。
+func is_tap_guard_active() -> bool:
+	return root!=null and root.visible and Time.get_ticks_msec()<tap_guard_until_msec
+
+
+func _input(event: InputEvent) -> void:
+	if not is_tap_guard_active():
+		return
+	if event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventScreenDrag:
+		get_viewport().set_input_as_handled()
 
 
 func _on_ad_promo_pressed() -> void:

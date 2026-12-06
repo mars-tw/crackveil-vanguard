@@ -526,6 +526,12 @@ func start_story_chapter_run(chapter_id: String = "ch1_moon_alert", choice_buff:
 func revive_leader_in_place() -> bool:
 	if run_revive_used:
 		return false
+	# R93：以前用 "player" 群組找隊長，但隊長其實在 "players" 群組（hero.gd），永遠找不到：
+	# 次數照扣、player 留在 null，回到戰場 HP 0/0、隊長不見、搖桿無效。改從小隊取隊長，
+	# 找不到就不復活也不扣廣告次數。
+	var leader := _revive_target()
+	if leader == null or not leader.has_method("revive_in_place"):
+		return false
 	if MetaProgress != null and MetaProgress.has_method("consume_ad_quota"):
 		MetaProgress.consume_ad_quota()
 	run_revive_used = true
@@ -536,18 +542,24 @@ func revive_leader_in_place() -> bool:
 	waiting_for_contract = false
 	manual_paused = false
 	system_pause_owners.erase("game_over")
-	if is_inside_tree():
-		var leader := get_tree().get_first_node_in_group("player")
-		if leader != null and is_instance_valid(leader):
-			player = leader
-			leader.set_process(true)
-			leader.set_physics_process(true)
-			if leader.has_method("revive_in_place"):
-				leader.revive_in_place()
+	player = leader
+	leader.revive_in_place()
 	_sync_pause_state()
 	emit_stats()
 	queue_toast("滿血原地復活！無敵 3 秒清場！")
 	return true
+
+
+func _revive_target() -> Node:
+	if squad_manager != null and is_instance_valid(squad_manager):
+		var captain: Variant = squad_manager.get("leader")
+		if captain is Node and is_instance_valid(captain):
+			return captain as Node
+	if is_inside_tree():
+		var tagged := get_tree().get_first_node_in_group("players")
+		if tagged != null and is_instance_valid(tagged):
+			return tagged
+	return null
 
 
 func apply_all_level_up_options(options: Array) -> void:

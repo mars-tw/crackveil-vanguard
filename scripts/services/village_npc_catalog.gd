@@ -89,7 +89,7 @@ const NPCS: Array[Dictionary] = [
 		"x": 1740.0,
 		"color": "ff8a6b",
 		"greeting": "裂隙魔潮正在逼近！整備完畢的話，就從這道傳送門立刻出擊吧。",
-		"action_label": "立即出擊戰鬥 ⚔",
+		"action_label": "立即出擊戰鬥 ▶",
 		"action_target": "start_run",
 		"quest": {
 			"id": "vq_cmd_kills",

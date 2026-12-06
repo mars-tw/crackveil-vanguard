@@ -14,10 +14,10 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	# 1. Verify the handheld orientation setting
-	# R93：R91 依「遊戲以手機為主」改鎖直向（orientation=1），取代 R68／R72 的全向旋轉。
+	# 1. Verify full portrait/landscape sensor rotation is enabled in ProjectSettings
+	# R93：使用者 12/5 決定恢復雙向（直拿橫拿都可以），撤回 R91 的直向鎖定。
 	var orient := int(ProjectSettings.get_setting("display/window/handheld/orientation", 0))
-	_check(orient == 1, "handheld orientation is 1 (portrait lock since R91), got %d" % orient)
+	_check(orient == 6, "handheld orientation set to 6 (SENSOR: portrait+landscape), got %d" % orient)
 
 	var meta := root.get_node("MetaProgress")
 	var save_path := "user://r68_iphone16_test_%d.cfg" % Time.get_ticks_usec()

@@ -43,12 +43,20 @@ func _run() -> void:
 	_check(not hero.try_dash_dodge(), "Dash cannot be spammed during cooldown")
 	hero.revive_in_place()
 	_check(hero.current_hp == 100.0 and hero.invulnerability_timer >= 2.9, "revive_in_place restores full HP + 3s invulnerability")
-	hero.queue_free()
 
 	# 3. Verify GameManager revive_leader_in_place once-per-run guard
+	# R93：復活改成一定要找得到隊長（小隊的 leader 或 "players" 群組）；找不到就不復活、不扣廣告次數。
+	# 以前沒有隊長也回傳成功，就是稽核員看到的「HP 0/0 卡死」。這裡讓測試英雄當隊長。
 	gm.run_revive_used = false
+	var previous_squad: Node = gm.squad_manager
+	gm.squad_manager = null
+	_check(not gm.revive_leader_in_place() and not gm.run_revive_used, "Revive without a captain is refused and does not use the run's revive")
+	hero.add_to_group("players")
 	_check(gm.revive_leader_in_place(), "First revive_leader_in_place succeeds")
 	_check(not gm.revive_leader_in_place(), "Second revive_leader_in_place blocked (1 per run)")
+	gm.squad_manager = previous_squad
+	gm.player = null
+	hero.queue_free()
 
 	# 4. Verify HUD DashButton exists
 	var hud_scene: PackedScene = load("res://scenes/ui/HUD.tscn")
