@@ -772,7 +772,7 @@ func _build_ui() -> void:
 	formation_picker.visibility_changed.connect(_refresh_objective_marker)
 	tactical_hint = Label.new()
 	# R93.2：任務列寬度固定在任務區，太長的字換行而不是把框撐寬（橫拿窄畫面曾蓋到小地圖、擊殺框）。
-	tactical_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tactical_hint.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	tactical_hint.name = "TacticalHint"
 	tactical_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tactical_hint.add_theme_font_size_override("font_size", 14)
