@@ -6,6 +6,8 @@ extends SceneTree
 ## 1. 看得到的按鈕都要在安全範圍內（被捲動區裁掉的不算，改量捲動區本身）。
 ## 2. 戰鬥中的按鈕彼此不重疊；橫拿時捷徑列不在畫面中央（不蓋住隊長）。
 ## 3. 字級不小於 12px，文字不被截斷、不會一行只放得下一個字。
+## 4. R93.4：照網頁版的斷行方式量（網頁版沒有中文斷詞資料，見 _web_lines），每一行都要放得下；
+##    商亭每一種商品說明、每一種狀態都要「顯示的字＝原文的字」。
 
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const PHONE := {"mobile_os": false, "ua_mobile": true, "ua_phone": true, "ua_tablet": false, "touch_available": true, "primary_coarse": true, "mouse_available": false}
@@ -24,6 +26,21 @@ const TABLET_SIZES := [
 ]
 const MIN_FONT := 12
 const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
+const TOKEN := "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz()（）×／/.:%+-"
+## 商亭說明要量的尺寸（第三次複驗截字的尺寸，加上沒截字的 744×1133 與直拿平板）
+const SHOP_SIZES := [
+	{"size": Vector2i(375, 667), "tablet": false}, {"size": Vector2i(360, 800), "tablet": false},
+	{"size": Vector2i(320, 568), "tablet": false}, {"size": Vector2i(390, 844), "tablet": false},
+	{"size": Vector2i(844, 390), "tablet": false}, {"size": Vector2i(667, 375), "tablet": false},
+	{"size": Vector2i(1366, 1024), "tablet": true}, {"size": Vector2i(744, 1133), "tablet": true},
+	{"size": Vector2i(1024, 1366), "tablet": true},
+]
+## 每一種商品不能買時顯示的原因
+const SHOP_REASONS := {
+	"heal_30": "全隊已滿血", "heal_55": "全隊已滿血", "temporary_shield": "沒有存活隊員",
+	"random_qualitative": "沒有可套用的質變", "targeted_qualitative": "沒有可指定的質變",
+	"squad_damage_boost": "沒有存活隊員", "elite_xp_lure": "下一隻精英已標記",
+}
 
 var gm: Node
 var meta: Node
@@ -74,6 +91,14 @@ func _run() -> void:
 			await _check_menu(name, size, safe)
 		if screens == "" or screens.contains("overlay"):
 			await _check_overlays(name, size, safe)
+	for device in SHOP_SIZES:
+		var shop_size: Vector2i = device.size
+		var shop_name := "%s %dx%d" % ["tablet" if device.tablet else "phone", shop_size.x, shop_size.y]
+		if (only != "" and not shop_name.contains(only)) or not (screens == "" or screens.contains("shop")):
+			continue
+		MOBILE_TUNING.set_device_hints_override_for_tests(TABLET if device.tablet else PHONE)
+		MOBILE_TUNING.set_safe_area_override_for_tests(TABLET_SAFE if device.tablet else (PHONE_PORTRAIT_SAFE if shop_size.y > shop_size.x else PHONE_LANDSCAPE_SAFE))
+		await _check_shop_texts(shop_name, shop_size)
 	MOBILE_TUNING.set_device_hints_override_for_tests()
 	MOBILE_TUNING.set_safe_area_override_for_tests()
 	paused = false
@@ -182,6 +207,11 @@ func _check_text(control: Control, label: String) -> void:
 			need = (control as Label).get_line_height() * (control as Label).get_line_count()
 		_check(need <= control.size.y + 3.0, "%s: %s wrapped text fits (%.0f / %.0f)" % [label, _name(control), need, control.size.y])
 		_check_breaks(control, text, font, font_size, room_x, label)
+		# R93.4：照網頁版的斷法，每一行也要放得下（放不下的字會超出框被截掉）
+		var web_widest := 0.0
+		for line in _web_lines(text, font, font_size, room_x, int(control.get("autowrap_mode")), control is Label):
+			web_widest = maxf(web_widest, font.get_string_size(line.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+		_check(web_widest <= room_x + 2.0, "%s: %s is not cut on the web build (%.0f / %.0f px)" % [label, _name(control), web_widest, room_x])
 	else:
 		var widest := 0.0
 		for line in text.split("\n"):
@@ -217,7 +247,7 @@ func _check_breaks(control: Control, text: String, font: Font, font_size: int, w
 		var designed := text.count("
 ") + 1
 		_check(lines <= designed, "%s: %s short button text stays on its own lines (%d / %d)" % [label, _name(control), lines, designed])
-	var token := "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz()（）×／/.:%+-"
+	var token := TOKEN
 	var single_lines := 0
 	for i in range(lines):
 		var r: Vector2i = para.get_line_range(i)
@@ -236,6 +266,176 @@ func _check_breaks(control: Control, text: String, font: Font, font_size: int, w
 				_check(not (token.contains(before) and token.contains(after)), "%s: %s does not break inside 「%s%s」" % [label, _name(control), before, after])
 	# 一字一行：兩行以上只放得下一個字（最後一行剩一個字不算）
 	_check(single_lines < 2, "%s: %s keeps more than one character per line (%d single-character lines)" % [label, _name(control), single_lines])
+
+
+## R93.4：網頁版（和手機版）的斷行方式。這兩種版本沒有帶中文斷詞資料，引擎只認得空白是「詞的邊界」：
+## - 照詞換行（聰明）：這一行還沒遇過空白，可以照字斷；遇過空白之後只能在空白斷。
+## - 自動斷行後「遇過空白」會歸零，但換行符號不會歸零（按鈕整段字是同一個緩衝）。
+##   所以按鈕的前一行有空白（「18 金幣」），下一行的中文長句就整行不換行，超出框的字被截掉。
+## - 標籤每一段各自排，段與段之間會歸零（per_paragraph）。
+## 跑測試的編輯器版有斷詞資料，直接量量不到這個差別；這裡照引擎的規則自己算，
+## 規則已在不帶斷詞資料的匯出範本上逐句核對過。回傳照網頁版斷好的每一行。
+func _web_lines(text: String, font: Font, font_size: int, width: float, mode: int, per_paragraph := false) -> PackedStringArray:
+	var lines := PackedStringArray()
+	if mode == TextServer.AUTOWRAP_OFF:
+		return text.split("\n")
+	if per_paragraph:
+		for paragraph in text.split("\n"):
+			lines.append_array(_web_lines(paragraph, font, font_size, width, mode, false))
+		return lines
+	var line_start := 0
+	var last_safe := -1
+	var words := 0
+	var used := 0.0
+	var i := 0
+	while i < text.length():
+		var ch := text[i]
+		var advance := font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		if width > 0.0 and used + advance > width and last_safe >= 0:
+			lines.append(text.substr(line_start, last_safe + 1 - line_start))
+			line_start = last_safe + 1
+			i = last_safe + 1
+			last_safe = -1
+			used = 0.0
+			words = 0
+			continue
+		if ch == "\n":
+			lines.append(text.substr(line_start, i - line_start))
+			line_start = i + 1
+			last_safe = -1
+			used = 0.0
+			i += 1
+			continue
+		if mode == TextServer.AUTOWRAP_ARBITRARY:
+			last_safe = i
+		else:
+			if ch == " ":
+				last_safe = i
+				words += 1
+			if mode == TextServer.AUTOWRAP_WORD_SMART and words == 0:
+				last_safe = i
+		used += advance
+		i += 1
+	if line_start < text.length():
+		lines.append(text.substr(line_start))
+	return lines
+
+
+## 網頁版實際看得到的字：照網頁版斷行後，每一行超出寬度的部分看不到。
+func _web_shown(text: String, font: Font, font_size: int, width: float, mode: int) -> String:
+	var shown := ""
+	for raw in _web_lines(text, font, font_size, width, mode):
+		var line := raw.strip_edges()
+		while line.length() > 0 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width + 2.0:
+			line = line.substr(0, line.length() - 1)
+		shown += line + "\n"
+	return shown
+
+
+func _no_blank(text: String) -> String:
+	return text.replace(" ", "").replace("\n", "").replace(String.chr(0x2060), "")
+
+
+## 原文裡連在一起的英數（「XP」「+15%」「30」）在畫面上被換行拆開的話，回傳被拆開的兩個字。
+func _split_token(source: String, shown: String) -> String:
+	var a := _marks(source)
+	var b := _marks(shown)
+	for k in range(1, mini(a.size(), b.size())):
+		if b[k].gap and not a[k].gap and TOKEN.contains(b[k - 1].ch) and TOKEN.contains(b[k].ch):
+			return "%s%s" % [b[k - 1].ch, b[k].ch]
+	return ""
+
+
+func _marks(text: String) -> Array:
+	var out: Array = []
+	var gap := false
+	for ch in text:
+		if ch == " " or ch == "\n" or ch == String.chr(0x2060):
+			gap = gap or ch != String.chr(0x2060)
+			continue
+		out.append({"ch": ch, "gap": gap})
+		gap = false
+	return out
+
+
+# ---------- 商亭說明（R93.4） ----------
+
+## 每一種商品說明、每一種狀態（買得起、金幣不足、不能買的原因、再次點擊購買）：
+## 照網頁版的斷法，卡片上看得到的字要和原文一樣多，英數不被拆開，字級不小於 12px，字放得進卡片。
+func _check_shop_texts(name: String, size: Vector2i) -> void:
+	var view := _view(size)
+	var shop: Node = load("res://scripts/ui/rift_shop_screen.gd").new()
+	view.add_child(shop)
+	await _frames(3)
+	var by_id := {}
+	for pool_name in gm.SHOP_POOLS:
+		for template in gm.SHOP_POOLS[pool_name]:
+			var option: Dictionary = template.duplicate(true)
+			# 開局 9 分鐘後價格是 1.6 倍（最貴、位數最多）
+			option["cost"] = int(ceil(float(option.get("base_cost", 0)) * 1.6))
+			option.erase("base_cost")
+			by_id[str(option.id)] = option
+	var targeted: Dictionary = by_id["targeted_qualitative"].duplicate(true)
+	targeted["name"] = "定向改裝：星環飛刀增幅"
+	targeted["description"] = "直接取得這張質變升級。"
+	# 一次三張（和遊戲裡一樣：補給、強化、賭運各一張）
+	var groups := [
+		[by_id["heal_30"], by_id["random_qualitative"], by_id["refresh_shop"]],
+		[by_id["heal_55"], by_id["targeted_qualitative"], by_id["elite_xp_lure"]],
+		[by_id["temporary_shield"], targeted, by_id["elite_xp_lure"]],
+		[by_id["heal_30"], by_id["squad_damage_boost"], by_id["refresh_shop"]],
+	]
+	var old_gold: int = gm.gold
+	for group_index in range(groups.size()):
+		for state in ["ok", "poor", "blocked"]:
+			var options: Array = []
+			for template in groups[group_index]:
+				var option: Dictionary = template.duplicate(true)
+				option["enabled"] = state != "blocked"
+				if state == "blocked" and SHOP_REASONS.has(str(option.id)):
+					option["disabled_reason"] = SHOP_REASONS[str(option.id)]
+				options.append(option)
+			gm.gold = 0 if state == "poor" else 999
+			shop.show_options(options)
+			await _frames(4)
+			var label := "%s shop text %d %s" % [name, group_index, state]
+			_check(shop.option_buttons.size() == options.size(), "%s: every card is built" % label)
+			for index in range(shop.option_buttons.size()):
+				_check_shop_card(shop, shop.option_buttons[index], shop._option_text(options[index], gm.gold), label)
+			if state != "ok":
+				continue
+			# 點第一下只顯示「再次點擊購買」，這個狀態多兩行，也要完整顯示
+			for index in range(shop.option_buttons.size()):
+				var button: Button = shop.option_buttons[index]
+				button.pressed.emit()
+				await _frames(2)
+				_check(shop.pending_mobile_purchase_button == button, "%s: the first tap asks to confirm (%s)" % [label, _name(button)])
+				_check_shop_card(shop, button, "再次點擊購買\n\n" + shop._option_text(options[index], gm.gold), label + " confirm")
+			shop._reset_pending_mobile_purchase()
+			await _frames(2)
+			for index in range(shop.option_buttons.size()):
+				_check_shop_card(shop, shop.option_buttons[index], shop._option_text(options[index], gm.gold), label + " after confirm")
+	gm.gold = old_gold
+	view.queue_free()
+	await _frames(2)
+
+
+func _check_shop_card(shop: Node, button: Button, source: String, label: String) -> void:
+	var font: Font = button.get_theme_font("font")
+	var font_size: int = button.get_theme_font_size("font_size")
+	var room := TEXT_FIT.room_for(button)
+	var shown := _web_shown(button.text, font, font_size, room, button.autowrap_mode)
+	var want := _no_blank(source)
+	var got := _no_blank(shown)
+	_check(got == want, "%s: %s shows every character (%d / %d shown: 「%s」)" % [label, _name(button), got.length(), want.length(), shown.strip_edges().replace("\n", "｜")])
+	var split := _split_token(source, shown)
+	_check(split == "", "%s: %s does not break inside 「%s」" % [label, _name(button), split])
+	var scale := _rect(button).size.y / maxf(1.0, button.size.y)
+	_check(float(font_size) * scale >= float(MIN_FONT) - 0.01, "%s: %s font %.1f px is at least %d px" % [label, _name(button), float(font_size) * scale, MIN_FONT])
+	_check(button.get_minimum_size().y <= button.size.y + 0.5, "%s: %s text fits the card height (%.0f / %.0f)" % [label, _name(button), button.get_minimum_size().y, button.size.y])
+	var card := _rect(button)
+	var area := _rect(shop.card_scroll).grow(1.0)
+	_check(card.position.x >= area.position.x and card.end.x <= area.end.x, "%s: %s card %s is inside the list %s" % [label, _name(button), str(card), str(area)])
 
 
 func _check_no_overlap(buttons: Array[Control], label: String) -> void:

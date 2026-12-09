@@ -38,6 +38,13 @@ var side_content: VBoxContainer
 var achievements_grid: GridContainer
 var achievement_dialog: AcceptDialog
 var version_label: Label
+## R93.4：版本字的擺放（見 _place_version_text）。
+const VERSION_MIN_FONT := 12
+const VERSION_GAP := 8.0
+const VERSION_EDGE := 6.0
+var _version_layout_size := Vector2.ZERO
+var _version_margin := 16.0
+var _version_base_font := 12
 const TAB_STYLE := preload("res://scripts/ui/tab_style.gd")
 var meta_buttons: Dictionary = {}
 var volume_row: HBoxContainer
@@ -1155,6 +1162,7 @@ func _open_build_preparation() -> void:
 		# R32: the menu's version string would show half-cut under the page frame.
 		preparation.root.visibility_changed.connect(func():
 			version_label.visible=not preparation.root.visible
+			_refresh_version_visibility()
 			if key_art != null:
 				key_art.modulate.a = _key_art_alpha()
 		)
@@ -1610,7 +1618,8 @@ func _apply_responsive_layout() -> void:
 	if measured_block > menu_block_height + 0.5:
 		menu_block_height = measured_block
 	# 手機的版本字放大後幾乎橫跨整個寬度，按鈕堆要讓出它的高度；桌機版本字只在右下角，不受影響。
-	var version_clearance := ceilf(version_label.get_combined_minimum_size().y) + 10.0 if mobile else 0.0
+	# R93.4：手機的版本字縮到 12px 放在按鈕堆下方，讓出「安全範圍下緣＋12px 字高＋8px 間距」。
+	var version_clearance := (maxf(safe_bottom, VERSION_EDGE) + ceilf(version_label.get_theme_font("font").get_height(VERSION_MIN_FONT)) + VERSION_GAP + 1.0) if mobile else 0.0
 	var stack_bottom_pad := maxf(bottom_pad, version_clearance)
 	var stack_top_limit := logo_label.offset_bottom + 8.0
 	menu_y = clampf(viewport_size.y - stack_bottom_pad - menu_block_height, stack_top_limit, maxf(stack_top_limit, viewport_size.y - stack_bottom_pad - menu_block_height))
@@ -1630,6 +1639,9 @@ func _apply_responsive_layout() -> void:
 # Each keeps the scaled size when it fits and only shrinks to its own width.
 func _fit_scaled_texts(viewport_size: Vector2, margin: float) -> void:
 	_fit_font(version_label, viewport_size.x - margin * 2.0)
+	_version_layout_size = viewport_size
+	_version_margin = margin
+	_version_base_font = version_label.get_theme_font_size("font_size")
 	var version_height := version_label.get_theme_font("font").get_height(version_label.get_theme_font_size("font_size"))
 	version_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	version_label.offset_left = -(viewport_size.x - margin)
@@ -1714,13 +1726,79 @@ func _refresh_version_visibility() -> void:
 		return
 	var preparation := get_node_or_null("BuildPreparation")
 	var prepared: bool = preparation != null and preparation.root.visible
-	var covered: bool = side_panel != null and side_panel.visible and side_panel.get_global_rect().intersects(version_label.get_global_rect())
-	# R93：手機橫向有「繼續進度」鈕時按鈕堆放不下，版本字會壓在最下排按鈕上；這時先不顯示版本字。
-	if menu_box != null and menu_box.visible:
-		var stack := Rect2(menu_box.position, menu_box.get_combined_minimum_size())
-		# R93.3：版本字貼著按鈕也不行（800×360 時緊貼「設定」鍵），至少留 8px，不夠就先不顯示。
-		covered = covered or stack.grow(8.0).intersects(version_label.get_global_rect())
-	version_label.visible = not prepared and not covered
+	version_label.visible = not prepared and _place_version_text()
+
+
+## R93.4：版本字找得到不擋按鈕的位置就顯示。先用目前字級放右下角，再試左下、右上、左上；
+## 都放不下就縮小一級再試（最小 12px）。位置要在安全範圍內，離每顆按鈕、標題、打開的頁面至少 8px；
+## 真的沒有位置才隱藏。R93.3 拿整條版本字框（手機上和畫面差不多寬）去比，又只試右下角，
+## 所有手機尺寸都被隱藏。
+func _place_version_text() -> bool:
+	var area_size := root.size if root.size.x > 1.0 and root.size.y > 1.0 else _version_layout_size
+	if area_size.x <= 1.0 or area_size.y <= 1.0:
+		return false
+	var insets := MOBILE_TUNING.safe_insets(_version_layout_size if _version_layout_size.x > 1.0 else area_size)
+	var left := float(insets.left) + _version_margin
+	var right := area_size.x - float(insets.right) - _version_margin
+	var top := float(insets.top) + VERSION_EDGE
+	var bottom := area_size.y - maxf(float(insets.bottom), VERSION_EDGE)
+	var blockers := _version_blockers()
+	var font := version_label.get_theme_font("font")
+	var size := maxi(_version_base_font, VERSION_MIN_FONT)
+	while size >= VERSION_MIN_FONT:
+		var text_w := ceilf(font.get_string_size(version_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x) + 1.0
+		var text_h := ceilf(font.get_height(size))
+		for corner in [Vector2(1, 1), Vector2(0, 1), Vector2(1, 0), Vector2(0, 0)]:
+			var x := right - text_w if corner.x > 0.5 else left
+			var y := bottom - text_h if corner.y > 0.5 else top
+			var spot := Rect2(x, y, text_w, text_h)
+			if x < left - 0.5 or x + text_w > right + 0.5 or y < top - 0.5 or y + text_h > bottom + 0.5:
+				continue
+			var clear := true
+			for blocker in blockers:
+				if (blocker as Rect2).grow(VERSION_GAP).intersects(spot):
+					clear = false
+					break
+			if not clear:
+				continue
+			_set_version_font(size)
+			version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if corner.x > 0.5 else HORIZONTAL_ALIGNMENT_LEFT
+			version_label.anchor_left = 0.0
+			version_label.anchor_right = 0.0
+			version_label.anchor_top = 0.0
+			version_label.anchor_bottom = 0.0
+			version_label.offset_left = spot.position.x
+			version_label.offset_top = spot.position.y
+			version_label.offset_right = spot.end.x
+			version_label.offset_bottom = spot.end.y
+			return true
+		size -= 1
+	return false
+
+
+## 版本字不能壓到的範圍（主選單本身的座標）：看得到的按鈕、按鈕堆、標題、打開的頁面與遮罩。
+func _version_blockers() -> Array:
+	var to_root := root.get_global_transform().affine_inverse()
+	var out: Array = []
+	for node in root.find_children("*", "BaseButton", true, false):
+		var button := node as Control
+		# 按鈕堆裡的按鈕這一格可能還在上一次的位置（容器下一格才排），改用整個按鈕堆的範圍。
+		if button != null and button.is_visible_in_tree() and not menu_box.is_ancestor_of(button):
+			out.append(to_root * button.get_global_rect())
+	if menu_box.is_visible_in_tree():
+		out.append(to_root * Rect2(menu_box.global_position, menu_box.get_combined_minimum_size()))
+	for control in [logo_label, side_panel, panel_backdrop]:
+		if control != null and is_instance_valid(control) and (control as Control).is_visible_in_tree():
+			out.append(to_root * (control as Control).get_global_rect())
+	return out
+
+
+func _set_version_font(size: int) -> void:
+	version_label.add_theme_font_size_override("font_size", size)
+	# 觸控放大會記下它套上的字級；同步更新，下次排版才會從原本的字級重新放大。
+	var applied := MOBILE_TUNING.META_FONT_APPLIED_PREFIX + "font_size"
+	if version_label.has_meta(applied):
+		version_label.set_meta(applied, size)
 
 
 func _publish_settled_reachability_probe() -> void:
@@ -1732,6 +1810,8 @@ func _publish_settled_reachability_probe() -> void:
 		if not is_instance_valid(tree): return
 		await tree.process_frame
 		if not is_inside_tree() or not is_instance_valid(tree): return
+	# R93.4：容器排完後再找一次版本字的位置（按鈕堆的實際大小這時才定下來）。
+	_refresh_version_visibility()
 	_publish_reachability_probe(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size))
 
 

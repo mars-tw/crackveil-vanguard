@@ -38,6 +38,8 @@ const META_FONT_BASE_PREFIX := "r14_font_base_"
 const META_FONT_HAD_PREFIX := "r14_font_had_"
 const META_FONT_APPLIED_PREFIX := "r14_font_applied_"
 const META_MIN_HEIGHT_BASE := "formfactor_min_height_base"
+## R93.4：掛了這個標記的區塊（暫停村莊頁的看板）自己管字級與按鈕高度，不套通用的觸控放大。
+const META_KEEP_OWN_SIZES := "r93_4_keep_own_sizes"
 const META_MIN_HEIGHT_APPLIED := "formfactor_min_height_applied"
 
 enum LayoutTier {
@@ -483,7 +485,7 @@ static func apply_control_tree(root: Control, viewport_size: Vector2, force_mobi
 
 
 static func _apply_control(control: Control, scale: float, min_touch: float, layout_spacing: float, scaled_layout: bool) -> void:
-	if control == null:
+	if control == null or control.has_meta(META_KEEP_OWN_SIZES):
 		return
 	if control is RichTextLabel:
 		_scale_font_key(control, "normal_font_size", 16, scale, scaled_layout)

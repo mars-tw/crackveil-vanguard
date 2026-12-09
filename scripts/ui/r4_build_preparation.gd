@@ -144,7 +144,8 @@ func _ready() -> void:
 	# 這頁打開後 TAP_GUARD_SECONDS 內、以及打開時還按著的手指放開前，「依此出擊」不接受點擊。
 	tap_guard=TAP_GUARD.new()
 	tap_guard.watch=root
-	tap_guard.protect=[controls.launch]
+	# R93.4：點擊也會穿到「選用編成／免費解鎖」（改存檔、花免費次數）與「卸下節點」；會改存檔或花資源的按鈕都要擋。
+	tap_guard.protect=[controls.launch,controls.action,controls.clear]
 	add_child(tap_guard)
 	_refresh()
 	root.hide()

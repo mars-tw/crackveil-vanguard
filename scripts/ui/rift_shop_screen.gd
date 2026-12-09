@@ -2,6 +2,8 @@ extends CanvasLayer
 
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const QA_BRIDGE := preload("res://scripts/services/qa_bridge.gd")
+const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
+const DRAG_GUARD := preload("res://scripts/ui/drag_guard.gd")
 
 signal purchase_selected(option: Dictionary)
 
@@ -14,6 +16,8 @@ var card_grid: GridContainer
 var skip_button: Button
 var option_buttons: Array[Button] = []
 var pending_mobile_purchase_button: Button = null
+var card_box := Vector2.ZERO
+var card_font := 15
 
 
 func _ready() -> void:
@@ -94,13 +98,15 @@ func show_options(options: Array) -> void:
 
 	for option in options:
 		var button := Button.new()
-		button.text = _option_text(option, GameManager.gold)
-		# R93.3：照詞換行（中文照字、英數連在一起），「XP」不會被拆成兩行。R93.2 改成照任意字元換是為了
-		# 卡片被撐寬，真正原因是轉方向後舊的最小寬度沒歸零（已在排版時歸零）。
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		# R93.4：說明自己量寬度斷行（TEXT_FIT.wrap_button），不靠引擎自動換行。R93.3 改回引擎的照詞換行後，
+		# 網頁版因為「18 金幣」那行有空白，下面較長的說明整行不換行、超出卡片被截掉。
+		_show_option_text(button, _option_text(option, GameManager.gold))
 		button.disabled = _option_disabled(option, GameManager.gold)
 		button.set_meta("shop_option", option)
 		button.add_theme_font_size_override("font_size", 19)
+		# R93.4：卡片在捲動區裡，手指滑動超過 12px 就不算點選（平板原本一滑就買下並關閉商亭）。
+		button.mouse_filter = Control.MOUSE_FILTER_PASS
+		DRAG_GUARD.watch(button)
 		button.pressed.connect(_on_purchase_pressed.bind(option))
 		card_grid.add_child(button)
 		option_buttons.append(button)
@@ -119,16 +125,32 @@ func _publish_probe() -> void:
 
 
 func _on_purchase_pressed(option: Dictionary) -> void:
-	if MOBILE_TUNING.use_mobile_ui(get_viewport().get_visible_rect().size):
-		var pressed_button := _button_for_option(option)
+	var pressed_button := _button_for_option(option)
+	if pressed_button != null and DRAG_GUARD.was_dragged(pressed_button):
+		return
+	# R93.4：平板和手機一樣要點兩次才買（第一次只顯示「再次點擊購買」）；原本只有手機有，平板點一下就扣錢。
+	var viewport_size := get_viewport().get_visible_rect().size
+	if MOBILE_TUNING.use_mobile_ui(viewport_size) or MOBILE_TUNING.use_tablet_ui(viewport_size):
 		if pressed_button != null and pressed_button != pending_mobile_purchase_button:
 			_reset_pending_mobile_purchase()
 			pending_mobile_purchase_button = pressed_button
-			pressed_button.set_meta("shop_base_text", pressed_button.text)
-			pressed_button.text = "再次點擊購買\n\n" + pressed_button.text
+			var base_text := TEXT_FIT.source_text(pressed_button)
+			pressed_button.set_meta("shop_base_text", base_text)
+			_show_option_text(pressed_button, "再次點擊購買\n\n" + base_text)
 			return
 		_reset_pending_mobile_purchase()
 	purchase_selected.emit(option)
+
+
+## 卡片上的字：記下原文，照卡片目前的寬高斷行、必要時縮字（最小 12px）。
+func _show_option_text(button: Button, source: String) -> void:
+	if card_box.x <= 1.0 or not button.is_inside_tree():
+		# 還沒排版：先放原文，排版時再斷行。最小寬度不跟著字走，長說明不會把捲動區撐寬。
+		button.set_meta(TEXT_FIT.META_WRAP_SOURCE, source)
+		button.clip_text = true
+		button.text = source
+		return
+	TEXT_FIT.wrap_button(button, source, card_box, card_font)
 
 
 func _on_skip_pressed() -> void:
@@ -151,7 +173,7 @@ func _button_for_option(option: Dictionary) -> Button:
 
 func _reset_pending_mobile_purchase() -> void:
 	if pending_mobile_purchase_button != null and is_instance_valid(pending_mobile_purchase_button):
-		pending_mobile_purchase_button.text = str(pending_mobile_purchase_button.get_meta("shop_base_text", pending_mobile_purchase_button.text))
+		_show_option_text(pending_mobile_purchase_button, str(pending_mobile_purchase_button.get_meta("shop_base_text", TEXT_FIT.source_text(pending_mobile_purchase_button))))
 	pending_mobile_purchase_button = null
 
 
@@ -168,7 +190,7 @@ func _on_stats_changed(stats: Dictionary) -> void:
 	for button in option_buttons:
 		var option: Dictionary = button.get_meta("shop_option", {})
 		if button != pending_mobile_purchase_button:
-			button.text = _option_text(option, current_gold)
+			_show_option_text(button, _option_text(option, current_gold))
 		button.disabled = _option_disabled(option, current_gold)
 
 
@@ -264,14 +286,15 @@ func _apply_responsive_layout() -> void:
 		if card_scroll != null:
 			card_scroll.position.y += shift
 			card_scroll.size.y = maxf(1.0, card_scroll.size.y - shift)
+	# R93.4：卡片寬高和字級定下來後，從原文重新斷行；放不進卡片就縮字（最小 12px）。
+	card_box = Vector2(card_width, card_height)
+	card_font = 15 if mobile and portrait else 16 if mobile else 18 if portrait else 19
 	for button in option_buttons:
-		button.custom_minimum_size = Vector2(card_width, card_height)
-		button.add_theme_font_size_override("font_size", 15 if mobile and portrait else 16 if mobile else 18 if portrait else 19)
+		button.custom_minimum_size = card_box
+		_show_option_text(button, TEXT_FIT.source_text(button))
 	if mobile and OS.has_feature("web"):
 		title_label.add_theme_font_size_override("font_size", 24 if portrait else 22)
 		gold_label.add_theme_font_size_override("font_size", 16 if portrait else 15)
-		for button in option_buttons:
-			button.add_theme_font_size_override("font_size", 15 if portrait else 16)
 		skip_button.add_theme_font_size_override("font_size", 18 if portrait else 16)
 	# R93.3：「離開」鍵的字被通用倍率放大後按鈕撐高，橫拿時壓出面板下框；字級鎖回、照實際高度貼齊面板底部。
 	if not (mobile and OS.has_feature("web")):

@@ -1232,6 +1232,9 @@ func _build_pause_village_page() -> void:
 	board.story_chapter_launch_requested.connect(func(chid: String, buff: String):
 		GameManager.set_manual_pause(false)
 		GameManager.start_story_chapter_run(chid, buff))
+	# R93.4：暫停框重排時的通用觸控放大不套到村莊看板上。原本每次切進村莊頁，看板的字級和按鈕高度
+	# 都被放大（資訊列變兩行、站別分頁被縮到最小還放不下），要再點一次分頁讓看板重建才正常。
+	board.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES, true)
 	pause_village_page.add_child(board)
 
 

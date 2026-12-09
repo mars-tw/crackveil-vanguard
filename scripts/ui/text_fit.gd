@@ -54,6 +54,118 @@ static func glue(text: String) -> String:
 			out += ch
 	return out
 
+## R93.4：自己量寬度斷行，不靠引擎的自動換行。
+## 網頁版和手機版沒有帶中文斷詞資料，引擎只認得空白是「詞的邊界」；同一顆按鈕裡前面的行出現過空白
+## （例如「18 金幣」），後面的中文長行就不會換行，超出卡片的字被截掉（商亭「隨機取得一張可用質變升級。」
+## 只剩前半）。這裡照量到的寬度自己插入換行：
+## - 英數、數字、百分比、括號連在一起不拆（「XP」「+15%」「(7)」）；
+## - 句號、逗號這類標點不放在行首，左括號與上引號不放在行尾；
+## - 空白落在斷行處就拿掉。
+const WRAP_TOKENS := GLUE_TOKENS + "()（）／/:"
+const WRAP_NO_START := "。，、！？：；）」』】"
+const WRAP_NO_END := "（「『【"
+const META_WRAP_SOURCE := "r93_4_wrap_source"
+
+
+static func line_width(font: Font, text: String, font_size: int) -> float:
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+
+## 把一段字拆成「不能再拆的單位」：一個中文字、一串英數、黏著前後字的標點。
+static func wrap_units(text: String) -> PackedStringArray:
+	var joiner := String.chr(0x2060)
+	var units := PackedStringArray()
+	var current := ""
+	for i in range(text.length()):
+		var ch := text[i]
+		if current == "":
+			current = ch
+			continue
+		var prev := current[current.length() - 1]
+		var stick := (WRAP_TOKENS.contains(prev) and WRAP_TOKENS.contains(ch)) or WRAP_NO_START.contains(ch) or WRAP_NO_END.contains(prev) or ch == joiner or prev == joiner
+		if stick:
+			current += ch
+		else:
+			units.append(current)
+			current = ch
+	if current != "":
+		units.append(current)
+	return units
+
+
+## 回傳插好換行的字：每一行量起來都不超過 room。原本的換行照留。
+## 行數決定後再把每行的長度調勻（最後一行不會只剩一兩個字）。
+static func wrap_text(font: Font, font_size: int, text: String, room: float) -> String:
+	if font == null or room <= 1.0:
+		return text
+	var out := PackedStringArray()
+	for paragraph in text.split("\n"):
+		if paragraph == "" or line_width(font, paragraph, font_size) <= room:
+			out.append(paragraph)
+			continue
+		var lines := _wrap_paragraph(font, font_size, paragraph, room)
+		var step := maxf(2.0, float(font_size) * 0.5)
+		var narrow := room - step
+		while lines.size() > 1 and narrow >= room * 0.5:
+			var even := _wrap_paragraph(font, font_size, paragraph, narrow)
+			if even.size() != lines.size():
+				break
+			lines = even
+			narrow -= step
+		out.append_array(lines)
+	return "\n".join(out)
+
+
+static func _wrap_paragraph(font: Font, font_size: int, paragraph: String, room: float) -> PackedStringArray:
+	var out := PackedStringArray()
+	var line := ""
+	for unit in wrap_units(paragraph):
+		if line != "" and line_width(font, (line + unit).strip_edges(), font_size) > room:
+			out.append(line.strip_edges())
+			line = ""
+		if line == "" and unit.strip_edges() == "":
+			continue
+		line += unit
+		# 單一單位就比一行寬（很長的英數）：只好照字切
+		while line.length() > 1 and line_width(font, line, font_size) > room:
+			var keep := line.length() - 1
+			while keep > 1 and line_width(font, line.substr(0, keep), font_size) > room:
+				keep -= 1
+			out.append(line.substr(0, keep))
+			line = line.substr(keep)
+	if line.strip_edges() != "":
+		out.append(line.strip_edges())
+	return out
+
+
+## 多行按鈕（商亭卡片）：照 box 的寬度自己斷行；行數多到放不進 box 的高度就縮字（最小 12px）。
+## 原文記在按鈕上，之後版面或內容變了都從原文重新斷行。回傳最後的字級。
+static func wrap_button(button: Button, source: String, box: Vector2, base_size: int, min_size: int = MIN_FONT) -> int:
+	if button == null or not is_instance_valid(button):
+		return 0
+	button.set_meta(META_WRAP_SOURCE, source)
+	button.autowrap_mode = TextServer.AUTOWRAP_OFF
+	# 按鈕的最小寬度不跟著字走（轉方向後舊的行寬不會把卡片撐寬）；每一行都已經量過放得下。
+	button.clip_text = true
+	var font := button.get_theme_font("font")
+	var style := button.get_theme_stylebox("normal")
+	var pad := (style.get_margin(SIDE_LEFT) + style.get_margin(SIDE_RIGHT)) if style != null else 8.0
+	var room := maxf(1.0, box.x - pad - 2.0)
+	var size := maxi(base_size, min_size)
+	while true:
+		button.add_theme_font_size_override("font_size", size)
+		button.text = wrap_text(font, size, source, room)
+		if size <= min_size or button.get_minimum_size().y <= box.y:
+			break
+		size -= 1
+	return size
+
+
+## 按鈕目前顯示的原文（沒有經過 wrap_button 的就是按鈕上的字）。
+static func source_text(button: Button) -> String:
+	return str(button.get_meta(META_WRAP_SOURCE, button.text))
+
+
 
 ## 一顆按鈕：縮到放得下（最小 12px）；12px 還放不下就換行並加高。回傳最後的字級。
 static func fit_button(button: Button, min_size: int = MIN_FONT) -> int:
