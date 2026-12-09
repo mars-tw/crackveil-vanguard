@@ -297,6 +297,7 @@ jobs:
           CV_QA_PROFILE=content_r93_4_preparation_guard "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_4_preparation_guard_test.gd
           CV_QA_PROFILE=content_r93_4_pause_village "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_4_pause_village_test.gd
           CV_QA_PROFILE=content_r93_4_menu_version "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_4_menu_version_test.gd
+          CV_QA_PROFILE=content_r93_5_notice_lane "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_5_notice_lane_test.gd
           CV_QA_PROFILE=content_r93_2_p2 "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r93_2_p2_test.gd
           "${GODOT_BIN}" --headless --fixed-fps 60 --path . res://scenes/debug/R31EndgameGate.tscn -- --qa-endgame=r31
           node tools/test_r32_loading_recovery.mjs

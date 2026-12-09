@@ -152,6 +152,11 @@ var toast_queue: Array[String] = []
 var toast_showing: bool = false
 var toast_current_text := ""
 var toast_remaining := 0.0
+# R93.5：提示框讓開任務列時縮過的字級（縮之前的字級、縮之後套上的字級），以及上次排提示框時的依據
+# （提示框原本的上緣、任務列實際下緣）；依據變了才重排。
+var _toast_font_base := 0
+var _toast_font_applied := 0
+var _toast_fit_key := Vector2(-1.0, -1.0)
 var seal_notice_in_bar := false
 var reset_meta_confirm_pending: bool = false
 var level_flash_tween: Tween = null
@@ -329,7 +334,7 @@ func _process(_delta: float) -> void:
 	if toast_panel.visible and toast_label.text != _fitted_toast_text:
 		_fitted_toast_text = toast_label.text
 		_fit_toast_panel()
-	elif toast_panel.visible and _portrait_notice_lane().has_area() and not is_equal_approx(toast_panel.position.y, _portrait_notice_lane().position.y):
+	elif toast_panel.visible and _toast_needs_refit():
 		_fit_toast_panel()
 	# R40: ground answer tags and stamps step around the notice while it shows.
 	Enemy.clear_label_areas(toast_panel)
@@ -4057,11 +4062,18 @@ func _fit_toast_panel() -> void:
 	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size) if is_inside_tree() else Vector2(1280, 720)
 	var font: Font = toast_label.get_theme_font("font")
 	var font_size: int = toast_label.get_theme_font_size("font_size")
+	# R93.5：上次是讓開任務列才縮的字，從縮之前的字級重新排。
+	if _toast_font_applied > 0 and font_size == _toast_font_applied:
+		font_size = _toast_font_base
+	_toast_font_applied = 0
+	toast_label.add_theme_font_size_override("font_size", font_size)
+	_toast_fit_key = _toast_layout_key()
 	var lane := _portrait_notice_lane()
 	var fitted := toast_size_for_text(toast_label.text, view.x, font, font_size, lane.size.x if lane.has_area() else -1.0)
 	if lane.has_area():
 		toast_panel.size = fitted
 		toast_panel.position = Vector2(lane.position.x + maxf(0.0, (lane.size.x - fitted.x) * 0.5), lane.position.y)
+		_keep_notice_below_bar(view, font, font_size, lane.size.x)
 		return
 	var center_x := toast_panel.position.x + toast_panel.size.x * 0.5 if toast_panel.size.x > 0.0 else view.x * 0.5
 	toast_panel.size = fitted
@@ -4072,6 +4084,66 @@ func _fit_toast_panel() -> void:
 	if fitted.x <= view.x - notice_left - 8.0:
 		left_limit = notice_left
 	toast_panel.position.x = clampf(center_x - fitted.x * 0.5, left_limit, maxf(left_limit, view.x - fitted.x - 8.0))
+	toast_panel.position.y = _toast_layout_key().x
+	_keep_notice_below_bar(view, font, font_size, -1.0)
+
+
+## R93.5：提示框不蓋住任務列。首次封隙教學時任務列比排給它的位置高：R93.2 把任務列字級下限從 10 提高到 12，
+## 直拿 320 寬時教學有六行，任務列長到 y=225，超過提示框的起點 y=216；手機橫拿時教學三行，
+## 也比提示框的起點低 8～10px。提示框原本照固定的起點排，會蓋住任務列下半。
+## 任務列擋到時，提示框從任務列實際下緣再空 6px 開始，下緣不超過原本的位置（下面是封隙標籤
+## 讓開提示框後的位置，再往下就換提示框蓋住封隙標籤），放不下就把字縮小，最小 12px。
+func _keep_notice_below_bar(view: Vector2, font: Font, font_size: int, lane_width: float) -> void:
+	var box := Rect2(toast_panel.position, toast_panel.size)
+	var top := _notice_top_below_bar(box)
+	if top <= box.position.y + 0.5:
+		return
+	var room := box.end.y - top
+	var size := font_size
+	var fitted := box.size
+	while size > TEXT_FIT.MIN_FONT and fitted.y > room:
+		size -= 1
+		fitted = toast_size_for_text(toast_label.text, view.x, font, size, lane_width)
+	if size != font_size:
+		_toast_font_base = font_size
+		_toast_font_applied = size
+		toast_label.add_theme_font_size_override("font_size", size)
+	toast_panel.size = fitted
+	toast_panel.position = Vector2(box.get_center().x - fitted.x * 0.5, top)
+
+
+## 任務列看得到、而且左右和提示框重疊時，提示框最高能放到任務列實際下緣再空 6px；否則照原本的上緣。
+func _notice_top_below_bar(box: Rect2) -> float:
+	var bar := _bar_needed_rect()
+	if not bar.has_area() or bar.position.x >= box.end.x or bar.end.x <= box.position.x:
+		return box.position.y
+	return maxf(box.position.y, bar.end.y + PORTRAIT_NOTICE_GAP)
+
+
+## 任務列照它實際需要的高度（字剛換過時，任務列的大小下一格才跟上）。看不到時是空的。
+func _bar_needed_rect() -> Rect2:
+	if not is_instance_valid(tactical_hint) or not tactical_hint.is_visible_in_tree():
+		return Rect2()
+	var bar := tactical_hint.get_global_rect()
+	bar.size.y = maxf(bar.size.y, tactical_hint.get_combined_minimum_size().y)
+	return bar
+
+
+## 要不要重排提示框：直拿時提示框不在提示列的起點（或讓開任務列後的位置），或提示框的依據變了。
+func _toast_needs_refit() -> bool:
+	var lane := _portrait_notice_lane()
+	if lane.has_area() and not is_equal_approx(toast_panel.position.y, _notice_top_below_bar(Rect2(Vector2(toast_panel.position.x, lane.position.y), toast_panel.size))):
+		return true
+	return not _toast_layout_key().is_equal_approx(_toast_fit_key)
+
+
+## 提示框原本的上緣（直拿時是提示列的起點，其他版面是排版給它的位置）與任務列下緣；任一個變了就重排。
+func _toast_layout_key() -> Vector2:
+	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size) if is_inside_tree() else Vector2(1280, 720)
+	var lane := _portrait_notice_lane()
+	var base_y: float = lane.position.y if lane.has_area() else (BATTLE_LAYOUT.regions(view, MOBILE_TUNING.use_mobile_ui(view)).notice as Rect2).position.y
+	var bar := _bar_needed_rect()
+	return Vector2(base_y, bar.end.y if bar.has_area() else -1.0)
 # R51 (integration): on a portrait phone the notice lane starts under the 連斬
 # box as drawn now (in endless it grows to three lines, past the notice row)
 # and ends left of the right column (minimap, its stage name and the 戰報
@@ -4292,6 +4364,8 @@ func _play_toast_queue() -> void:
 	toast_label.add_theme_font_size_override("font_size", 18)
 	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
 	BATTLE_LAYOUT.place(toast_panel, BATTLE_LAYOUT.regions(view, mobile).notice)
+	# R93.5：一出現就照字和任務列排好位置，第一格就不會蓋住任務列。
+	_fit_toast_panel()
 	# R51 (integration): place() reset the size; refit even a repeated text.
 	_fitted_toast_text = ""
 	# R43: an urgent notice headed for the phone top bar never opens the banner,
