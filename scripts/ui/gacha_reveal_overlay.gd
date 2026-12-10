@@ -6,6 +6,8 @@ const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 
 var _results: Array = []
 var _note: String = ""
+## R94C：非抽卡的領獎（例如新手登入禮）可以換標題與光環中間的字，例如「新手登入禮・第 1 天」「第 1 天」。
+var _options: Dictionary = {}
 var _revealed_all: bool = false
 var _close_unlock_msec: int = 0
 var _failsafe_timer: float = 0.0
@@ -32,7 +34,7 @@ var _pet_frames: SpriteFrames
 var _pet_frame_index := 0
 var _pet_frame_clock := 0.0
 
-static func present(tree: SceneTree, results: Array, note: String = "") -> CanvasLayer:
+static func present(tree: SceneTree, results: Array, note: String = "", options: Dictionary = {}) -> CanvasLayer:
 	if tree == null or tree.root == null or results.is_empty():
 		return null
 	var existing := tree.root.get_node_or_null("GachaRevealOverlay")
@@ -43,6 +45,7 @@ static func present(tree: SceneTree, results: Array, note: String = "") -> Canva
 	overlay.name = "GachaRevealOverlay"
 	overlay._results = results.duplicate(true)
 	overlay._note = note
+	overlay._options = options.duplicate(true)
 	tree.root.add_child(overlay)
 	return overlay
 
@@ -84,6 +87,8 @@ func _ready() -> void:
 	top_bar.add_theme_constant_override("separation", 8)
 	var headline := "★ 神話 SSS 降臨！ ★" if best_r == "SSS" else ("★ 傳說金光降臨！ ★" if best_r == "SSR" else ("◆ 史詩紫光覺醒！ ◆" if best_r == "SR" else "◇ 星輝祈願召喚 ◇"))
 	_phase_label = Label.new()
+	if _options.has("headline"):
+		headline = str(_options.headline)
 	_phase_label.text = "%s（%s）" % [headline, _note] if _note != "" else headline
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -114,7 +119,7 @@ func _ready() -> void:
 	pstyle.set_corner_radius_all(66)
 	_portal_ring.add_theme_stylebox_override("panel", pstyle)
 	var portal_txt := Label.new()
-	portal_txt.text = "SSR" if best_r == "SSR" else best_r
+	portal_txt.text = str(_options.get("portal_text", "SSR" if best_r == "SSR" else best_r))
 	portal_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	portal_txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	portal_txt.add_theme_font_size_override("font_size", 32)
@@ -156,6 +161,9 @@ func _ready() -> void:
 		st.content_margin_bottom = 8
 		card.add_theme_stylebox_override("panel", st)
 		var tag := "★ 新獲得" if bool(item.get("is_new", false)) else ("升星 Lv.%d" % int(item.get("level", 1)))
+		# R94C：領獎卡（契約券、殘響、核心）自己帶說明字和圖，不顯示稀有度與「升星」。
+		if item.has("tag"):
+			tag = str(item.tag)
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_constant_override("separation", 8)
@@ -166,12 +174,16 @@ func _ready() -> void:
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		# R94B：每張卡用自己的圖（原本小廢物與小廢物寵物全是同一張綠色小怪頭，手 072）。
 		icon_rect.texture = EQUIP_ICONS.get_item_icon_for(item)
+		if str(item.get("icon_path", "")) != "" and ResourceLoader.exists(str(item.icon_path)):
+			icon_rect.texture = load(str(item.icon_path)) as Texture2D
 		row.add_child(icon_rect)
 		var lbl := Label.new()
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.text = "[%s・%s]\n%s\n%s" % [r, str(item.get("category_label", "聖物")), str(item.get("name", "")), tag]
+		if bool(item.get("hide_rarity", false)):
+			lbl.text = "[%s]\n%s\n%s" % [str(item.get("category_label", "")), str(item.get("name", "")), tag]
 		lbl.add_theme_font_size_override("font_size", 13)
 		lbl.add_theme_color_override("font_color", col)
 		row.add_child(lbl)

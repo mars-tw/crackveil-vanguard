@@ -1,5 +1,7 @@
 extends RefCounted
 
+## R94C：舊版「一次領 100 抽」的內容，介面已不再顯示（改成 7 天登入禮，見 login_gift_catalog.gd）。
+## 數字保留給舊存檔判斷與舊測試的 claim_newbie_100_pack()。
 const NEWBIE_PACK := {
 	"name": "新手登入大禮包・全卡池免費 100 抽",
 	"tickets": 100,
@@ -12,13 +14,13 @@ const TUTORIAL_QUESTS: Array[Dictionary] = [
 	{
 		"id": "tut_claim_newbie",
 		"step": 1,
-		"name": "新手教學 1：領取百抽大禮包",
+		"name": "新手教學 1：領第 1 天登入禮",
 		"metric": "newbie_pack",
 		"target": 1,
 		"shards": 300,
 		"tickets": 10,
 		"cores": 2,
-		"desc": "領取上方「新手登入 100 抽大禮包」，開啟爽玩之旅。",
+		"desc": "到主選單上方的「新手登入禮」領第 1 天的禮物。",
 	},
 	{
 		"id": "tut_first_10pull",

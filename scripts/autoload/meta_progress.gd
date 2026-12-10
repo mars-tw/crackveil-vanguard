@@ -54,6 +54,8 @@ const TALENT_TREE := preload("res://scripts/services/talent_tree_catalog.gd")
 const VILLAGE_NPC := preload("res://scripts/services/village_npc_catalog.gd")
 const VILLAGE_STORY := preload("res://scripts/services/village_story_link_catalog.gd")
 const ELITE_BOUNTY := preload("res://scripts/services/elite_bounty_catalog.gd")
+const GOLD_UPGRADES := preload("res://scripts/services/gold_upgrade_catalog.gd")
+const LOGIN_GIFT := preload("res://scripts/services/login_gift_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -180,6 +182,13 @@ var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
 var newbie_pack_claimed: bool = false
+## R94C：金幣強化等級（局外用金幣強化隊伍）。舊存檔沒有這一節，三條都是 0 級。
+var gold_upgrade_levels: Dictionary = {}
+## R94C：7 天登入禮。已領幾天（0～7）、最後一次領的那天（本機日期換成的天數，-1＝還沒領）。
+var login_gift_days: int = 0
+var login_gift_last_day: int = -1
+## 只給測試用：≥0 時當作「今天」的天數。
+var debug_login_today: int = -1
 var relic_reforge_total: int = 0
 var campaign_quests_claimed: Array[String] = []
 var player_callsign: String = "先鋒隊長"
@@ -457,6 +466,15 @@ func load_progress() -> void:
 		if int(relic_levels.get(s, 0)) > 0 and GACHA.category_of(s) == "gear" and not gacha_gear_equipped.has(s) and gacha_gear_equipped.size() < GACHA.MAX_EQUIPPED_GEAR:
 			gacha_gear_equipped.append(s)
 	newbie_pack_claimed = bool(config.get_value("r61", "newbie_pack_claimed", false))
+	gold_upgrade_levels.clear()
+	var saved_gold_up: Variant = config.get_value("r94c", "gold_upgrade_levels", {})
+	if saved_gold_up is Dictionary:
+		for gk in saved_gold_up:
+			var glv := clampi(int(saved_gold_up[gk]), 0, GOLD_UPGRADES.MAX_LEVEL)
+			if glv > 0 and not GOLD_UPGRADES.track(str(gk)).is_empty():
+				gold_upgrade_levels[str(gk)] = glv
+	login_gift_days = clampi(int(config.get_value("r94c", "login_gift_days", 0)), 0, LOGIN_GIFT.DAYS)
+	login_gift_last_day = int(config.get_value("r94c", "login_gift_last_day", -1))
 	relic_reforge_total = maxi(0, int(config.get_value("r61", "relic_reforge_total", 0)))
 	campaign_quests_claimed.clear()
 	for qid in config.get_value("r61", "campaign_quests_claimed", []):
@@ -623,6 +641,9 @@ func save_progress() -> bool:
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
 	config.set_value("r61", "newbie_pack_claimed", newbie_pack_claimed)
+	config.set_value("r94c", "gold_upgrade_levels", gold_upgrade_levels)
+	config.set_value("r94c", "login_gift_days", login_gift_days)
+	config.set_value("r94c", "login_gift_last_day", login_gift_last_day)
 	config.set_value("r61", "relic_reforge_total", relic_reforge_total)
 	config.set_value("r61", "campaign_quests_claimed", campaign_quests_claimed)
 	config.set_value("r63", "player_callsign", player_callsign)
@@ -839,6 +860,11 @@ func get_relic_bonuses() -> Dictionary:
 	for k in tal_b.keys():
 		if total.has(k):
 			total[k] = float(total[k]) + float(tal_b[k])
+	# R94C：金幣強化走和天賦同一條路：加進同一張總表，由生命倍率、傷害倍率、拾取加成套到隊伍。
+	var gold_b := GOLD_UPGRADES.aggregate_bonuses(gold_upgrade_levels)
+	for k in gold_b.keys():
+		if total.has(k):
+			total[k] = float(total[k]) + float(gold_b[k])
 	var recon := VILLAGE_STORY.current_reconstruction_tier(story_chapters_cleared)
 	for rk in ["damage", "max_hp", "crit_chance"]:
 		if total.has(rk):
@@ -1108,6 +1134,9 @@ func _reset_runtime_defaults() -> void:
 	gacha_skills_equipped.clear()
 	gacha_gear_equipped.clear()
 	newbie_pack_claimed = false
+	gold_upgrade_levels.clear()
+	login_gift_days = 0
+	login_gift_last_day = -1
 	relic_reforge_total = 0
 	campaign_quests_claimed.clear()
 	player_callsign = "先鋒隊長"
@@ -2684,8 +2713,10 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 	}
 
 
+## R94C：舊的一次領 100 抽。介面已不再呼叫（改成 7 天登入禮），只留給舊測試當前置；
+## 開始領登入禮之後一律拒絕，不會兩邊都拿。
 func claim_newbie_100_pack() -> Dictionary:
-	if newbie_pack_claimed:
+	if newbie_pack_claimed or login_gift_days > 0:
 		return {"ok": false}
 	var pack := QUEST_CAMPAIGN.NEWBIE_PACK
 	var tr := int(pack.tickets)
@@ -2707,13 +2738,161 @@ func claim_newbie_100_pack() -> Dictionary:
 	return {"ok": true, "tickets": tr, "shards": sr, "cores": cr}
 
 
+# --- R94C：新手 7 天登入禮 ---
+
+## 新手禮開始領了沒（領過第 1 天，或舊存檔一次領過 100 抽）。新手教學 1、冒險等級、村莊下一步都看這個。
+func newbie_gift_started() -> bool:
+	return newbie_pack_claimed or login_gift_days >= 1
+
+
+## 新手禮全部領完了沒（舊存檔一次領過 100 抽的直接算完成，不再發也不扣）。
+func login_gift_complete() -> bool:
+	return newbie_pack_claimed or login_gift_days >= LOGIN_GIFT.DAYS
+
+
+func login_gift_today() -> int:
+	return debug_login_today if debug_login_today >= 0 else LOGIN_GIFT.today_number()
+
+
+## 今天能不能領、領第幾天。只有「今天」比上次領的那天晚才能領：把手機日期往回調，今天會比上次領的那天早，
+## 不能領（rolled_back）。累積領 7 天，不用連續。
+func login_gift_status(today: int = -1) -> Dictionary:
+	var day := today if today >= 0 else login_gift_today()
+	var complete := login_gift_complete()
+	var next_day := mini(login_gift_days + 1, LOGIN_GIFT.DAYS)
+	var rolled_back := login_gift_last_day >= 0 and day < login_gift_last_day
+	var claimed_today := login_gift_last_day >= 0 and day == login_gift_last_day
+	var claimable := not complete and (login_gift_last_day < 0 or day > login_gift_last_day)
+	var reason := "ready"
+	if complete:
+		reason = "complete"
+	elif rolled_back:
+		reason = "rolled_back"
+	elif claimed_today:
+		reason = "claimed_today"
+	return {
+		"complete": complete,
+		"legacy": newbie_pack_claimed,
+		"claimed_days": LOGIN_GIFT.DAYS if newbie_pack_claimed else login_gift_days,
+		"next_day": next_day,
+		"claimable": claimable,
+		"reason": reason,
+		"today": day,
+		"reward": LOGIN_GIFT.reward(next_day),
+	}
+
+
+func claim_login_gift(today: int = -1) -> Dictionary:
+	var status := login_gift_status(today)
+	if not bool(status.claimable):
+		return {"ok": false, "reason": str(status.reason)}
+	var day_index := int(status.next_day)
+	var reward := LOGIN_GIFT.reward(day_index)
+	var tr := int(reward.tickets)
+	var sr := int(reward.shards)
+	var cr := int(reward.cores)
+	var prev_days := login_gift_days
+	var prev_last := login_gift_last_day
+	login_gift_days = day_index
+	login_gift_last_day = int(status.today)
+	summon_tickets += tr
+	shards += sr
+	lifetime_shards += sr
+	forge_cores += cr
+	if not save_progress():
+		login_gift_days = prev_days
+		login_gift_last_day = prev_last
+		summon_tickets -= tr
+		shards -= sr
+		lifetime_shards -= sr
+		forge_cores -= cr
+		return {"ok": false, "reason": "save"}
+	progress_changed.emit()
+	return {"ok": true, "day": day_index, "tickets": tr, "shards": sr, "cores": cr, "complete": login_gift_complete()}
+
+
+# --- R94C：金幣強化（局外用金幣強化隊伍） ---
+
+func gold_upgrade_level(track_id: String) -> int:
+	return clampi(int(gold_upgrade_levels.get(track_id, 0)), 0, GOLD_UPGRADES.MAX_LEVEL)
+
+
+func gold_wallet() -> int:
+	var gm := get_node_or_null("/root/GameManager")
+	return int(gm.wallet_gold) if gm != null else 0
+
+
+func gold_upgrade_rows() -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	var wallet := gold_wallet()
+	for t in GOLD_UPGRADES.all_tracks():
+		var tid := str(t.id)
+		var lv := gold_upgrade_level(tid)
+		var maxed := lv >= GOLD_UPGRADES.MAX_LEVEL
+		var cost := GOLD_UPGRADES.cost(tid, lv)
+		t["level"] = lv
+		t["max_level"] = GOLD_UPGRADES.MAX_LEVEL
+		t["maxed"] = maxed
+		t["cost"] = cost
+		t["affordable"] = not maxed and wallet >= cost
+		t["short"] = 0 if maxed else maxi(0, cost - wallet)
+		t["now_text"] = GOLD_UPGRADES.effect_text(tid, lv)
+		t["next_text"] = GOLD_UPGRADES.effect_text(tid, lv + 1) if not maxed else ""
+		t["cap_text"] = GOLD_UPGRADES.effect_text(tid, GOLD_UPGRADES.MAX_LEVEL)
+		rows.append(t)
+	return rows
+
+
+## 只在局外（主選單）能買。先把等級寫進存檔，再用 GameManager.spend_gold() 扣錢包並存檔；
+## 扣錢失敗就退回等級，不會扣了錢沒升級、也不會升級沒扣錢。
+func buy_gold_upgrade(track_id: String) -> Dictionary:
+	if GOLD_UPGRADES.track(track_id).is_empty():
+		return {"ok": false, "reason": "unknown"}
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		return {"ok": false, "reason": "no_wallet"}
+	if bool(gm.game_running):
+		return {"ok": false, "reason": "in_run"}
+	var lv := gold_upgrade_level(track_id)
+	if lv >= GOLD_UPGRADES.MAX_LEVEL:
+		return {"ok": false, "reason": "max"}
+	var cost := GOLD_UPGRADES.cost(track_id, lv)
+	var wallet := int(gm.wallet_gold)
+	if wallet < cost:
+		return {"ok": false, "reason": "gold", "short": cost - wallet}
+	# 「繼續上次戰鬥」的存檔也記著當時的金幣；恢復時會把金幣蓋回去。一起扣掉，花掉的錢不會回來。
+	var prev_snapshot := saved_run_snapshot.duplicate(true)
+	gold_upgrade_levels[track_id] = lv + 1
+	if saved_run_snapshot.has("gold"):
+		saved_run_snapshot["gold"] = maxi(0, int(saved_run_snapshot.get("gold", 0)) - cost)
+	if not save_progress():
+		_restore_gold_upgrade(track_id, lv, prev_snapshot)
+		return {"ok": false, "reason": "save"}
+	gm.gold = wallet
+	if not gm.spend_gold(cost):
+		_restore_gold_upgrade(track_id, lv, prev_snapshot)
+		save_progress()
+		return {"ok": false, "reason": "wallet_save"}
+	progress_changed.emit()
+	return {"ok": true, "track": track_id, "level": lv + 1, "cost": cost, "wallet": int(gm.wallet_gold)}
+
+
+func _restore_gold_upgrade(track_id: String, level: int, snapshot: Dictionary) -> void:
+	if level > 0:
+		gold_upgrade_levels[track_id] = level
+	else:
+		gold_upgrade_levels.erase(track_id)
+	saved_run_snapshot = snapshot
+
+
 func get_campaign_quest_progress(quest: Dictionary) -> int:
 	var m := str(quest.get("metric", ""))
 	var target := int(quest.get("target", 1))
 	var val := 0
 	match m:
 		"newbie_pack":
-			val = 1 if newbie_pack_claimed else 0
+			# R94C：新手教學 1 改成「領第 1 天登入禮」；舊存檔一次領過 100 抽的照樣算完成。
+			val = 1 if newbie_gift_started() else 0
 		"gacha_pulls":
 			val = gacha_total_pulls
 		"relic_reforges":
@@ -3132,7 +3311,7 @@ func get_village_badges() -> Dictionary:
 			v_cnt += 1
 
 	var a_cnt := 0
-	if not newbie_pack_claimed:
+	if bool(login_gift_status().get("claimable", false)):
 		a_cnt += 1
 	var ult := get_ultimate_codex_summary()
 	var all_ms := ABYSS_GACHA.all_codex_milestones()

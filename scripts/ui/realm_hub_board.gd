@@ -57,6 +57,8 @@ const SPECIAL_TRIAL := preload("res://scripts/services/special_trial_catalog.gd"
 const ELITE_BOUNTY := preload("res://scripts/services/elite_bounty_catalog.gd")
 const EQUIP_ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const GACHA_REVEAL := preload("res://scripts/ui/gacha_reveal_overlay.gd")
+const LOGIN_GIFT := preload("res://scripts/services/login_gift_catalog.gd")
+const LOGIN_GIFT_BOARD := preload("res://scripts/ui/login_gift_board.gd")
 
 const ART_PATHS := {
 	"banner_dungeon": "res://assets/art/r58/banner_dungeon.webp",
@@ -2040,23 +2042,29 @@ func _build_stage_select() -> void:
 	add_child(list)
 
 
-## R94B：新手大禮包卡（抽卡頁排在「單抽／十連」下面；突破頁照舊放最上面）。
+## R94C：新手 100 抽改成 7 天登入禮。原本的「一鍵領取 100 抽新手大禮包」換成登入禮小卡（抽卡頁排在「單抽／十連」下面；
+## 突破頁照舊放最上面）：7 格進度、今天可領就有領取鈕，領取時播揭曉演出。7 天領完（或舊存檔一次領過 100 抽）就不顯示。
 func _add_newbie_pack_card() -> void:
-	if MetaProgress.newbie_pack_claimed:
+	var st: Dictionary = MetaProgress.login_gift_status()
+	if bool(st.complete):
 		return
 	var nb := _card(Color("ffcf5c"))
-	nb.name = "NewbiePackBanner"
+	nb.name = "LoginGiftCard"
 	var nbox := VBoxContainer.new()
 	nbox.add_theme_constant_override("separation", 4)
 	nb.add_child(nbox)
-	nbox.add_child(_text("★ %s ★" % str(QUEST_CAMPAIGN.NEWBIE_PACK.name), 15, Color("ffe38a")))
-	nbox.add_child(_text(str(QUEST_CAMPAIGN.NEWBIE_PACK.desc), 12, Color("e6f4ff")))
-	var nbtn := _button("一鍵領取 100 抽新手大禮包！", 44.0)
-	nbtn.name = "ClaimNewbie100Pack"
-	nbtn.pressed.connect(func():
-		var res := MetaProgress.claim_newbie_100_pack()
-		if bool(res.get("ok", false)):
-			last_action_note = "新手百抽大禮包已入袋！獲得 100 張契約券＋1,000 殘響＋10 鍛造核心！"
-		refresh())
-	nbox.add_child(nbtn)
+	nbox.add_child(_text("★ 新手登入禮　%d／7 天 ★" % int(st.claimed_days), 15, Color("ffe38a")))
+	nbox.add_child(_text("%s　7 天共送 100 抽，不用連續登入。" % LOGIN_GIFT.progress_marks(int(st.claimed_days)), 12, Color("e6f4ff")))
+	if bool(st.claimable):
+		var reward: Dictionary = st.reward
+		var nbtn := _button("領取第 %d 天：契約券 ×%d" % [int(st.next_day), int(reward.tickets)], 44.0)
+		nbtn.name = "LoginGiftCardClaimBtn"
+		nbtn.pressed.connect(func():
+			var res: Dictionary = LOGIN_GIFT_BOARD.claim_and_present(get_tree())
+			if bool(res.get("ok", false)):
+				last_action_note = "新手登入禮第 %d 天：契約券 +%d、殘響 +%d、鍛造核心 +%d。" % [int(res.day), int(res.tickets), int(res.shards), int(res.cores)]
+			refresh())
+		nbox.add_child(nbtn)
+	else:
+		nbox.add_child(_text(LOGIN_GIFT_BOARD.status_text(st), 12, Color("9fc3da")))
 	add_child(nb)
