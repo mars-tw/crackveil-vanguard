@@ -80,6 +80,14 @@ var journal_section := "expeditions"
 var side_footer_button: Button
 var side_fade: TextureRect
 var expedition_board: Node
+## R94B：主選單固定的「出擊整備」入口、橫拿左側按鈕底、看板目前這一頁的代號（換頁就捲回最上面）。
+var preparation_menu_button: Button
+var landscape_rail: TextureRect
+var _realm_section_key: String = ""
+## 立繪（r33_keyart.png）上紫髮騎士臉的左緣，佔圖寬的比例；橫拿按鈕堆的右緣不能超過它。
+const KEY_ART_FACE_LEFT_U := 0.405
+const KEY_ART_ASPECT := 1672.0 / 941.0
+const FIT_MIN_FONT := 12
 
 
 func _ready() -> void:
@@ -175,7 +183,7 @@ func _process(delta: float) -> void:
 # 放得下就保留放大後的字級，放不下才縮到剛好放得下；記下可用寬度，字變長時再量一次。
 func _fit_menu_button_texts(menu_width: float) -> void:
 	# 「▶ 繼續進度（Lv.23・擊殺 41234）」在直向也會被截，整排寬的按鈕一樣量。
-	for wide_value in [continue_run_button, start_button]:
+	for wide_value in [continue_run_button, start_button, preparation_menu_button]:
 		var wide := wide_value as Button
 		if wide != null and is_instance_valid(wide) and wide.visible:
 			var wide_style: StyleBox = wide.get_theme_stylebox("normal")
@@ -292,6 +300,15 @@ func _build_ui() -> void:
 	key_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(key_art)
 
+	# R94B：手機橫拿時按鈕堆在左邊，立繪貼右；左側這條深色漸層墊在按鈕後面，接住立繪的左緣。
+	landscape_rail = TextureRect.new()
+	landscape_rail.name = "LandscapeMenuRail"
+	landscape_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	landscape_rail.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	landscape_rail.stretch_mode = TextureRect.STRETCH_SCALE
+	landscape_rail.visible = false
+	root.add_child(landscape_rail)
+
 	# R69: Smooth fade-in from keyart boot splash (replaces abrupt hard-cut on app entry).
 	var entry_fade := ColorRect.new()
 	entry_fade.name = "EntryFade"
@@ -361,6 +378,14 @@ func _build_ui() -> void:
 			start_button.add_theme_color_override("font_color", Color("fff4cf"))
 	start_button.pressed.connect(_on_start_pressed)
 	menu_box.add_child(start_button)
+	# R94B：手機找不到「出擊整備」（入口只在隱藏的殘響面板裡，手 133、135）。主選單給固定入口：
+	# 直拿與平板在「開始遊戲」正下方，手機橫拿和「開始遊戲」同一排。
+	preparation_menu_button = _make_menu_button("出擊整備")
+	preparation_menu_button.name = "PreparationMenuBtn"
+	preparation_menu_button.clip_text = true
+	preparation_menu_button.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES, true)
+	preparation_menu_button.pressed.connect(_open_build_preparation)
+	menu_box.add_child(preparation_menu_button)
 	world_button = _make_menu_button("世界地圖")
 	world_button.name = "WorldMapButton"
 	world_button.pressed.connect(Callable(GameManager, "return_to_world_map"))
@@ -392,6 +417,8 @@ func _build_ui() -> void:
 	quick_hub_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quick_hub_grid.add_theme_constant_override("h_separation", 8)
 	quick_hub_grid.add_theme_constant_override("v_separation", 8)
+	# R94B：快捷鈕與底列自己管高度與字級（不吃通用觸控放大的 76px），讓出「出擊整備」那一排，按鈕堆不往上蓋到人物的臉。
+	quick_hub_grid.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES, true)
 	for qentry in [
 		["QuickGachaBtn", "★ 抽卡召喚", "gacha", ""],
 		["QuickAdBtn", "★ 補給領獎", "ads", ""],
@@ -414,6 +441,7 @@ func _build_ui() -> void:
 	bottom_row.visible = true
 	bottom_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom_row.add_theme_constant_override("separation", 8)
+	bottom_row.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES, true)
 	menu_box.add_child(bottom_row)
 
 	realm_button = _make_menu_button("前哨村莊")
@@ -477,6 +505,8 @@ func _build_ui() -> void:
 	side_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side_title.add_theme_font_size_override("font_size", 24)
 	side_title.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 1.0))
+	# R94B：頁面標題與「關閉」用固定字級（手機原本被放大成 43px／35px，比內文大三倍）。
+	side_title.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES, true)
 	side_panel.add_child(side_title)
 
 	side_close_button = Button.new()
@@ -484,6 +514,7 @@ func _build_ui() -> void:
 	side_close_button.pressed.connect(_on_close_panel_pressed)
 	_apply_menu_button_style(side_close_button)
 	side_close_button.add_theme_font_size_override("font_size", 18)
+	side_close_button.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES, true)
 	side_panel.add_child(side_close_button)
 
 	side_scroll = ScrollContainer.new()
@@ -598,30 +629,57 @@ func _apply_menu_button_style(button: Button) -> void:
 var start_row: HBoxContainer
 
 
-func _arrange_start_row(side_by_side: bool) -> void:
-	if menu_box == null or start_button == null or continue_run_button == null:
+func _arrange_start_row(side_by_side: bool, prep_inline: bool = false) -> void:
+	if menu_box == null or start_button == null or continue_run_button == null or preparation_menu_button == null:
 		return
+	# R94B：手機橫拿時「出擊整備」也併進這一排（直拿另起一排在「開始遊戲」正下方）。
+	var members: Array = []
 	if side_by_side:
-		if start_row == null:
-			start_row = HBoxContainer.new()
-			start_row.name = "StartRow"
-			start_row.add_theme_constant_override("separation", 8)
-		if start_row.get_parent() != menu_box:
-			var index := mini(continue_run_button.get_index(), start_button.get_index())
-			menu_box.add_child(start_row)
-			menu_box.move_child(start_row, index)
-		for button in [continue_run_button, start_button]:
-			if (button as Node).get_parent() != start_row:
-				(button as Node).reparent(start_row, false)
-			(button as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		return
+		members.append(continue_run_button)
+	if side_by_side or prep_inline:
+		members.append(start_button)
+	if prep_inline:
+		members.append(preparation_menu_button)
+	var current: Array = []
 	if start_row != null and start_row.get_parent() == menu_box:
-		var index := start_row.get_index()
-		continue_run_button.reparent(menu_box, false)
-		menu_box.move_child(continue_run_button, index)
-		start_button.reparent(menu_box, false)
-		menu_box.move_child(start_button, index + 1)
-		menu_box.remove_child(start_row)
+		for child in start_row.get_children():
+			current.append(child)
+	if current == members and (members.size() >= 2 or current.is_empty()) and _start_column_in_order():
+		return
+	# 先全部放回按鈕堆的固定位置（繼續、開始、出擊整備），再把要併排的移進同一排。
+	var base_index := 0
+	for button in [continue_run_button, start_button, preparation_menu_button]:
+		if (button as Node).get_parent() != menu_box:
+			(button as Node).reparent(menu_box, false)
+		menu_box.move_child(button as Node, base_index)
+		(button as Control).size_flags_stretch_ratio = 1.0
+		base_index += 1
+	if members.size() < 2:
+		if start_row != null and start_row.get_parent() == menu_box:
+			menu_box.remove_child(start_row)
+		return
+	if start_row == null:
+		start_row = HBoxContainer.new()
+		start_row.name = "StartRow"
+		start_row.add_theme_constant_override("separation", 8)
+	if start_row.get_parent() != menu_box:
+		menu_box.add_child(start_row)
+	menu_box.move_child(start_row, (members[0] as Node).get_index())
+	for button in members:
+		(button as Node).reparent(start_row, false)
+		(button as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		(button as Control).size_flags_stretch_ratio = 1.35 if button == start_button else 1.0
+
+
+func _start_column_in_order() -> bool:
+	var index := -1
+	for button in [continue_run_button, start_button, preparation_menu_button]:
+		var node := button as Node
+		if node.get_parent() == menu_box:
+			if node.get_index() < index:
+				return false
+			index = node.get_index()
+	return true
 
 
 ## R93.2：主選單與側欄排好後（容器在這一格結尾才排完），字級不小於 12px、放不下的字縮小或換行。
@@ -637,7 +695,10 @@ func _show_panel(panel_id: String) -> void:
 	call_deferred("_fit_menu_texts")
 	# A new section opens at its own heading; refreshing an existing section
 	# after a purchase preserves the player's reading position.
-	if panel_id!=active_panel_id: side_scroll.scroll_vertical=0
+	# R94B：關著的面板重新打開也一律從最上面開始（手 074：關掉再從「前哨村莊」打開，停在上一次捲到的中段）。
+	if panel_id != active_panel_id or not side_panel.visible:
+		side_scroll.scroll_vertical = 0
+		_realm_section_key = ""
 	preparation_entry_button=null
 	tactical_collection_button = null
 	tactical_previous_button = null
@@ -837,6 +898,12 @@ func _build_realm_panel() -> void:
 	board.content_refreshed.connect(func():
 		if side_title != null and is_instance_valid(board) and board.has_method("current_section_title"):
 			side_title.text = str(board.current_section_title())
+		# R94B：換了站別、子分頁或卡池就回到最上面；同一頁領獎、升級後重整維持原位置。
+		if is_instance_valid(board) and board.has_method("section_key"):
+			var key := str(board.section_key())
+			if key != _realm_section_key:
+				_realm_section_key = key
+				_scroll_side_to_top()
 		call_deferred("_apply_responsive_layout"))
 	board.stage_launch_requested.connect(func(stage_id: String): GameManager.start_campaign_stage(stage_id))
 	board.dungeon_launch_requested.connect(func(floor_num: int): GameManager.start_dungeon_run(floor_num))
@@ -1407,25 +1474,57 @@ func _apply_responsive_layout() -> void:
 			if not portrait and viewport_size.y < 400.0:
 				# 跟「開始遊戲」併排時只剩半寬，寫短一點才不會換成兩行把整排撐高。
 				continue_run_button.text = "▶ 繼續（Lv.%d）" % int(snap.get("level", 1))
-	var start_h := 58.0 if (mobile or portrait) else 54.0
-	var quick_btn_h := 50.0 if (mobile or portrait) else 44.0
+	# R94B：平板（iPad）主選單按鈕偏小（平 001）：按鈕堆加寬、按鈕加高、字放大。
+	var tablet := MOBILE_TUNING.use_tablet_ui(viewport_size)
+	var phone_landscape := mobile and not portrait
+	var start_h := 76.0 if tablet else (58.0 if (mobile or portrait) else 54.0)
+	# R94B：快捷鈕與底列自己管高度（手機 56／52px，原本被觸控放大到 76px），讓出「出擊整備」那一排，整個按鈕堆反而比原本矮 4px。
+	# 桌機照舊至少 48px（原本靠通用的 48px 觸控下限撐高，現在自管高度要自己給）。
+	var quick_btn_h := 64.0 if tablet else (56.0 if mobile else (50.0 if portrait else 48.0))
 	var quick_rows_h := quick_btn_h * 2.0 + 8.0
-	var bottom_h := 48.0 if (mobile or portrait) else 42.0
+	var bottom_h := 60.0 if tablet else ((52.0 if portrait else 56.0) if mobile else 48.0)
+	var prep_h := 60.0 if tablet else (52.0 if mobile else 48.0)
+	var quick_font := 24 if tablet else ((17 if portrait else 16) if mobile else (16 if portrait else 14))
+	var bottom_font := 22 if tablet else ((16 if portrait else 15) if mobile else (15 if portrait else 16))
+	var prep_font := 26 if tablet else ((19 if portrait else 17) if mobile else 18)
 	# R93.2：短的橫拿螢幕（高度不到 400，例如 667×375、800×360、882×344）有「繼續進度」時多一排，
 	# 最下排被切掉。這時「繼續進度」併進「開始遊戲」那一排（左右各半），不另外佔一排。
 	var short_resume := has_resume and not portrait and viewport_size.y < 400.0
-	_arrange_start_row(short_resume)
+	# R94B：手機橫拿「出擊整備」和「開始遊戲」同一排，按鈕堆不多一排。
+	_arrange_start_row(short_resume, phone_landscape)
 	if short_resume:
 		resume_h = 0.0
 	# R93：直向主按鈕至少佔畫面寬 84%（R14 的手機可讀性門檻）；R91 只取可用寬 90%，390px 寬時只有 82.6%。
 	var portrait_width := maxf(usable_w * 0.90, viewport_size.x * 0.84)
 	var menu_width: float = clampf(portrait_width if portrait else usable_w * 0.46, 300.0, minf(usable_w, 560.0 if portrait else 440.0))
+	if tablet:
+		menu_width = clampf(viewport_size.x * (0.66 if portrait else 0.5), 300.0, minf(usable_w, 720.0 if portrait else 640.0))
 	var menu_x := safe_left + margin + (usable_w - menu_width) * 0.5
+	if phone_landscape:
+		# R94B：橫拿按鈕堆擋住兩位主角的臉（橫 001）。按鈕堆靠左，立繪以高度為準貼右；
+		# 按鈕堆右緣不超過紫髮騎士臉的左緣，放不下就把立繪再往右推一點（右邊只切到背景）。
+		var art_w := viewport_size.y * KEY_ART_ASPECT
+		var fit_x := viewport_size.x - art_w
+		menu_x = safe_left + margin
+		menu_width = clampf(fit_x + KEY_ART_FACE_LEFT_U * art_w - 8.0 - menu_x, 280.0, minf(440.0, usable_w))
+		_layout_landscape_art(viewport_size, maxf(fit_x, menu_x + menu_width + 8.0 - KEY_ART_FACE_LEFT_U * art_w), art_w, menu_x + menu_width)
+		for logo in [logo_label, logo_glow_label]:
+			(logo as Label).anchor_left = 0.0
+			(logo as Label).anchor_right = 0.0
+			(logo as Label).offset_left = menu_x
+			(logo as Label).offset_right = menu_x + menu_width
+	else:
+		_layout_landscape_art(viewport_size, 0.0, 0.0, 0.0)
+		for logo in [logo_label, logo_glow_label]:
+			(logo as Label).offset_left = 0.0
+			(logo as Label).offset_right = 0.0
 	var bottom_pad := maxf(safe_bottom + 24.0, 28.0 if portrait else 16.0)
 	if short_resume:
 		bottom_pad = maxf(safe_bottom + 8.0, 12.0)
-	var start_w := (menu_width - 8.0) * 0.5 if short_resume else menu_width
-	var menu_block_height := start_h + quick_rows_h + bottom_h + float(button_gap) * 2.0 + (resume_h + float(button_gap) if has_resume and not short_resume else 0.0)
+	var row_members := (2 if short_resume else 1) + (1 if phone_landscape else 0)
+	var start_w := (menu_width - 8.0 * float(row_members - 1)) / float(row_members) if row_members > 1 else menu_width
+	var prep_row_h := 0.0 if phone_landscape else prep_h + float(button_gap)
+	var menu_block_height := start_h + prep_row_h + quick_rows_h + bottom_h + float(button_gap) * 2.0 + (resume_h + float(button_gap) if has_resume and not short_resume else 0.0)
 	var menu_y := clampf(viewport_size.y - bottom_pad - menu_block_height, logo_label.offset_bottom + 8.0, maxf(logo_label.offset_bottom + 8.0, viewport_size.y - bottom_pad - menu_block_height))
 	menu_box.size = Vector2(menu_width, menu_block_height)
 	menu_box.position = Vector2(menu_x, menu_y)
@@ -1434,6 +1533,10 @@ func _apply_responsive_layout() -> void:
 		continue_run_button.add_theme_font_size_override("font_size", 16 if mobile else 15)
 	start_button.custom_minimum_size = Vector2(start_w, start_h)
 	start_button.add_theme_font_size_override("font_size", int(round(float(22 if (mobile or portrait) else 20) * ui_multiplier)))
+	if preparation_menu_button != null:
+		preparation_menu_button.visible = true
+		preparation_menu_button.custom_minimum_size = Vector2(start_w if phone_landscape else menu_width, start_h if phone_landscape else prep_h)
+		preparation_menu_button.add_theme_font_size_override("font_size", int(round(float(prep_font) * ui_multiplier)))
 	if quick_hub_grid != null:
 		quick_hub_grid.visible = true
 		quick_hub_grid.custom_minimum_size = Vector2(menu_width, quick_rows_h)
@@ -1441,7 +1544,7 @@ func _apply_responsive_layout() -> void:
 			if child is Button:
 				(child as Button).custom_minimum_size = Vector2(0.0, quick_btn_h)
 				(child as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				(child as Button).add_theme_font_size_override("font_size", 16 if (mobile or portrait) else 14)
+				(child as Button).add_theme_font_size_override("font_size", int(round(float(quick_font) * ui_multiplier)))
 	bottom_row.custom_minimum_size = Vector2(menu_width, bottom_h)
 	for button in [world_button, guide_button]:
 		button.custom_minimum_size = Vector2((menu_width - 8.0) * 0.5, button_height)
@@ -1452,7 +1555,7 @@ func _apply_responsive_layout() -> void:
 			var b := child as Button
 			b.custom_minimum_size = Vector2(0.0, bottom_h)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.add_theme_font_size_override("font_size", 15 if (mobile or portrait) else 16)
+			b.add_theme_font_size_override("font_size", int(round(float(bottom_font) * ui_multiplier)))
 
 	var seed_height := 56.0 if mobile and not portrait else touch_height
 	var seed_gap: float = float(ceil(MOBILE_TUNING.BASE_CONTAINER_SEPARATION * MOBILE_TUNING.spacing_scale(viewport_size)))
@@ -1488,6 +1591,12 @@ func _apply_responsive_layout() -> void:
 		panel_y = safe_top + 10.0
 		panel_width = viewport_size.x - safe_left - safe_right - 24.0
 		panel_height = viewport_size.y - safe_top - safe_bottom - 20.0
+	elif tablet:
+		# R94B：平板橫拿的頁面改成右側一整條（原本 520×520，主要按鈕要捲才看得到）。
+		panel_width = minf(viewport_size.x - margin * 2.0, 640.0)
+		panel_x = viewport_size.x - safe_right - margin - panel_width
+		panel_y = safe_top + 24.0
+		panel_height = viewport_size.y - safe_top - safe_bottom - 48.0
 	# R29 P0-1b：面板寬統一收口 ≤ viewport−24px，任何檔位不得水平溢出。
 	# R29.1 L1：加 160px 正值下限——極小視口不得算出零寬/負寬面板。
 	panel_width = maxf(minf(panel_width, viewport_size.x - safe_left - safe_right - 24.0), 160.0)
@@ -1501,13 +1610,18 @@ func _apply_responsive_layout() -> void:
 	side_panel.position = Vector2(panel_x, panel_y)
 	side_panel.size = Vector2(panel_width, panel_height)
 
-	side_title.position = Vector2(22.0, 18.0)
-	side_title.size = Vector2(panel_width - (154.0 if mobile else 132.0), 52.0 if mobile else 34.0)
-	side_title.add_theme_font_size_override("font_size", 22 if mobile else 24)
+	# R94B：標題與「關閉」自己管字級（手機原本被放大成 43px／35px）；「關閉」52px 高（≥44px），標題列變矮，內容多一點進第一屏。
+	var close_h := (44.0 if phone_landscape else 52.0) if (mobile or tablet) else touch_height
+	side_title.position = Vector2(22.0, 14.0 if mobile else 18.0)
+	side_title.size = Vector2(panel_width - (154.0 if mobile else 132.0), close_h if mobile else 34.0)
+	side_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	side_title.add_theme_font_size_override("font_size", 22 if mobile else (26 if tablet else 24))
 	side_close_button.position = Vector2(panel_width - (126.0 if mobile else 92.0), 14.0)
-	side_close_button.size = Vector2(104.0 if mobile else 82.0, touch_height)
+	side_close_button.size = Vector2(104.0 if mobile else 82.0, close_h)
+	side_close_button.custom_minimum_size = Vector2(0.0, close_h)
+	side_close_button.add_theme_font_size_override("font_size", 17 if mobile else (20 if tablet else 18))
 	if side_scroll != null:
-		var scroll_y := maxf(76.0, 14.0 + touch_height + 14.0)
+		var scroll_y := maxf(72.0 if phone_landscape else 76.0, 14.0 + close_h + 14.0)
 		# R29 P0-1：直向手機面板底部原保留 84px 空帶（無任何控件），縮到 24px 還給設定控制。
 		var scroll_bottom := 0.0 if mobile and not portrait else 24.0 if mobile else 92.0
 		side_scroll.position = Vector2(24.0 if mobile else 28.0, scroll_y)
@@ -1570,7 +1684,7 @@ func _apply_responsive_layout() -> void:
 	# font growth here so a sixth action cannot widen or push down the menu.
 	menu_box.add_theme_constant_override("separation", int(button_gap))
 	for child in menu_box.get_children():
-		if child is Button:
+		if child is Button and child != preparation_menu_button:
 			(child as Button).add_theme_font_size_override("font_size", int(round(float(22 if mobile else 20) * ui_multiplier)))
 			(child as Button).custom_minimum_size = Vector2(menu_width, button_height)
 	for button in [world_button, guide_button]:
@@ -1580,22 +1694,46 @@ func _apply_responsive_layout() -> void:
 	if mobile and not portrait:
 		menu_box.add_theme_constant_override("separation", int(button_gap))
 		for child in menu_box.get_children():
-			if child is Button:
+			if child is Button and child != preparation_menu_button:
 				(child as Button).custom_minimum_size = Vector2(menu_width, button_height)
 		seed_input.custom_minimum_size.y = seed_height
 		seed_start_button.custom_minimum_size.y = seed_height
-	if short_resume:
-		# 併排的兩顆不在 menu_box 第一層，上面的字級重設沒套到，通用倍率會把字放大到 41px、按鈕撐到 76px 高。
-		for half in [start_button, continue_run_button]:
-			(half as Button).custom_minimum_size = Vector2(start_w, button_height)
-			(half as Button).add_theme_font_size_override("font_size", int(round((18.0 if half == start_button else 15.0) * ui_multiplier)))
+	if short_resume or phone_landscape:
+		# 併排的按鈕不在 menu_box 第一層，上面的字級重設沒套到，通用倍率會把字放大到 41px、按鈕撐到 76px 高。
+		# R94B：手機橫拿「出擊整備」也在這一排；沒有「繼續進度」時「開始遊戲」維持 22px（R14 門檻）。
+		var row_buttons: Array = start_row.get_children() if start_row != null and start_row.get_parent() == menu_box else []
+		var ratio_total := 0.0
+		for member in row_buttons:
+			ratio_total += (member as Control).size_flags_stretch_ratio
+		var row_room := menu_width - 8.0 * float(maxi(0, row_buttons.size() - 1))
+		for member in row_buttons:
+			var half := member as Button
+			if half == null:
+				continue
+			half.custom_minimum_size = Vector2(floorf(row_room * half.size_flags_stretch_ratio / maxf(ratio_total, 1.0)) - 1.0, button_height)
+			var half_font := 15.0
+			if half == start_button:
+				half_font = 18.0 if short_resume else 22.0
+			elif half == preparation_menu_button:
+				half_font = float(prep_font) if not short_resume else 15.0
+			half.add_theme_font_size_override("font_size", int(round(half_font * ui_multiplier)))
+	if preparation_menu_button != null and not phone_landscape:
+		preparation_menu_button.custom_minimum_size = Vector2(menu_width, prep_h)
+		preparation_menu_button.add_theme_font_size_override("font_size", int(round(float(prep_font) * ui_multiplier)))
+	if tablet:
+		# R94B：平板的「開始遊戲」76px 高、32px 字（原本 48px 高、約 20px 字，在 iPad 上偏小）。
+		start_button.custom_minimum_size = Vector2(start_w, start_h)
+		start_button.add_theme_font_size_override("font_size", int(round(32.0 * ui_multiplier)))
+		if continue_run_button != null and has_resume:
+			continue_run_button.custom_minimum_size = Vector2(start_w, 60.0)
+			continue_run_button.add_theme_font_size_override("font_size", int(round(22.0 * ui_multiplier)))
 	_apply_accessibility_palette()
 	# Web CanvasLayer 已換算為 CSS 像素；在此鎖視覺字級，避免通用可讀性倍率二次放大。
 	if mobile and OS.has_feature("web"):
 		logo_label.add_theme_font_size_override("font_size", 36 if portrait else 22)
 		logo_glow_label.add_theme_font_size_override("font_size", 36 if portrait else 22)
 		for child in menu_box.get_children():
-			if child is Button:
+			if child is Button and child != preparation_menu_button:
 				(child as Button).add_theme_font_size_override("font_size", int(round(float(25 if portrait else 18) * ui_multiplier)))
 		seed_input.add_theme_font_size_override("font_size", int(round(float(18 if portrait else 16) * ui_multiplier)))
 		seed_start_button.add_theme_font_size_override("font_size", int(round(float(18 if portrait else 16) * ui_multiplier)))
@@ -1632,6 +1770,44 @@ func _apply_responsive_layout() -> void:
 	menu_box.set_deferred("size", Vector2(menu_width, menu_block_height))
 
 
+## R94B：手機橫拿的立繪與左側按鈕底。art_w 為 0 時恢復成鋪滿整個畫面（直拿、平板、桌機）。
+## 立繪以高度為準、從 art_x 開始畫；左側按鈕底在立繪左緣之前是不透明的深藍，之後漸漸透出立繪。
+func _layout_landscape_art(viewport_size: Vector2, art_x: float, art_w: float, menu_right: float) -> void:
+	if key_art == null:
+		return
+	if art_w <= 0.0:
+		key_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+		key_art.set_offsets_preset(Control.PRESET_FULL_RECT)
+		if landscape_rail != null:
+			landscape_rail.visible = false
+		return
+	key_art.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	key_art.position = Vector2(art_x, 0.0)
+	key_art.size = Vector2(art_w, viewport_size.y)
+	if landscape_rail == null:
+		return
+	var rail_w := maxf(menu_right + 56.0, art_x + 24.0)
+	var solid_end := clampf(art_x / rail_w, 0.0, 0.85)
+	var rail_color := Color(0.02, 0.035, 0.08)
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(rail_color, 0.97))
+	gradient.set_offset(1, 1.0)
+	gradient.set_color(1, Color(rail_color, 0.0))
+	gradient.add_point(solid_end, Color(rail_color, 0.94))
+	gradient.add_point(clampf(solid_end + (1.0 - solid_end) * 0.55, solid_end, 1.0), Color(rail_color, 0.62))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_from = Vector2(0.0, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 64
+	texture.height = 4
+	landscape_rail.texture = texture
+	landscape_rail.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	landscape_rail.position = Vector2.ZERO
+	landscape_rail.size = Vector2(rail_w, viewport_size.y)
+	landscape_rail.visible = true
+
+
 # R51: phone scaling (up to x1.96) made texts wider than their place: the
 # version string ran off the right edge (and over an open page's frame), the
 # page title ran under 關閉 at 320 px, and button rows (遠征任務／成就收藏,
@@ -1658,6 +1834,9 @@ func _fit_scaled_texts(viewport_size: Vector2, margin: float) -> void:
 			var row := button.get_parent()
 			# Wrapping buttons (upgrades, entries) already fit by wrapping.
 			if row is GridContainer or button.autowrap_mode != TextServer.AUTOWRAP_OFF:
+				continue
+			# R94B：看板自己排字（同一排同一字級、太長就斷行），這裡不再把它的按鈕縮到 10px。
+			if _keeps_own_sizes(button):
 				continue
 			var room := width
 			if row is HBoxContainer:
@@ -1690,6 +1869,23 @@ func _fit_scaled_texts(viewport_size: Vector2, margin: float) -> void:
 	_refresh_version_visibility()
 
 
+func _scroll_side_to_top() -> void:
+	if side_scroll == null:
+		return
+	side_scroll.scroll_vertical = 0
+	side_scroll.set_deferred("scroll_vertical", 0)
+
+
+## R94B：這個節點在「自己管字級」的區塊裡（看板、快捷列…），主選單的縮字不碰它。
+func _keeps_own_sizes(node: Node) -> bool:
+	var current := node
+	while current != null and current != root:
+		if current.has_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES):
+			return true
+		current = current.get_parent()
+	return false
+
+
 # R52: the fade shows only while the list continues below its lower edge.
 func _refresh_side_fade() -> void:
 	if side_fade == null or side_scroll == null:
@@ -1702,7 +1898,8 @@ func _fit_font(control: Control, width: float) -> void:
 	var font := control.get_theme_font("font")
 	var size := control.get_theme_font_size("font_size")
 	var start := size
-	while size > 10 and _widest_line(control, font, size) > width:
+	# R94B：最小 12px（手機上所有字不得小於 12px）；原本最低縮到 10px。
+	while size > FIT_MIN_FONT and _widest_line(control, font, size) > width:
 		size -= 1
 	if size != start:
 		control.add_theme_font_size_override("font_size", size)

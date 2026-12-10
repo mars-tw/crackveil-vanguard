@@ -88,11 +88,88 @@ var last_pull_note: String = ""
 var last_action_note: String = ""
 var _pull_in_flight: bool = false
 
+## R94B：看板自己管字級（主選單與暫停村莊頁都一樣）。原本主選單的通用觸控放大把看板的字放大 1.96 倍，
+## 再被「放不下就縮」縮到最小：資源列 25px 換三行、分頁只剩 10～12px，同一頁大小字混在一起（手 065、082、133）。
+## 現在照裝置等級用一套固定字級：標題、小標、內文、說明、按鈕、分頁各一級；手機最小 13px。
+## 舊的呼叫寫的是 12～15 的基準字級，照下表換成該等級的字級（桌機維持原樣）。
+const TYPE_SCALE := {
+	"phone": {"heading": 17, "title": 16, "body": 14, "caption": 13, "button": 15, "tab": 15, "wallet": 14, "min_h": 44.0},
+	"tablet": {"heading": 20, "title": 18, "body": 16, "caption": 15, "button": 17, "tab": 17, "wallet": 16, "min_h": 48.0},
+	"desktop": {"heading": 15, "title": 14, "body": 13, "caption": 12, "button": 14, "tab": 14, "wallet": 13, "min_h": 42.0},
+}
+const ROLE_FOR_BASE := {15: "heading", 14: "title", 13: "body", 12: "caption"}
+const BUTTON_SIDE_PAD := 8.0
+const STAGE_THUMB_SIZE := Vector2(84.0, 58.0)
+var _type: Dictionary = TYPE_SCALE["desktop"]
+var _tier_name: String = "desktop"
+var _last_fit_width: float = -1.0
+
+
+func _init() -> void:
+	set_meta(MobileTuning.META_KEEP_OWN_SIZES, true)
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 10)
+	resized.connect(func():
+		if absf(size.x - _last_fit_width) > 1.0:
+			_fit_texts_later())
 	refresh()
+
+
+## R94B：看板可用的寬度。剛建立時自己還沒排版（寬度 0），改看外面那一層；都沒有才用畫面寬扣掉面板邊框。
+func _avail_width() -> float:
+	# 看板是撐滿外層的直排容器；剛換頁時自己的寬度可能還是上一次排版的舊值，先看外層。
+	var parent := get_parent() as Control
+	if parent != null:
+		var parent_w := maxf(parent.size.x, parent.custom_minimum_size.x)
+		if parent_w > 1.0:
+			return parent_w
+	if size.x > 1.0:
+		return size.x
+	var vp := get_viewport()
+	return (MobileTuning.ui_layout_size(vp.get_visible_rect().size).x - 72.0) if vp != null else 1280.0
+
+
+## R94B：畫面矮（手機橫拿）。這時大橫幅圖收起來，標題列與分頁併排，主要按鈕才進得了第一屏。
+func _short_view() -> bool:
+	var vp := get_viewport()
+	return vp != null and MobileTuning.ui_layout_size(vp.get_visible_rect().size).y < 520.0
+
+
+func _update_type_scale() -> void:
+	_tier_name = "desktop"
+	var vp := get_viewport()
+	if vp != null:
+		_tier_name = MobileTuning.layout_tier_name(MobileTuning.ui_layout_size(vp.get_visible_rect().size))
+	_type = TYPE_SCALE.get(_tier_name, TYPE_SCALE["desktop"])
+
+
+## 舊的基準字級（12～15）換成這個裝置等級的字級。
+func font_for(base_size: int) -> int:
+	var role := str(ROLE_FOR_BASE.get(clampi(base_size, 12, 15), "body"))
+	return int(_type.get(role, base_size))
+
+
+func type_size(role: String) -> int:
+	return int(_type.get(role, 14))
+
+
+## 目前這一頁（站別＋子分頁＋卡池）的代號；主選單用它判斷「換了一頁」要捲回最上面。
+func section_key() -> String:
+	var station := _station_for_tab(active_tab)
+	match station:
+		"village":
+			return "village/" + village_sub
+		"portal":
+			return "portal/" + ("dungeon" if portal_sub == "bonus" else ("tower" if portal_sub == "boss" else portal_sub))
+		"altar":
+			return "altar/%s/%s" % [altar_sub, gacha_pool_filter]
+		"honor":
+			return "honor/" + honor_sub
+	return station
 
 func _apply_touch_scroll_pass(node: Node) -> void:
 	for child in node.get_children():
@@ -117,22 +194,52 @@ func _station_for_tab(tab_id: String) -> String:
 
 func _text(value: String, font_size: int = 14, color: Color = Color("eaf7ff")) -> Label:
 	var label := Label.new()
-	label.text = TEXT_FIT.glue(value)
+	label.text = _glue_brackets(TEXT_FIT.glue(value))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_font_size_override("font_size", font_for(font_size))
 	label.add_theme_color_override("font_color", color)
 	return label
+
+## R94B：英數和括號之間不換行（「Lv.1／30（破關…」不會斷成「30」「（破關…」），逗號、句號不放在行首。
+## 字變小以後斷行位置跟著變，原本 29px 時剛好沒斷在這裡。照 TEXT_FIT.glue 的做法插入不佔寬度的連字符（U+2060）。
+const BRACKETS := "（）()"
+func _glue_brackets(value: String) -> String:
+	var joiner := String.chr(0x2060)
+	var out := ""
+	for i in range(value.length()):
+		var ch := value[i]
+		if i > 0:
+			var prev := value[i - 1]
+			if (BRACKETS.contains(ch) and TEXT_FIT.GLUE_TOKENS.contains(prev)) or (BRACKETS.contains(prev) and TEXT_FIT.GLUE_TOKENS.contains(ch)):
+				out += joiner
+			elif TEXT_FIT.WRAP_NO_START.contains(ch) and prev != " " and prev != "
+" and prev != joiner:
+				# 逗號、句號這類標點不放在行首（跟著前一個字走）
+				out += joiner
+		out += ch
+	return out
+
 
 func _button(value: String, min_h: float = 44.0) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.clip_text = true
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
-	button.custom_minimum_size = Vector2(0.0, maxf(min_h, 42.0))
+	# R94B：看板不吃主選單的觸控放大，按鈕高度自己保證：手機 ≥44px、平板 ≥48px。
+	button.custom_minimum_size = Vector2(0.0, maxf(maxf(min_h, 42.0), float(_type.get("min_h", 42.0))))
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_font_size_override("font_size", type_size("button"))
+	return button
+
+
+## 分頁鈕：同一套分頁字級與高度。
+func _tab_button(value: String, selected: bool) -> Button:
+	var button := _button(value, 44.0)
+	button.add_theme_font_size_override("font_size", type_size("tab"))
+	TAB_STYLE.apply(button, selected)
+	button.set_meta("r94b_tab", true)
 	return button
 
 func _card(border: Color = Color("5c8fb0")) -> PanelContainer:
@@ -167,6 +274,7 @@ func _banner(art_key: String, emblem_key: String, title: String, subtitle: Strin
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			tr.custom_minimum_size = Vector2(0.0, 86.0)
+			tr.visible = not _short_view()  # R94B：手機橫拿畫面矮，大橫幅圖收起來，主要按鈕進第一屏。
 			tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			box.add_child(tr)
 	var head := HBoxContainer.new()
@@ -225,16 +333,31 @@ func refresh() -> void:
 		remove_child(child)
 		child.queue_free()
 
+	_update_type_scale()
+	# R94B：手機橫拿畫面矮，區塊間距收緊一點。
+	add_theme_constant_override("separation", 6 if _short_view() else 10)
 	var vprog := VILLAGE.compute_level(MetaProgress)
 	var vlv := int(vprog.level)
-	var wallet := _text("冒險 Lv.%d｜殘響 %d｜契約券 %d｜核心 %d｜戰力 %d" % [
-		vlv,
-		MetaProgress.shards,
-		MetaProgress.summon_tickets,
-		MetaProgress.forge_cores,
-		MetaProgress.get_squad_combat_power(),
-	], 13, Color("ffdc82"))
+	# R94B：資源列改成一格一格的小標籤，換行只會換在兩格之間（不再出現「核心」「13」被拆到兩行）。
+	var wallet := HFlowContainer.new()
 	wallet.name = "RealmWallet"
+	wallet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wallet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wallet.add_theme_constant_override("h_separation", 12)
+	wallet.add_theme_constant_override("v_separation", 2)
+	for chip_text in [
+		"冒險 Lv.%d" % vlv,
+		"殘響 %d" % MetaProgress.shards,
+		"契約券 %d" % MetaProgress.summon_tickets,
+		"核心 %d" % MetaProgress.forge_cores,
+		"戰力 %d" % MetaProgress.get_squad_combat_power(),
+	]:
+		var chip := Label.new()
+		chip.text = chip_text
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_theme_font_size_override("font_size", type_size("wallet"))
+		chip.add_theme_color_override("font_color", Color("ffdc82"))
+		wallet.add_child(chip)
 	add_child(wallet)
 
 	# Clean 4-station Outpost Village bar with smart red-dot counters
@@ -253,9 +376,8 @@ func refresh() -> void:
 		var skey := str(entry[0])
 		var b_cnt := int(badges.get(skey, 0))
 		var label_txt := "%s(%d)" % [str(entry[1]), b_cnt] if b_cnt > 0 else str(entry[1])
-		var btn := _button(label_txt, 44.0)
+		var btn := _tab_button(label_txt, cur_station == skey)
 		btn.name = "Station_" + skey
-		TAB_STYLE.apply(btn, cur_station == skey)
 		btn.pressed.connect(func():
 			if cur_station != skey:
 				active_tab = skey
@@ -266,13 +388,17 @@ func refresh() -> void:
 				last_action_note = ""
 				refresh())
 		tabs.add_child(btn)
-	add_child(tabs)
 
 	# R91: Streamlined single action strip (逛村莊 + 一鍵全領 + 一鍵配裝) — zero redundant nav rows!
 	# R93.3：窄畫面（360、375 寬的暫停村莊頁）四顆擠一排時「▶ 返回戰鬥」一字一行；改成兩欄兩排。
-	var narrow_board := size.x < 520.0 or (get_viewport() != null and get_viewport().get_visible_rect().size.x < 700.0)
+	var paused_in_run := GameManager != null and bool(GameManager.game_running) and bool(GameManager.manual_paused)
+	# R94B：窄不窄看看板實際可用的寬度（剛建立時自己還沒有寬度，改看外面那一層）。
+	var narrow_board := _avail_width() < 520.0
+	# R94B：手機橫拿畫面矮，站別分頁和快捷列併成一排，主要按鈕才進得了第一屏。
+	var compact_header := not narrow_board and _short_view() and not paused_in_run
 	var quick_row := GridContainer.new()
-	quick_row.columns = 2 if narrow_board else 4
+	# R94B：主選單（三顆）在窄畫面也排成一排，省一整排高度；暫停時多一顆「返回戰鬥」才排兩欄兩排。
+	quick_row.columns = (2 if paused_in_run else 3) if narrow_board else (4 if paused_in_run else 3)
 	quick_row.name = "VillageQuickBar"
 	quick_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	quick_row.add_theme_constant_override("h_separation", 6)
@@ -300,13 +426,24 @@ func refresh() -> void:
 	quick_row.add_child(walk_btn)
 	quick_row.add_child(claim_all_btn)
 	quick_row.add_child(auto_eq_btn)
-	if GameManager != null and bool(GameManager.game_running) and bool(GameManager.manual_paused):
+	if paused_in_run:
 		var resume_btn := _button("▶ 返回戰鬥", 38.0)
 		resume_btn.name = "PauseQuickResumeBtn"
 		resume_btn.pressed.connect(func():
 			GameManager.set_manual_pause(false))
 		quick_row.add_child(resume_btn)
-	add_child(quick_row)
+	add_child(tabs)
+	if compact_header:
+		# 快捷列併進站別分頁那一排（站別分頁仍是看板的第一層，暫停村莊頁與舊測試找得到）。
+		quick_row.columns = quick_row.get_child_count()
+		quick_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		quick_row.size_flags_stretch_ratio = float(quick_row.get_child_count())
+		for station_button in tabs.get_children():
+			(station_button as Control).size_flags_stretch_ratio = 1.0
+		tabs.add_theme_constant_override("separation", 6)
+		tabs.add_child(quick_row)
+	else:
+		add_child(quick_row)
 
 	if last_action_note != "":
 		add_child(_text(last_action_note, 13, Color("8ae0b2")))
@@ -331,9 +468,132 @@ func _fit_texts_later() -> void:
 		return
 	await get_tree().process_frame
 	if is_inside_tree():
+		_fit_board_texts()
 		# R93.3：平板畫面大，內文下限再加 1px（12px 的中文字實際筆畫只有約 10px 高，複驗看起來偏小）。
 		var tablet := MobileTuning.use_tablet_ui(MobileTuning.ui_layout_size(get_viewport().get_visible_rect().size))
 		TEXT_FIT.fit_tree(self, 13 if tablet else TEXT_FIT.MIN_FONT)
+
+
+## R94B：排好之後量一次，讓同一種東西用同一個字級：
+## - 一整排按鈕（分頁、快捷列、卡池、子分頁）：放不下先收窄左右內距，再整排一起縮（不低於說明字級）；
+## - 一般按鈕：字太長就照自己的字級斷行（自己量寬度斷，網頁版也斷得對），不縮字。
+func _fit_board_texts() -> void:
+	_last_fit_width = size.x
+	var floor_size := maxi(TEXT_FIT.MIN_FONT, type_size("caption"))
+	var rows: Array[Container] = []
+	var singles: Array[Button] = []
+	var wrapping: Array[Label] = []
+	var pending: Array[Node] = [self]
+	while not pending.is_empty():
+		var node: Node = pending.pop_back()
+		if node is CanvasItem and not (node as CanvasItem).visible:
+			continue
+		if (node is HBoxContainer or node is GridContainer) and _is_button_row(node as Container):
+			rows.append(node as Container)
+			# 一排裡夾著別的容器（橫拿時站別分頁那一排裡的快捷列）也要量
+			for child in node.get_children():
+				if not (child is Button):
+					pending.append(child)
+			continue
+		if node is Button:
+			singles.append(node as Button)
+			continue
+		if node is Label and ((node as Label).autowrap_mode != TextServer.AUTOWRAP_OFF or node.has_meta(TEXT_FIT.META_WRAP_SOURCE)):
+			wrapping.append(node as Label)
+		for child in node.get_children():
+			pending.append(child)
+	for row in rows:
+		_fit_button_row(row, floor_size)
+	for button in singles:
+		_wrap_long_button(button)
+	for label in wrapping:
+		_wrap_label(label)
+
+
+## R94B：會換行的說明字自己量寬度斷行（網頁版沒有中文斷詞資料，引擎會把「，」「。」斷到行首）。
+## 原文記在標籤上，版面變寬變窄時從原文重新斷。
+func _wrap_label(label: Label) -> void:
+	if label.size.x <= 1.0:
+		return
+	var source := str(label.get_meta(TEXT_FIT.META_WRAP_SOURCE, label.text))
+	label.set_meta(TEXT_FIT.META_WRAP_SOURCE, source)
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.text = TEXT_FIT.wrap_text(label.get_theme_font("font"), label.get_theme_font_size("font_size"), source, label.size.x - 1.0)
+
+
+func _is_button_row(row: Container) -> bool:
+	var count := 0
+	for child in row.get_children():
+		if not (child is Control) or not (child as Control).visible:
+			continue
+		if child is Button:
+			count += 1
+		elif not (child is Container):
+			return false
+	return count >= 2
+
+
+func _fit_button_row(row: Container, floor_size: int) -> void:
+	var buttons: Array[Button] = []
+	for child in row.get_children():
+		if child is Button and (child as Button).visible:
+			buttons.append(child as Button)
+	var row_size := 999
+	for button in buttons:
+		if button.size.x <= 1.0:
+			return
+		var source := TEXT_FIT.source_text(button)
+		var size_now := _base_font(button)
+		if source.contains("\n"):
+			row_size = mini(row_size, size_now)
+			continue
+		button.text = source
+		if TEXT_FIT.text_width(button, source, size_now) > TEXT_FIT.room_for(button):
+			_narrow_side_pad(button)
+		while size_now > floor_size and TEXT_FIT.text_width(button, source, size_now) > TEXT_FIT.room_for(button):
+			size_now -= 1
+		row_size = mini(row_size, size_now)
+	if row_size == 999:
+		return
+	for button in buttons:
+		button.add_theme_font_size_override("font_size", row_size)
+		var source := TEXT_FIT.source_text(button)
+		if not source.contains("\n") and TEXT_FIT.text_width(button, source, row_size) > TEXT_FIT.room_for(button) + 1.0:
+			TEXT_FIT.wrap_button(button, source, Vector2(button.size.x, 9999.0), row_size, row_size)
+
+
+func _wrap_long_button(button: Button) -> void:
+	if button.size.x <= 1.0:
+		return
+	var source := TEXT_FIT.source_text(button)
+	if source.strip_edges() == "":
+		return
+	var own := _base_font(button)
+	button.add_theme_font_size_override("font_size", own)
+	var widest := 0.0
+	for line in source.split("\n"):
+		widest = maxf(widest, TEXT_FIT.text_width(button, line, own))
+	if widest <= TEXT_FIT.room_for(button) and not button.has_meta(TEXT_FIT.META_WRAP_SOURCE):
+		return
+	TEXT_FIT.wrap_button(button, source, Vector2(button.size.x, 9999.0), own, own)
+
+
+## 按鈕建立時的字級（之後縮過也從這個字級重新量；轉方向變寬時才放得回來）。
+func _base_font(button: Button) -> int:
+	if not button.has_meta("r94b_base_font"):
+		button.set_meta("r94b_base_font", button.get_theme_font_size("font_size"))
+	return int(button.get_meta("r94b_base_font"))
+
+
+func _narrow_side_pad(button: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var style := button.get_theme_stylebox(state)
+		if style == null or (style.get_margin(SIDE_LEFT) <= BUTTON_SIDE_PAD and style.get_margin(SIDE_RIGHT) <= BUTTON_SIDE_PAD):
+			continue
+		var copy := style.duplicate() as StyleBox
+		copy.content_margin_left = BUTTON_SIDE_PAD
+		copy.content_margin_right = BUTTON_SIDE_PAD
+		button.add_theme_stylebox_override(state, copy)
 
 func _build_village_station(vprog: Dictionary) -> void:
 	# R91: Sub-tabs right at top so clicking ★天賦強化 immediately shows TalentTreeCard with zero scrolling!
@@ -343,9 +603,8 @@ func _build_village_station(vprog: Dictionary) -> void:
 	v_sub.add_theme_constant_override("separation", 6)
 	for entry in [["quests", "任務"], ["totem", "天賦"], ["expedition", "遠征"], ["rogue", "玩法"]]:
 		var sk := str(entry[0])
-		var sb := _button(str(entry[1]), 40.0)
+		var sb := _tab_button(str(entry[1]), village_sub == sk)
 		sb.name = "VillageSub_" + sk
-		TAB_STYLE.apply(sb, village_sub == sk)
 		sb.pressed.connect(func():
 			village_sub = sk
 			refresh())
@@ -365,7 +624,6 @@ func _build_village_station(vprog: Dictionary) -> void:
 		lv_bar.max_value = float(vprog.next_xp)
 		lv_bar.value = float(vprog.progress)
 		lv_bar.show_percentage = false
-		gbox.add_child(lv_bar)
 		gbox.add_child(_text("村長指引：%s" % str(obj.text), 13, Color("e6f4ff")))
 		var go_btn := _button("一鍵前往下一步", 40.0)
 		go_btn.name = "VillageNextStep"
@@ -373,6 +631,8 @@ func _build_village_station(vprog: Dictionary) -> void:
 			active_tab = str(obj.station)
 			refresh())
 		gbox.add_child(go_btn)
+		# R94B：等級進度條移到按鈕下面，「一鍵前往下一步」往上提（橫拿也在第一屏）。
+		gbox.add_child(lv_bar)
 		add_child(guide)
 
 		# Daily 7-day check-in right in the village square
@@ -606,6 +866,7 @@ func _build_village_station(vprog: Dictionary) -> void:
 				t_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				t_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 				t_img.custom_minimum_size = Vector2(0.0, 82.0)
+				t_img.visible = not _short_view()  # R94B：手機橫拿畫面矮，大橫幅圖收起來，主要按鈕進第一屏。
 				t_img.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				talb.add_child(t_img)
 		talb.add_child(_text("★ 先鋒天賦樹（猛攻／生存／財富 3 大系｜消耗殘響永久強化）", 13, Color("ffe38a")))
@@ -764,36 +1025,72 @@ func _build_portal_station(vlv: int) -> void:
 	sub.columns = 4
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub.add_theme_constant_override("h_separation", 4)
-	for entry in [["maps", "換地圖"], ["dungeon", "地宮金庫"], ["tower", "高塔王"], ["pvp", "PvP"]]:
-		var btn := _button(entry[1], 38.0)
-		btn.name = "Portal_" + entry[0]
+	# R94B：「主線劇情」打開的是這個分頁，主線戰役放在最上面；分頁名稱照內容改成「主線副本」。
+	for entry in [["maps", "換地圖"], ["dungeon", "主線副本"], ["tower", "高塔王"], ["pvp", "PvP"]]:
 		var key := str(entry[0])
 		var is_on: bool = (portal_sub == key) or (key == "dungeon" and portal_sub == "bonus") or (key == "tower" and portal_sub == "boss")
-		TAB_STYLE.apply(btn, is_on)
+		var btn := _tab_button(str(entry[1]), is_on)
+		btn.name = "Portal_" + key
 		btn.pressed.connect(func():
-			portal_sub = entry[0]
+			portal_sub = key
 			refresh())
 		sub.add_child(btn)
 	add_child(sub)
 
 	if portal_sub == "maps":
-		add_child(_banner("banner_dungeon", "emblem_season", "前哨傳送門・主線地圖切換", "選擇戰場立即出發刷怪升級，所有裝備與隨從同步出戰！", Color("6fd4ff")))
-		for st in STAGE_CATALOG.get_stages():
-			var sid := str(st.get("id", "moon"))
-			var card := _card(Color("6fd4ff"))
-			var box := VBoxContainer.new()
-			box.add_theme_constant_override("separation", 4)
-			card.add_child(box)
-			box.add_child(_text("%s（頭目：%s）" % [str(st.get("name", sid)), str(st.get("boss_name", ""))], 15, Color("ffffff")))
-			box.add_child(_text(str(st.get("summary", "主線裂隙戰場，擊殺怪物與頭目提升冒險等級。")), 12, Color("b9d3e3")))
-			var go := _button("傳送至「%s」出擊" % str(st.get("name", sid)), 42.0)
-			go.name = "StartMap_" + sid
-			go.pressed.connect(func(): stage_launch_requested.emit(sid))
-			box.add_child(go)
-			add_child(card)
+		_build_stage_select()
 		return
 
 	if portal_sub in ["dungeon", "bonus"]:
+		# R79: Main Story Campaign (6 Chapters with Dialogue + Tactical Choice!)
+		# R94B：從主選單「主線劇情」進來第一眼就是主線戰役（「繼續主線」在第一屏），地宮、試煉排在後面。
+		var story_card := _card(Color("ffcf5c"))
+		story_card.name = "StoryCampaignSection"
+		var stbox := VBoxContainer.new()
+		stbox.add_theme_constant_override("separation", 5)
+		story_card.add_child(stbox)
+		if ResourceLoader.exists("res://assets/art/cover.png"):
+			var s_tex := load("res://assets/art/cover.png") as Texture2D
+			if s_tex != null:
+				var s_img := TextureRect.new()
+				s_img.name = "StoryCampaignBannerArt"
+				s_img.texture = s_tex
+				s_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				s_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				s_img.custom_minimum_size = Vector2(0.0, 86.0)
+				s_img.visible = not _short_view()  # R94B：手機橫拿畫面矮，大橫幅圖收起來，主要按鈕進第一屏。
+				s_img.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				stbox.add_child(s_img)
+		stbox.add_child(_text("★ 主線劇情戰役（已通關 %d／%d 章｜含劇情對話與戰術抉擇）" % [MetaProgress.story_chapters_cleared.size(), STORY_CAMPAIGN.CHAPTERS.size()], 14, Color("ffe38a")))
+		var st_bar := ProgressBar.new()
+		st_bar.name = "StoryProgressBar"
+		st_bar.min_value = 0.0
+		st_bar.max_value = float(STORY_CAMPAIGN.CHAPTERS.size())
+		st_bar.value = float(MetaProgress.story_chapters_cleared.size())
+		st_bar.show_percentage = false
+		st_bar.custom_minimum_size = Vector2(0.0, 10.0)
+		stbox.add_child(st_bar)
+		var next_ch := MetaProgress.get_next_story_chapter()
+		if not next_ch.is_empty():
+			var cont_btn := _button("▶ 繼續主線：%s" % str(next_ch.name), 42.0)
+			cont_btn.name = "StoryContinueBtn"
+			cont_btn.pressed.connect(func():
+				STORY_OVERLAY.present(get_tree(), next_ch, func(conf_id: String, buff_id: String):
+					story_chapter_launch_requested.emit(conf_id, buff_id)))
+			stbox.add_child(cont_btn)
+		for ch in STORY_CAMPAIGN.all_chapters():
+			var cid := str(ch.id)
+			var unlocked := STORY_CAMPAIGN.is_chapter_unlocked(cid, MetaProgress.story_chapters_cleared)
+			var cleared := MetaProgress.story_chapters_cleared.has(cid)
+			var status := "✓ 已通關（可重溫）" if cleared else ("▶ 進入劇情" if unlocked else "未解鎖・需通關前章")
+			var cbtn := _button("%s｜%s（首通券+%d・核+%d）" % [str(ch.name), status, int(ch.tickets), int(ch.cores)], 42.0)
+			cbtn.name = "StoryChapterBtn_" + cid
+			cbtn.disabled = not unlocked
+			cbtn.pressed.connect(func():
+				STORY_OVERLAY.present(get_tree(), ch, func(conf_id: String, buff_id: String):
+					story_chapter_launch_requested.emit(conf_id, buff_id)))
+			stbox.add_child(cbtn)
+		add_child(story_card)
 		add_child(_banner("banner_dungeon", "emblem_season", "裂隙地宮（最高 第 %d 層）＆ 星輝金庫" % MetaProgress.dungeon_best_floor, "逐層破關取得地宮賜福，或進入 60 秒星輝金庫狂刷殘響！", Color("6fd4ff")))
 		for fdef in DUNGEON.FLOORS:
 			var floor_num := int(fdef.floor)
@@ -863,53 +1160,6 @@ func _build_portal_station(vlv: int) -> void:
 			tbtn.pressed.connect(func(): special_trial_launch_requested.emit(tid))
 			tbox.add_child(tbtn)
 			add_child(tcard)
-		# R79: Main Story Campaign (6 Chapters with Dialogue + Tactical Choice!)
-		var story_card := _card(Color("ffcf5c"))
-		story_card.name = "StoryCampaignSection"
-		var stbox := VBoxContainer.new()
-		stbox.add_theme_constant_override("separation", 5)
-		story_card.add_child(stbox)
-		if ResourceLoader.exists("res://assets/art/cover.png"):
-			var s_tex := load("res://assets/art/cover.png") as Texture2D
-			if s_tex != null:
-				var s_img := TextureRect.new()
-				s_img.name = "StoryCampaignBannerArt"
-				s_img.texture = s_tex
-				s_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				s_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-				s_img.custom_minimum_size = Vector2(0.0, 86.0)
-				s_img.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				stbox.add_child(s_img)
-		stbox.add_child(_text("★ 主線劇情戰役（已通關 %d／%d 章｜含劇情對話與戰術抉擇）" % [MetaProgress.story_chapters_cleared.size(), STORY_CAMPAIGN.CHAPTERS.size()], 14, Color("ffe38a")))
-		var st_bar := ProgressBar.new()
-		st_bar.name = "StoryProgressBar"
-		st_bar.min_value = 0.0
-		st_bar.max_value = float(STORY_CAMPAIGN.CHAPTERS.size())
-		st_bar.value = float(MetaProgress.story_chapters_cleared.size())
-		st_bar.show_percentage = false
-		st_bar.custom_minimum_size = Vector2(0.0, 10.0)
-		stbox.add_child(st_bar)
-		var next_ch := MetaProgress.get_next_story_chapter()
-		if not next_ch.is_empty():
-			var cont_btn := _button("▶ 繼續主線：%s" % str(next_ch.name), 42.0)
-			cont_btn.name = "StoryContinueBtn"
-			cont_btn.pressed.connect(func():
-				STORY_OVERLAY.present(get_tree(), next_ch, func(conf_id: String, buff_id: String):
-					story_chapter_launch_requested.emit(conf_id, buff_id)))
-			stbox.add_child(cont_btn)
-		for ch in STORY_CAMPAIGN.all_chapters():
-			var cid := str(ch.id)
-			var unlocked := STORY_CAMPAIGN.is_chapter_unlocked(cid, MetaProgress.story_chapters_cleared)
-			var cleared := MetaProgress.story_chapters_cleared.has(cid)
-			var status := "✓ 已通關（可重溫）" if cleared else ("▶ 進入劇情" if unlocked else "未解鎖・需通關前章")
-			var cbtn := _button("%s｜%s（首通券+%d・核+%d）" % [str(ch.name), status, int(ch.tickets), int(ch.cores)], 42.0)
-			cbtn.name = "StoryChapterBtn_" + cid
-			cbtn.disabled = not unlocked
-			cbtn.pressed.connect(func():
-				STORY_OVERLAY.present(get_tree(), ch, func(conf_id: String, buff_id: String):
-					story_chapter_launch_requested.emit(conf_id, buff_id)))
-			stbox.add_child(cbtn)
-		add_child(story_card)
 		# R74: 4 Elemental Stages (Light / Dark / Fire / Frost)
 		var elem_header := _card(Color("ffe38a"))
 		elem_header.name = "ElementalStagesSection"
@@ -986,34 +1236,16 @@ func _build_altar_station() -> void:
 	a_sub.add_theme_constant_override("separation", 6)
 	for entry in [["pull", "★ 抽卡召喚"], ["upgrade", "突破・圖鑑裝備"]]:
 		var ak := str(entry[0])
-		var ab := _button(str(entry[1]), 40.0)
+		var ab := _tab_button(str(entry[1]), altar_sub == ak)
 		ab.name = "AltarSub_" + ak
-		TAB_STYLE.apply(ab, altar_sub == ak)
 		ab.pressed.connect(func():
 			altar_sub = ak
 			refresh())
 		a_sub.add_child(ab)
 	add_child(a_sub)
 
-	if not MetaProgress.newbie_pack_claimed:
-		var nb := _card(Color("ffcf5c"))
-		nb.name = "NewbiePackBanner"
-		var nbox := VBoxContainer.new()
-		nbox.add_theme_constant_override("separation", 4)
-		nb.add_child(nbox)
-		nbox.add_child(_text("★ %s ★" % str(QUEST_CAMPAIGN.NEWBIE_PACK.name), 15, Color("ffe38a")))
-		nbox.add_child(_text(str(QUEST_CAMPAIGN.NEWBIE_PACK.desc), 12, Color("e6f4ff")))
-		var nbtn := _button("一鍵領取 100 抽新手大禮包！", 44.0)
-		nbtn.name = "ClaimNewbie100Pack"
-		nbtn.pressed.connect(func():
-			var res := MetaProgress.claim_newbie_100_pack()
-			if bool(res.get("ok", false)):
-				last_action_note = "新手百抽大禮包已入袋！獲得 100 張契約券＋1,000 殘響＋10 鍛造核心！"
-			refresh())
-		nbox.add_child(nbtn)
-		add_child(nb)
-
 	if altar_sub == "upgrade":
+		_add_newbie_pack_card()
 		# Hero Breakthrough compact card
 		var bt_card := _card(Color("ffcf5c"))
 		var bbox := VBoxContainer.new()
@@ -1114,27 +1346,21 @@ func _build_altar_station() -> void:
 		add_child(codex_card_u)
 		return
 
-	add_child(_banner(
-		"banner_gacha",
-		"emblem_gacha",
-		"裂隙祭壇・抽卡召喚",
-		"契約券池 SSR 6%・SR 20%｜5抽必SR+・15抽必SSR",
-		Color("c98bff")
-	))
-
 	# R91: Pull buttons & Equipped Loadout RIGHT AT THE TOP — zero scrolling needed!
 	var info := _card(Color("c98bff"))
 	var ibox := VBoxContainer.new()
 	ibox.add_theme_constant_override("separation", 5)
 	info.add_child(ibox)
-	var is_narrow := size.x < 520.0 or (get_viewport() != null and get_viewport().get_visible_rect().size.x < 700.0)
+	var is_narrow := _avail_width() < 520.0
 	# R93.3：窄畫面（手機、暫停裡的村莊頁）兩顆抽卡鈕改成上下兩排，「十連抽（契約券 ×1／0）」才放得下一行。
 	var pull_row: BoxContainer = VBoxContainer.new() if is_narrow else HBoxContainer.new()
 	pull_row.add_theme_constant_override("separation", 8)
 	var pull1 := _button("單抽（%s）" % MetaProgress.gacha_cost_text(1, gacha_pool_filter), 46.0)
+	pull1.name = "GachaPull1"
 	pull1.disabled = not MetaProgress.can_pull_gacha(1, gacha_pool_filter)
 	pull1.pressed.connect(func(): _do_pull(1))
 	var pull10 := _button("十連抽（%s）" % MetaProgress.gacha_cost_text(10, gacha_pool_filter), 46.0)
+	pull10.name = "GachaPull10"
 	pull10.disabled = not MetaProgress.can_pull_gacha(10, gacha_pool_filter)
 	pull10.pressed.connect(func(): _do_pull(10))
 	pull_row.add_child(pull1)
@@ -1176,20 +1402,29 @@ func _build_altar_station() -> void:
 		ir.custom_minimum_size = Vector2(32.0, 32.0)
 		ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ir.texture = EQUIP_ICONS.get_item_icon(cat_k, "SSR" if not arr.is_empty() else "R", first_id)
+		ir.texture = EQUIP_ICONS.get_item_icon_for({"id": first_id, "category": cat_k, "rarity": "SSR"}) if first_id != "" else EQUIP_ICONS.get_item_icon(cat_k, "R", "")
 		pill.add_child(ir)
 		pill.add_child(_text("%s×%d" % [str(slot_info[1]), arr.size()], 12, Color("ffe38a") if not arr.is_empty() else Color("9db4c4")))
 		eq_strip.add_child(pill)
 	ibox.add_child(eq_strip)
 	add_child(info)
+	# R94B：新手禮包與卡池說明橫幅排在抽卡鈕下面，抽卡鈕在第一屏。
+	_add_newbie_pack_card()
+	add_child(_banner(
+		"banner_gacha",
+		"emblem_gacha",
+		"裂隙祭壇・抽卡召喚",
+		"契約券池 SSR 6%・SR 20%｜5抽必SR+・15抽必SSR",
+		Color("c98bff")
+	))
+
 
 	var pool_grid := GridContainer.new()
 	pool_grid.columns = 2 if is_narrow else 4
 	pool_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pool_grid.add_theme_constant_override("h_separation", 4)
 	for pf in [["all", "綜合全池"], ["follower", "覺醒隨從"], ["skill", "極限技能"], ["gear", "永恆神裝"]]:
-		var pbtn := _button(pf[1], 36.0)
-		TAB_STYLE.apply(pbtn, gacha_pool_filter == pf[0])
+		var pbtn := _tab_button(pf[1], gacha_pool_filter == pf[0])
 		pbtn.pressed.connect(func():
 			gacha_pool_filter = pf[0]
 			refresh())
@@ -1202,27 +1437,23 @@ func _build_altar_station() -> void:
 	extra_pool_row.columns = 2 if is_narrow else 4
 	extra_pool_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	extra_pool_row.add_theme_constant_override("h_separation", 4)
-	var abyss_btn := _button("深淵暗SSS（%d/%d）" % [int(sss_sum.dark_owned), int(sss_sum.dark_total)], 36.0)
+	var abyss_btn := _tab_button("深淵暗SSS（%d/%d）" % [int(sss_sum.dark_owned), int(sss_sum.dark_total)], gacha_pool_filter == "abyss")
 	abyss_btn.name = "Pool_abyss"
-	TAB_STYLE.apply(abyss_btn, gacha_pool_filter == "abyss")
 	abyss_btn.pressed.connect(func():
 		gacha_pool_filter = "abyss"
 		refresh())
-	var cel_btn := _button("星界光SSS（%d/%d）" % [int(sss_sum.light_owned), int(sss_sum.light_total)], 36.0)
+	var cel_btn := _tab_button("星界光SSS（%d/%d）" % [int(sss_sum.light_owned), int(sss_sum.light_total)], gacha_pool_filter == "celestial")
 	cel_btn.name = "Pool_celestial"
-	TAB_STYLE.apply(cel_btn, gacha_pool_filter == "celestial")
 	cel_btn.pressed.connect(func():
 		gacha_pool_filter = "celestial"
 		refresh())
-	var junk_pet_btn := _button("廢物寵 %d/%d" % [int(pet_ad_sum.junk_pets_owned), int(pet_ad_sum.junk_pets_total)], 36.0)
+	var junk_pet_btn := _tab_button("廢物寵 %d/%d" % [int(pet_ad_sum.junk_pets_owned), int(pet_ad_sum.junk_pets_total)], gacha_pool_filter == "pet_junk")
 	junk_pet_btn.name = "Pool_pet_junk"
-	TAB_STYLE.apply(junk_pet_btn, gacha_pool_filter == "pet_junk")
 	junk_pet_btn.pressed.connect(func():
 		gacha_pool_filter = "pet_junk"
 		refresh())
-	var ad_lim_btn := _button("限定池 %d/%d" % [int(pet_ad_sum.ad_limited_owned), int(pet_ad_sum.ad_limited_total)], 36.0)
+	var ad_lim_btn := _tab_button("限定池 %d/%d" % [int(pet_ad_sum.ad_limited_owned), int(pet_ad_sum.ad_limited_total)], gacha_pool_filter == "ad_limited")
 	ad_lim_btn.name = "Pool_ad_limited"
-	TAB_STYLE.apply(ad_lim_btn, gacha_pool_filter == "ad_limited")
 	ad_lim_btn.pressed.connect(func():
 		gacha_pool_filter = "ad_limited"
 		refresh())
@@ -1298,7 +1529,7 @@ func _build_altar_station() -> void:
 			picon.custom_minimum_size = Vector2(36.0, 36.0)
 			picon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			picon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			picon.texture = EQUIP_ICONS.get_item_icon(str(item.get("category", "relic")), rarity, str(item.get("id", "")))
+			picon.texture = EQUIP_ICONS.get_item_icon_for(item)
 			prow.add_child(picon)
 			prow.add_child(_text("[%s・%s] %s\n%s" % [rarity, str(item.get("category_label", "聖物")), str(item.name), tag], 12, GACHA.rarity_color(rarity)))
 			c.add_child(prow)
@@ -1341,7 +1572,7 @@ func _build_altar_station() -> void:
 		b_icon.custom_minimum_size = Vector2(42.0, 42.0)
 		b_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		b_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		b_icon.texture = EQUIP_ICONS.get_item_icon(cat, str(def.rarity), rid)
+		b_icon.texture = EQUIP_ICONS.get_item_icon_for(def)
 		item_head.add_child(b_icon)
 		item_head.add_child(_text("[%s・%s] %s Lv.%d｜%s" % [def.rarity, GACHA.category_label(cat), def.name, lv, def.desc], 12, GACHA.rarity_color(str(def.rarity)) if equipped else Color("d8eaf5")))
 		vbox.add_child(item_head)
@@ -1372,9 +1603,8 @@ func _build_honor_station() -> void:
 	h_sub.add_theme_constant_override("separation", 6)
 	for entry in [["ads", "百倍廣告"], ["rank", "公會排行"], ["season", "賽季軌跡"]]:
 		var hk := str(entry[0])
-		var hb := _button(str(entry[1]), 42.0)
+		var hb := _tab_button(str(entry[1]), honor_sub == hk)
 		hb.name = "HonorSub_" + hk
-		TAB_STYLE.apply(hb, honor_sub == hk)
 		hb.pressed.connect(func():
 			honor_sub = hk
 			refresh())
@@ -1472,8 +1702,7 @@ func _build_honor_station() -> void:
 	var lb_tabs := HBoxContainer.new()
 	lb_tabs.add_theme_constant_override("separation", 6)
 	for entry in [["total", "累計刷怪"], ["best", "單局最高"], ["pvp", "PvP 積分"]]:
-		var b := _button(entry[1], 42.0)
-		TAB_STYLE.apply(b, leaderboard_filter == entry[0])
+		var b := _tab_button(entry[1], leaderboard_filter == entry[0])
 		b.pressed.connect(func():
 			leaderboard_filter = entry[0]
 			refresh())
@@ -1567,3 +1796,267 @@ func _on_sidescroll_feature_from_hub(target_id: String) -> void:
 			stage_launch_requested.emit(GameManager.selected_stage_id if GameManager != null else "moon")
 		_:
 			refresh()
+
+
+# ---------- R94B：世界地圖選關 ----------
+## 縮圖全用現有美術：前六關裁世界地圖上自己的浮島（座標就是關卡的 node_position），
+## 後四關用 R38 地標圖（王陵、珊瑚殿、月華樹、時輪巨門）疊在自己的地面材質上。
+const WORLD_MAP_ART := "res://assets/art/r34/world_map.png"
+const LANDMARK_ART := "res://assets/art/r38/landmarks.png"
+const WORLD_MAP_THEMES := ["rift_void", "wasteland_farm", "ember_rift", "storm_isles", "star_frost", "veil_court"]
+const LANDMARK_THUMBS := {
+	"sunken_dunes": {"cell": 0, "ground": "res://assets/art/r38/tile_desert.png"},
+	"tidal_ruins": {"cell": 2, "ground": "res://assets/art/r38/tile_coral.png"},
+	"moonbloom_grove": {"cell": 4, "ground": "res://assets/art/r36/tile_grass.png"},
+	"clockwork_forge": {"cell": 6, "ground": "res://assets/art/r38/tile_clockwork.png"},
+}
+
+
+## 遊戲裡關卡本身沒有鎖（每一關都能直接出擊）；真的會鎖的是「無盡遠征」，要通關才開。
+## 推薦＝照順序第一個還沒通關的關卡。
+static func stage_status(stage_id: String, clears: Array, stages: Array) -> Dictionary:
+	var recommended := ""
+	for st in stages:
+		if not clears.has(str(st.get("id", ""))):
+			recommended = str(st.get("id", ""))
+			break
+	var cleared := clears.has(stage_id)
+	return {"cleared": cleared, "recommended": stage_id != "" and stage_id == recommended, "endless_unlocked": cleared, "recommended_id": recommended}
+
+
+static func stage_thumb_source(stage: Dictionary) -> Dictionary:
+	var theme := str(stage.get("theme_id", ""))
+	if theme in WORLD_MAP_THEMES:
+		var tex := load(WORLD_MAP_ART) as Texture2D
+		if tex == null:
+			return {}
+		var map_size := Vector2(tex.get_width(), tex.get_height())
+		var center: Vector2 = Vector2(stage.get("node_position", Vector2(0.5, 0.5))) * map_size
+		var crop := Vector2(360.0, 270.0)
+		var origin := Vector2(clampf(center.x - crop.x * 0.5, 0.0, map_size.x - crop.x), clampf(center.y - crop.y * 0.55, 0.0, map_size.y - crop.y))
+		return {"kind": "world_map", "path": WORLD_MAP_ART, "region": Rect2(origin, crop)}
+	if LANDMARK_THUMBS.has(theme):
+		var info: Dictionary = LANDMARK_THUMBS[theme]
+		var atlas := load(LANDMARK_ART) as Texture2D
+		if atlas == null:
+			return {}
+		var cell := Vector2(atlas.get_width() / 4.0, atlas.get_height() / 2.0)
+		var index := int(info.cell)
+		return {"kind": "landmark", "path": LANDMARK_ART, "region": Rect2(Vector2(index % 4, index / 4) * cell, cell), "ground": str(info.ground)}
+	return {}
+
+
+## 縮圖先在記憶體裡縮成小圖（兩倍解析度）再顯示：直接拿 1672×941 的世界地圖縮成 84×58 會閃爍、也比較吃效能
+## （軟體繪圖量到選關頁 40～50 幀，主選單 60 幀）。每關只做一次，之後用快取。
+static var _thumb_cache: Dictionary = {}
+
+
+static func _decoded(texture: Texture2D) -> Image:
+	if texture == null:
+		return null
+	var image := texture.get_image()
+	if image == null:
+		return null
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	return image
+
+
+## 把圖裁成目標比例（取中間）再縮到目標大小。
+static func _cover(image: Image, px: Vector2i) -> Image:
+	var src := Vector2(image.get_width(), image.get_height())
+	var aspect := float(px.x) / float(px.y)
+	var crop := Vector2(src.x, src.x / aspect) if src.x / src.y < aspect else Vector2(src.y * aspect, src.y)
+	var out := image.get_region(Rect2i(Vector2i((src - crop) * 0.5), Vector2i(crop)))
+	out.resize(px.x, px.y, Image.INTERPOLATE_CUBIC)
+	return out
+
+
+static func stage_thumb_texture(stage: Dictionary, px: Vector2i) -> Texture2D:
+	var key := "%s@%dx%d" % [str(stage.get("id", "")), px.x, px.y]
+	if _thumb_cache.has(key):
+		return _thumb_cache[key]
+	var src := stage_thumb_source(stage)
+	if src.is_empty():
+		return null
+	var art := _decoded(load(str(src.path)) as Texture2D)
+	if art == null:
+		return null
+	art = art.get_region(Rect2i(src.region))
+	var out: Image
+	if str(src.kind) == "landmark":
+		var ground := _decoded(load(str(src.ground)) as Texture2D)
+		out = _cover(ground.get_region(Rect2i(0, 0, int(ground.get_width() * 0.4), int(ground.get_height() * 0.4))), px) if ground != null else Image.create(px.x, px.y, false, Image.FORMAT_RGBA8)
+		var fit := minf(float(px.x) / float(art.get_width()), float(px.y) / float(art.get_height())) * 1.15
+		var fit_size := Vector2i(maxi(1, int(art.get_width() * fit)), maxi(1, int(art.get_height() * fit)))
+		art.resize(fit_size.x, fit_size.y, Image.INTERPOLATE_CUBIC)
+		out.blend_rect(art, Rect2i(Vector2i.ZERO, fit_size), Vector2i((px.x - fit_size.x) / 2, px.y - fit_size.y))
+	else:
+		out = _cover(art, px)
+	var texture := ImageTexture.create_from_image(out)
+	_thumb_cache[key] = texture
+	return texture
+
+
+func _stage_thumb(stage: Dictionary, thumb_size: Vector2) -> Control:
+	var frame := Panel.new()
+	frame.name = "StageThumb_" + str(stage.get("id", ""))
+	frame.custom_minimum_size = thumb_size
+	frame.clip_contents = true
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var frame_style := StyleBoxFlat.new()
+	frame_style.bg_color = Color("0a1622")
+	frame_style.border_color = Color(stage.get("color", Color("6fd4ff")))
+	frame_style.set_border_width_all(1)
+	frame_style.set_corner_radius_all(6)
+	frame.add_theme_stylebox_override("panel", frame_style)
+	var src := stage_thumb_source(stage)
+	if src.is_empty():
+		return frame
+	var art_rect := TextureRect.new()
+	art_rect.name = "Art"
+	art_rect.texture = stage_thumb_texture(stage, Vector2i(thumb_size * 2.0))
+	art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	art_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(art_rect)
+	frame.set_meta("thumb_source", str(src.path))
+	frame.set_meta("thumb_region", src.region)
+	return frame
+
+
+func _tag_chip(text_value: String, color: Color) -> PanelContainer:
+	var chip := PanelContainer.new()
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(color, 0.18)
+	style.border_color = color
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 6
+	style.content_margin_right = 6
+	style.content_margin_top = 1
+	style.content_margin_bottom = 1
+	chip.add_theme_stylebox_override("panel", style)
+	var label := Label.new()
+	label.text = text_value
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", type_size("caption"))
+	label.add_theme_color_override("font_color", color.lightened(0.25))
+	chip.add_child(label)
+	return chip
+
+
+func _stage_tags(status: Dictionary) -> HFlowContainer:
+	var tags := HFlowContainer.new()
+	tags.name = "StageTags"
+	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tags.add_theme_constant_override("h_separation", 6)
+	tags.add_theme_constant_override("v_separation", 4)
+	if bool(status.recommended):
+		tags.add_child(_tag_chip("推薦", Color("ffcf5c")))
+	if bool(status.cleared):
+		tags.add_child(_tag_chip("已通關", Color("8ae0b2")))
+	# 用詞跟世界地圖一致（「無盡遠征已解鎖」「擊敗此關守關者，解鎖對應無盡地圖」）。
+	tags.add_child(_tag_chip("無盡已解鎖" if bool(status.endless_unlocked) else "通關後解鎖無盡", Color("6fd4ff") if bool(status.endless_unlocked) else Color("8fa6b8")))
+	return tags
+
+
+func _build_stage_select() -> void:
+	var stages := STAGE_CATALOG.get_stages()
+	var clears: Array = GameManager.get("campaign_clears") if GameManager != null else []
+	var cleared_count := 0
+	for st in stages:
+		if clears.has(str(st.get("id", ""))):
+			cleared_count += 1
+	var recommended_id := str(stage_status("", clears, stages).recommended_id)
+	add_child(_text("主線地圖・已通關 %d／%d" % [cleared_count, stages.size()], 14, Color("ffe38a")))
+	if recommended_id != "":
+		var rec := STAGE_CATALOG.get_stage(recommended_id)
+		var rec_card := _card(Color("ffcf5c"))
+		rec_card.name = "RecommendedStageCard"
+		var rbox := VBoxContainer.new()
+		rbox.add_theme_constant_override("separation", 6)
+		rec_card.add_child(rbox)
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 10)
+		head.add_child(_stage_thumb(rec, STAGE_THUMB_SIZE * (1.25 if _tier_name != "desktop" else 1.0)))
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 2)
+		col.add_child(_text("推薦出擊：%s" % str(rec.get("name", "")), 15, Color("ffe38a")))
+		col.add_child(_text("守關：%s・難度 %d" % [str(rec.get("boss_name", "")), int(rec.get("difficulty", 1))], 12, Color("d8eaf5")))
+		col.add_child(_text(str(rec.get("description", "")), 12, Color("b9d3e3")))
+		head.add_child(col)
+		rbox.add_child(head)
+		var go := _button("出擊「%s」" % str(rec.get("name", "")), 46.0)
+		go.name = "RecommendedStartBtn"
+		go.pressed.connect(func(): stage_launch_requested.emit(recommended_id))
+		rbox.add_child(go)
+		add_child(rec_card)
+	var list := VBoxContainer.new()
+	list.name = "StageSelectList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	for st in stages:
+		var sid := str(st.get("id", "moon"))
+		var status := stage_status(sid, clears, stages)
+		var accent: Color = Color(st.get("color", Color("6fd4ff")))
+		var card := _card(Color("ffcf5c") if bool(status.recommended) else (Color("8ae0b2") if bool(status.cleared) else accent.darkened(0.25)))
+		card.name = "StageCard_" + sid
+		card.set_meta("stage_status", status)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		# 左邊一欄：縮圖＋出擊鈕；右邊一欄：名稱、標示、說明、守關者。文字欄寬一點，說明兩行就放得下。
+		var side := VBoxContainer.new()
+		side.add_theme_constant_override("separation", 4)
+		side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		side.add_child(_stage_thumb(st, STAGE_THUMB_SIZE))
+		row.add_child(side)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 2)
+		var title := _text("%d. %s" % [int(st.get("difficulty", 1)), str(st.get("name", sid))], 14, Color("ffffff"))
+		title.name = "StageName"
+		col.add_child(title)
+		col.add_child(_stage_tags(status))
+		var desc := _text(str(st.get("description", "")), 12, Color("b9d3e3"))
+		desc.name = "StageDescription"
+		col.add_child(desc)
+		var boss := _text("守關：%s" % str(st.get("boss_name", "")), 12, Color("9fc3da"))
+		boss.name = "StageBoss"
+		col.add_child(boss)
+		row.add_child(col)
+		var go := _button("出擊", 44.0)
+		go.name = "StartMap_" + sid
+		go.custom_minimum_size.x = STAGE_THUMB_SIZE.x
+		go.pressed.connect(func(): stage_launch_requested.emit(sid))
+		side.add_child(go)
+		list.add_child(card)
+	add_child(list)
+
+
+## R94B：新手大禮包卡（抽卡頁排在「單抽／十連」下面；突破頁照舊放最上面）。
+func _add_newbie_pack_card() -> void:
+	if MetaProgress.newbie_pack_claimed:
+		return
+	var nb := _card(Color("ffcf5c"))
+	nb.name = "NewbiePackBanner"
+	var nbox := VBoxContainer.new()
+	nbox.add_theme_constant_override("separation", 4)
+	nb.add_child(nbox)
+	nbox.add_child(_text("★ %s ★" % str(QUEST_CAMPAIGN.NEWBIE_PACK.name), 15, Color("ffe38a")))
+	nbox.add_child(_text(str(QUEST_CAMPAIGN.NEWBIE_PACK.desc), 12, Color("e6f4ff")))
+	var nbtn := _button("一鍵領取 100 抽新手大禮包！", 44.0)
+	nbtn.name = "ClaimNewbie100Pack"
+	nbtn.pressed.connect(func():
+		var res := MetaProgress.claim_newbie_100_pack()
+		if bool(res.get("ok", false)):
+			last_action_note = "新手百抽大禮包已入袋！獲得 100 張契約券＋1,000 殘響＋10 鍛造核心！"
+		refresh())
+	nbox.add_child(nbtn)
+	add_child(nb)

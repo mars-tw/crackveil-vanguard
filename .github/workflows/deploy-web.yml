@@ -303,6 +303,9 @@ jobs:
           node tools/test_r32_loading_recovery.mjs
           node tools/test_r36_webgl_state_cache.cjs
           node tools/test_r41_mobile_startup.cjs
+          CV_QA_PROFILE=content_r94b_menu_panels "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94b_menu_panels_test.gd
+          CV_QA_PROFILE=content_r94b_world_select "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94b_world_select_test.gd
+          CV_QA_PROFILE=content_r94b_gacha_reward "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94b_gacha_reward_test.gd
 
       - name: Inject build date
         shell: bash

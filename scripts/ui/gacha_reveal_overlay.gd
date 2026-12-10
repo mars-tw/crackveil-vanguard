@@ -18,6 +18,19 @@ var _cards_grid: GridContainer
 var _cards_scroll: ScrollContainer
 var _action_btn: Button
 var _card_nodes: Array[Control] = []
+## R94B：抽到寵物（小廢物寵物、限定神寵）時，卡片出現前先播一段寵物揭曉：光柱、放射光、粒子、
+## 剪影轉亮、名牌與星數。有逐幀動畫的寵物（限定神寵對應的英雄）播真幀；只有靜態圖的不做整張圖縮放冒充動作。
+const PET_STAGE_SECONDS := 1.5
+var _spotlight: Dictionary = {}
+var _pet_stage: Control
+var _pet_portrait: TextureRect
+var _pet_rays: Control
+var _pet_beam: ColorRect
+var _pet_sparks: CPUParticles2D
+var _pet_plate: Label
+var _pet_frames: SpriteFrames
+var _pet_frame_index := 0
+var _pet_frame_clock := 0.0
 
 static func present(tree: SceneTree, results: Array, note: String = "") -> CanvasLayer:
 	if tree == null or tree.root == null or results.is_empty():
@@ -151,7 +164,8 @@ func _ready() -> void:
 		icon_rect.custom_minimum_size = Vector2(44.0, 44.0)
 		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon_rect.texture = EQUIP_ICONS.get_item_icon(str(item.get("category", "relic")), r, str(item.get("id", "")))
+		# R94B：每張卡用自己的圖（原本小廢物與小廢物寵物全是同一張綠色小怪頭，手 072）。
+		icon_rect.texture = EQUIP_ICONS.get_item_icon_for(item)
 		row.add_child(icon_rect)
 		var lbl := Label.new()
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -182,6 +196,9 @@ func _ready() -> void:
 	# R93.2：第一次排版時標題（自動換行）還沒有寬度，會被算成很多行，整欄被撐得比畫面高，
 	# 之後不會自己縮回去：橫向十連抽第 10 張卡被切掉、「收下全部」按鈕跑到畫面外。等一格再排一次。
 	call_deferred("_apply_layout")
+	_spotlight = _pick_spotlight_pet()
+	if not _spotlight.is_empty():
+		_build_pet_stage(_spotlight)
 	_play_summon_sequence(best_r)
 
 
@@ -213,7 +230,8 @@ func _process(delta: float) -> void:
 	if _revealed_all:
 		return
 	_failsafe_timer += delta
-	if _failsafe_timer >= 1.6:
+	_advance_pet_frames(delta)
+	if _failsafe_timer >= 1.6 + (PET_STAGE_SECONDS if not _spotlight.is_empty() else 0.0):
 		_finish_reveal()
 
 func _play_summon_sequence(best_r: String) -> void:
@@ -236,6 +254,9 @@ func _play_summon_sequence(best_r: String) -> void:
 			_play_sfx("gacha_sr", -3.0)
 		else:
 			_play_sfx("gacha_open", -4.0)
+		if not _spotlight.is_empty():
+			_play_pet_stage()
+			return
 		_reveal_cards_staggered())
 
 func _reveal_cards_staggered() -> void:
@@ -264,6 +285,8 @@ func _finish_reveal() -> void:
 	_active_tween = null
 	if is_instance_valid(_portal_ring):
 		_portal_ring.visible = false
+	if is_instance_valid(_pet_stage):
+		_pet_stage.visible = false
 	if is_instance_valid(_cards_scroll):
 		_cards_scroll.visible = true
 	for node in _card_nodes:
@@ -283,3 +306,192 @@ func _on_action_pressed() -> void:
 	if Time.get_ticks_msec() < _close_unlock_msec:
 		return
 	queue_free()
+
+
+# ---------- R94B：寵物揭曉 ----------
+const RARITY_ORDER := {"N": 1, "R": 2, "SR": 3, "SSR": 4, "SSS": 5}
+
+
+## 這次抽到的寵物裡稀有度最高的一隻（沒有寵物回傳空字典）。新寵物、SR 以上、局內召喚的寵物才播揭曉；
+## 重複的 N／R 小廢物寵物只在卡片上顯示「升星」，不每次都擋一下。
+func _pick_spotlight_pet() -> Dictionary:
+	var best: Dictionary = {}
+	for item in _results:
+		if not EQUIP_ICONS.is_pet_item(item):
+			continue
+		var worth := bool(item.get("is_new", false)) or str(item.get("rarity", "N")) in ["SR", "SSR", "SSS"] or str(item.get("pet_id", "")) != ""
+		if not worth:
+			continue
+		if best.is_empty() or int(RARITY_ORDER.get(str(item.get("rarity", "N")), 1)) > int(RARITY_ORDER.get(str(best.get("rarity", "N")), 1)):
+			best = item
+	return best
+
+
+class PetRays extends Control:
+	var color := Color.WHITE
+	var spin := 0.0
+	var strength := 0.0
+
+	func _draw() -> void:
+		var center := size * 0.5
+		var radius := minf(size.x, size.y) * 0.5
+		for i in range(12):
+			var angle := spin + TAU * float(i) / 12.0
+			var half := 0.11
+			var points := PackedVector2Array([center, center + Vector2.from_angle(angle - half) * radius, center + Vector2.from_angle(angle + half) * radius])
+			draw_colored_polygon(points, Color(color, 0.16 * strength))
+		draw_circle(center, radius * 0.42, Color(color, 0.22 * strength))
+
+
+func _build_pet_stage(item: Dictionary) -> void:
+	var rarity := str(item.get("rarity", "N"))
+	var accent := GACHA.rarity_color(rarity)
+	_pet_stage = Control.new()
+	_pet_stage.name = "PetRevealStage"
+	_pet_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pet_stage.visible = false
+	_root_ctrl.add_child(_pet_stage)
+	var veil := ColorRect.new()
+	veil.name = "PetRevealVeil"
+	veil.color = Color(0.015, 0.03, 0.07, 0.96)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pet_stage.add_child(veil)
+	_pet_beam = ColorRect.new()
+	_pet_beam.name = "PetRevealBeam"
+	_pet_beam.color = Color(accent, 0.0)
+	_pet_beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pet_stage.add_child(_pet_beam)
+	var rays := PetRays.new()
+	rays.name = "PetRevealRays"
+	rays.color = accent
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pet_rays = rays
+	_pet_stage.add_child(rays)
+	_pet_sparks = CPUParticles2D.new()
+	_pet_sparks.name = "PetRevealSparks"
+	_pet_sparks.emitting = false
+	_pet_sparks.one_shot = true
+	_pet_sparks.explosiveness = 0.85
+	_pet_sparks.amount = 36
+	_pet_sparks.lifetime = 0.9
+	_pet_sparks.direction = Vector2.UP
+	_pet_sparks.spread = 180.0
+	_pet_sparks.initial_velocity_min = 90.0
+	_pet_sparks.initial_velocity_max = 220.0
+	_pet_sparks.gravity = Vector2(0.0, 160.0)
+	_pet_sparks.scale_amount_min = 2.0
+	_pet_sparks.scale_amount_max = 4.0
+	_pet_sparks.color = accent.lightened(0.3)
+	_pet_stage.add_child(_pet_sparks)
+	_pet_portrait = TextureRect.new()
+	_pet_portrait.name = "PetRevealPortrait"
+	_pet_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pet_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pet_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_pet_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_pet_frames = EQUIP_ICONS.get_item_frames(item)
+	if _pet_frames != null and _pet_frames.has_animation(&"idle") and _pet_frames.get_frame_count(&"idle") > 0:
+		_pet_portrait.texture = _pet_frames.get_frame_texture(&"idle", 0)
+	else:
+		_pet_frames = null
+		_pet_portrait.texture = EQUIP_ICONS.get_item_icon_for(item)
+	# 先是一團剪影（黑色、看不出是誰），揭曉時才轉成原色。
+	_pet_portrait.modulate = Color(0.0, 0.0, 0.0, 0.0)
+	_pet_stage.add_child(_pet_portrait)
+	_pet_plate = Label.new()
+	_pet_plate.name = "PetRevealName"
+	_pet_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pet_plate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pet_plate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var stars := clampi(int(item.get("level", 1)), 1, 5)
+	_pet_plate.text = "%s\n%s\n%s" % ["新夥伴" if bool(item.get("is_new", false)) else "寵物升星", str(item.get("name", "")), "★".repeat(stars)]
+	_pet_plate.add_theme_font_size_override("font_size", 22)
+	_pet_plate.add_theme_color_override("font_color", accent.lightened(0.2))
+	_pet_plate.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	_pet_plate.add_theme_constant_override("outline_size", 4)
+	_pet_plate.modulate.a = 0.0
+	_pet_stage.add_child(_pet_plate)
+	_layout_pet_stage()
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_layout_pet_stage):
+		get_viewport().size_changed.connect(_layout_pet_stage)
+
+
+func _layout_pet_stage() -> void:
+	if not is_instance_valid(_pet_stage) or not is_instance_valid(_root_ctrl):
+		return
+	var area := _root_ctrl.size if _root_ctrl.size.x > 1.0 else (get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(393.0, 852.0))
+	_pet_stage.position = Vector2.ZERO
+	_pet_stage.size = area
+	var side := clampf(minf(area.x, area.y) * 0.46, 150.0, 360.0)
+	var center := Vector2(area.x * 0.5, area.y * 0.42)
+	_pet_beam.size = Vector2(side * 0.62, area.y)
+	_pet_beam.position = Vector2(center.x - _pet_beam.size.x * 0.5, 0.0)
+	_pet_rays.size = Vector2.ONE * side * 1.9
+	_pet_rays.position = center - _pet_rays.size * 0.5
+	_pet_portrait.size = Vector2.ONE * side
+	_pet_portrait.position = center - _pet_portrait.size * 0.5
+	_pet_sparks.position = center
+	_pet_plate.size = Vector2(minf(area.x - 32.0, 420.0), 0.0)
+	_pet_plate.position = Vector2(center.x - _pet_plate.size.x * 0.5, center.y + side * 0.58)
+
+
+func _play_pet_stage() -> void:
+	if _revealed_all or not is_instance_valid(_pet_stage):
+		_reveal_cards_staggered()
+		return
+	_pet_stage.visible = true
+	_layout_pet_stage()
+	var rarity := str(_spotlight.get("rarity", "N"))
+	_play_sfx("gacha_ssr" if rarity in ["SSS", "SSR"] else ("gacha_sr" if rarity == "SR" else "gacha_open"), -3.0)
+	if _active_tween != null and _active_tween.is_valid():
+		_active_tween.kill()
+	var tw := create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_active_tween = tw
+	var accent := GACHA.rarity_color(rarity)
+	# 1. 光柱亮起、剪影浮現
+	tw.tween_property(_pet_beam, "color", Color(accent, 0.30), 0.25)
+	tw.parallel().tween_property(_pet_portrait, "modulate", Color(0.0, 0.0, 0.0, 1.0), 0.25)
+	tw.parallel().tween_method(_set_ray_strength, 0.0, 0.6, 0.25)
+	# 2. 粒子迸開、剪影轉成原色、放射光轉一圈
+	tw.tween_callback(func():
+		if is_instance_valid(_pet_sparks):
+			_pet_sparks.restart()
+			_pet_sparks.emitting = true)
+	tw.tween_property(_pet_portrait, "modulate", Color.WHITE, 0.45).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_method(_set_ray_strength, 0.6, 1.0, 0.45)
+	tw.parallel().tween_method(_set_ray_spin, 0.0, PI * 0.5, 1.1)
+	# 3. 名牌與星數淡入
+	tw.parallel().tween_property(_pet_plate, "modulate:a", 1.0, 0.3).set_delay(0.3)
+	tw.tween_interval(0.45)
+	tw.tween_callback(func():
+		if _revealed_all:
+			return
+		if is_instance_valid(_pet_stage):
+			_pet_stage.visible = false
+		_reveal_cards_staggered())
+
+
+func _set_ray_strength(value: float) -> void:
+	if is_instance_valid(_pet_rays):
+		(_pet_rays as PetRays).strength = value
+		_pet_rays.queue_redraw()
+
+
+func _set_ray_spin(value: float) -> void:
+	if is_instance_valid(_pet_rays):
+		(_pet_rays as PetRays).spin = value
+		_pet_rays.queue_redraw()
+
+
+## 有逐幀動畫的寵物照它自己的待機幀數與速度換幀（真幀，不是整張圖晃動）。
+func _advance_pet_frames(delta: float) -> void:
+	if _pet_frames == null or not is_instance_valid(_pet_portrait) or not is_instance_valid(_pet_stage) or not _pet_stage.visible:
+		return
+	var fps := maxf(1.0, _pet_frames.get_animation_speed(&"idle"))
+	_pet_frame_clock += delta
+	while _pet_frame_clock >= 1.0 / fps:
+		_pet_frame_clock -= 1.0 / fps
+		_pet_frame_index = (_pet_frame_index + 1) % _pet_frames.get_frame_count(&"idle")
+		_pet_portrait.texture = _pet_frames.get_frame_texture(&"idle", _pet_frame_index)
