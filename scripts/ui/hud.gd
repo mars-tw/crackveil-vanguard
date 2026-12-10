@@ -1151,6 +1151,16 @@ func _build_pause_settings_page() -> void:
 	pause_guide_button.pressed.connect(_on_rewatch_guide_pressed)
 	tool_row.add_child(pause_guide_button)
 
+	# R94 A2（A2 線加的最小一段）：手機震動開關，和主選單設定同步（PlayerSettings.haptics_enabled）。
+	# 放在設定頁最後：放進上面的勾選格會把「高對比」「介面大小」擠出橫拿的第一屏（R14 檢查）。
+	var pause_haptics_check := CheckBox.new()
+	pause_haptics_check.name = "PauseHapticsCheck"
+	pause_haptics_check.text = "手機震動"
+	pause_haptics_check.toggled.connect(func(value: bool) -> void:
+		if not syncing_settings_controls and PlayerSettings != null and PlayerSettings.has_method("set_haptics_enabled"):
+			PlayerSettings.set_haptics_enabled(value))
+	pause_settings_page.add_child(pause_haptics_check)
+
 
 func _build_pause_achievements_page() -> void:
 	pause_achievements_page = VBoxContainer.new()
@@ -3818,6 +3828,10 @@ func _sync_settings_controls() -> void:
 	if PlayerSettings == null:
 		return
 	syncing_settings_controls = true
+	# R94 A2（A2 線加的最小一段）：手機震動開關同步。
+	var pause_haptics_check := pause_settings_page.get_node_or_null("PauseHapticsCheck") as CheckBox if pause_settings_page != null else null
+	if pause_haptics_check != null:
+		pause_haptics_check.button_pressed = bool(PlayerSettings.get("haptics_enabled"))
 	if pause_damage_numbers_check != null:
 		pause_damage_numbers_check.button_pressed = bool(PlayerSettings.get("damage_numbers_enabled"))
 	if pause_screen_shake_check != null:

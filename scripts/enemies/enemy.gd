@@ -1701,6 +1701,17 @@ static func _shared_hit_flash_material() -> ShaderMaterial:
 		_hit_flash_material = ShaderMaterial.new()
 		_hit_flash_material.shader = flash_shader
 	return _hit_flash_material
+# R94 A2：敵人的逐幀動畫一律掛同一個「敵方辨識」材質（紅橘外框、暗部提亮、灰色部位偏暖），
+# 在藍灰地板上和隊員（青圈）、隊長（金圈）分得開。全部敵人共用一個 static 材質：
+# 物件池重生不重建、不重編譯，同一張圖集的敵人仍能合批。外框只取同一格（128px）裡的像素，
+# 所以只掛在圖集幀上；缺幀時的備用靜態圖（錯誤標記）不掛。
+const READABILITY_SHADER := preload("res://scripts/shaders/enemy_readability.gdshader")
+static var _readability_material: ShaderMaterial = null
+static func shared_readability_material() -> ShaderMaterial:
+	if _readability_material == null:
+		_readability_material = ShaderMaterial.new()
+		_readability_material.shader = READABILITY_SHADER
+	return _readability_material
 func hit_flash_color() -> Color:
 	var ratio := clampf(hit_flash_timer / HIT_FLASH_DURATION, 0.0, 1.0)
 	return Color.WHITE.lerp(Color(2.2, 2.15, 2.0, 1.0), pow(ratio, 0.65))
@@ -2119,6 +2130,7 @@ func _ensure_visual_nodes() -> void:
 		add_child(animated_sprite)
 	animated_sprite.centered = true
 	animated_sprite.z_index = 0
+	animated_sprite.material = shared_readability_material()
 	animated_sprite.position = Vector2.ZERO
 	animated_sprite.rotation = 0.0
 	# Enemy frames are advanced by EntityFactory's shared 50 ms ticker.  Keeping

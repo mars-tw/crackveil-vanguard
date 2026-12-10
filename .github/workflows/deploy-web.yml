@@ -107,6 +107,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/check_sprite_luminance.py
+          # R94 A2: the atlases the game really draws (r35/r38); enemies as rendered in battle.
+          python3 tools/check_sprite_luminance.py --runtime
 
       - name: Check archived provenance and current release assets
         shell: bash
@@ -306,6 +308,13 @@ jobs:
           CV_QA_PROFILE=content_r94b_menu_panels "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94b_menu_panels_test.gd
           CV_QA_PROFILE=content_r94b_world_select "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94b_world_select_test.gd
           CV_QA_PROFILE=content_r94b_gacha_reward "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94b_gacha_reward_test.gd
+          CV_QA_PROFILE=content_r94a2_readability "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94a2_readability_test.gd
+          CV_QA_PROFILE=content_r94a2_camera "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94a2_camera_test.gd
+          CV_QA_PROFILE=content_r94a2_level_hp "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94a2_level_hp_test.gd
+          CV_QA_PROFILE=content_r94a2_ad_claim "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94a2_ad_claim_test.gd
+          CV_QA_PROFILE=content_r94a2_summon_cards "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94a2_summon_cards_test.gd
+          CV_QA_PROFILE=content_r94a2_haptics "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94a2_haptics_test.gd
+          CV_QA_PROFILE=content_r94a2_resume_hp "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94a2_resume_hp_test.gd
 
       - name: Inject build date
         shell: bash

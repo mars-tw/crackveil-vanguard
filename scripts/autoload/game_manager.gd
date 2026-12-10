@@ -896,7 +896,11 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 		elapsed_time = maxf(0.0, float(snap.get("elapsed_time", 0.0)))
 		var snap_hp := float(snap.get("hp", 0.0))
 		if snap_hp > 0.0 and player != null and is_instance_valid(player):
-			player.current_hp = clampf(snap_hp, 1.0, float(player.max_hp))
+			# R94 A2（A2 線加的最小一段）：上限也一起還原（含局內升級與等級血量），不再被重設後的上限夾掉。
+			if player.has_method("restore_run_hp"):
+				player.restore_run_hp(snap_hp, float(snap.get("max_hp", 0.0)))
+			else:
+				player.current_hp = clampf(snap_hp, 1.0, float(player.max_hp))
 		queue_toast("已恢復存檔進度：Lv.%d・擊殺 %d" % [level, kills])
 	_schedule_survival_achievement_timer(run_token)
 
