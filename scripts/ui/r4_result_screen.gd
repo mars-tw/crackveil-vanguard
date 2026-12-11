@@ -502,6 +502,14 @@ func _refresh() -> void:
 		var lines := summary_label.text.split("\n")
 		lines.insert(2, badges)
 		summary_label.text = "\n".join(lines)
+	if victory:
+		var route_text := str(displayed_summary.get("clear_route_text", ""))
+		if route_text != "":
+			var bonus_gold := int(displayed_summary.get("seal_bonus_gold", 0))
+			var route_line := "過關：%s" % route_text
+			if bonus_gold > 0:
+				route_line += "・封隙金幣 +%d" % bonus_gold
+			summary_label.text += "\n" + route_line
 	var rotation: Dictionary = displayed_summary.get("endless_rotation", {})
 	if not rotation.is_empty():
 		# R51: the endless result names the wave reached and splits the kills.

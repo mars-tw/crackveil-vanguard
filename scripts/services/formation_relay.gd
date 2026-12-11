@@ -171,21 +171,8 @@ func distance_meters() -> int:
 	return maxi(1, roundi(GameManager.player.global_position.distance_to(anchor) / UNITS_PER_METER))
 
 static func pulse_seal_haptic() -> bool:
-	if not ResourceLoader.exists(HAPTICS_PATH):
-		return false
-	var haptics: Script = load(HAPTICS_PATH)
-	if haptics == null:
-		return false
-	for method in haptics.get_script_method_list():
-		if str(method.get("name", "")) == "pulse" and int(method.get("flags", 0)) & METHOD_FLAG_STATIC:
-			haptics.call("pulse", "seal")
-			return true
-	var tree := Engine.get_main_loop() as SceneTree
-	var node: Node = tree.root.get_node_or_null("Haptics") if tree != null else null
-	if node != null and node.has_method("pulse"):
-		node.call("pulse", "seal")
-		return true
-	return false
+	Haptics.pulse("seal")
+	return true
 
 func required_formation() -> String:
 	if is_instance_valid(pressure):
