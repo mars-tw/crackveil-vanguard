@@ -107,6 +107,85 @@ const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 const LINES := preload("res://scripts/vfx/combat_lines.gd")
 var guides_wait := false
 var pointer_marks := {}
+# R94：第一次封隙的帶領步驟（新存檔的第一道封隙）。地面箭頭、發光圈、白話說明；
+# 只要隊長站上去 GUIDE_HOLD 秒就完成（不看陣形、不需隊友、不扣血）。完成後記在 first_run_flags.gd。
+const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
+const STAGE_FINALE := preload("res://scripts/services/stage_finale.gd")
+const GUIDE_RADIUS := 84.0
+const GUIDE_HOLD := 2.0
+const GUIDE_SHIELD_MAX := 40.0
+const GUIDE_LINE := "走到發光的圈裡，隊友會跟上"
+var guide_started_at := -1.0
+var guide_hold := 0.0
+var guide_completed_at := -1.0
+var guide_time := 0.0
+# R94：封隙完成的震動由 A2 線的 haptics.gd 提供；檔案不在時不呼叫。
+const HAPTICS_PATH := "res://scripts/services/haptics.gd"
+# R94：封隙標記的距離（世界單位換成公尺）。
+const UNITS_PER_METER := 40.0
+
+func guide_mode() -> bool:
+	return step == 0 and not completed and GameManager.run_mode == "campaign" and not FIRST_RUN_FLAGS.is_done(FIRST_RUN_FLAGS.SEAL_GUIDE)
+
+func guide_open_time() -> float:
+	return float(OPEN_TIMES[0]) - LESSON_LEAD
+
+func guide_active() -> bool:
+	return guide_mode() and GameManager.elapsed_time >= guide_open_time()
+
+# 帶領期間敵人不會站進發光圈裡（最多 GUIDE_SHIELD_MAX 秒），站上去的那 2 秒不會被圍住；
+# 隊長照常會受傷（不像 R52 教學那樣無敵），其他戰鬥規則不變。
+func guide_shield_active() -> bool:
+	return guide_active() and GameManager.elapsed_time < maxf(guide_started_at, guide_open_time()) + GUIDE_SHIELD_MAX
+
+const GUIDE_CLEAR_RADIUS := GUIDE_RADIUS + 40.0
+func _keep_guide_clear() -> void:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not (enemy is Node2D) or not is_instance_valid(enemy) or enemy.get("is_active") == false or enemy.get("is_boss") == true:
+			continue
+		var body := enemy as Node2D
+		var offset: Vector2 = body.global_position - anchor
+		if offset.length() < GUIDE_CLEAR_RADIUS:
+			var away: Vector2 = offset.normalized() if offset.length() > 0.5 else Vector2.RIGHT.rotated(float(body.get_instance_id() % 628) / 100.0)
+			body.global_position = anchor + away * GUIDE_CLEAR_RADIUS
+
+func guide_on_seal() -> bool:
+	return is_instance_valid(GameManager.player) and GameManager.player.global_position.distance_to(anchor) <= GUIDE_RADIUS
+
+func guide_second_line() -> String:
+	if guide_on_seal():
+		return "站好了・再 %d 秒完成" % maxi(1, ceili(GUIDE_HOLD - guide_hold))
+	return "跟著地上的箭頭走・站上去 %d 秒就完成" % int(GUIDE_HOLD)
+
+func guide_probe() -> Dictionary:
+	return {"mode": guide_mode(), "active": guide_active(), "shield": guide_shield_active(), "hold": guide_hold, "started_at": guide_started_at, "completed_at": guide_completed_at, "on_seal": guide_on_seal(), "radius": GUIDE_RADIUS}
+
+# R94：第一道封隙的位置。直拿時放在隊長上方（原本 +140 在右邊，正好落在右側按鈕列旁，
+# 一走動就跑到下方按鈕區）；橫拿照舊放在右邊。
+static func first_seal_offset(layout: Vector2) -> Vector2:
+	return Vector2(-30, -150) if layout.y > layout.x else Vector2(140, 0)
+
+func distance_meters() -> int:
+	if not is_instance_valid(GameManager.player):
+		return 0
+	return maxi(1, roundi(GameManager.player.global_position.distance_to(anchor) / UNITS_PER_METER))
+
+static func pulse_seal_haptic() -> bool:
+	if not ResourceLoader.exists(HAPTICS_PATH):
+		return false
+	var haptics: Script = load(HAPTICS_PATH)
+	if haptics == null:
+		return false
+	for method in haptics.get_script_method_list():
+		if str(method.get("name", "")) == "pulse" and int(method.get("flags", 0)) & METHOD_FLAG_STATIC:
+			haptics.call("pulse", "seal")
+			return true
+	var tree := Engine.get_main_loop() as SceneTree
+	var node: Node = tree.root.get_node_or_null("Haptics") if tree != null else null
+	if node != null and node.has_method("pulse"):
+		node.call("pulse", "seal")
+		return true
+	return false
 
 func required_formation() -> String:
 	if is_instance_valid(pressure):
@@ -228,11 +307,15 @@ func consequence_text(result: Dictionary) -> String:
 	return "%s才能封隙・%s" % [accepted_text(),switch_hint()]
 
 func is_open() -> bool:
+	if guide_mode():
+		return GameManager.elapsed_time >= guide_open_time()
 	return not completed and GameManager.elapsed_time >= OPEN_TIMES[mini(step,2)]
 
 # R52: 封隙上 counts what the ground shows: the captain on the seal's centre
 # and the members lit in their spots around it (see on_seal).
 func marker_text() -> String:
+	if guide_active():
+		return "第 1 道・隊長站上去就好"
 	return "第 %d 道・%s" % [mini(step+1,3), "完成" if completed else "反噬" if wrong_timer > 0 else "封隙上 %d 人・需 %d" % [on_seal, SEAL_NEED]]
 
 # R52: real seconds still to stand for the held formation (the seal only fills
@@ -249,14 +332,17 @@ func seal_counting() -> bool:
 # R52: where to stand, how many, how long, for the bar's second line between
 # attacks. The seconds count only between attacks; the bar says so.
 func seal_task_text() -> String:
-	var gap := "攻勢間隙・" if is_instance_valid(pressure) and pressure.started and pressure.phase == "recovery" else ""
+	# R94：白話：攻擊空檔、發光的圈（原本「攻勢間隙・隊長走進封隙中心」）。
+	var gap := "攻擊空檔・" if is_instance_valid(pressure) and pressure.started and pressure.phase == "recovery" else ""
 	if not captain_on:
-		return "%s隊長走進封隙中心，站滿 %d 秒" % [gap, seal_seconds_left()]
+		return "%s隊長走進發光的圈，站滿 %d 秒" % [gap, seal_seconds_left()]
 	if settled < SEAL_NEED - 1:
 		return "%s隊員還差 %d 人站好・站滿 %d 秒" % [gap, SEAL_NEED - 1 - settled, seal_seconds_left()]
 	return "%s封隙中・再站 %d 秒" % [gap, seal_seconds_left()]
 
 func next_action() -> String:
+	if guide_active():
+		return guide_second_line()
 	if not is_open():
 		return "封隙 %d 秒後開啟" % ceili(OPEN_TIMES[mini(step,2)]-GameManager.elapsed_time)
 	if wrong_timer > 0:
@@ -303,8 +389,6 @@ static func link_crosses_text(link: PackedVector2Array, unit: float, text_areas:
 		return false
 	var a: Vector2 = link[0] * unit
 	var b: Vector2 = link[1] * unit
-	if a.distance_to(b) <= 40.0:
-		return false
 	b = b.move_toward(a, 40.0)
 	for area in text_areas:
 		if segment_hits_rect(a, b, area.grow(3.0)):
@@ -334,7 +418,7 @@ static func marker_hits_text(pixel_rect: Rect2, text_areas: Array[Rect2]) -> boo
 # LESSON_SECONDS whatever else the top bar shows; this is also the fallback
 # start for a pressure begun elsewhere (QA fixtures), as in R49.
 func first_seal_lesson() -> String:
-	if completed or not is_instance_valid(pressure) or not pressure.started:
+	if completed or guide_mode() or not is_instance_valid(pressure) or not pressure.started:
 		return ""
 	if not is_open() and lesson_until < 0.0:
 		return ""
@@ -505,6 +589,10 @@ func _update_label() -> void:
 	for key in ["notice","combo","minimap"]:
 		if rect.intersects(reserved[key]):
 			y = maxf(y,reserved[key].end.y+5)
+	# R94：提示框讓開任務列時會比排給它的位置高（R93.5），照它實際的位置再往下讓。
+	var toast := _hud_node(marker_label.get_parent(), "ToastPanel")
+	if toast != null and toast.is_visible_in_tree() and Rect2(x, y, width, 30).intersects(toast.get_global_rect()):
+		y = toast.get_global_rect().end.y + 5.0
 	var formation_button_rect := Rect2()
 	var formation_button := marker_label.get_parent().get_node_or_null("FormationButton") as Control
 	if is_instance_valid(formation_button) and formation_button.is_visible_in_tree():
@@ -567,6 +655,13 @@ func _update_label() -> void:
 	if not CLARITY.r50_layout and link.size() == 2:
 		var crossed := other_text.duplicate()
 		crossed.append_array(CLARITY.name_plate_rects(self))
+		var plbl := str(pointer_marks.get("label", ""))
+		if plbl != "":
+			var pat: Vector2 = pointer_marks.get("label_at", Vector2.ZERO)
+			var pw: float = float(pointer_marks.get("label_width", 0.0))
+			var px: float = pat.x - pw if bool(pointer_marks.get("label_right", false)) else pat.x
+			var pxf := get_viewport().get_canvas_transform() * get_global_transform()
+			crossed.append(pxf * Rect2(Vector2(px, pat.y - 15.0), Vector2(pw, 19.0)))
 		if link_crosses_text(link, scale_factor, crossed):
 			marker_link = PackedVector2Array()
 	marker_label.text = marker_text()
@@ -593,7 +688,7 @@ func _update_label() -> void:
 
 
 func _ready() -> void:
-	anchor = GameManager.player.global_position + Vector2(140, 0) if is_instance_valid(GameManager.player) else Vector2.ZERO
+	anchor = GameManager.player.global_position + first_seal_offset(MobileTuning.ui_layout_size(get_viewport_rect().size)) if is_instance_valid(GameManager.player) else Vector2.ZERO
 	z_index = CLARITY.ground_z()
 	pressure = preload("res://scripts/services/encounter_pressure.gd").new()
 	add_child(pressure)
@@ -743,6 +838,11 @@ func advance(delta: float) -> void:
 	_report_wave_results()
 	if lesson_shield_active():
 		_keep_lesson_clear(captain)
+	if guide_mode():
+		if guide_shield_active():
+			_keep_guide_clear()
+		_advance_guide(delta, captain)
+		return
 	if not is_open():
 		hold = 0
 		# R51: the first-ever seal wave warns LESSON_LEAD early, with the lesson.
@@ -808,6 +908,28 @@ func advance(delta: float) -> void:
 		return
 	if step==2 and GameManager.elapsed_time<90.0:
 		return
+	_complete_seal(squad)
+
+# R94：帶領步驟：隊長站進發光圈 GUIDE_HOLD 秒就完成第一道封隙。
+func _advance_guide(delta: float, captain: Node2D) -> void:
+	hold = 0.0
+	if GameManager.elapsed_time < guide_open_time():
+		return
+	guide_time += maxf(0.0, delta)
+	if guide_started_at < 0.0:
+		guide_started_at = GameManager.elapsed_time
+		_refresh_hud_bar()
+	if captain.global_position.distance_to(anchor) > GUIDE_RADIUS:
+		return
+	guide_hold += maxf(0.0, delta)
+	if guide_hold < GUIDE_HOLD:
+		return
+	guide_completed_at = GameManager.elapsed_time
+	FIRST_RUN_FLAGS.mark_done(FIRST_RUN_FLAGS.SEAL_GUIDE)
+	_complete_seal(GameManager.squad_manager)
+	_refresh_hud_bar()
+
+func _complete_seal(squad: Node) -> void:
 	history.append({"formation": squad.get_formation_id(), "pressure":pressure.kind,"cycles":pressure.cycles,"time": GameManager.elapsed_time, "followers": settled})
 	counter_timer = GameManager.STARTING_BUILD.counter_seconds(GameManager.active_starting_node, pressure.kind, squad.get_formation_id())
 	last_seal_counter = int(round(counter_timer))
@@ -836,6 +958,9 @@ func advance(delta: float) -> void:
 		squad.heal_members(float(last_seal_heal))
 	step += 1
 	hold = 0.0
+	# R94：封隙加獎勵：金幣，並讓限時出現的最終頭目變弱；完成時手機震一下（A2 的 haptics.gd）。
+	last_seal_gold = GameManager.award_seal_bonus(step) if GameManager.has_method("award_seal_bonus") else 0
+	pulse_seal_haptic()
 	if step == ORDER.size():
 		completed = true
 		pressure.enabled = false
@@ -844,7 +969,7 @@ func advance(delta: float) -> void:
 		reward_saved = reward >= 0
 		retry_timer = 2.0
 		var record := "首次封隙殘響 +4。" if reward > 0 else "本關封隙已收藏。" if reward == 0 else "紀錄尚未存好，稍後重試。"
-		GameManager.show_toast(("三陣封隙完成！不回血・反擊 +20%，10 秒；" if GameManager.active_starting_node=="spec_prepare" else "三陣封隙完成！全隊回血；") + record, "battle", true)
+		GameManager.show_toast(("三陣封隙完成！不回血・反擊 +20%，10 秒；" if GameManager.active_starting_node=="spec_prepare" else "三陣封隙完成！全隊回血；") + record + bonus_words(), "battle", true)
 	else:
 		anchor += Vector2(0, -170) if step == 1 else Vector2(-210, 0)
 		pressure.configure(anchor,step)
@@ -855,12 +980,19 @@ func advance(delta: float) -> void:
 		AudioManager.play_sfx("level_up")
 
 var last_seal_counter := 5
+var last_seal_gold := 0
 func seal_toast_text(step: int, counter: int = -1) -> String:
 	var seconds := counter if counter > 0 else (10 if GameManager.active_starting_node=="spec_prepare" else 5)
 	# R52: the next seal opens at its own time (OPEN_TIMES), not right away.
 	var wait := ceili(OPEN_TIMES[mini(step, 2)] - GameManager.elapsed_time)
 	var next := ("第 %d 道已開啟" % (step + 1)) if wait <= 0 else ("第 %d 道 %d 秒後開啟" % [step + 1, wait])
-	return "封隙 %d/3｜%s・加成 %d 秒" % [step, next, seconds]
+	return "封隙 %d/3｜%s・加成 %d 秒%s" % [step, next, seconds, bonus_words()]
+
+# R94：封隙的額外獎勵（金幣、最終頭目變弱）。
+func bonus_words() -> String:
+	if last_seal_gold <= 0:
+		return ""
+	return "・金幣 +%d・最終頭目 -%d%%" % [last_seal_gold, roundi(STAGE_FINALE.weaken_ratio(mini(step, 3)) * 100.0)]
 
 var last_seal_heal := 8
 # R19: the seal flash takes the fast (gold) or slow (cyan) colour of its answer.
@@ -1169,16 +1301,28 @@ func _label_below(point: Vector2) -> bool:
 
 # R41: a seal on screen but under the formation, skill, energy or equipment
 # controls counts as hidden too; the edge pointer shows it instead.
-const COVER_CONTROLS := ["FormationButton", "SummonButton", "CaptainEnergyReadout", "EquipmentPanel", "PhoneEquipmentButton", "ActiveAbilityButton"]
+const COVER_CONTROLS := ["FormationButton", "SummonButton", "CaptainEnergyReadout", "EquipmentPanel", "PhoneEquipmentButton", "ActiveAbilityButton", "VirtualJoystick", "DashButton", "HudMenuButton", "HudVillageButton", "HudAdButton", "HudGachaButton", "LoopMinimap", "AutoBattleButton"]
+# R94：上方資訊列與下方按鈕區之間才是看得到封隙的地方（截圖手 030、036：封隙在搖桿、衝刺鈕底下，
+# 原本只算陣形／召喚等幾顆鈕，邊距又是 110 個畫面像素，手機 2 倍螢幕上只剩 55，提示箭頭沒出現）。
+const TOP_BAND_CONTROLS := ["HUDPanel", "ScorePanel", "TimeLabel", "TacticalHint", "PauseButton"]
+const BOTTOM_BAND_CONTROLS := ["VirtualJoystick", "SummonButton", "PhoneEquipmentButton", "HudMenuButton", "DashButton", "FormationButton", "ActiveAbilityButton", "EquipmentPanel", "CaptainEnergyReadout"]
 
 func _cover_rects() -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	if not is_instance_valid(marker_label) or marker_label.get_parent() == null:
 		return rects
 	for control_name in COVER_CONTROLS:
-		var control := marker_label.get_parent().find_child(control_name, true, false) as Control
+		var control := _hud_node(marker_label.get_parent(), control_name)
 		if control != null and control.is_visible_in_tree():
 			rects.append(control.get_global_rect())
+	# R94：戰報鈕、連斬框也會蓋住封隙。
+	var hud_layer: Node = marker_label.get_parent().get_parent()
+	var journal: Variant = hud_layer.get("battle_journal") if hud_layer != null else null
+	if journal is Node and is_instance_valid(journal) and (journal as Node).get("button") is Control and ((journal as Node).get("button") as Control).is_visible_in_tree():
+		rects.append(((journal as Node).get("button") as Control).get_global_rect())
+	var readout := _hud_node(marker_label.get_parent(), "CombatReadout")
+	if readout != null and readout.is_visible_in_tree() and readout.get("panel") is Control:
+		rects.append((readout.get("panel") as Control).get_global_rect())
 	return rects
 
 # R42: a seal within EDGE_MARGIN screen pixels of the edge is mostly cut off;
@@ -1199,7 +1343,60 @@ func seal_under_controls() -> bool:
 		return false
 	var size := get_viewport_rect().size
 	var layout_size := MobileTuning.ui_layout_size(size)
-	return covered_by((get_viewport().get_canvas_transform() * get_global_transform() * anchor) / (size.x / maxf(1.0, layout_size.x)), _cover_rects())
+	var point: Vector2 = (get_viewport().get_canvas_transform() * get_global_transform() * anchor) / (size.x / maxf(1.0, layout_size.x))
+	return covered_by(point, _cover_rects()) or not seal_in_safe_band(point)
+
+# R94：畫面上真正看得到戰場的範圍（版面單位）：上方資訊列下緣到下方按鈕區上緣。
+func safe_battle_rect() -> Rect2:
+	var layout_size := MobileTuning.ui_layout_size(get_viewport_rect().size) if is_inside_tree() else Vector2(1280, 720)
+	var hud_root: Node = marker_label.get_parent() if is_instance_valid(marker_label) else null
+	if hud_root == null:
+		return Rect2(Vector2.ZERO, layout_size)
+	var top := 0.0
+	var bottom := layout_size.y
+	for control_name in TOP_BAND_CONTROLS:
+		var control := _hud_node(hud_root, control_name)
+		if control != null and control.is_visible_in_tree():
+			top = maxf(top, control.get_global_rect().end.y)
+	# 連斬／頭目血量框（全螢幕節點裡的 panel）和小地圖出現時也算上方資訊列。
+	for extra in _top_extra_rects(hud_root):
+		top = maxf(top, extra.end.y)
+	for control_name in BOTTOM_BAND_CONTROLS:
+		var control := _hud_node(hud_root, control_name)
+		if control != null and control.is_visible_in_tree() and control.get_global_rect().position.y > layout_size.y * 0.5:
+			bottom = minf(bottom, control.get_global_rect().position.y)
+	return Rect2(0.0, top, layout_size.x, maxf(0.0, bottom - top))
+
+# HUD 節點照名字找一次就記住（每格會量好幾次，不要每次都整棵樹搜尋）。
+var _hud_nodes := {}
+func _hud_node(hud_root: Node, control_name: String) -> Control:
+	var cached: Variant = _hud_nodes.get(control_name)
+	if cached is Control and is_instance_valid(cached):
+		return cached
+	var found := hud_root.find_child(control_name, true, false) as Control
+	if found != null:
+		_hud_nodes[control_name] = found
+	return found
+
+func _top_extra_rects(hud_root: Node) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	var readout := _hud_node(hud_root, "CombatReadout")
+	if readout != null and readout.is_visible_in_tree() and readout.get("panel") is Control:
+		rects.append((readout.get("panel") as Control).get_global_rect())
+	var minimap := _hud_node(hud_root, "LoopMinimap")
+	if minimap != null and minimap.is_visible_in_tree():
+		rects.append(minimap.get_global_rect())
+	return rects
+
+# 封隙中心離安全範圍邊緣不到半個封隙大小，就算被蓋住（大半個封隙看不到）。
+func seal_in_safe_band(point: Vector2) -> bool:
+	if not is_inside_tree():
+		return true
+	var size := get_viewport_rect().size
+	var px := size.x / maxf(1.0, MobileTuning.ui_layout_size(size).x)
+	var seal_px := CAPTAIN_RADIUS * (get_viewport().get_canvas_transform() * get_global_transform()).x.length() / maxf(0.001, px)
+	var safe := safe_battle_rect()
+	return safe.grow(-seal_px * 0.5).has_point(point)
 
 # When the seal is outside the view, an edge pointer shows where it is and
 # which formation it needs; it disappears once the seal is on screen.
@@ -1293,6 +1490,16 @@ func _draw_offscreen_pointer() -> void:
 	var unit: float = view.size.x / maxf(1.0, size.x)
 	# R12: top margin 190 keeps the pointer below the kill/gold panel.
 	var inner := Rect2(view.position + Vector2(300, 190) * unit, view.size - Vector2(600, 340) * unit)
+	# R94：指示箭頭放在上方資訊列與下方按鈕區之間（版面單位換成世界座標），不再落到搖桿、召喚鈕旁。
+	var band := safe_battle_rect()
+	if band.size.x > 160.0 and band.size.y > 150.0:
+		var px := size.x / maxf(1.0, MobileTuning.ui_layout_size(size).x)
+		var to_world := (get_viewport().get_canvas_transform() * get_global_transform()).affine_inverse()
+		# 左右留邊：手機窄畫面只留箭頭本身的寬度，寬畫面多留一些（兩側有戰報、連斬等按鈕與框）。
+		var side := clampf(band.size.x * 0.18, POINTER_REACH + 12.0, 300.0)
+		var band_a: Vector2 = to_world * ((band.position + Vector2(side, POINTER_REACH)) * px)
+		var band_b: Vector2 = to_world * ((band.end - Vector2(side, POINTER_REACH + 26.0)) * px)
+		inner = Rect2(band_a, band_b - band_a).abs()
 	if inner.size.x <= 0 or inner.size.y <= 0 or (seal_in_view(view, anchor, unit) and not seal_under_controls()):
 		pointer_layout = Vector2(-1, -1)
 		return
@@ -1306,7 +1513,7 @@ func _draw_offscreen_pointer() -> void:
 	var tip := point + direction * 30
 	var layout_size := MobileTuning.ui_layout_size(size)
 	pointer_layout = (get_viewport().get_canvas_transform() * get_global_transform() * point) / (size.x / maxf(1.0, layout_size.x))
-	pointer_marks = {"point": point, "tip": tip, "direction": direction, "badge": required_formation(), "label": "", "label_at": point + Vector2(-50, 50), "align": HORIZONTAL_ALIGNMENT_CENTER}
+	pointer_marks = {"point": point, "tip": tip, "direction": direction, "badge": required_formation(), "label": "", "label_at": point + Vector2(-50, 50), "align": HORIZONTAL_ALIGNMENT_CENTER, "distance": "%d 公尺" % distance_meters()}
 	if BattleLayout.compact_battle(size):
 		return
 	var label := "第 %d 道" % mini(step + 1, 3)
@@ -1431,8 +1638,16 @@ func _draw_pointer_marks() -> void:
 	var tip_draw := _clamp_pointer_tip(tip)
 	text_layer.draw_colored_polygon(PackedVector2Array([tip_draw + direction * 14, tip_draw + direction.orthogonal() * 9, tip_draw - direction.orthogonal() * 9]), Color("7fd4ff"))
 	var label := str(pointer_marks.label)
+	# R94：箭頭下方寫距離（例如「12 公尺」），玩家知道要走多遠。
+	var distance := str(pointer_marks.get("distance", ""))
+	if distance != "" and label == "":
+		var distance_at: Vector2 = point + Vector2(-50, 47)
+		text_layer.draw_string_outline(FONT, distance_at, distance, HORIZONTAL_ALIGNMENT_CENTER, 100, POINTER_LABEL_SIZE, 6, Color("08121f", 0.9))
+		text_layer.draw_string(FONT, distance_at, distance, HORIZONTAL_ALIGNMENT_CENTER, 100, POINTER_LABEL_SIZE, Color("bff0ff"))
 	if label == "":
 		return
+	if distance != "":
+		label = "%s・%s" % [label, distance]
 	var at: Vector2 = pointer_marks.label_at
 	var align: int = int(pointer_marks.align)
 	text_layer.draw_string_outline(FONT, at, label, align, 100, POINTER_LABEL_SIZE, 6, Color("08121f", 0.9))
@@ -1864,6 +2079,9 @@ func _draw() -> void:
 		draw_texture_rect(SEAL_STAGE_MARK, Rect2(mark_at - Vector2(9, 9), Vector2(18, 18)), false, Color(stage_edge, 0.95))
 		draw_polyline(PackedVector2Array([mark_at + Vector2(0, -7), mark_at + Vector2(7, 0), mark_at + Vector2(0, 7), mark_at + Vector2(-7, 0), mark_at + Vector2(0, -7)]), Color("08121f", 0.85), 1.5, true)
 		CLARITY.rec_disc(self, mark_at, 8.0, "seal")
+	if guide_hold > 0.0 and guide_active():
+		draw_line(anchor+Vector2(-44,66),anchor+Vector2(44,66),Color("253446"),5,true)
+		draw_line(anchor+Vector2(-44,66),anchor+Vector2(-44+88*minf(1.0, guide_hold/GUIDE_HOLD),66),Color.WHITE,5,true)
 	if hold > 0:
 		draw_line(anchor+Vector2(-44,66),anchor+Vector2(44,66),Color("253446"),5,true)
 		draw_line(anchor+Vector2(-44,66),anchor+Vector2(-44+88*hold/HOLD_SECONDS,66),Color.WHITE,5,true)
@@ -1871,7 +2089,7 @@ func _draw() -> void:
 	var squad: Node = GameManager.squad_manager
 	var selected: String = squad.get_formation_id() if is_instance_valid(squad) else "wedge"
 	var needed := required_formation()
-	var matches: bool = is_instance_valid(pressure) and GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,selected)
+	var matches: bool = guide_mode() or (is_instance_valid(pressure) and GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,selected))
 	# The anchor shows which real formation this seal accepts; the rim turns
 	# green or red from the same accepts() check that gates seal progress.
 	_draw_badge(anchor,needed,30.0)
@@ -1884,7 +2102,7 @@ func _draw() -> void:
 		draw_arc(anchor,edge+9,0,TAU,48,Color("08121f",0.8),6,true)
 		draw_arc(anchor,edge+9,0,TAU,48,Color("8ff0a4") if matches else Color("ff7a8a"),3,true)
 		CLARITY.rec_ring(self, anchor, edge + 9.0, 6.0, "seal")
-		if is_instance_valid(squad) and matches and GameManager.player.global_position.distance_to(anchor) <= 160:
+		if is_instance_valid(squad) and matches and not guide_mode() and GameManager.player.global_position.distance_to(anchor) <= 160:
 			for member in squad.get_members():
 				if not is_instance_valid(member) or member == GameManager.player or not member.is_alive:
 					continue
@@ -1956,8 +2174,35 @@ func _draw() -> void:
 		var seal_mark: Rect2 = (get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(anchor - Vector2.ONE * (edge + 12.0), Vector2.ONE * (edge + 12.0) * 2.0)
 		CLARITY.keep_clear(self, seal_mark, "seal")
 		refit_numbers([seal_mark])
+	if guide_active():
+		_draw_guide(captain, stage_edge)
 	_draw_seal_count()
 	_draw_offscreen_pointer()
+
+# R94：帶領步驟的地面箭頭（隊長到封隙一路的箭頭）與發光圈（脈動的金色光圈）。
+func _draw_guide(captain: Node2D, edge_color: Color) -> void:
+	var pulse := 0.5 + 0.5 * absf(sin(guide_time * 3.2))
+	var glow := Color("ffd98a")
+	draw_circle(anchor, GUIDE_RADIUS, Color(glow, 0.10 + 0.12 * pulse))
+	draw_arc(anchor, GUIDE_RADIUS, 0, TAU, 56, Color("08121f", 0.7), 7.0, true)
+	draw_arc(anchor, GUIDE_RADIUS, 0, TAU, 56, Color(glow, 0.65 + 0.35 * pulse), 4.0, true)
+	draw_arc(anchor, GUIDE_RADIUS + 10.0 + 8.0 * pulse, 0, TAU, 56, Color(glow, 0.35 * (1.0 - pulse)), 3.0, true)
+	CLARITY.rec_ring(self, anchor, GUIDE_RADIUS, 7.0, "seal")
+	var from := captain.global_position
+	var distance := from.distance_to(anchor) - GUIDE_RADIUS
+	if distance <= 30.0:
+		return
+	var direction := from.direction_to(anchor)
+	var shift := fmod(guide_time * 60.0, 44.0)
+	var travelled := 46.0 + shift
+	while travelled < distance and travelled < 46.0 + 44.0 * 9.0:
+		var at := from + direction * travelled
+		for pass_index in range(2):
+			var tone: Color = Color("08121f", 0.8) if pass_index == 0 else Color(glow, 0.95)
+			var width := 8.0 if pass_index == 0 else 4.0
+			draw_line(at, at - direction.rotated(0.62) * 16.0, tone, width, true)
+			draw_line(at, at - direction.rotated(-0.62) * 16.0, tone, width, true)
+		travelled += 44.0
 
 static func _grow_area(area: Rect2, add: Rect2) -> Rect2:
 	return add if area.size == Vector2.ZERO and area.position == Vector2.ZERO else area.merge(add)

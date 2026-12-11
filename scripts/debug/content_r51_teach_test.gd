@@ -44,6 +44,9 @@ func _initialize() -> void:
 	await process_frame
 	gm = root.get_node("GameManager")
 	meta = root.get_node("MetaProgress")
+	# R94：新存檔的第一道封隙先走帶領步驟（content_r94_first_run_test 測），陣形教學改在帶領之後出現。
+	# 這支測的是陣形教學本身，所以從「帶領已完成」的存檔開始。
+	preload("res://scripts/services/first_run_flags.gd").mark_done("seal_guide")
 	if not str(meta.save_path).get_file().begins_with("qa_"):
 		printerr("R51 teach test requires CV_QA_PROFILE")
 		quit(2)

@@ -18,7 +18,11 @@ const DAMAGE_NUMBER := preload("res://scripts/vfx/damage_number.gd")
 # high-threat areas hidden under the HUD.
 const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
 const EDGE_HINTS := preload("res://scripts/ui/hud_edge_hints.gd")
+# R94：新手引導旗標（重置進度時一起清掉）。
+const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
 var battle_journal: Control
+# R94：暫停→設定的「複製種子／重看教學」那一排（手機橫拿時移到勾選下面，不再被「繼續／撤退」切掉）。
+var pause_tool_row: HBoxContainer
 
 var root: Control
 var hud_panel: Panel
@@ -384,6 +388,9 @@ func _input(event: InputEvent) -> void:
 			return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		point = root.get_canvas_transform().affine_inverse() * event.position
+	# R94：手機橫拿的選單打開時，點戰場（選單以外的地方）就收起來；這一下照常交給搖桿或按鈕。
+	if shortcut_menu_open and ((event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)):
+		_close_shortcut_menu_on_field_tap(root.get_canvas_transform().affine_inverse() * event.position)
 	if event is InputEventScreenTouch:
 		if event.pressed and formation_touch_index == -1 and not get_tree().paused and GameManager.game_running and is_instance_valid(formation_button) and formation_button.is_visible_in_tree() and not formation_button.disabled and formation_button.get_global_rect().has_point(point):
 			formation_touch_index = event.index
@@ -1135,9 +1142,11 @@ func _build_pause_settings_page() -> void:
 	pause_settings_page.add_child(pause_joystick_size_slider)
 
 	var tool_row := HBoxContainer.new()
+	tool_row.name = "PauseToolRow"
 	tool_row.add_theme_constant_override("separation", 8)
 	tool_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pause_settings_page.add_child(tool_row)
+	pause_tool_row = tool_row
 
 	pause_seed_button = Button.new()
 	pause_seed_button.text = "複製種子"
@@ -1832,6 +1841,8 @@ func _apply_responsive_layout() -> void:
 		if not virtual_joystick.visible:
 			GameManager.set_touch_move_vector(Vector2.ZERO)
 	MOBILE_TUNING.apply_control_tree(root, viewport_size)
+	# R94：通用手機倍率把大字提示放大 1.96 倍（關卡名、頭目名、裂隙過熱超出畫面）；放大後重新量一次。
+	_fit_banner_label()
 	# R93.2：「戰報」鈕的字級與大小由 r4_battle_journal 自己排；通用手機倍率會把 12px 放大到約 23px，
 	# 開局頭幾秒「戰報 N」變很大、壓到村莊鍵，要等下一則戰報進來才變回去。放大後馬上讓它照自己的版面重排。
 	if is_instance_valid(battle_journal) and battle_journal.has_method("_layout"):
@@ -1945,7 +1956,36 @@ func _refresh_r33_labels() -> void:
 	if level_label != null:
 		level_label.text = "Lv.%d" % last_level_value
 	if score_label != null:
-		score_label.text = "擊殺 %d\n金幣 %d" % [GameManager.kills, GameManager.gold]
+		# R94：數字大了改寫成「1.2萬」，344 寬的直拿畫面也放得下（原本金幣三位數就被切）。
+		var room := score_label.size.x
+		var font := score_label.get_theme_font("font")
+		var font_size := score_label.get_theme_font_size("font_size")
+		score_label.text = "%s\n%s" % [score_line("擊殺", GameManager.kills, font, font_size, room), score_line("金幣", GameManager.gold, font, font_size, room)]
+
+
+# R94：大數字縮寫：9999 以下照寫，1 萬～10 萬寫一位小數（1.2萬），再大寫整數萬（12萬、1.2億）。
+static func compact_count(value: int) -> String:
+	var n := absi(value)
+	var sign := "-" if value < 0 else ""
+	if n < 10000:
+		return sign + str(n)
+	if n < 100000:
+		return sign + ("%.1f萬" % (floorf(float(n) / 1000.0) / 10.0)).replace(".0萬", "萬")
+	if n < 100000000:
+		return sign + "%d萬" % (n / 10000)
+	return sign + ("%.1f億" % (floorf(float(n) / 10000000.0) / 10.0)).replace(".0億", "億")
+
+
+static func score_line(caption: String, value: int, font: Font, font_size: int, room: float) -> String:
+	var number := compact_count(value)
+	var line := "%s %s" % [caption, number]
+	if font == null or room <= 0.0:
+		return line
+	# 放不下就先拿掉空格，再只留一個字（擊／金），字級不縮（不小於 12px）。
+	for candidate in [line, "%s%s" % [caption, number], "%s%s" % [caption.left(1), number]]:
+		if font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= room:
+			return candidate
+	return "%s%s" % [caption.left(1), number]
 
 
 func _apply_content_r1_layout(view: Vector2, phone: bool) -> void:
@@ -2065,6 +2105,7 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 	var minimap: Rect2 = zones.minimap
 	var journal_button: Button = battle_journal.button if is_instance_valid(battle_journal) else null
 	shortcuts_collapsed = phone and not portrait
+	root.set_meta("menu_open", shortcuts_collapsed and shortcut_menu_open)
 	if is_instance_valid(battle_journal):
 		battle_journal.collapsed = shortcuts_collapsed and not shortcut_menu_open
 	if shortcut_menu_button != null:
@@ -2074,12 +2115,15 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 		var all_buttons: Array[Button] = buttons.duplicate()
 		if journal_button != null:
 			all_buttons.push_front(journal_button)
-		var anchor := shortcut_menu_button.position if shortcut_menu_button != null else Vector2(view.x * 0.5, view.y - 120.0)
-		var y := anchor.y - 50.0
+		# R94：展開的選單排在右側（小地圖下方、右下按鈕上方），不再蓋在戰場中間（截圖橫 027）；
+		# 一欄放不下就排兩欄。點戰場任何地方就收起來（_input）。
+		var spots := side_menu_spots(view, width, all_buttons.size())
+		var spot_index := 0
 		for button in all_buttons:
 			button.custom_minimum_size = Vector2(width, 44)
 			button.size = Vector2(width, 44)
-			button.position = Vector2(anchor.x, y)
+			button.position = spots[spot_index]
+			spot_index += 1
 			button.visible = shortcut_menu_open and GameManager.game_running and not get_tree().paused
 			if button == journal_button:
 				battle_journal.placement = Rect2(button.position, button.size)
@@ -2090,7 +2134,6 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 					if shortcut_menu_open:
 						shortcut_menu_open = false
 						_layout_battle_shortcuts(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)))
-			y -= 50.0
 		_update_hud_gacha_glow(0.0)
 		return
 	shortcut_menu_open = false
@@ -2112,6 +2155,62 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 		button.visible = GameManager.game_running and y + 44.0 <= floor_y and not (pause_overlay != null and pause_overlay.visible)
 		y += 50.0
 	_update_hud_gacha_glow(0.0)
+
+
+# R94：手機橫拿「選單」展開的位置：畫面右側（橫向 62% 以右），從上往下、由右往左找空位，
+# 讓開分數、暫停、任務列與右下陣形／衝刺／旋斬鈕。
+const SIDE_MENU_MIN_X := 0.62
+func side_menu_spots(view: Vector2, width: float, count: int) -> Array[Vector2]:
+	var insets := MOBILE_TUNING.safe_insets(view)
+	var right := view.x - float(insets.right) - 10.0
+	var top := 10.0 + float(insets.top)
+	var bottom := view.y - float(insets.bottom) - 8.0
+	var min_x := view.x * SIDE_MENU_MIN_X
+	# 展開時小地圖先收起（r36_minimap.gd 看 root 的 menu_open），其餘按鈕與資訊框都要讓開。
+	var blockers: Array[Rect2] = []
+	for control in [hud_panel, score_panel, pause_button, time_label, tactical_hint, virtual_joystick, summon_button, phone_equipment_button, shortcut_menu_button, dash_button, formation_button, active_ability_button]:
+		if control != null and is_instance_valid(control) and (control as Control).visible:
+			blockers.append((control as Control).get_global_rect().grow(4.0))
+	var spots: Array[Vector2] = []
+	var x := right - width
+	while x >= min_x - 0.5 and spots.size() < count:
+		var y := top
+		while y + 44.0 <= bottom and spots.size() < count:
+			var cell := Rect2(x, y, width, 44.0)
+			var clear := true
+			for blocker in blockers:
+				if cell.intersects(blocker):
+					clear = false
+					y = blocker.end.y
+					break
+			if clear:
+				spots.append(Vector2(x, y))
+				y += 50.0
+		x -= width + 6.0
+	# 真的排不下（極窄畫面）：剩下的照舊疊在選單鍵上方。
+	var anchor := shortcut_menu_button.position if shortcut_menu_button != null else Vector2(view.x * 0.5, view.y - 120.0)
+	var fallback_y := anchor.y - 50.0
+	while spots.size() < count:
+		spots.append(Vector2(anchor.x, fallback_y))
+		fallback_y -= 50.0
+	return spots
+
+func shortcut_menu_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	var journal_button: Button = battle_journal.button if is_instance_valid(battle_journal) else null
+	for button in [journal_button, hud_village_button, hud_ad_button, hud_gacha_button, shortcut_menu_button]:
+		if button != null and is_instance_valid(button) and (button as Control).is_visible_in_tree():
+			rects.append((button as Control).get_global_rect())
+	return rects
+
+func _close_shortcut_menu_on_field_tap(point: Vector2) -> void:
+	if not shortcut_menu_open or not shortcuts_collapsed:
+		return
+	for rect in shortcut_menu_rects():
+		if rect.grow(2.0).has_point(point):
+			return
+	shortcut_menu_open = false
+	_layout_battle_shortcuts(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size))
 
 
 func _apply_phone_battle_layout(view: Vector2, phone: bool) -> void:
@@ -2298,6 +2397,7 @@ func _publish_reachability_probe(viewport_size: Vector2 = Vector2.ZERO) -> void:
 		"active_ability": active_ability_button,
 		"summon": summon_button,
 		"auto_battle": auto_button,
+		"shortcut_menu": shortcut_menu_button,
 		"equipment_menu": phone_equipment_button,
 		"formation": formation_button,
 		"formation_wedge": formation_picker.buttons.get("wedge"),
@@ -2318,6 +2418,7 @@ func _publish_reachability_probe(viewport_size: Vector2 = Vector2.ZERO) -> void:
 		"formation_cooldown": GameManager.squad_manager.get_formation_cooldown_remaining() if is_instance_valid(GameManager.squad_manager) else 0.0,
 		"formation_ready": formation_button.is_visible_in_tree() and not formation_button.disabled,
 		"auto_upgrade": GameManager.auto_upgrade_enabled,
+		"auto_battle": GameManager.auto_battle_enabled,
 		"storm_pylons": get_tree().get_nodes_in_group("storm_pylons").size(),
 		"storm_pylon_screen": _storm_pylon_screen(),
 		"storm_split_at": float(load("res://scripts/vfx/storm_pylons.gd").last_split_time),
@@ -2461,6 +2562,9 @@ func _settle_pause_layout(mobile: bool, portrait: bool) -> void:
 	if _pause_scroll_width > 0.0:
 		pause_scroll.size.x = _pause_scroll_width
 	call_deferred("_fit_pause_texts")
+	# R94：手機橫拿時「複製種子／重看教學」併進勾選格（原本在最後一排，被「繼續／撤退」切掉一半，截圖橫 003），
+	# 少一整排，設定頁不用捲就看得到全部；直拿與桌機照舊排在最後一排。
+	_place_pause_tools(mobile and not portrait)
 	if pause_settings_toggle_grid == null or not mobile or portrait:
 		return
 	var widest := 0.0
@@ -2473,8 +2577,33 @@ func _settle_pause_layout(mobile: bool, portrait: bool) -> void:
 	var room := pause_content.custom_minimum_size.x if pause_content != null else pause_scroll.size.x
 	if shown > 4 and widest * 3.0 + gap * 2.0 <= room:
 		pause_settings_toggle_grid.columns = 3
+		# R94：放得下就排四欄，少一排，設定頁不用捲就看得到全部按鈕。
+		if shown > 6 and widest * 4.0 + gap * 3.0 <= room:
+			pause_settings_toggle_grid.columns = 4
 		if _pause_scroll_width > 0.0:
 			pause_scroll.size.x = _pause_scroll_width
+	# 勾選格排到第三排時（之後再加設定項），「介面大小」標題先收起，滑桿照樣在；直拿與桌機不變。
+	if pause_ui_scale_label != null:
+		var rows := ceili(float(shown) / float(maxi(1, pause_settings_toggle_grid.columns)))
+		pause_ui_scale_label.visible = rows <= 2
+
+
+# R94：手機橫拿時把「複製種子／重看教學」放進勾選格最後兩格；其他版面放回原本那一排。
+func _place_pause_tools(in_grid: bool) -> void:
+	if pause_tool_row == null or pause_settings_toggle_grid == null:
+		return
+	for button in [pause_seed_button, pause_guide_button]:
+		if button == null or not is_instance_valid(button):
+			continue
+		var target: Node = pause_settings_toggle_grid if in_grid else pause_tool_row
+		if button.get_parent() != target:
+			button.get_parent().remove_child(button)
+			target.add_child(button)
+		elif in_grid:
+			target.move_child(button, target.get_child_count() - 1)
+	pause_tool_row.visible = not in_grid
+	if not in_grid and pause_ui_scale_label != null:
+		pause_ui_scale_label.visible = true
 
 
 ## R93.2：暫停框排好後（容器在這一格結尾才排完），字級不小於 12px、放不下的字縮小或換行；
@@ -2890,7 +3019,7 @@ func _refresh_active_ability_button() -> void:
 	var phone := MOBILE_TUNING.use_mobile_ui(layout)
 	var blocked := get_tree().paused or not GameManager.game_running
 	virtual_joystick.mouse_filter = Control.MOUSE_FILTER_IGNORE if blocked else Control.MOUSE_FILTER_STOP
-	var signature: Array = [layout, touch, GameManager.game_running, GameManager.auto_upgrade_enabled,
+	var signature: Array = [layout, touch, GameManager.game_running, GameManager.auto_battle_enabled,
 		virtual_joystick.position if virtual_joystick != null else Vector2.ZERO,
 		equipment_panel.position if is_instance_valid(equipment_panel) else Vector2.ZERO,
 		active_ability_button.position, active_ability_button.size, blocked]
@@ -2903,7 +3032,7 @@ func _refresh_active_ability_button() -> void:
 		summon_button.add_theme_font_size_override("font_size", 14)
 		auto_button.visible = touch and GameManager.game_running and not phone
 		auto_button.add_theme_font_size_override("font_size", 14)
-		auto_button.text = "自動戰鬥：開" if GameManager.auto_upgrade_enabled else "自動戰鬥：關"
+		auto_button.text = "自動戰鬥：開" if GameManager.auto_battle_enabled else "自動戰鬥：關"
 		var button_height := maxf(56.0, MOBILE_TUNING.touch_target(layout)) if touch else 40.0
 		var row_y := layout.y - 122.0
 		if touch and virtual_joystick != null:
@@ -3115,8 +3244,15 @@ func _update_tactical_hint() -> void:
 		# R52: says what it does (members' damage) instead of 隊員追擊.
 		var catch_up_tag := ("｜隊員傷害 ×%.1f" % catch_up) if catch_up >= 1.05 else ""
 		tactical_hint.text = "%s｜封隙 %d/3%s\n%s" % [formation, relay.step, catch_up_tag, _tide_or(relay.next_action())]
+		# R94：第一行改成白話目標（最終頭目倒數＋封隙進度），陣形名稱只留在陣形鈕上。
+		var objective := objective_line()
+		if objective != "":
+			tactical_hint.text = "%s%s\n%s" % [objective, "" if BATTLE_LAYOUT.novice_hud() else catch_up_tag, _tide_or(relay.next_action())]
 	else:
 		tactical_hint.text = "%s｜封隙 3/3\n%s" % [formation, _tide_or(GameManager.tactical_director.current_hint())]
+		var done_objective := objective_line()
+		if done_objective != "":
+			tactical_hint.text = "%s\n%s" % [done_objective, _tide_or(GameManager.tactical_director.current_hint())]
 	# R43: on a phone held sideways an urgent notice (預警, 反噬) takes the top
 	# bar's first line instead of opening a second banner under it; the second
 	# line keeps the stage instruction (潮紋, 花蕾) or next step, and the formation
@@ -3136,7 +3272,12 @@ func _update_tactical_hint() -> void:
 		# bar takes the second line instead of replacing the lesson.
 		var lesson: String = relay.first_seal_lesson() if is_instance_valid(relay) and not relay.completed else ""
 		_point_formation_button(lesson != "")
-		if lesson != "":
+		# R94：第一次封隙的帶領步驟：第一行白話說明，第二行還要站幾秒。
+		var guided: bool = is_instance_valid(relay) and not relay.completed and relay.has_method("guide_active") and relay.guide_active()
+		if guided:
+			tactical_hint.text = "%s\n%s｜封隙 %d/3" % [relay.GUIDE_LINE, relay.guide_second_line(), relay.step]
+			progress_line = 1
+		elif lesson != "":
 			# R53: the lesson's second line says who stands on the seal and how
 			# long is left (the 人數牌's numbers), not the wave status: the guard
 			# panel and the red frame carry the attack, and the bar did not hold both.
@@ -3171,7 +3312,7 @@ func _update_tactical_hint() -> void:
 		# settled/required count alongside the current task, clear of the field.
 		# R52: not during the 6 s lesson: its second line already ends with
 		# 封隙 x/3 and the count is on the seal; both did not fit at 12 px.
-		if compact and is_instance_valid(relay) and not relay.completed and lesson == "":
+		if compact and is_instance_valid(relay) and not relay.completed and lesson == "" and not guided:
 			var lines := tactical_hint.text.split("\n")
 			if lesson == "" and has_urgent_toast() and not seal_notice:
 				progress_line = lines.size() - 1 # Keep every line of the notice intact.
@@ -3207,6 +3348,14 @@ func _update_tactical_hint() -> void:
 	for line in tactical_hint.text.split("\n"):
 		widest = maxf(widest, tactical_hint.get_theme_font("font").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, hint_size).x)
 	mission_fit = {"size": hint_size, "widest": widest, "room": hint_room}
+
+
+# R94：戰鬥上方的一行白話目標（主線關卡：最終頭目倒數、封隙進度）。
+func objective_line() -> String:
+	if GameManager.run_mode != "campaign" or not GameManager.has_method("objective_line"):
+		return ""
+	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
+	return str(GameManager.objective_line(BATTLE_LAYOUT.compact_battle(view)))
 
 
 # R52: while the first-seal lesson is up, a pulsing gold frame sits on the
@@ -3540,10 +3689,8 @@ func _open_phone_equipment() -> void:
 
 
 func _toggle_auto_battle() -> void:
-	GameManager.auto_upgrade_enabled = not GameManager.auto_upgrade_enabled
-	var player := GameManager.player
-	if is_instance_valid(player) and player.has_method("set_auto_channel_enabled"):
-		player.set_auto_channel_enabled(GameManager.auto_upgrade_enabled)
+	# R94：自動戰鬥只管移動（走去封隙）與旋斬，不再替玩家選升級卡；選擇記住，下一局照用。
+	GameManager.set_auto_battle(not GameManager.auto_battle_enabled)
 
 
 func _on_level_flash_requested() -> void:
@@ -3678,6 +3825,50 @@ func _on_combo_break_requested(combo_count: int) -> void:
 
 # R25: entering a campaign stage names it in the centre of the screen once,
 # so a second stage reads as a new stage before the minimap is noticed.
+# R94：大字提示（關卡名、頭目名、裂隙過熱）照畫面寬度縮字，放在上方資訊列與任務列下面，不蓋住目標。
+const BANNER_MIN_SIZE := 16
+const BANNER_SIDE := 16.0
+func banner_base_size(view: Vector2) -> int:
+	var portrait := view.y > view.x
+	if MOBILE_TUNING.use_mobile_ui(view):
+		return 30 if portrait else 34
+	return 36 if portrait else 46
+
+func banner_top(view: Vector2) -> float:
+	var top := view.y * 0.31
+	for control in [hud_panel, score_panel, time_label, tactical_hint]:
+		if control != null and is_instance_valid(control) and (control as Control).is_visible_in_tree():
+			top = maxf(top, (control as Control).get_global_rect().end.y + 12.0)
+	if is_instance_valid(_combat_readout) and _combat_readout.visible and _combat_readout.get("panel") is Control:
+		top = maxf(top, (_combat_readout.panel as Control).get_global_rect().end.y + 10.0)
+	return top
+
+func _fit_banner_label() -> void:
+	if boss_intro_label == null or not is_inside_tree():
+		return
+	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
+	var font := boss_intro_label.get_theme_font("font")
+	var width := maxf(1.0, view.x - BANNER_SIDE * 2.0)
+	var font_size := banner_base_size(view)
+	if font != null:
+		while font_size > BANNER_MIN_SIZE and font.get_string_size(boss_intro_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width - 12.0:
+			font_size -= 1
+	boss_intro_label.add_theme_font_size_override("font_size", font_size)
+	boss_intro_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	boss_intro_label.clip_text = false
+	var height := (font.get_height(font_size) if font != null else float(font_size) * 1.4) + 16.0
+	boss_intro_label.position = Vector2(BANNER_SIDE, minf(banner_top(view), view.y - height - 140.0))
+	boss_intro_label.size = Vector2(width, height)
+	boss_intro_label.pivot_offset = boss_intro_label.size * 0.5
+
+func banner_probe() -> Dictionary:
+	if boss_intro_label == null:
+		return {}
+	var font := boss_intro_label.get_theme_font("font")
+	var font_size := boss_intro_label.get_theme_font_size("font_size")
+	return {"text": boss_intro_label.text, "rect": boss_intro_label.get_global_rect(), "font_size": font_size, "text_width": font.get_string_size(boss_intro_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font != null else 0.0, "bar": tactical_hint.get_global_rect() if is_instance_valid(tactical_hint) else Rect2()}
+
+
 func _maybe_show_stage_title() -> void:
 	if not GameManager.game_running or float(GameManager.elapsed_time) > 3.0 or float(GameManager.elapsed_time) < 0.3:
 		return
@@ -3693,6 +3884,7 @@ func _play_stage_title(message: String) -> void:
 	if boss_intro_tween != null and boss_intro_tween.is_valid():
 		boss_intro_tween.kill()
 	boss_intro_label.text = message
+	_fit_banner_label()
 	boss_intro_label.visible = true
 	var label_color := Color(0.62, 0.94, 1.0, 0.0)
 	boss_intro_label.modulate = label_color
@@ -3715,7 +3907,7 @@ func _on_boss_intro_requested(boss_name: String) -> void:
 
 
 func _on_boss_phase_transition_requested() -> void:
-	_play_boss_banner("裂隙過熱・首領第二階段（PHASE II）", true)
+	_play_boss_banner("頭目變強了・第二階段", true)
 
 
 func _play_boss_banner(message: String, phase_two: bool) -> void:
@@ -3724,6 +3916,7 @@ func _play_boss_banner(message: String, phase_two: bool) -> void:
 	if boss_intro_tween != null and boss_intro_tween.is_valid():
 		boss_intro_tween.kill()
 	boss_intro_label.text = message
+	_fit_banner_label()
 	boss_intro_label.visible = true
 	boss_intro_rect.color = Color(0.0, 0.0, 0.0, 0.0)
 	var label_color := Color(1.0, 0.28, 0.36, 0.0) if phase_two else Color(1.0, 0.72, 0.34, 0.0)
@@ -3967,6 +4160,7 @@ func _on_reset_meta_pressed() -> void:
 		return
 	reset_meta_confirm_pending = false
 	MetaProgress.reset_progress()
+	FIRST_RUN_FLAGS.reset()
 	if GameManager.has_method("apply_current_meta_progress_to_squad"):
 		GameManager.apply_current_meta_progress_to_squad()
 	if pause_reset_meta_button != null:
@@ -3986,6 +4180,7 @@ func _on_reset_meta_pressed_legacy_unused() -> void:
 		return
 	reset_meta_confirm_pending = false
 	MetaProgress.reset_progress()
+	FIRST_RUN_FLAGS.reset()
 	if GameManager.has_method("apply_current_meta_progress_to_squad"):
 		GameManager.apply_current_meta_progress_to_squad()
 	if pause_reset_meta_button != null:

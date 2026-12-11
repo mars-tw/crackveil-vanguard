@@ -64,7 +64,7 @@ func _test_formation_wording() -> void:
 		pressure.phase=phase
 		_check(not pressure.status_text().contains("反擊窗口"),"pre-seal status never claims a counter window (%s)" % phase)
 	pressure.phase="recovery"
-	_check(pressure.status_text().ends_with("攻勢間隙"),"recovery phase reads as an attack gap")
+	_check(pressure.status_text().ends_with("攻擊空檔"),"recovery phase reads as an attack gap") # R94：白話（原本「攻勢間隙」）
 	pressure.last_result={"kind":"pincer","correct":false}
 	pressure.result_age=0.5
 	pressure.configure(Vector2.ZERO,1)

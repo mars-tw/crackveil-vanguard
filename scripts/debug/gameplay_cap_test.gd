@@ -50,6 +50,7 @@ func _prepare_run_state() -> void:
 	GameManager.xp = 0
 	GameManager.gold = 0
 	GameManager.xp_required = 99999999
+	GameManager.set("xp_fraction", 0.0)
 	get_tree().paused = false
 
 	var members: Array = []
@@ -140,6 +141,10 @@ func _test_pickup_value_survives_visual_cap() -> bool:
 		await get_tree().physics_frame
 
 	var expected_xp := visible_xp_total + overflow_xp_total
+	# R94：開局 60 秒經驗打 0.35 折（content_r94_hud_pacing_test 測）。這支量的是「每顆經驗都照同一個規則進帳，
+	# 視覺上限溢出時一點不少」，所以期待值照當下的經驗倍率算（這段在開局 1 秒內跑完，倍率不變）。
+	if GameManager.has_method("opening_xp_rate"):
+		expected_xp = int(floor(float(expected_xp) * float(GameManager.opening_xp_rate(GameManager.elapsed_time)) + 0.0001))
 	var expected_gold := visible_gold_total + overflow_gold_total
 	if GameManager.xp != expected_xp:
 		_fail("xp total mismatch expected=%d actual=%d" % [expected_xp, GameManager.xp])

@@ -27,6 +27,17 @@ const SHOP_BOSS_WINDOW_BEFORE := 15.0
 const SHOP_BOSS_WINDOW_AFTER := 25.0
 const SHOP_BOSS_ACTIVE_RETRY := 5.0
 const SHOP_POST_VICTORY_GRACE := 12.0
+# R94：兩次商亭至少隔 60 秒（第 1 關頭目時段把第一次推到 115 秒，150 秒那次又照常開，只隔 35 秒）。
+const SHOP_MIN_GAP := 60.0
+# R94：開局升級放慢，新存檔前 60 秒的選卡不超過 EARLY_LEVEL_UPS_60S 次（原本 24 秒就升 7 級）。
+# 1. 每級需要的經驗至少 60×等級+60（第 1 級 120、第 4 級 300…），到第 15 級原本的曲線比較高時就照原本的；
+#    原本的曲線（24 起、每級 ×1.25+5）不變，所以不會在新手期結束時突然變快。
+# 2. 開局 60 秒內拿到的經驗打 OPENING_XP_RATE 折，60～120 秒慢慢回到全額。
+const EARLY_LEVEL_UPS_60S := 4
+const OPENING_XP_RATE := 0.35
+const OPENING_XP_FULL_AT := 120.0
+const STAGE_FINALE := preload("res://scripts/services/stage_finale.gd")
+const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
 const COMBO_WINDOW := 1.15
 const COMBO_MILESTONES: Array[int] = [25, 50, 100]
 const COMBO_FIRE_RATE_BUFF_DURATION := 5.0
@@ -74,7 +85,18 @@ var critical_feedback_timer: float = 0.0
 var wallet_gold: int = 0
 var wallet_dirty: bool = false
 var wallet_timer: float = 0.0
+# 自動挑升級卡：R94 起遊戲本身不再打開（自動戰鬥不替玩家選卡），只留給測試與試玩機器人模擬用。
 var auto_upgrade_enabled: bool = false
+# R94：自動戰鬥（自動旋斬，封隙開啟時隊長自己走去封隙）。手機第一局與完成第一次封隙前預設關。
+var auto_battle_enabled: bool = false
+var xp_fraction: float = 0.0
+# R94：限時最終頭目與過關方式。
+var final_boss_spawned: bool = false
+var final_boss_killed: bool = false
+var final_boss_seals: int = 0
+var final_boss_spawn_time: float = -1.0
+var clear_route: String = ""
+var seal_bonus_gold: int = 0
 var summon_director: Node = null
 var summon_screen: Node = null
 var paid_summon: Dictionary = {}
@@ -799,6 +821,10 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	level = maxi(1, int(MetaProgress.persistent_hero_level)) if MetaProgress != null else 1
 	xp = maxi(0, int(MetaProgress.persistent_hero_xp)) if MetaProgress != null and level > 1 else 0
 	xp_required = maxi(24, int(MetaProgress.persistent_hero_xp_required)) if MetaProgress != null and level > 1 else 24
+	# R94：新存檔（等級 1）照新的開局曲線；已經存下的等級與經驗不重算。
+	if level <= 1:
+		xp_required = required_xp_for_level(1)
+	xp_fraction = 0.0
 	stats_timer = 0.0
 	touch_move_vector = Vector2.ZERO
 	upgrade_counts.clear()
@@ -812,6 +838,12 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	boss_spawn_time = -1.0
 	boss_kill_time = -1.0
 	boss_phase_two_time = -1.0
+	final_boss_spawned = false
+	final_boss_killed = false
+	final_boss_seals = 0
+	final_boss_spawn_time = -1.0
+	clear_route = ""
+	seal_bonus_gold = 0
 	shop_schedule_index = 0
 	next_shop_time = _shop_time_for_index(shop_schedule_index)
 	shop_refresh_count = 0
@@ -891,7 +923,9 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 		xp = maxi(0, int(snap.get("xp", xp)))
 		xp_required = maxi(10, int(snap.get("xp_required", xp_required)))
 		kills = maxi(0, int(snap.get("kills", 0)))
-		gold = maxi(0, int(snap.get("gold", gold)))
+		# R94（C 線轉來）：局內金幣就是錢包。繼續上次戰鬥時以錢包為準，兩邊一致；
+		# 撤退後在主選單花掉的金幣不會因為存檔裡的舊數字變回來。
+		gold = wallet_gold
 		gold_earned = maxi(0, int(snap.get("gold_earned", 0)))
 		elapsed_time = maxf(0.0, float(snap.get("elapsed_time", 0.0)))
 		var snap_hp := float(snap.get("hp", 0.0))
@@ -930,7 +964,7 @@ func _process(delta: float) -> void:
 			emit_stats()
 		if elapsed_time >= next_shop_time:
 			if _request_shop("timed"):
-				_schedule_next_shop_after(next_shop_time)
+				_schedule_next_shop_after(next_shop_time, elapsed_time)
 		_tick_special_mode()
 
 
@@ -1229,6 +1263,10 @@ func get_stats() -> Dictionary:
 	var stats := {
 		"wallet_gold": wallet_gold,
 		"auto_upgrade": auto_upgrade_enabled,
+		"auto_battle": auto_battle_enabled,
+		"time_limit": stage_time_limit(),
+		"final_boss_spawned": final_boss_spawned,
+		"clear_route": clear_route,
 		"run_mode": run_mode,
 		"endless_wave": get_endless_wave(),
 		"endless_seconds": maxf(0.0, elapsed_time - endless_start_time) if run_mode == "endless" else 0.0,
@@ -1511,7 +1549,11 @@ func add_xp(amount: int) -> void:
 	if not game_running or is_game_over:
 		return
 
-	xp += amount
+	# R94：開局經驗打折，零頭留到下次。
+	var scaled := float(amount) * opening_xp_rate(elapsed_time) + xp_fraction
+	var whole := int(floor(scaled))
+	xp_fraction = scaled - float(whole)
+	xp += whole
 	while _try_request_pending_level_up():
 		pass
 
@@ -1525,6 +1567,7 @@ func _request_level_up() -> void:
 	upgrade_entry_token += 1
 	var local_token := upgrade_entry_token
 	var choices := _build_upgrade_choices()
+	# R94：自動戰鬥不替玩家選卡；只有測試／試玩機器人打開 auto_upgrade_enabled 時才自動挑。
 	if auto_upgrade_enabled and not choices.is_empty():
 		var chosen: Dictionary = choices[0]
 		for option in choices:
@@ -1749,12 +1792,37 @@ func _try_request_pending_level_up() -> bool:
 		return false
 	xp -= xp_required
 	level += 1
-	xp_required = int(round(float(xp_required) * 1.25 + 5.0))
+	xp_required = next_xp_required(level, xp_required)
 	if MetaProgress != null and MetaProgress.has_method("sync_hero_level"):
 		MetaProgress.sync_hero_level(level, xp, xp_required)
 	level_flash_requested.emit()
 	_request_level_up()
 	return true
+
+
+# R94：第 level 級升下一級需要的經驗：原本的曲線（24 起、每級 ×1.25+5）和開局下限取大。
+static func original_xp_required(target_level: int) -> int:
+	var value := 24
+	for i in range(1, maxi(1, target_level)):
+		value = int(round(float(value) * 1.25 + 5.0))
+	return value
+
+
+static func required_xp_for_level(target_level: int) -> int:
+	return maxi(original_xp_required(target_level), 60 * maxi(1, target_level) + 60)
+
+
+static func next_xp_required(new_level: int, _previous: int = 0) -> int:
+	return required_xp_for_level(new_level)
+
+
+# 開局 60 秒經驗打折，60～120 秒回到全額。
+static func opening_xp_rate(time_value: float) -> float:
+	if time_value < 60.0:
+		return OPENING_XP_RATE
+	if time_value < OPENING_XP_FULL_AT:
+		return lerpf(OPENING_XP_RATE, 1.0, (time_value - 60.0) / (OPENING_XP_FULL_AT - 60.0))
+	return 1.0
 
 
 func _request_shop(source: String = "timed") -> bool:
@@ -2425,10 +2493,14 @@ func _boss_window_end() -> float:
 	return float(STAGE_CATALOG.get_stage(selected_stage_id).get("boss_time", SHOP_BOSS_TIME)) + SHOP_BOSS_WINDOW_AFTER
 
 
-func _schedule_next_shop_after(reference_time: float) -> void:
+func _schedule_next_shop_after(reference_time: float, opened_at: float = -1.0) -> void:
 	while _shop_time_for_index(shop_schedule_index) <= reference_time + 0.001:
 		shop_schedule_index += 1
 	next_shop_time = _avoid_boss_window(_shop_time_for_index(shop_schedule_index))
+	# R94：下一次至少在這次「實際開啟」後 SHOP_MIN_GAP 秒。
+	var opened := maxf(reference_time, opened_at)
+	if next_shop_time < opened + SHOP_MIN_GAP:
+		next_shop_time = _avoid_boss_window(opened + SHOP_MIN_GAP)
 
 
 func _avoid_boss_window(time_value: float) -> float:
@@ -2793,6 +2865,9 @@ func save_active_run_snapshot() -> void:
 		"max_hp": float(player.max_hp) if player != null and is_instance_valid(player) else 0.0,
 	}
 	MetaProgress.save_run_snapshot(snap)
+	# R94：錢包和戰鬥存檔一起存，繼續戰鬥時錢包就是最新的金幣。
+	if wallet_dirty:
+		_save_campaign()
 
 
 func resume_saved_run() -> bool:
@@ -2816,7 +2891,35 @@ func set_touch_move_vector(direction: Vector2) -> void:
 
 
 func get_touch_move_vector() -> Vector2:
-	return touch_move_vector
+	if touch_move_vector.length() > 0.05:
+		return touch_move_vector
+	return auto_move_vector()
+
+
+# R94：自動戰鬥時，封隙開著就讓隊長自己走過去（玩家一動搖桿或鍵盤就交還）。
+const AUTO_SEAL_STOP := 18.0
+func auto_move_vector() -> Vector2:
+	if not auto_battle_enabled or not game_running or run_mode != "campaign" or not is_instance_valid(player) or not is_instance_valid(tactical_director):
+		return Vector2.ZERO
+	if InputMap.has_action("move_left") and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.1:
+		return Vector2.ZERO
+	var relay: Node = tactical_director.get("relay")
+	if not is_instance_valid(relay) or bool(relay.get("completed")) or not relay.has_method("is_open") or not bool(relay.is_open()):
+		return Vector2.ZERO
+	var anchor: Vector2 = relay.get("anchor")
+	var offset: Vector2 = anchor - (player as Node2D).global_position
+	if offset.length() <= AUTO_SEAL_STOP:
+		return Vector2.ZERO
+	return offset.normalized() * clampf(offset.length() / 90.0, 0.35, 1.0)
+
+
+func set_auto_battle(enabled: bool, remember: bool = true) -> void:
+	auto_battle_enabled = enabled
+	if is_instance_valid(player) and player.has_method("set_auto_channel_enabled"):
+		player.set_auto_channel_enabled(enabled)
+	if remember:
+		FIRST_RUN_FLAGS.remember_auto_battle(enabled)
+	queue_stats_emit()
 
 
 func player_died() -> void:
@@ -2931,6 +3034,8 @@ func record_boss_kill() -> void:
 	clear_time_scale_owners()
 	boss_kill_time = elapsed_time
 	boss_kills_total += 1
+	if final_boss_spawned and run_mode == "campaign":
+		final_boss_killed = true
 
 	if AchievementProgress != null and AchievementProgress.has_method("record_boss_kill"):
 		AchievementProgress.record_boss_kill()
@@ -2946,12 +3051,15 @@ func record_boss_kill() -> void:
 func try_complete_campaign_victory() -> void:
 	if not game_running or is_game_over or not boss_killed or stage_victory_pending or run_mode != "campaign":
 		return
-	if is_instance_valid(tactical_director):
+	var route: String = STAGE_FINALE.ROUTE_FINAL if final_boss_killed else STAGE_FINALE.ROUTE_SEALS
+	# R94：打倒限時出現的最終頭目就過關；三道封隙＋頭目的提早過關路線照舊（要封隙完成、護衛處理完）。
+	if is_instance_valid(tactical_director) and route == STAGE_FINALE.ROUTE_SEALS:
 		if not tactical_director.relay.completed:
 			return
 		if not tactical_director.guards_resolved():
 			return
 		tactical_director.check_objectives()
+	clear_route = route
 	waiting_for_upgrade = false
 	waiting_for_shop = false
 	waiting_for_contract = false
@@ -2985,6 +3093,14 @@ func try_complete_campaign_victory() -> void:
 		"next_stage_id": STAGE_CATALOG.get_next_stage_id(selected_stage_id)
 	}
 	summary["settlement_reason"]="victory"
+	# R94：結算畫面顯示過關方式（r4_result_screen 由 C 線接）。
+	summary["clear_route"] = route
+	summary["clear_route_text"] = STAGE_FINALE.route_text(route)
+	summary["seals_completed"] = seals_completed()
+	summary["final_boss_weaken_pct"] = roundi(STAGE_FINALE.weaken_ratio(final_boss_seals) * 100.0) if final_boss_spawned else 0
+	summary["time_limit"] = stage_time_limit()
+	summary["seal_bonus_gold"] = seal_bonus_gold
+	FIRST_RUN_FLAGS.mark_done(FIRST_RUN_FLAGS.NOVICE_HUD)
 	stage_victory_requested.emit(_summary_with_echo(summary))
 
 
@@ -3010,6 +3126,56 @@ func continue_after_stage_victory() -> void:
 	if _try_request_pending_level_up():
 		return
 	emit_stats()
+
+
+# R94：限時最終頭目。只在主線關卡（campaign、不是地宮／世界王等特殊模式）有時間上限。
+func stage_time_limit() -> float:
+	return STAGE_FINALE.time_limit(selected_stage_id) if run_mode == "campaign" and special_mode == "" else -1.0
+
+
+func final_boss_seconds_left() -> float:
+	var limit := stage_time_limit()
+	return maxf(0.0, limit - elapsed_time) if limit > 0.0 else -1.0
+
+
+func final_boss_due() -> bool:
+	return run_mode == "campaign" and not final_boss_spawned and not stage_victory_pending and stage_time_limit() > 0.0 and elapsed_time >= stage_time_limit()
+
+
+func seals_completed() -> int:
+	if not is_instance_valid(tactical_director):
+		return 0
+	var relay: Node = tactical_director.get("relay")
+	if not is_instance_valid(relay):
+		return 0
+	return 3 if bool(relay.get("completed")) else clampi(int(relay.get("step")), 0, 3)
+
+
+func record_final_boss_spawn() -> void:
+	final_boss_spawned = true
+	final_boss_killed = false
+	final_boss_seals = seals_completed()
+	final_boss_spawn_time = elapsed_time
+	var weak := roundi(STAGE_FINALE.weaken_ratio(final_boss_seals) * 100.0)
+	show_toast("最終頭目出現！打倒它就過關" + ("（封隙削弱 %d%%）" % weak if weak > 0 else ""), "battle", true)
+
+
+# 戰鬥上方的一行目標（主線關卡）。
+func objective_line(compact: bool = false) -> String:
+	if run_mode != "campaign" or stage_time_limit() <= 0.0:
+		return ""
+	var relay: Node = tactical_director.get("relay") if is_instance_valid(tactical_director) else null
+	var seals_done := is_instance_valid(relay) and bool(relay.get("completed"))
+	return STAGE_FINALE.objective_line(final_boss_seconds_left(), seals_completed(), final_boss_spawned and not final_boss_killed, seals_done, compact)
+
+
+# R94：每道封隙的額外獎勵（回血沿用封隙原本的回血）：金幣 +SEAL_GOLD，最終頭目出現時再變弱。
+func award_seal_bonus(_seal_number: int) -> int:
+	if run_mode != "campaign" or not game_running:
+		return 0
+	add_gold(STAGE_FINALE.SEAL_GOLD)
+	seal_bonus_gold += STAGE_FINALE.SEAL_GOLD
+	return STAGE_FINALE.SEAL_GOLD
 
 
 func notify_affix_encounter(affix_id: String) -> void:

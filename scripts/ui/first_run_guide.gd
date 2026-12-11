@@ -4,6 +4,8 @@ const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const WEB_REACHABILITY_PROBE := preload("res://scripts/services/qa_bridge.gd")
 
 const SAVE_PATH := "user://crackveil_guide.cfg"
+const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
+const BATTLE_LAYOUT := preload("res://scripts/ui/battle_layout.gd")
 
 var root: Control
 var backdrop: ColorRect
@@ -16,27 +18,29 @@ var dont_show_check: CheckBox
 var previous_button: Button
 var start_button: Button
 var page_index: int = 0
+# R94：第一次開遊戲的兩張情境提示卡（不擋操作、不暫停）：1 怎麼移動、2 怎麼過關。
+var coach_root: Control
+var coach_panel: PanelContainer
+var coach_title: Label
+var coach_body: Label
+var coach_button: Button
+var coach_step := -1
+var coach_started_at := -1.0
+var coach_card_started_at := -1.0
+var coach_start_position := Vector2.INF
+var coach_history: Array[String] = []
+const COACH_CARD_SECONDS := 7.0
+const COACH_MOVE_DISTANCE := 100.0
 
+# R94：教學從 6 頁減成 3 頁（操作＋兩頁），用白話寫：怎麼過關、隊伍與升級。
 const DECISION_PAGES: Array[Dictionary] = [
 	{
-		"title": "封隙與契約",
-		"body": "先看敵況：重盾用楔形突破，包抄用圓陣守住，遠射用散兵閃躲。避開預警，攻勢間隙讓隊長站上封隙中心、兩名隊友排在身邊，站滿 6 秒完成封隙；錯陣會扣血、進度歸零。三道封隙分段開啟，最後一道最快 90 秒完成。"
+		"title": "怎麼過關",
+		"body": "撐到最終頭目出現，打倒它就過關。地上發光的圈是封隙：隊長走進去站好，可以回血、拿金幣，還會削弱最終頭目。三道封隙加打倒頭目，可以提早過關。"
 	},
 	{
-		"title": "招募與隊長",
-		"body": "升級或召喚技能卡可能出現招募。十三位隊員中最多九人出戰；隊長死亡時全隊撤退，所以站位要保護隊長。"
-	},
-	{
-		"title": "羈絆",
-		"body": "特定隊員同隊會啟用羈絆。羈絆會改變武器、治療或防禦；成員死亡後效果會失效。"
-	},
-	{
-		"title": "進化",
-		"body": "武器進化需要本局等級 7、指定質變等級與武器傷害等級。先把核心武器升滿，再等進化卡進池。"
-	},
-	{
-		"title": "商亭與 Boss",
-		"body": "十處戰場可在世界地圖選擇，逐關解鎖。點按陣形可輪換，長按可直選；移動並用過三種陣形、擊敗兩名菁英、擊破 Boss，各有首取殘響。三枚集齊可收藏本關紀錄並強化全隊。"
+		"title": "隊伍與升級",
+		"body": "升級時選一張卡強化隊伍，也可能招募新隊員。隊長倒下就撤退，記得保護隊長。敵人要出招時，點陣形鈕換陣，守得住也打得快。"
 	}
 ]
 
@@ -50,6 +54,316 @@ func _ready() -> void:
 	# R33 starts with a playable encounter; the full guide remains available
 	# through the pause menu instead of blocking the first slash with six pages.
 	root.visible = false
+
+
+func start_coach() -> void:
+	if coach_root == null:
+		_build_coach()
+	coach_step = 0
+	coach_started_at = GameManager.elapsed_time
+	_show_coach_card()
+
+
+func coach_active() -> bool:
+	return coach_step >= 0
+
+
+func _build_coach() -> void:
+	coach_root = Control.new()
+	coach_root.name = "FirstRunCoach"
+	coach_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coach_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(coach_root)
+	coach_panel = PanelContainer.new()
+	coach_panel.name = "CoachCard"
+	coach_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.02, 0.05, 0.10, 0.92)
+	style.border_color = Color("ffd98a")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	style.set_content_margin_all(8)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	coach_panel.add_theme_stylebox_override("panel", style)
+	coach_root.add_child(coach_panel)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 4)
+	coach_panel.add_child(column)
+	# 標題與「知道了」同一排，卡片矮一點，橫拿也放得進下方中間的空位。
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_theme_constant_override("separation", 8)
+	column.add_child(header)
+	coach_title = Label.new()
+	coach_title.add_theme_font_size_override("font_size", 18)
+	coach_title.add_theme_color_override("font_color", Color("ffd98a"))
+	coach_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coach_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	header.add_child(coach_title)
+	coach_body = Label.new()
+	coach_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coach_body.add_theme_font_size_override("font_size", 16)
+	coach_body.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
+	column.add_child(coach_body)
+	coach_button = Button.new()
+	coach_button.name = "CoachOkButton"
+	coach_button.text = "知道了"
+	coach_button.focus_mode = Control.FOCUS_NONE
+	coach_button.custom_minimum_size = Vector2(112, 44)
+	coach_button.add_theme_font_size_override("font_size", 16)
+	coach_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	coach_button.pressed.connect(_next_coach_card)
+	header.add_child(coach_button)
+	coach_root.visible = false
+
+
+static func coach_card_text(step_index: int, touch: bool, minutes: int) -> Dictionary:
+	if step_index == 0:
+		return {"title": "怎麼操作 1/2", "body": ("拖左下搖桿移動，隊友會跟著你。按住「旋斬」打一圈。" if touch else "用 WASD 移動，隊友會跟著你。按住空白鍵旋斬。")}
+	return {"title": "怎麼過關 2/2", "body": "撐到最終頭目出現（約 %d 分鐘），打倒它就過關。發光的圈能回血、拿金幣。" % maxi(1, minutes)}
+
+
+func _show_coach_card() -> void:
+	if coach_root == null or coach_step < 0:
+		return
+	var limit := float(GameManager.stage_time_limit()) if GameManager.has_method("stage_time_limit") else 480.0
+	var card := coach_card_text(coach_step, MOBILE_TUNING.has_confirmed_touch(), roundi(maxf(60.0, limit) / 60.0))
+	coach_title.text = str(card.title)
+	coach_body.text = str(card.body)
+	coach_history.append(str(card.title))
+	coach_card_started_at = GameManager.elapsed_time
+	if is_instance_valid(GameManager.player):
+		coach_start_position = (GameManager.player as Node2D).global_position
+	coach_root.visible = true
+	_layout_coach()
+
+
+func _next_coach_card() -> void:
+	if coach_step < 0:
+		return
+	coach_step += 1
+	if coach_step >= 2:
+		_finish_coach()
+		return
+	_show_coach_card()
+
+
+func _finish_coach() -> void:
+	coach_step = -1
+	if coach_root != null:
+		coach_root.visible = false
+	FIRST_RUN_FLAGS.mark_done(FIRST_RUN_FLAGS.COACH_CARDS)
+
+
+func _process(_delta: float) -> void:
+	if coach_step < 0 or coach_root == null:
+		return
+	var blocked := get_tree().paused or not GameManager.game_running or (root != null and root.visible)
+	coach_panel.visible = not blocked
+	if blocked:
+		return
+	_layout_coach()
+	var relay: Node = GameManager.tactical_director.get("relay") if is_instance_valid(GameManager.tactical_director) else null
+	# 第一道封隙的帶領步驟開始時，提示卡讓位給地上的箭頭。
+	if is_instance_valid(relay) and relay.has_method("guide_active") and bool(relay.guide_active()):
+		_finish_coach()
+		return
+	var shown := GameManager.elapsed_time - coach_card_started_at
+	if coach_step == 0 and is_instance_valid(GameManager.player) and coach_start_position != Vector2.INF and (GameManager.player as Node2D).global_position.distance_to(coach_start_position) >= COACH_MOVE_DISTANCE and shown >= 1.5:
+		_next_coach_card()
+	elif shown >= COACH_CARD_SECONDS:
+		_next_coach_card()
+
+
+# 卡片放在戰場空的地方，不壓任何 HUD 按鈕與資訊框：
+# 直拿先試隊長下方、搖桿上方，放不下就放上方任務列下面（讓開右側按鈕列）；
+# 橫拿先試下方左右兩群按鈕中間，再試上方任務列下面、左側。位置照 HUD 實際的按鈕算（同一套版面單位）。
+const COACH_BLOCKERS := ["HUDPanel", "ScorePanel", "PauseButton", "TimeLabel", "TacticalHint", "VirtualJoystick", "SummonButton", "PhoneEquipmentButton", "HudMenuButton", "DashButton", "FormationButton", "ActiveAbilityButton", "HudVillageButton", "HudAdButton", "HudGachaButton", "LoopMinimap", "EquipmentPanel", "AutoBattleButton", "CaptainEnergyReadout"]
+const COACH_SIDE := 12.0
+const COACH_GAP := 8.0
+
+func _hud_root() -> Control:
+	var hud: Node = GameManager.arena.get_node_or_null("HUD") if is_instance_valid(GameManager.arena) else null
+	var hud_root: Variant = hud.get("root") if hud != null else null
+	return hud_root as Control if hud_root is Control else null
+
+
+func _hud_rect(control_name: String) -> Rect2:
+	var hud_root := _hud_root()
+	if hud_root == null:
+		return Rect2()
+	var control := hud_root.find_child(control_name, true, false) as Control
+	return control.get_global_rect() if control != null and control.is_visible_in_tree() else Rect2()
+
+
+func _coach_blockers() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var hud_root := _hud_root()
+	if hud_root == null:
+		return out
+	for control_name in COACH_BLOCKERS:
+		var rect := _hud_rect(control_name)
+		if rect.has_area():
+			out.append(rect)
+	for button in hud_root.find_children("*", "Button", true, false):
+		if (button as Control).is_visible_in_tree():
+			out.append((button as Control).get_global_rect())
+	var readout := hud_root.find_child("CombatReadout", true, false) as Control
+	if readout != null and readout.is_visible_in_tree() and readout.get("panel") is Control:
+		out.append((readout.get("panel") as Control).get_global_rect())
+	return out
+
+
+# 這個寬度下卡片要多高（標題列 44、內文照字型量行數）。
+func coach_height(width: float, body_size: int) -> float:
+	var font := coach_body.get_theme_font("font") if coach_body != null else null
+	var body_h := float(body_size) * 1.45 * 2.0
+	if font != null and coach_body != null:
+		body_h = font.get_multiline_string_size(coach_body.text, HORIZONTAL_ALIGNMENT_LEFT, width - 24.0, body_size).y
+	return 8.0 + 44.0 + 4.0 + ceilf(body_h) + 8.0 + 10.0
+
+
+# 標題列（標題＋「知道了」）最少要多寬。
+func coach_min_width(narrow: bool) -> float:
+	var font := coach_title.get_theme_font("font") if coach_title != null else null
+	var title_w := 110.0
+	if font != null:
+		title_w = font.get_string_size(coach_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16 if narrow else 18).x
+	return title_w + (88.0 if narrow else 112.0) + 8.0 + 24.0
+
+
+func _band_clear(rect: Rect2, blockers: Array[Rect2]) -> bool:
+	for blocker in blockers:
+		if rect.intersects(blocker.grow(-0.5)):
+			return false
+	return true
+
+
+# 候選位置：{rect: 可用範圍, from_bottom: 卡片貼下緣}
+func coach_candidates(view: Vector2) -> Array[Dictionary]:
+	var insets := MOBILE_TUNING.safe_insets(view)
+	var stick := _hud_rect("VirtualJoystick")
+	if not stick.has_area():
+		stick = MOBILE_TUNING.joystick_rect(view, Vector2(188, 188))
+	var top_band := 0.0
+	for control_name in ["HUDPanel", "ScorePanel", "PauseButton", "TimeLabel", "TacticalHint"]:
+		var rect := _hud_rect(control_name)
+		if rect.has_area():
+			top_band = maxf(top_band, rect.end.y)
+	var hud_root := _hud_root()
+	if hud_root != null:
+		var readout := hud_root.find_child("CombatReadout", true, false) as Control
+		if readout != null and readout.is_visible_in_tree() and readout.get("panel") is Control:
+			top_band = maxf(top_band, (readout.get("panel") as Control).get_global_rect().end.y)
+	var left_edge := COACH_SIDE + float(insets.left)
+	var right_edge := view.x - COACH_SIDE - float(insets.right)
+	var bottom_edge := view.y - COACH_GAP - float(insets.bottom)
+	var out: Array[Dictionary] = []
+	if view.y > view.x:
+		var width := minf(right_edge - left_edge, 380.0)
+		var bottom := stick.position.y - COACH_GAP
+		for control_name in ["DashButton", "FormationButton", "SummonButton", "PhoneEquipmentButton", "ActiveAbilityButton"]:
+			var rect := _hud_rect(control_name)
+			if rect.has_area() and rect.position.y > view.y * 0.5:
+				bottom = minf(bottom, rect.position.y - COACH_GAP)
+		var top := view.y * 0.5 + 70.0
+		out.append({"rect": Rect2((view.x - width) * 0.5, top, width, bottom - top), "from_bottom": false})
+		# 上方：任務列下面，右側讓開戰報／村莊那一排
+		var right := right_edge
+		for control_name in ["HudVillageButton", "HudAdButton", "HudGachaButton", "LoopMinimap"]:
+			var rect := _hud_rect(control_name)
+			if rect.has_area():
+				right = minf(right, rect.position.x - COACH_GAP)
+		if hud_root != null:
+			for button in hud_root.find_children("*", "Button", true, false):
+				var rect := (button as Control).get_global_rect()
+				if (button as Control).is_visible_in_tree() and rect.position.x > view.x * 0.6 and rect.end.y > top_band and rect.position.y < view.y * 0.6:
+					right = minf(right, rect.position.x - COACH_GAP)
+		out.append({"rect": Rect2(left_edge, top_band + COACH_GAP, right - left_edge, view.y * 0.6 - top_band), "from_bottom": false})
+		return out
+	# 橫拿：下方兩群按鈕中間
+	var left := stick.end.x + COACH_GAP
+	var right_l := right_edge
+	for control_name in ["SummonButton", "PhoneEquipmentButton", "HudMenuButton"]:
+		var rect := _hud_rect(control_name)
+		if rect.has_area() and rect.get_center().x < view.x * 0.5:
+			left = maxf(left, rect.end.x + COACH_GAP)
+	for control_name in ["DashButton", "FormationButton", "ActiveAbilityButton", "EquipmentPanel"]:
+		var rect := _hud_rect(control_name)
+		if rect.has_area() and rect.get_center().x > view.x * 0.5:
+			right_l = minf(right_l, rect.position.x - COACH_GAP)
+	out.append({"rect": Rect2(left, top_band + COACH_GAP, right_l - left, bottom_edge - top_band - COACH_GAP), "from_bottom": true})
+	# 左下按鈕列上方（窄的橫拿畫面下方中間不夠寬時）
+	var row_top := bottom_edge
+	for control_name in ["SummonButton", "PhoneEquipmentButton", "HudMenuButton"]:
+		var rect := _hud_rect(control_name)
+		if rect.has_area() and rect.get_center().x < view.x * 0.5:
+			row_top = minf(row_top, rect.position.y - COACH_GAP)
+	out.append({"rect": Rect2(stick.end.x + COACH_GAP, top_band + COACH_GAP, right_l - stick.end.x - COACH_GAP, row_top - top_band - COACH_GAP), "from_bottom": true})
+	# 上方任務列下面的中間
+	out.append({"rect": Rect2(view.x * 0.28, top_band + COACH_GAP, view.x * 0.44, view.y * 0.5 - top_band), "from_bottom": false})
+	# 左側：資訊框下面、搖桿上面
+	out.append({"rect": Rect2(left_edge, top_band + COACH_GAP, minf(view.x * 0.4, 340.0), stick.position.y - COACH_GAP - top_band - COACH_GAP), "from_bottom": false})
+	return out
+
+
+# 選第一個放得下又不壓 HUD 的位置；都不行就選可用高度最大的那個。
+func coach_rect(view: Vector2) -> Rect2:
+	var blockers := _coach_blockers()
+	var best := Rect2()
+	var best_room := -INF
+	for body_size in [16, 14]:
+		for candidate in coach_candidates(view):
+			var area: Rect2 = candidate.rect
+			if area.size.x < coach_min_width(area.size.x < 280.0):
+				continue
+			var width := minf(area.size.x, 420.0)
+			var x := area.position.x + (area.size.x - width) * 0.5
+			var height := coach_height(width, body_size)
+			var y := area.end.y - height if bool(candidate.from_bottom) else area.position.y
+			var card := Rect2(x, y, width, height)
+			if height <= area.size.y and _band_clear(card, blockers):
+				_coach_body_size = body_size
+				_coach_from_bottom = bool(candidate.from_bottom)
+				return card
+			if area.size.y - height > best_room:
+				best_room = area.size.y - height
+				best = card
+	_coach_body_size = 14
+	_coach_from_bottom = false
+	return best
+
+
+var _coach_body_size := 16
+var _coach_from_bottom := false
+func _layout_coach() -> void:
+	if coach_panel == null:
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		viewport_size = Vector2(1280.0, 720.0)
+	var view := MOBILE_TUNING.apply_web_canvas_scale(self, viewport_size, root)
+	# 每格重排（只在開局這幾秒）：自動換行的內文要等容器排過一次寬度，高度才量得準。
+	var card := coach_rect(view)
+	# 窄卡片：標題 16px、「知道了」88 寬（仍 ≥44 高）。內文寬度固定，換行後的高度才量得準。
+	var narrow := card.size.x < 280.0
+	coach_title.add_theme_font_size_override("font_size", 16 if narrow else 18)
+	coach_button.custom_minimum_size = Vector2(88.0 if narrow else 112.0, 44.0)
+	coach_body.add_theme_font_size_override("font_size", _coach_body_size)
+	coach_body.custom_minimum_size = Vector2(maxf(40.0, card.size.x - 24.0), 0.0)
+	coach_panel.custom_minimum_size = Vector2(card.size.x, 0.0)
+	coach_panel.position = card.position
+	coach_panel.reset_size()
+	coach_panel.size.x = card.size.x
+	# 貼下緣的卡片照實際高度往上排。
+	if _coach_from_bottom:
+		coach_panel.position.y = card.end.y - coach_panel.size.y
+
+
+func coach_probe() -> Dictionary:
+	return {"active": coach_active(), "step": coach_step, "visible": coach_root != null and coach_root.visible and coach_panel.visible, "rect": coach_panel.get_global_rect() if coach_panel != null else Rect2(), "history": coach_history.duplicate(), "title": coach_title.text if coach_title != null else "", "body": coach_body.text if coach_body != null else "", "button": coach_button.get_global_rect() if coach_button != null else Rect2()}
 
 
 func _build_ui() -> void:
@@ -134,6 +448,7 @@ func _dismiss_guide() -> void:
 		AudioManager.unlock_audio()
 	if dont_show_check.button_pressed:
 		_save_disabled()
+		FIRST_RUN_FLAGS.mark_done(FIRST_RUN_FLAGS.COACH_CARDS)
 	root.visible = false
 	_publish_reachability_probe(get_viewport().get_visible_rect().size)
 
@@ -175,8 +490,8 @@ func _refresh_page() -> void:
 
 func _controls_page_text() -> String:
 	if MOBILE_TUNING.has_confirmed_touch():
-		return "拖左下搖桿移動\n按住右下「旋斬」，放開回能\n點按陣形輪換，長按直選\n觀察敵況換陣，避開預警再封隙"
-	return "WASD／方向鍵移動\n按住空白鍵旋斬，放開回能\nQ 換陣；長按陣形按鈕直選\n觀察敵況換陣，避開預警再封隙"
+		return "拖左下搖桿移動，隊友會跟上\n按住右下「旋斬」，放開回能\n點陣形鈕換陣，長按直選\n走進地上發光的圈完成封隙"
+	return "WASD／方向鍵移動，隊友會跟上\n按住空白鍵旋斬，放開回能\nQ 換陣；長按陣形按鈕直選\n走進地上發光的圈完成封隙"
 
 
 func _is_disabled() -> bool:

@@ -1,6 +1,16 @@
 class_name BattleLayout
 extends RefCounted
 
+const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
+
+# R94：新手期（第一次過關前）戰鬥上方只留血量、時間、一行目標；連斬框與小地圖過關後再顯示。
+static func novice_hud() -> bool:
+	var ml := Engine.get_main_loop()
+	var gm: Node = (ml as SceneTree).root.get_node_or_null("GameManager") if ml is SceneTree else null
+	if gm == null:
+		return false
+	return str(gm.get("run_mode")) == "campaign" and FIRST_RUN_FLAGS.novice_hud()
+
 # One CSS-space contract shared by HUD, combo, notices and minimap.
 static func regions(full_view: Vector2, phone: bool) -> Dictionary:
 	# R93.2：讓開系統安全區。頂部取「原本寫死的留白」和安全區頂部的較大值；左右照安全區內縮
@@ -21,9 +31,11 @@ static func regions(full_view: Vector2, phone: bool) -> Dictionary:
 static func _regions_in(view: Vector2, phone: bool, top: float) -> Dictionary:
 	var portrait := view.y > view.x
 	if portrait:
-		var score_width := minf(100, maxf(64, view.x - 278)) if phone else 140.0
+		# R94：擊殺／金幣框至少 80 寬（344 寬時金幣三位數被切）；血量框讓出一點。
+		var score_width := clampf(view.x - 260.0, 80.0, 100.0) if phone else 140.0
+		var stats_width := minf(minf(190, view.x - 148), view.x - score_width - 64.0 - 18.0)
 		return {
-			"stats": Rect2(10, top + 8, minf(190, view.x - 148), 52),
+			"stats": Rect2(10, top + 8, stats_width, 52),
 			"score": Rect2(view.x - score_width - 64, top + 8, score_width, 44 if phone else 52),
 			"pause": Rect2(view.x - 56, top + 8, 44, 44),
 			"time": Rect2(10, top + 70, 80, 36),

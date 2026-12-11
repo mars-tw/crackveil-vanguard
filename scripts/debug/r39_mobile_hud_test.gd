@@ -223,11 +223,13 @@ func _test_pause_and_shop_input(size: Vector2i) -> void:
 	await _click(hud.pause_run_tab_button)
 	var toggle: Button = hud.get("pause_auto_button")
 	_check(toggle.is_visible_in_tree() and toggle.get_global_rect().size.y >= 44.0, "phone auto option missing44 target in pause Run")
-	var auto_before: bool = GameManager.auto_upgrade_enabled
+	# R94：自動戰鬥改用 auto_battle_enabled（只管移動與旋斬；不再替玩家選卡，auto_upgrade_enabled 不跟著變）。
+	var auto_before: bool = GameManager.auto_battle_enabled
+	var pick_before: bool = GameManager.auto_upgrade_enabled
 	await _click(toggle)
-	_check(GameManager.auto_upgrade_enabled != auto_before and actor.auto_channel_enabled == GameManager.auto_upgrade_enabled, "pause auto true click did not invoke real battle toggle")
+	_check(GameManager.auto_battle_enabled != auto_before and actor.auto_channel_enabled == GameManager.auto_battle_enabled and GameManager.auto_upgrade_enabled == pick_before, "pause auto true click did not invoke real battle toggle")
 	await _click(toggle)
-	_check(GameManager.auto_upgrade_enabled == auto_before, "pause auto second click did not restore mode")
+	_check(GameManager.auto_battle_enabled == auto_before, "pause auto second click did not restore mode")
 	await _click(hud.pause_resume_button)
 	_check(not GameManager.manual_paused and not get_tree().paused, "physical resume button left game paused")
 	center = await _start_real_joy()

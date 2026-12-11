@@ -306,6 +306,11 @@ jobs:
           CV_QA_PROFILE=content_r94b_menu_panels "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94b_menu_panels_test.gd
           CV_QA_PROFILE=content_r94b_world_select "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94b_world_select_test.gd
           CV_QA_PROFILE=content_r94b_gacha_reward "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94b_gacha_reward_test.gd
+          CV_QA_PROFILE=content_r94_first_run "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_first_run_test.gd
+          CV_QA_PROFILE=content_r94_seal_marker "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_seal_marker_test.gd
+          CV_QA_PROFILE=content_r94_finale "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_finale_test.gd
+          CV_QA_PROFILE=content_r94_hud_pacing "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_hud_pacing_test.gd
+          CV_QA_PROFILE=content_r94_resume_wallet "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_resume_wallet_test.gd
 
       - name: Inject build date
         shell: bash

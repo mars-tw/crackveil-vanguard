@@ -12,7 +12,10 @@ func _process(delta: float) -> void:
 	var view := MOBILE.ui_layout_size(get_viewport().get_visible_rect().size)
 	var phone := MOBILE.layout_tier(view) == MOBILE.LayoutTier.PHONE
 	LAYOUT.place(self, LAYOUT.regions(view, phone).minimap)
-	visible = GameManager.game_running and is_instance_valid(GameManager.player) and not GameManager.manual_paused
+	# R94：新手期（第一次過關前）不顯示小地圖與關卡名。
+	# 手機橫拿的「選單」展開時讓位（hud.gd 在 root 記 menu_open）。
+	var menu_open: bool = get_parent() != null and bool(get_parent().get_meta("menu_open", false))
+	visible = GameManager.game_running and is_instance_valid(GameManager.player) and not GameManager.manual_paused and not LAYOUT.novice_hud() and not menu_open
 	clock += delta
 	if clock >= 0.1:
 		clock = 0.0

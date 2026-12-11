@@ -44,6 +44,9 @@ func _initialize() -> void:
 func _run() -> void:
 	gm = root.get_node("GameManager")
 	meta = root.get_node("MetaProgress")
+	# R94：新存檔的第一道封隙先走帶領步驟（content_r94_first_run_test 測），陣形教學改在帶領之後出現。
+	# 這支測的是陣形教學本身，所以從「帶領已完成」的存檔開始。
+	preload("res://scripts/services/first_run_flags.gd").mark_done("seal_guide")
 	root.get_node("AudioManager").set_muted(true)
 	var save_path := "user://r93_5_notice_lane_%d.cfg" % Time.get_ticks_usec()
 	var campaign_path := "user://r93_5_notice_lane_campaign_%d.cfg" % Time.get_ticks_usec()

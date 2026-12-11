@@ -5,6 +5,7 @@ const STAGE_CATALOG := preload("res://scripts/services/stage_catalog.gd")
 const SPECIAL_ELITES := preload("res://scripts/services/special_elite_catalog.gd")
 const MOBILE := preload("res://scripts/services/mobile_tuning.gd")
 const R38_ENEMIES := preload("res://scripts/services/r38_enemy_catalog.gd")
+const STAGE_FINALE := preload("res://scripts/services/stage_finale.gd")
 const HARVEST_PACK_INTERVAL := 9.0
 const HARVEST_PACK_FIRST_TIME := 7.0
 const REMOTE_RECLAIM_INTERVAL := 1.0
@@ -187,6 +188,9 @@ func _process(delta: float) -> void:
 
 	if not boss_spawned and elapsed >= boss_time:
 		_spawn_boss()
+	# R94：主線關卡時間到就出最終頭目（中頭目還在場時等它倒下再出）。
+	if GameManager.has_method("final_boss_due") and GameManager.final_boss_due() and not bool(GameManager.get("boss_active")):
+		_spawn_final_boss()
 
 	if elapsed >= next_elite_time:
 		if _spawn_elite():
@@ -409,6 +413,26 @@ func _spawn_boss() -> void:
 		GameManager.record_boss_spawn(str(stage.get("boss_name", "帷幕君主")))
 	if GameManager.has_method("set_boss_active"):
 		GameManager.set_boss_active(true)
+
+
+# R94：最終頭目沿用該關頭目的素材、招式與攻防輪（stage_catalog 的 boss 設定），
+# 血量依完成的封隙數變弱（stage_finale.gd）。
+func _spawn_final_boss() -> Node:
+	if EntityFactory.get_enemy_live_count() >= max_enemies:
+		if not EntityFactory.reclaim_regular_enemy_for_elite(_elite_reclaim_reference_position()):
+			return null
+	var stage_id := str(GameManager.selected_stage_id)
+	var config := STAGE_FINALE.final_boss_config(stage_id, int(GameManager.seals_completed()))
+	config["tactical_min_cycles"] = 2
+	config["death_spawn_cap"] = max_enemies
+	var boss := EntityFactory.spawn_enemy("stage_final_boss_%s" % stage_id, config, _get_spawn_position())
+	if boss == null:
+		return null
+	boss_spawned = true
+	GameManager.record_boss_spawn(STAGE_FINALE.final_boss_name(stage_id))
+	GameManager.record_final_boss_spawn()
+	GameManager.set_boss_active(true)
+	return boss
 
 
 func _choose_enemy_type() -> String:

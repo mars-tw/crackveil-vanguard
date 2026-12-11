@@ -10,6 +10,7 @@ var meter: ProgressBar
 var rows: VBoxContainer
 var refresh_timer: float = 0.0
 var ornament: Control
+const DETAIL_SIZE := 12
 
 
 func _fit_ornament() -> void:
@@ -65,7 +66,8 @@ func _ready() -> void:
 	rows.add_child(meter)
 	detail = Label.new()
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detail.add_theme_font_size_override("font_size", 10)
+	# R94：說明小字不小於 12px（原本寫死 10px）。
+	detail.add_theme_font_size_override("font_size", DETAIL_SIZE)
 	detail.add_theme_color_override("font_color", Color(0.62, 0.79, 0.85))
 	rows.add_child(detail)
 
@@ -98,7 +100,7 @@ func _refresh() -> void:
 	var portrait := viewport_size.y > viewport_size.x
 	LAYOUT.place(panel, LAYOUT.regions(viewport_size, mobile).combo)
 	headline.add_theme_font_size_override("font_size", 14)
-	detail.add_theme_font_size_override("font_size", 10)
+	detail.add_theme_font_size_override("font_size", DETAIL_SIZE)
 	rows.add_theme_constant_override("separation", 0)
 	var guard: Node = _current_tactical_guard()
 	var nearest := 500.0
@@ -111,7 +113,9 @@ func _refresh() -> void:
 				if distance < nearest:
 					nearest = distance
 					guard = candidate
-	visible = GameManager.game_running and not GameManager.is_game_over and not GameManager.stage_victory_pending and not GameManager.manual_paused and (GameManager.combo_count >= 3 or GameManager.boss_active or guard != null)
+	# R94：新手期只在頭目、護衛出現時顯示（頭目血量），單純的連斬數過關後才顯示。
+	var combo_shown := GameManager.combo_count >= 3 and not LAYOUT.novice_hud()
+	visible = GameManager.game_running and not GameManager.is_game_over and not GameManager.stage_victory_pending and not GameManager.manual_paused and (combo_shown or GameManager.boss_active or guard != null)
 	detail.visible = true
 	if not visible:
 		return
@@ -129,6 +133,8 @@ func _refresh() -> void:
 	elif boss != null:
 		var stage: Dictionary=GameManager.STAGE_CATALOG.get_stage(GameManager.selected_stage_id)
 		headline.text = str(stage.get("boss_name","守關者"))
+		if bool(GameManager.get("final_boss_spawned")):
+			headline.text = "最終頭目・%s" % str(stage.get("boss_name","守關者"))
 		meter.value = clampf(float(boss.get("hp")) / maxf(1.0, float(boss.get("max_hp"))), 0.0, 1.0)
 		detail.text = "已完成攻防 %d/2 輪・%s" % [mini(2,boss.attack_impact_count), "半血增援" if boss.boss_phase_two_triggered else "躲預警再反擊"]
 		if is_instance_valid(GameManager.tactical_director):

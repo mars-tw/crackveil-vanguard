@@ -12,6 +12,7 @@ const SUMMON_DIRECTOR := preload("res://scripts/services/coin_summon_director.gd
 const SUMMON_SCREEN := preload("res://scripts/ui/summon_shop_screen.gd")
 const TACTICAL_DIRECTOR := preload("res://scripts/services/tactical_director.gd")
 const SSS_VFX := preload("res://scripts/vfx/sss_elemental_vfx.gd")
+const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
 
 @export var run_seed: int = 0
 
@@ -138,15 +139,21 @@ func _ready() -> void:
 	summon_screen.choice_selected.connect(Callable(GameManager, "complete_summon"))
 	summon_screen.closed.connect(Callable(GameManager, "close_summon_shop"))
 	var is_phone := MOBILE_TUNING.layout_tier(MOBILE_TUNING.ui_layout_size(get_viewport_rect().size)) == MOBILE_TUNING.LayoutTier.PHONE
-	GameManager.auto_upgrade_enabled = is_phone
-	if is_instance_valid(leader) and leader.has_method("set_auto_channel_enabled"):
-		leader.set_auto_channel_enabled(is_phone)
+	# R94：自動戰鬥不再替玩家選升級卡（auto_upgrade_enabled 只留給測試機器人）；手機第一局、
+	# 或還沒完成第一次封隙前預設關，之後照玩家上次的選擇（first_run_flags.gd）。
+	GameManager.auto_upgrade_enabled = false
+	GameManager.set_auto_battle(FIRST_RUN_FLAGS.auto_battle_default(is_phone), false)
 	var hud := get_node_or_null("HUD")
 	if hud != null and hud.has_method("attach_equipment_panel"):
 		hud.attach_equipment_panel(loot_director)
 	_attach_first_run_guide()
+	# R94：第一次開遊戲：兩張情境提示卡（移動、過關目標），不擋操作；之後第一道封隙有帶領步驟。
+	var coaching := first_run_guide != null and first_run_guide.has_method("start_coach") and not FIRST_RUN_FLAGS.is_done(FIRST_RUN_FLAGS.COACH_CARDS) and GameManager.run_mode == "campaign" and str(GameManager.special_mode) == ""
+	if coaching:
+		first_run_guide.start_coach()
 	_play_entry_fade()
-	GameManager.show_toast("拖左下搖桿移動；按住「旋斬」持續攻擊，放開回能。" if MOBILE_TUNING.has_confirmed_touch() else "WASD 移動；按住空白鍵旋斬，放開回能。")
+	if not coaching:
+		GameManager.show_toast("拖左下搖桿移動；按住「旋斬」持續攻擊，放開回能。" if MOBILE_TUNING.has_confirmed_touch() else "WASD 移動；按住空白鍵旋斬，放開回能。")
 
 
 func _play_entry_fade() -> void:

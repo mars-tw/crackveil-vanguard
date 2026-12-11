@@ -67,11 +67,12 @@ func _run() -> void:
 		for frame in range(30):
 			await get_tree().process_frame
 		_check(hud.ability_layout_updates == stable_updates, "unchanged HUD rewrites static layout every frame")
-		GameManager.auto_upgrade_enabled = not GameManager.auto_upgrade_enabled
+		# R94：自動戰鬥的開關是 auto_battle_enabled（不再替玩家選卡）。
+		GameManager.auto_battle_enabled = not GameManager.auto_battle_enabled
 		await get_tree().process_frame
 		_check(hud.ability_layout_updates > stable_updates, "auto toggle did not invalidate HUD layout")
 		var mode_button: Button = hud.get("pause_auto_button") if phone else hud.auto_button
-		_check(is_instance_valid(mode_button) and mode_button.text.ends_with("開" if GameManager.auto_upgrade_enabled else "關"), "auto label remained stale")
+		_check(is_instance_valid(mode_button) and mode_button.text.ends_with("開" if GameManager.auto_battle_enabled else "關"), "auto label remained stale")
 		if DisplayServer.get_name()!="headless":
 			await RenderingServer.frame_post_draw
 			DirAccess.make_dir_recursive_absolute("res://docs/evidence/r36/touch")

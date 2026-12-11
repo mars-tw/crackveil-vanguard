@@ -1066,7 +1066,7 @@ func _test_press_capture_contract() -> bool:
 	viewport.add_child(hud)
 	await get_tree().process_frame
 	hud._on_boss_phase_transition_requested()
-	if not hud.boss_intro_label.visible or "PHASE II" not in hud.boss_intro_label.text:
+	if not hud.boss_intro_label.visible or ("PHASE II" not in hud.boss_intro_label.text and "第二階段" not in hud.boss_intro_label.text):
 		_fail("Boss phase-two danger banner missing")
 		return false
 	if hud.boss_intro_label.modulate.r <= hud.boss_intro_label.modulate.b:

@@ -201,7 +201,7 @@ func contains_danger(point: Vector2) -> bool:
 func status_text() -> String:
 	if not started:
 		return str(NAMES[kind])
-	return "%s・%s" % [NAMES[kind],"預警 %.1f 秒" % maxf(0,warning_seconds-clock) if phase == "warning" else "攻勢生效" if phase == "active" else "攻勢間隙"]
+	return "%s・%s" % [NAMES[kind],"預警 %.1f 秒" % maxf(0,warning_seconds-clock) if phase == "warning" else "攻擊中" if phase == "active" else "攻擊空檔"]
 
 # Cracked stone edge: deterministic zig-zag so the frame reads as a rift
 # fissure, not a debug rectangle. Geometry matches contains_danger exactly.
