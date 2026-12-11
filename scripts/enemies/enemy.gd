@@ -1701,10 +1701,10 @@ static func _shared_hit_flash_material() -> ShaderMaterial:
 		_hit_flash_material = ShaderMaterial.new()
 		_hit_flash_material.shader = flash_shader
 	return _hit_flash_material
-# R94 A2：敵人的逐幀動畫一律掛同一個「敵方辨識」材質（紅橘外框、暗部提亮、灰色部位偏暖），
+# R94 A2：敵人的逐格動畫一律掛同一個「敵方辨識」材質（紅橘外框、暗部提亮、灰色部位偏暖），
 # 在藍灰地板上和隊員（青圈）、隊長（金圈）分得開。全部敵人共用一個 static 材質：
 # 物件池重生不重建、不重編譯，同一張圖集的敵人仍能合批。外框只取同一格（128px）裡的像素，
-# 所以只掛在圖集幀上；缺幀時的備用靜態圖（錯誤標記）不掛。
+# 所以只掛在圖集格上；缺格時的備用靜態圖（錯誤標記）不掛。
 const READABILITY_SHADER := preload("res://scripts/shaders/enemy_readability.gdshader")
 static var _readability_material: ShaderMaterial = null
 static func shared_readability_material() -> ShaderMaterial:

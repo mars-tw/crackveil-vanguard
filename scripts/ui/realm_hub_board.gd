@@ -1849,7 +1849,7 @@ static func stage_thumb_source(stage: Dictionary) -> Dictionary:
 
 
 ## 縮圖先在記憶體裡縮成小圖（兩倍解析度）再顯示：直接拿 1672×941 的世界地圖縮成 84×58 會閃爍、也比較吃效能
-## （軟體繪圖量到選關頁 40～50 幀，主選單 60 幀）。每關只做一次，之後用快取。
+## （軟體繪圖量到選關頁 40～50 格，主選單 60 格）。每關只做一次，之後用快取。
 static var _thumb_cache: Dictionary = {}
 
 
