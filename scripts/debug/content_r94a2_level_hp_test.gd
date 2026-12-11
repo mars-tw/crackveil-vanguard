@@ -125,8 +125,9 @@ func _run() -> void:
 	print("R94A2_LEVEL_HP captain Lv.1=%.1f Lv.24=%.1f" % [captain_1, captain_24])
 	_check(captain_24 > captain_1 + 1.0, "a Lv.24 captain starts with more HP than a Lv.1 captain (%.1f vs %.1f)" % [captain_24, captain_1])
 
-	# 3. 局內升級：Lv.5 開局，實際拿經驗升到 Lv.10
+	# 3. 局內升級：Lv.5 開局，實際拿經驗升到 Lv.10（R94A1 開局 120 秒內有節奏減速，切到 125 秒測全額升級）
 	var run5 := await _start_run(5)
+	gm.elapsed_time = 125.0
 	var before: Dictionary = _snapshot()
 	for step in range(5):
 		gm.add_xp(int(gm.xp_required) - int(gm.xp))
@@ -150,6 +151,7 @@ func _run() -> void:
 
 	# 4. 封頂後再升級不再增加
 	var run31 := await _start_run(31)
+	gm.elapsed_time = 125.0
 	var capped: Dictionary = _snapshot()
 	gm.add_xp(int(gm.xp_required) - int(gm.xp))
 	gm.waiting_for_upgrade = false
