@@ -24,6 +24,13 @@ const CAPTAIN_FRAME:=Color("f4fbff")
 var boss_attacking:=false
 var see_through:={}
 var ally_head_icons:=0
+# R94 A2：隊員的我方腳下圈（青色）。原本只有 player_visual 畫的半弧（1.2 寬、66% 透明），手機上不到 1px。
+const ALLY_RING:=Color(0.42,0.92,1.0,0.95)
+const ALLY_RING_RADIUS:=24.0
+const ALLY_RING_SQUASH:=0.4
+const ALLY_RING_WIDTH:=3.0
+const ALLY_RING_DROP:=16.0
+var ally_floor_rings:=0
 
 func _ready() -> void:
 	z_index=95
@@ -91,7 +98,7 @@ func _restore_see_through() -> void:
 	see_through={}
 
 func probe() -> Dictionary:
-	return {"boss_attacking":boss_attacking,"see_through":see_through.size(),"ally_head_icons":ally_head_icons,"allies":ally_markers}
+	return {"boss_attacking":boss_attacking,"see_through":see_through.size(),"ally_head_icons":ally_head_icons,"allies":ally_markers,"ally_floor_rings":ally_floor_rings}
 
 func _screen_xf() -> Transform2D:
 	return get_viewport().get_canvas_transform()*get_global_transform() if is_inside_tree() else Transform2D.IDENTITY
@@ -114,6 +121,7 @@ func _draw() -> void:
 	ally_markers=0
 	attack_origins=0
 	ally_head_icons=0
+	ally_floor_rings=0
 	if not is_instance_valid(GameManager.squad_manager):return
 	for member in GameManager.squad_manager.get_members():
 		if not member.is_alive:continue
@@ -162,6 +170,17 @@ func _draw() -> void:
 					CLARITY.rec_line(self,arm,7.0,"identity")
 		else:
 			ally_markers+=1
+			# R94 A2：每位隊員腳下一圈青色（我方），和隊長的金圈同一種語言；
+			# 敵人是紅橘外框（enemy_readability.gdshader），混戰時一眼分得出敵我。
+			ally_floor_rings+=1
+			draw_set_transform(at+Vector2(0,ALLY_RING_DROP),0,Vector2(1,ALLY_RING_SQUASH))
+			draw_arc(Vector2.ZERO,ALLY_RING_RADIUS,0,TAU,32,INK,ALLY_RING_WIDTH*2.0,true)
+			draw_arc(Vector2.ZERO,ALLY_RING_RADIUS,0,TAU,32,ALLY_RING,ALLY_RING_WIDTH,true)
+			draw_set_transform(Vector2.ZERO)
+			if CLARITY.recording:
+				var ring:=PackedVector2Array()
+				for k in range(17):ring.append(at+Vector2(0,ALLY_RING_DROP)+Vector2.RIGHT.rotated(TAU*k/16.0)*Vector2(ALLY_RING_RADIUS,ALLY_RING_RADIUS*ALLY_RING_SQUASH))
+				CLARITY.rec_line(self,ring,ALLY_RING_WIDTH*2.0,"identity")
 			if not head_clear:continue
 			# R53: members wear no head icon (一般隊員不掛名牌); the R4 role icons
 			# above every member were the densest marks in the centre.

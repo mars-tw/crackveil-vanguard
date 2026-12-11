@@ -8,9 +8,13 @@ const PET := preload("res://scripts/services/pet_catalog.gd")
 const SKILL := preload("res://scripts/services/skill_catalog.gd")
 const PREVIEW := preload("res://scripts/services/upgrade_preview.gd")
 const MOBILE := preload("res://scripts/services/mobile_tuning.gd")
+const GACHA_REVEAL := preload("res://scripts/ui/gacha_reveal_overlay.gd")
+## R94 A2：畫面矮於這個高度（手機橫拿）時，「返回戰場」移到標題列右側，卡片區多出一列按鈕的高度。
+const SHORT_LAYOUT_HEIGHT := 450.0
 var root: Control
 var panel: PanelContainer
 var column: VBoxContainer
+var head: HBoxContainer
 var title: Label
 var gold_label: Label
 var message: Label
@@ -31,6 +35,10 @@ var director_ref: WeakRef
 var current_draw_id := ""
 var result_pet_name := ""
 var layout_token := 0
+## R94 A2：最近一次播過揭曉的抽取（同一次抽取只播一次）。
+var revealed_pet_draw := ""
+## R94 A2：矮畫面（手機橫拿）卡片用較緊的間距與 12px 說明字，三張卡打開就整張看得到。
+var short_layout := false
 
 
 func _ready() -> void:
@@ -56,7 +64,8 @@ func _build() -> void:
 	column = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	panel.add_child(column)
-	var head := HBoxContainer.new()
+	head = HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
 	column.add_child(head)
 	title = _label("星紋召喚", 25, Color("f2d5a0"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -159,6 +168,7 @@ func show_result(result: Dictionary) -> void:
 		var pet: Dictionary = result.pet
 		result_pet_name = str(pet.name)
 		message.text = "%s%s · %d 星 · 傷害與回復倍率 %.2f" % ["獲得新夥伴：" if bool(pet.new) else "重複寵物升星：", str(pet.name), int(pet.stars), PET.star_multiplier(int(pet.stars))]
+		_present_pet_reveal(result)
 	else:
 		current_draw_id = str(result.draw_id)
 		draw_grid.visible = false
@@ -178,6 +188,21 @@ func _on_committed(result: Dictionary) -> void:
 	message.text = str(result.get("message", "召喚完成。"))
 	if str(result.get("kind", "")) == "pet":
 		result_pet_name = str(result.pet.name)
+		_present_pet_reveal(result)
+
+
+# R94 A2（B 線轉來，手 026）：局內用金幣抽到寵物，原本只有一行小字。
+# 改用 B 線的抽卡揭曉畫面，帶 pet_id 播這隻寵物自己的待機幀；同一次抽取只播一次。
+func _present_pet_reveal(result: Dictionary) -> void:
+	var pet: Dictionary = result.get("pet", {})
+	var id := str(pet.get("id", ""))
+	if id == "" or not is_inside_tree():
+		return
+	var draw_id := str(result.get("draw_id", ""))
+	if draw_id != "" and draw_id == revealed_pet_draw:
+		return
+	revealed_pet_draw = draw_id
+	GACHA_REVEAL.present(get_tree(), [{"id": "summon_pet_" + id, "pet_id": id, "name": str(pet.get("name", "")), "rarity": "SR", "level": int(pet.get("stars", 1)), "is_new": bool(pet.get("new", false)), "category": "pet", "category_label": "寵物"}], "星紋召喚")
 
 
 func _director() -> Node:
@@ -281,16 +306,19 @@ func _show_choices(options: Array) -> void:
 			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			stack.add_child(icon)
 		var name_label := _label(str(option.get("name","技能")),18,Color("f1dfac"))
+		name_label.set_meta("card_role","name")
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stack.add_child(name_label)
 		var text := str(option.get("description","")) if str(option.get("id","")) == "summon_skill" else PREVIEW.describe(option)
 		var description := _label(preload("res://scripts/ui/text_fit.gd").glue(text),13)
+		description.set_meta("card_role","description")
 		description.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stack.add_child(description)
 		choice_grid.add_child(button)
 		choice_buttons.append(button)
+	_apply_card_density()
 	scroll.scroll_vertical = 0
 
 
@@ -341,7 +369,8 @@ func _layout() -> void:
 	var raw_size := get_viewport().get_visible_rect().size
 	var size := MOBILE.apply_web_canvas_scale(self,raw_size,root)
 	var portrait := size.x < 600
-	var margin := 10.0 if size.x < 900 else 28.0
+	short_layout = size.y < SHORT_LAYOUT_HEIGHT
+	var margin := (6.0 if short_layout else 10.0) if size.x < 900 else 28.0
 	# R93.2：面板放在系統安全區內（瀏海、動態島、手勢條）。
 	var insets := MOBILE.safe_insets(size)
 	var inner := size-Vector2(float(insets.left)+float(insets.right),float(insets.top)+float(insets.bottom))
@@ -355,8 +384,50 @@ func _layout() -> void:
 	pet_grid.columns = 1 if portrait else 3
 	title.add_theme_font_size_override("font_size",20 if size.y < 450 else 25)
 	column.add_theme_constant_override("separation",7 if size.y < 450 else 10)
+	_place_close_button(short_layout)
+	_apply_card_density()
 	layout_token += 1
 	_settle_layout(layout_token)
+
+
+# R94 A2：橫拿 844×390 時卡片區只剩約 200px，最長的說明超出卡片區，看起來被「返回戰場」切掉（橫 022）。
+# 矮畫面把返回鍵移到標題列右側（≥44px 高），卡片區多出約 55px；直拿與大螢幕照舊放底部。
+func _place_close_button(in_header: bool) -> void:
+	var parent := close_button.get_parent()
+	if in_header and parent != head:
+		if parent != null:
+			parent.remove_child(close_button)
+		head.add_child(close_button)
+		close_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+		close_button.custom_minimum_size = Vector2(132, 44)
+		close_button.add_theme_font_size_override("font_size",16)
+	elif not in_header and parent != column:
+		if parent != null:
+			parent.remove_child(close_button)
+		column.add_child(close_button)
+		close_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		close_button.custom_minimum_size = Vector2(0,48)
+		close_button.add_theme_font_size_override("font_size",18)
+
+
+# 矮畫面：卡片內距 12→8、行距 8→4、卡名 18→16、說明 13→12（手機字最小 12px）、卡片間距 10→6。
+func _apply_card_density() -> void:
+	choice_grid.add_theme_constant_override("h_separation",6 if short_layout else 10)
+	choice_grid.add_theme_constant_override("v_separation",6 if short_layout else 10)
+	for button in choice_buttons:
+		var margin_box := button.get_child(0) as MarginContainer
+		if margin_box == null:
+			continue
+		for side in ["left","right","top","bottom"]:
+			margin_box.add_theme_constant_override("margin_"+side,8 if short_layout else 12)
+		var stack := margin_box.get_child(0) as VBoxContainer
+		stack.add_theme_constant_override("separation",4 if short_layout else 8)
+		for child in stack.get_children():
+			match str(child.get_meta("card_role","")):
+				"name":
+					child.add_theme_font_size_override("font_size",16 if short_layout else 18)
+				"description":
+					child.add_theme_font_size_override("font_size",12 if short_layout else 13)
 
 
 func _settle_layout(token: int) -> void:
@@ -367,14 +438,14 @@ func _settle_layout(token: int) -> void:
 	if token != layout_token or not is_inside_tree() or get_viewport() == null:
 		return
 	var size := MOBILE.ui_layout_size(get_viewport().get_visible_rect().size)
-	var margin := 10.0 if size.x < 900 else 28.0
+	var margin := (6.0 if short_layout else 10.0) if size.x < 900 else 28.0
 	var insets := MOBILE.safe_insets(size)
 	var inner := size-Vector2(float(insets.left)+float(insets.right),float(insets.top)+float(insets.bottom))
 	panel.size = Vector2(minf(inner.x-margin*2,1100.0),inner.y-margin*2)
 	for button in choice_buttons:
 		var margin_box: MarginContainer = button.get_child(0) as MarginContainer
 		var stack: VBoxContainer = margin_box.get_child(0) as VBoxContainer
-		button.custom_minimum_size.y = maxf(190.0,stack.get_combined_minimum_size().y+24.0)
+		button.custom_minimum_size.y = maxf(150.0 if short_layout else 190.0,stack.get_combined_minimum_size().y+(16.0 if short_layout else 24.0))
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if token == layout_token and is_inside_tree() and root.visible:

@@ -10,6 +10,8 @@ var joystick_size_index: int = 1
 var force_joystick_visible: bool = false
 var ui_scale_index: int = 1
 var high_contrast_enabled: bool = false
+# R94 A2：手機原生版的震動提示（Haptics.pulse），預設開。
+var haptics_enabled: bool = true
 var save_path: String = SAVE_PATH
 
 
@@ -34,6 +36,7 @@ func load_settings() -> void:
 	force_joystick_visible = bool(config.get_value("settings", "force_joystick_visible", force_joystick_visible))
 	ui_scale_index = clamp(int(config.get_value("settings", "ui_scale_index", ui_scale_index)), 0, 2)
 	high_contrast_enabled = bool(config.get_value("settings", "high_contrast_enabled", high_contrast_enabled))
+	haptics_enabled = bool(config.get_value("settings", "haptics_enabled", haptics_enabled))
 
 
 func save_settings() -> void:
@@ -44,6 +47,7 @@ func save_settings() -> void:
 	config.set_value("settings", "force_joystick_visible", force_joystick_visible)
 	config.set_value("settings", "ui_scale_index", ui_scale_index)
 	config.set_value("settings", "high_contrast_enabled", high_contrast_enabled)
+	config.set_value("settings", "haptics_enabled", haptics_enabled)
 	var error := config.save(save_path)
 	if error != OK:
 		printerr("PLAYER_SETTINGS_SAVE_FAIL: %s" % error)
@@ -101,6 +105,14 @@ func set_high_contrast_enabled(value: bool) -> void:
 	settings_changed.emit()
 
 
+func set_haptics_enabled(value: bool) -> void:
+	if haptics_enabled == value:
+		return
+	haptics_enabled = value
+	save_settings()
+	settings_changed.emit()
+
+
 func get_ui_scale_multiplier() -> float:
 	match clamp(ui_scale_index, 0, 2):
 		0:
@@ -128,6 +140,7 @@ func _reset_runtime_defaults() -> void:
 	force_joystick_visible = false
 	ui_scale_index = 1
 	high_contrast_enabled = false
+	haptics_enabled = true
 
 
 func _queue_load_failure_toast() -> void:

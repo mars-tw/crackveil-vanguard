@@ -14,6 +14,8 @@ var _on_closed: Callable = Callable()
 var _remaining: float = WATCH_DURATION_SEC
 const TITLE_COUNTING := "★ 激勵補給倒數中"
 const TITLE_DONE := "★ 激勵補給已完成"
+const STATUS_FONT_SIZE := 22
+const STATUS_FONT_MIN := 12
 var _completed: bool = false
 var _claimed: bool = false
 
@@ -123,7 +125,10 @@ func _ready() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.name = "AdCountdownLabel"
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_lbl.add_theme_font_size_override("font_size", 22)
+	_status_lbl.add_theme_font_size_override("font_size", STATUS_FONT_SIZE)
+	# R94 A2：倒數中與完成後狀態列一樣高、不撐寬面板（字放不下就縮字，最小 12px），領獎鍵才不會跳。
+	_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_status_lbl.custom_minimum_size = Vector2(0.0, ceilf(_status_lbl.get_theme_font("font").get_height(STATUS_FONT_SIZE)))
 	_status_lbl.add_theme_color_override("font_color", Color("6fd4ff"))
 	vbox.add_child(_status_lbl)
 
@@ -233,11 +238,28 @@ func _update_visuals() -> void:
 		_status_lbl.add_theme_color_override("font_color", Color("8ae0b2"))
 		_claim_btn.disabled = false
 		_claim_btn.text = "✓ 立即領取獎勵"
-		_abandon_btn.visible = false
+		# R94 A2：原本把「放棄獎勵」藏起來，面板矮 52px、置中後領獎鍵往下跳約 26px（手 016→017），
+		# 手指放在原位會點空。改成透明、停用、點不到，但保留原本的位置。
+		_abandon_btn.disabled = true
+		_abandon_btn.modulate.a = 0.0
+		_abandon_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_abandon_btn.focus_mode = Control.FOCUS_NONE
+		_fit_status_font()
 	else:
 		_status_lbl.text = "剩餘 %d 秒" % int(ceil(_remaining))
 		_claim_btn.disabled = true
 		_claim_btn.text = "廣告播放中（剩 %d 秒）" % int(ceil(_remaining))
+		_fit_status_font()
+
+
+func _fit_status_font() -> void:
+	# 狀態列寬度固定跟著面板；字太長就縮字，不換行、不撐高。
+	var font := _status_lbl.get_theme_font("font")
+	var available := _status_lbl.size.x if _status_lbl.size.x > 1.0 else _panel.custom_minimum_size.x - 52.0
+	var font_size := STATUS_FONT_SIZE
+	while font_size > STATUS_FONT_MIN and font.get_string_size(_status_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > available:
+		font_size -= 1
+	_status_lbl.add_theme_font_size_override("font_size", font_size)
 
 func _restore_audio() -> void:
 	var am := get_node_or_null("/root/AudioManager")

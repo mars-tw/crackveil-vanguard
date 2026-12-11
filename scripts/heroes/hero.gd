@@ -2,6 +2,7 @@ class_name Hero
 extends CharacterBody2D
 
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
+const HAPTICS := preload("res://scripts/services/haptics.gd")
 const COMBAT_FEEDBACK := preload("res://scripts/vfx/combat_feedback.gd")
 const DAMAGE_NUMBER_METRICS := preload("res://scripts/vfx/damage_number.gd")
 
@@ -54,6 +55,9 @@ var passive_id: String = ""
 var passive_value: float = 0.0
 var max_hp: float = 100.0
 var current_hp: float = 100.0
+# R94 A2：等級血量已套用到哪一級、加了多少（以角色原始 HP 計，未乘局外倍率）。
+var level_hp_level: int = 0
+var level_hp_bonus_raw: float = 0.0
 var temporary_shield_hp: float = 0.0
 var temporary_shield_timer: float = 0.0
 var move_speed: float = 220.0
@@ -166,6 +170,9 @@ func _connect_visual_animation_signals() -> void:
 	var pause_callback := Callable(self, "_on_combat_pause_changed")
 	if not GameManager.pause_changed.is_connected(pause_callback):
 		GameManager.pause_changed.connect(pause_callback)
+	# R94 A2：局內升級當下就補上等級血量（不等下一個物理格）。
+	if not GameManager.level_flash_requested.is_connected(_sync_level_hp):
+		GameManager.level_flash_requested.connect(_sync_level_hp)
 
 
 func setup(new_hero_data: Resource, new_squad_manager: Node, leader_flag: bool, slot_index: int) -> void:
@@ -187,6 +194,8 @@ func _apply_hero_data() -> void:
 	passive_id = str(hero_data.get("passive_id"))
 	passive_value = float(hero_data.get("passive_value"))
 	max_hp = float(hero_data.get("max_hp"))
+	level_hp_level = 0
+	level_hp_bonus_raw = 0.0
 	move_speed = float(hero_data.get("move_speed"))
 	pickup_radius = float(hero_data.get("pickup_radius"))
 	hit_radius = float(hero_data.get("hit_radius"))
@@ -257,6 +266,7 @@ func reset_for_run() -> void:
 		auto_channel_enabled = MOBILE_TUNING.use_mobile_ui(_camera_viewport_size())
 	reclaim_generation += 1
 	current_hp = max_hp
+	_sync_level_hp()
 	temporary_shield_hp = 0.0
 	temporary_shield_timer = 0.0
 	invulnerability_timer = 0.0
@@ -354,6 +364,8 @@ func _configure_controller() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_alive:
 		return
+	if level_hp_level != GameManager.level:
+		_sync_level_hp()
 
 	if desired_velocity.length_squared() > 1.0:
 		last_move_direction = desired_velocity.normalized()
@@ -461,6 +473,9 @@ func revive_in_place() -> void:
 	current_hp = max_hp
 	invulnerability_timer = 3.0
 	dash_cooldown_timer = 0.0
+	if is_leader:
+		# R94 A2：看廣告原地復活，手機原生版震一下。
+		HAPTICS.pulse("revive")
 	velocity = Vector2.ZERO
 	desired_velocity = Vector2.ZERO
 	if not is_in_group("heroes"):
@@ -1202,7 +1217,7 @@ func _fit_stage_camera(base_zoom: Vector2) -> Vector2:
 		var zoom := 1.0
 		var tier := MOBILE_TUNING.layout_tier(view)
 		if tier == MOBILE_TUNING.LayoutTier.TABLET:
-			zoom = 1.12
+			zoom = tablet_stage_zoom(_camera_viewport_size())
 		elif tier == MOBILE_TUNING.LayoutTier.PHONE:
 			zoom = 2.2 if view.y > view.x else 1.22
 		return Vector2.ONE * zoom
@@ -1219,6 +1234,18 @@ func _fit_stage_camera(base_zoom: Vector2) -> Vector2:
 	var view := _camera_viewport_size()
 	var fit := maxf(view.x / bounds.size.x, view.y / bounds.size.y) * 1.03
 	return Vector2.ONE * maxf(base_zoom.x, fit)
+
+
+# R94 A2：平板原本固定 1.12。iPad 直拿時畫面寬 1280 單位只對應 1024 CSS px，
+# 主角約 90 CSS px、只佔短邊 9%（手機約 18%），橫拿卻約 120 CSS px。
+# 改成短邊固定看到 800 個世界單位（直拿 1.60、橫拿 1.20），不低於原本的 1.12。
+const TABLET_VISIBLE_SHORT_SIDE := 800.0
+const TABLET_MIN_STAGE_ZOOM := 1.12
+static func tablet_stage_zoom(viewport_units: Vector2) -> float:
+	var short_side := minf(viewport_units.x, viewport_units.y)
+	if short_side <= 0.0:
+		return TABLET_MIN_STAGE_ZOOM
+	return maxf(TABLET_MIN_STAGE_ZOOM, short_side / TABLET_VISIBLE_SHORT_SIDE)
 
 
 func _camera_viewport_size() -> Vector2:
@@ -1295,6 +1322,8 @@ func _finalize_death() -> void:
 	death_finalized = true
 	if is_leader:
 		set_process(false)
+		# R94 A2：隊長倒下，手機原生版震一下（較長、較重）。
+		HAPTICS.pulse("captain_down")
 		if camera != null:
 			# Preserve the bounded battlefield behind the defeat screen.
 			camera.enabled = true
@@ -1417,6 +1446,52 @@ func get_current_hp() -> float:
 
 func get_max_hp() -> float:
 	return max_hp
+
+
+# R94 A2（使用者決定：保留等級，血量跟著長）。等級跨局保留，最大 HP 也照等級長：
+# 每升一級 +1.5%（以角色原始 HP 計），Lv.31 封頂 +45%。隊長與隊員同一條公式。
+# 封頂比 5 張「裂隙護甲」（+20×5）還少，高等級不會變成完全無敵，難度留給最終頭目。
+const LEVEL_HP_PER_LEVEL := 0.015
+const LEVEL_HP_MAX_BONUS := 0.45
+static func level_hp_ratio(level: int) -> float:
+	return clampf(LEVEL_HP_PER_LEVEL * float(maxi(1, level) - 1), 0.0, LEVEL_HP_MAX_BONUS)
+
+
+# R94 A2（C 線轉來）：「繼續上次戰鬥」還原撤退當時的血量與上限。原本只還原目前 HP，
+# 而且被重設後的上限（只剩原始 HP）夾掉：Lv.16 撤退前 168/175，繼續後變 115/115。
+# 先把等級血量對齊存檔的等級（start_run 已先還原 level），上限取「存檔當時的上限」與
+# 「現在照等級、局外加成算出的上限」較大者（舊存檔沒有上限，或撤退後又買了生命強化），再還原目前 HP。
+func restore_run_hp(saved_hp: float, saved_max_hp: float) -> void:
+	_sync_level_hp()
+	if saved_max_hp > max_hp:
+		max_hp = saved_max_hp
+	current_hp = clampf(saved_hp, 1.0, max_hp)
+
+
+# 開局（reset_for_run）與局內每次升級都走這裡，只補「目標加成 − 已加成」的差額：
+# Lv.5 開局升到 Lv.10，和 Lv.10 開局的最大 HP 相同。差額乘上本角色目前的局外 HP 倍率
+# 與本局契約倍率，和開局時被那兩個倍率放大的部分一致。加上限時同時回同量（同「裂隙護甲」）。
+func _sync_level_hp() -> void:
+	if hero_data == null or GameManager == null:
+		return
+	var level := maxi(1, int(GameManager.level))
+	if level == level_hp_level:
+		return
+	var raw_max := maxf(1.0, float(hero_data.get("max_hp")))
+	var target_raw := raw_max * level_hp_ratio(level)
+	var delta_raw := target_raw - level_hp_bonus_raw
+	level_hp_level = level
+	level_hp_bonus_raw = target_raw
+	if is_zero_approx(delta_raw):
+		return
+	var meta_scale := float(get_meta(GameManager.META_HP_APPLIED_KEY, 1.0))
+	var contract_scale := float((GameManager.contract_modifiers as Dictionary).get("max_hp_multiplier", 1.0))
+	var delta := delta_raw * maxf(0.0, meta_scale) * maxf(0.0, contract_scale)
+	max_hp = maxf(1.0, max_hp + delta)
+	if delta > 0.0 and is_alive:
+		current_hp = minf(max_hp, current_hp + delta)
+	else:
+		current_hp = minf(current_hp, max_hp)
 
 
 func get_pickup_radius() -> float:
