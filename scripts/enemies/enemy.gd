@@ -1738,7 +1738,10 @@ func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO) -> floa
 	damage_hit_index += 1
 	last_hit_critical = false
 	if GameManager.game_running and GameManager.critical_strikes_enabled:
-		var result := CRITICAL.resolve(final_amount, GameManager.current_run_seed, spawn_token, damage_hit_index)
+		var bonus_crit := 0.0
+		if MetaProgress != null and MetaProgress.has_method("get_relic_bonuses"):
+			bonus_crit = float(MetaProgress.get_relic_bonuses().get("crit", 0.0))
+		var result := CRITICAL.resolve(final_amount, GameManager.current_run_seed, spawn_token, damage_hit_index, bonus_crit)
 		last_hit_critical = bool(result.critical)
 		final_amount = float(result.damage)
 	# A visible ward lasts through two complete anticipation/impact/recovery

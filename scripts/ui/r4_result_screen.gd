@@ -305,6 +305,10 @@ func _on_ad_promo_pressed() -> void:
 		if _doubled_loot_claimed:
 			return
 		AD_REWARDS.request_rewarded_ad(get_tree(), "victory_2x_loot", func(_id: String):
+			if _doubled_loot_claimed:
+				return
+			if MetaProgress.has_method("consume_ad_quota"):
+				MetaProgress.consume_ad_quota()
 			_doubled_loot_claimed = true
 			var bonus := maxi(50, int(displayed_summary.get("echo_shards_earned", 50)))
 			MetaProgress.shards += bonus
