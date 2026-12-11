@@ -466,7 +466,7 @@ func _play_pet_stage() -> void:
 	tw.tween_property(_pet_beam, "color", Color(accent, 0.30), 0.25)
 	tw.parallel().tween_property(_pet_portrait, "modulate", Color(0.0, 0.0, 0.0, 1.0), 0.25)
 	tw.parallel().tween_method(_set_ray_strength, 0.0, 0.6, 0.25)
-	# 2. 粒子迸開、剪影轉成原色、放射光轉一圈
+	# 2. 粒子散開、剪影轉成原色、放射光轉一圈
 	tw.tween_callback(func():
 		if is_instance_valid(_pet_sparks):
 			_pet_sparks.restart()
