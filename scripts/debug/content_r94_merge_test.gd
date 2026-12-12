@@ -37,12 +37,39 @@ func _initialize() -> void:
 			if c > 0x7f and not font.has_char(c):
 				missing += char(c)
 	_check(missing == "", "every new string is covered by the CJK subset font (missing: %s)" % missing)
+	# CI 的「Rebuild UI font subset」會掃出貨檔案（含註解）裡的每個中文字重建字型，超過 1,550,000 位元組就失敗。
+	# R94.1 註解多了一個字型裡沒有的字，CI 才擋下；這裡先在回歸裡掃同一個範圍，字型沒有的中文字一律算失敗。
+	var outside := _han_outside_font("res://", font)
+	_check(outside == "", "shipped scripts and scenes use only Han characters the subset font already has (new: %s)" % outside)
 	_check(RELEASE_VERSION.is_consistent(), RELEASE_VERSION.label())
 	if failures.is_empty():
 		print("R94_MERGE status=PASS checks=%d" % checks)
 	else:
 		printerr("R94_MERGE status=FAIL checks=%d failures=%s" % [checks, JSON.stringify(failures)])
 	quit(0 if failures.is_empty() else 1)
+
+## 和 tools/build_font_subset.py 同一個範圍：.gd／.tscn／.tres／.godot，排除測試與範例資料夾。
+func _han_outside_font(dir_path: String, font: FontFile) -> String:
+	const SKIP_DIRS := ["res://.git", "res://.godot", "res://export", "res://exports", "res://build", "res://dist", "res://addons/admob/gdscript/sample", "res://scripts/debug", "res://scenes/debug"]
+	var found := ""
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return found
+	for sub in dir.get_directories():
+		var child := dir_path.path_join(sub)
+		if SKIP_DIRS.has(child):
+			continue
+		found += _han_outside_font(child, font)
+	for file in dir.get_files():
+		if not [".gd", ".tscn", ".tres", ".godot"].has("." + file.get_extension()):
+			continue
+		var text := FileAccess.get_file_as_string(dir_path.path_join(file))
+		for i in range(text.length()):
+			var c: int = text.unicode_at(i)
+			var han := (c >= 0x3400 and c <= 0x4DBF) or (c >= 0x4E00 and c <= 0x9FFF) or (c >= 0xF900 and c <= 0xFAFF) or (c >= 0x20000 and c <= 0x2FA1F)
+			if han and not font.has_char(c) and not found.contains(char(c)):
+				found += char(c)
+	return found
 
 func _check(condition: bool, label: String) -> void:
 	checks += 1
