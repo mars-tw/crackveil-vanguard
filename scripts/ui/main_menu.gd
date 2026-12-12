@@ -83,6 +83,19 @@ var expedition_board: Node
 ## R94B：主選單固定的「出擊整備」入口、橫拿左側按鈕底、看板目前這一頁的代號（換頁就捲回最上面）。
 var preparation_menu_button: Button
 var landscape_rail: TextureRect
+## R94C：主選單上方的入口列：「新手登入禮」（7 天領完就收起來）和「金幣強化」（顯示目前金幣）。
+const GOLD_UPGRADES := preload("res://scripts/services/gold_upgrade_catalog.gd")
+const LOGIN_GIFT := preload("res://scripts/services/login_gift_catalog.gd")
+const GOLD_BOARD := preload("res://scripts/ui/gold_upgrade_board.gd")
+const LOGIN_BOARD := preload("res://scripts/ui/login_gift_board.gd")
+const STRIP_COIN_ICON := "res://assets/sprites/coin.png"
+var feature_strip: Control
+var login_gift_button: Button
+var gold_upgrade_button: Button
+var login_gift_board: Node
+var gold_upgrade_board: Node
+var _strip_refresh_timer := 0.0
+var _strip_font := 13
 var _realm_section_key: String = ""
 ## 立繪（r33_keyart.png）上紫髮騎士臉的左緣，佔圖寬的比例；橫拿按鈕堆的右緣不能超過它。
 const KEY_ART_FACE_LEFT_U := 0.405
@@ -142,6 +155,7 @@ func _on_viewport_size_changed() -> void:
 
 
 func _process(delta: float) -> void:
+	_tick_feature_strip(delta)
 	if quick_hub_grid != null and is_instance_valid(quick_hub_grid):
 		var p := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.005)
 		var ad_rem := MetaProgress.remaining_ad_rewards_today() if MetaProgress != null and MetaProgress.has_method("remaining_ad_rewards_today") else 0
@@ -462,6 +476,8 @@ func _build_ui() -> void:
 	settings_button.pressed.connect(_show_panel.bind("settings"))
 	bottom_row.add_child(settings_button)
 
+	_build_feature_strip()
+
 	seed_row = HBoxContainer.new()
 	seed_row.name = "SeedRow"
 	seed_row.add_theme_constant_override("separation", 8)
@@ -725,6 +741,8 @@ func _show_panel(panel_id: String) -> void:
 	achievements_grid = null
 	expedition_board = null
 	realm_board = null
+	login_gift_board = null
+	gold_upgrade_board = null
 	side_footer_button.visible = false
 	privacy_options_button.visible = false
 	match panel_id:
@@ -743,6 +761,16 @@ func _show_panel(panel_id: String) -> void:
 		"tactical":
 			side_title.text = "戰術收藏"
 			_build_tactical_panel()
+		"login":
+			side_title.text = "新手登入禮"
+			login_gift_board = LOGIN_BOARD.new()
+			login_gift_board.claimed.connect(func(_day: int): _refresh_feature_strip())
+			side_content.add_child(login_gift_board)
+		"gold":
+			side_title.text = "金幣強化"
+			gold_upgrade_board = GOLD_BOARD.new()
+			gold_upgrade_board.purchased.connect(func(_track: String, _level: int): _refresh_feature_strip())
+			side_content.add_child(gold_upgrade_board)
 		_:
 			active_panel_id = "meta"
 			side_title.text = "殘響升級"
@@ -1299,6 +1327,12 @@ func _on_meta_upgrade_pressed(track_id: String) -> void:
 
 
 func _refresh_active_panel() -> void:
+	_refresh_feature_strip()
+	if side_panel != null and side_panel.visible and active_panel_id in ["login", "gold"]:
+		var board: Node = login_gift_board if active_panel_id == "login" else gold_upgrade_board
+		if board != null and is_instance_valid(board):
+			board.refresh()
+			return
 	if is_instance_valid(meta_button): meta_button.text="免費整備・殘響" if MetaProgress.starting_vouchers>0 else "編成・殘響"
 	if side_panel != null and side_panel.visible:
 		if active_panel_id == "realm" and realm_board != null and is_instance_valid(realm_board) and realm_board.has_method("refresh"):
@@ -1778,6 +1812,7 @@ func _apply_responsive_layout() -> void:
 	var stack_top_limit := logo_label.offset_bottom + 8.0
 	menu_y = clampf(viewport_size.y - stack_bottom_pad - menu_block_height, stack_top_limit, maxf(stack_top_limit, viewport_size.y - stack_bottom_pad - menu_block_height))
 	menu_box.position = Vector2(menu_box.position.x, menu_y)
+	_layout_feature_strip(viewport_size, portrait, tablet, phone_landscape, insets, margin, menu_x, menu_width, menu_y)
 	_fit_menu_button_texts(menu_width)
 	_refresh_version_visibility()
 	call_deferred("_publish_settled_reachability_probe")
@@ -2045,7 +2080,14 @@ func _publish_reachability_probe(viewport_size: Vector2) -> void:
 		"side_close": side_close_button,
 		"tactical_collection": tactical_collection_button,
 		"tactical_previous": tactical_previous_button,
-		"tactical_next": tactical_next_button
+		"tactical_next": tactical_next_button,
+		# R94C：入口列與兩個新頁面的主要按鈕（網頁版自動測試與截圖用）。
+		"login_gift": login_gift_button,
+		"gold_upgrade": gold_upgrade_button,
+		"login_gift_claim": login_gift_board.claim_button if login_gift_board != null and is_instance_valid(login_gift_board) else null,
+		"gold_buy_hp": gold_upgrade_board.buy_buttons.get("gold_hp") if gold_upgrade_board != null and is_instance_valid(gold_upgrade_board) else null,
+		"gold_buy_attack": gold_upgrade_board.buy_buttons.get("gold_attack") if gold_upgrade_board != null and is_instance_valid(gold_upgrade_board) else null,
+		"gold_buy_pickup": gold_upgrade_board.buy_buttons.get("gold_pickup") if gold_upgrade_board != null and is_instance_valid(gold_upgrade_board) else null
 	}, {
 		"side_panel_visible": side_panel != null and side_panel.visible,
 		"panel_id": active_panel_id,
@@ -2054,7 +2096,9 @@ func _publish_reachability_probe(viewport_size: Vector2) -> void:
 		"shards": MetaProgress.shards,
 		"ui_scale_index": PlayerSettings.ui_scale_index,
 		"free_choice_entry": meta_button.text,
-		"confirmed_touch": MOBILE_TUNING.has_confirmed_touch()
+		"confirmed_touch": MOBILE_TUNING.has_confirmed_touch(),
+		"login_gift_days": int(MetaProgress.get("login_gift_days")),
+		"wallet_gold": int(GameManager.wallet_gold)
 	})
 
 
@@ -2099,3 +2143,225 @@ func _build_version_text() -> String:
 	var version := str(ProjectSettings.get_setting("application/config/version", "dev"))
 	var build_date := str(ProjectSettings.get_setting("application/config/build_date", "local"))
 	return "v%s  %s" % [version, build_date]
+
+
+# --- R94C：主選單入口列（新手登入禮、金幣強化） ---
+
+var _strip_layout_args: Array = []
+## 左右內距要讓開按鈕框的角飾（rift_frame_ornament 的角約 12～16px），字才不會被角飾蓋住。
+const STRIP_PAD_LEFT := 14.0
+const STRIP_PAD_RIGHT := 12.0
+
+
+func _build_feature_strip() -> void:
+	feature_strip = Control.new()
+	feature_strip.name = "FeatureStrip"
+	feature_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 自己管字級與高度：不吃主選單的通用觸控放大（手機會把字放大近兩倍、按鈕拉到 76px）。
+	feature_strip.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES, true)
+	root.add_child(feature_strip)
+	login_gift_button = _make_strip_button("LoginGiftBtn", LOGIN_GIFT.ICON_GIFT)
+	login_gift_button.pressed.connect(_show_panel.bind("login"))
+	gold_upgrade_button = _make_strip_button("GoldUpgradeBtn", STRIP_COIN_ICON)
+	gold_upgrade_button.pressed.connect(_show_panel.bind("gold"))
+	_refresh_feature_strip()
+
+
+func _make_strip_button(node_name: String, icon_path: String) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.clip_text = true
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_apply_menu_button_style(button)
+	preload("res://scripts/ui/rift_frame_ornament.gd").attach(button, false, Color("6fc4cf"), 12.0)
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if ResourceLoader.exists(icon_path):
+		icon.texture = load(icon_path) as Texture2D
+	button.add_child(icon)
+	feature_strip.add_child(button)
+	return button
+
+
+func _refresh_feature_strip() -> void:
+	if feature_strip == null or not is_instance_valid(feature_strip) or MetaProgress == null or not MetaProgress.has_method("login_gift_status"):
+		return
+	var st: Dictionary = MetaProgress.login_gift_status()
+	var claimed := int(st.claimed_days)
+	var tail := "今天可領" if bool(st.claimable) else ("日期不對" if str(st.reason) == "rolled_back" else "明天再來")
+	var login_text := "新手登入禮 %d／7\n%s %s" % [claimed, LOGIN_GIFT.progress_marks(claimed), tail]
+	var show_login := not bool(st.complete)
+	var gold_text := "金幣強化\n金幣 %s" % GOLD_UPGRADES.format_gold(MetaProgress.gold_wallet())
+	var affordable := false
+	for row in MetaProgress.gold_upgrade_rows():
+		if bool(row.affordable):
+			affordable = true
+			break
+	login_gift_button.set_meta("claimable", bool(st.claimable))
+	gold_upgrade_button.set_meta("affordable", affordable)
+	var changed := login_gift_button.text != login_text or gold_upgrade_button.text != gold_text or login_gift_button.visible != show_login
+	login_gift_button.text = login_text
+	gold_upgrade_button.text = gold_text
+	login_gift_button.visible = show_login
+	if changed and not _strip_layout_args.is_empty():
+		callv("_layout_feature_strip", _strip_layout_args)
+		call_deferred("_publish_settled_reachability_probe")
+
+
+## 今天可領時登入禮會發亮；買得起強化時金幣鈕也微微發亮。每秒重算一次（跨過午夜就變成可領）。
+func _tick_feature_strip(delta: float) -> void:
+	if feature_strip == null or not is_instance_valid(feature_strip):
+		return
+	_strip_refresh_timer += delta
+	if _strip_refresh_timer >= 1.0:
+		_strip_refresh_timer = 0.0
+		_refresh_feature_strip()
+	var p := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.005)
+	if is_instance_valid(login_gift_button):
+		login_gift_button.self_modulate = Color(1.0 + 0.25 * p, 0.97 + 0.18 * p, 0.78 + 0.12 * p, 1.0) if bool(login_gift_button.get_meta("claimable", false)) else Color.WHITE
+	if is_instance_valid(gold_upgrade_button):
+		gold_upgrade_button.self_modulate = Color(1.0 + 0.14 * p, 0.98 + 0.10 * p, 0.84 + 0.06 * p, 1.0) if bool(gold_upgrade_button.get_meta("affordable", false)) else Color.WHITE
+
+
+## 立繪上紫髮騎士臉部的上下緣（直拿時立繪鋪滿畫面、以高度為準裁切）。和 B 線測試用的臉部範圍一樣（圖高 27%～48%）。
+func _knight_face_band() -> Vector2:
+	if key_art == null:
+		return Vector2(INF, -INF)
+	var box := key_art.get_rect()
+	var drawn_h := maxf(box.size.y, box.size.x / KEY_ART_ASPECT)
+	var art_top := box.position.y + (box.size.y - drawn_h) * 0.5
+	return Vector2(art_top + 0.27 * drawn_h, art_top + 0.48 * drawn_h)
+
+
+## 標題字實際畫出來的高度（標題框比字高，字貼在框的上緣）。
+func _logo_text_height() -> float:
+	return logo_label.get_minimum_size().y
+
+
+func _logo_text_width() -> float:
+	var font := logo_label.get_theme_font("font")
+	var font_size := logo_label.get_theme_font_size("font_size")
+	var widest := 0.0
+	for line in logo_label.text.split("\n"):
+		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	return widest
+
+
+## 位置：直拿（手機、iPad）在標題字下方、立繪的臉上方，和按鈕堆同寬置中；手機橫拿在右上角（臉部以上的天空），
+## 不壓左邊的標題和按鈕堆；iPad 橫拿與桌機在左上角，不碰置中的標題字（放不下才改到標題下方）。
+func _layout_feature_strip(viewport_size: Vector2, portrait: bool, tablet: bool, phone_landscape: bool, insets: Dictionary, margin: float, menu_x: float, menu_width: float, menu_y: float) -> void:
+	if feature_strip == null or not is_instance_valid(feature_strip):
+		return
+	_strip_layout_args = [viewport_size, portrait, tablet, phone_landscape, insets, margin, menu_x, menu_width, menu_y]
+	var phone := MOBILE_TUNING.use_mobile_ui(viewport_size)
+	_strip_font = 20 if tablet else (13 if phone else 14)
+	var vpad := 6.0 if tablet else (3.0 if phone_landscape else 5.0)
+	var font := login_gift_button.get_theme_font("font")
+	var strip_h := maxf(44.0, ceilf(font.get_height(_strip_font) * 2.0 + vpad * 2.0))
+	var top := float(insets.get("top", 0.0))
+	var align := "center"
+	var x := 0.0
+	var y := 0.0
+	var w := 0.0
+	if phone_landscape:
+		var right := viewport_size.x - float(insets.get("right", 0.0)) - margin
+		w = clampf(right - (menu_x + menu_width + 16.0), 0.0, 440.0)
+		x = right - w
+		y = top + 8.0
+		align = "right"
+	elif not portrait:
+		var glyph_left := (viewport_size.x - _logo_text_width()) * 0.5
+		x = float(insets.get("left", 0.0)) + margin
+		w = clampf(glyph_left - 12.0 - x, 0.0, 460.0)
+		y = top + 8.0
+		align = "left"
+		if w < 300.0:
+			w = minf(menu_width, 460.0)
+			x = menu_x + (menu_width - w) * 0.5
+			y = logo_label.offset_top + _logo_text_height() + 6.0
+			align = "center"
+	else:
+		w = minf(menu_width, 560.0 if tablet else 480.0)
+		x = menu_x + (menu_width - w) * 0.5
+		# 直拿：先放標題字下方、紫髮騎士的臉上方；放不下（標題字被放大、或多了「繼續」那一排）改放臉的下方、
+		# 按鈕堆的上方；兩邊都不夠高就把入口壓到 44px 再試；還是不夠才貼在臉的上緣（只會壓到標題字，不蓋臉、不蓋按鈕）。
+		var face := _knight_face_band()
+		var logo_bottom := logo_label.offset_top + _logo_text_height()
+		var heights: Array = [strip_h] if strip_h <= 44.0 else [strip_h, 44.0]
+		var placed := false
+		for try_h in heights:
+			var h := float(try_h)
+			if face.x - 4.0 - (logo_bottom + 4.0) >= h:
+				y = logo_bottom + 4.0
+			elif (menu_y - 8.0) - (face.y + 4.0) >= h:
+				y = menu_y - 8.0 - h
+			else:
+				continue
+			strip_h = h
+			placed = true
+			break
+		if not placed:
+			strip_h = 44.0
+			y = maxf(top + 4.0, face.x - 4.0 - strip_h)
+		vpad = maxf(2.0, floorf((strip_h - font.get_height(_strip_font) * 2.0) * 0.5))
+	var gap := 8.0
+	var show_login := login_gift_button.visible
+	var login_w := floorf((w - gap) * 0.6) if show_login else 0.0
+	var gold_w := (w - gap - login_w) if show_login else floorf(maxf(150.0, (w - gap) * 0.42))
+	var start_x := 0.0
+	if not show_login:
+		if align == "right":
+			start_x = w - gold_w
+		elif align == "center":
+			start_x = (w - gold_w) * 0.5
+	feature_strip.position = Vector2(x, y)
+	feature_strip.size = Vector2(w, strip_h)
+	if show_login:
+		_fit_strip_button(login_gift_button, start_x, login_w, strip_h, vpad, tablet)
+		start_x += login_w + gap
+	_fit_strip_button(gold_upgrade_button, start_x, gold_w, strip_h, vpad, tablet)
+
+
+## 一顆入口鈕：圖示畫在左邊（不用 Button.icon，免得通用縮字把整張圖的寬度當成占位），兩行字放得下就保留圖示；
+## 放不下先拿掉圖示，再縮字，最小 12px。
+func _fit_strip_button(button: Button, bx: float, bw: float, strip_h: float, vpad: float, tablet: bool) -> void:
+	var icon := button.get_node_or_null("Icon") as TextureRect
+	var icon_side := minf(strip_h - vpad * 2.0 - 2.0, 48.0 if tablet else 32.0)
+	var font := button.get_theme_font("font")
+	var font_size := _strip_font
+	var show_icon := icon != null and icon.texture != null
+	var left := STRIP_PAD_LEFT
+	while true:
+		left = STRIP_PAD_LEFT + ((icon_side + 6.0) if show_icon else 0.0)
+		var room := bw - left - STRIP_PAD_RIGHT
+		var widest := 0.0
+		for line in button.text.split("\n"):
+			widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+		if widest <= room:
+			break
+		if show_icon:
+			show_icon = false
+			continue
+		if font_size > 12:
+			font_size -= 1
+			continue
+		break
+	for state in ["normal", "hover", "pressed"]:
+		var style := button.get_theme_stylebox(state) as StyleBoxFlat
+		if style == null:
+			continue
+		style.content_margin_left = left
+		style.content_margin_right = STRIP_PAD_RIGHT
+		style.content_margin_top = vpad + (1.0 if state == "pressed" else 0.0)
+		style.content_margin_bottom = vpad
+	button.add_theme_font_size_override("font_size", font_size)
+	button.custom_minimum_size = Vector2(0.0, strip_h)
+	button.position = Vector2(bx, 0.0)
+	button.size = Vector2(bw, strip_h)
+	if icon != null:
+		icon.visible = show_icon
+		icon.position = Vector2(STRIP_PAD_LEFT - 2.0, (strip_h - icon_side) * 0.5)
+		icon.size = Vector2(icon_side, icon_side)

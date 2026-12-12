@@ -29,7 +29,8 @@ static func compute_level(meta: Node) -> Dictionary:
 		xp += int(meta.guild_raid_strikes) * 40
 		for k in meta.special_trial_clears:
 			xp += int(meta.special_trial_clears[k]) * 80
-		if bool(meta.newbie_pack_claimed):
+		# R94C：新手禮改成 7 天登入禮，領了第 1 天就算（舊存檔一次領過 100 抽的照樣算）。
+		if bool(meta.newbie_pack_claimed) or int(meta.get("login_gift_days")) >= 1:
 			xp += 120
 	var lv := clampi(1 + int(floor(float(xp) / 120.0)), 1, MAX_LEVEL)
 	var cur_in_lv := xp % 120 if lv < MAX_LEVEL else 120
@@ -44,8 +45,8 @@ static func required_level(portal_id: String) -> int:
 static func next_objective(meta: Node) -> Dictionary:
 	if meta == null:
 		return {"text": "前往傳送出擊開始冒險！", "station": "portal"}
-	if not bool(meta.newbie_pack_claimed):
-		return {"text": "先到祭壇鐵匠領取「新手 100 抽大禮包」，打造開局神裝！", "station": "altar"}
+	if not bool(meta.newbie_pack_claimed) and int(meta.get("login_gift_days")) < 1:
+		return {"text": "先領「新手登入禮」第 1 天：送 20 張契約券，可以十連兩次。", "station": "altar"}
 	if int(meta.gacha_total_pulls) < 10:
 		return {"text": "在祭壇進行 10 次祈願，並點「一鍵最強配裝」瞬間拉滿戰力！", "station": "altar"}
 	if int(meta.expedition_clears) < 1:
