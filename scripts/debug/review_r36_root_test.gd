@@ -58,7 +58,10 @@ func _run() -> void:
 	var camera_view: Vector2 = hero.call("_camera_viewport_size")
 	var ui_view := MOBILE.ui_layout_size(camera_view)
 	print("REVIEW_R36_DEVICE actual_view=%s ui_view=%s tier=%d hints=%s" % [camera_view, ui_view, MOBILE.layout_tier(ui_view), MOBILE._runtime_device_hints()])
-	_record(is_equal_approx(tablet_zoom.x, 1.12), "TABLET_ZOOM", "actual=%.2f expected=1.12" % tablet_zoom.x)
+	# R94 A2（使用者要求 iPad 鏡頭拉近）：平板倍率由固定 1.12 改成「短邊固定看到 800 個世界單位、不低於 1.12」。
+	# 仍是精確比對：照這條規則算出這個視窗該有的倍率。
+	var tablet_expected := maxf(1.12, minf(camera_view.x, camera_view.y) / 800.0)
+	_record(is_equal_approx(tablet_zoom.x, tablet_expected), "TABLET_ZOOM", "actual=%.2f expected=%.2f" % [tablet_zoom.x, tablet_expected])
 	MOBILE.set_device_hints_override_for_tests()
 	hero.global_position = Vector2(4100.0, 3100.0)
 	var enemy: Node = EntityFactory.spawn_enemy("review_rebase", {"max_hp": 9999.0, "speed": 0.0, "damage": 0.0, "radius": 13.0, "xp": 0, "gold": 0, "sprite_path": "res://assets/sprites/enemy_grunt.png"}, Vector2.ZERO)

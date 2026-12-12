@@ -1116,6 +1116,18 @@ func _build_settings_panel() -> void:
 	ui_scale_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ui_scale_slider.value_changed.connect(_on_ui_scale_slider_changed)
 	side_content.add_child(ui_scale_slider)
+
+	# R94 A2（A2 線加的最小一段）：手機震動開關，和暫停設定同步（PlayerSettings.haptics_enabled）。
+	# 放在設定面板最後：放進上面的勾選格會把「介面大小」擠出手機直拿的第一屏（R14 檢查）。
+	var haptics_check := CheckBox.new()
+	haptics_check.name = "MenuHapticsCheck"
+	haptics_check.set_meta("r94a2_haptics_toggle", true)
+	haptics_check.text = "手機震動"
+	haptics_check.add_theme_font_size_override("font_size", 14)
+	haptics_check.toggled.connect(func(value: bool) -> void:
+		if not syncing_settings and PlayerSettings != null and PlayerSettings.has_method("set_haptics_enabled"):
+			PlayerSettings.set_haptics_enabled(value))
+	side_content.add_child(haptics_check)
 	_sync_privacy_options_button(false)
 	_sync_audio_controls()
 	_sync_settings_controls()
@@ -1313,6 +1325,10 @@ func _sync_settings_controls() -> void:
 	if PlayerSettings == null:
 		return
 	syncing_settings = true
+	# R94 A2（A2 線加的最小一段）：手機震動開關同步。
+	for haptics_check in (side_content.get_children() if is_instance_valid(side_content) else []):
+		if haptics_check is CheckBox and haptics_check.has_meta("r94a2_haptics_toggle") and not haptics_check.is_queued_for_deletion():
+			haptics_check.button_pressed = bool(PlayerSettings.get("haptics_enabled"))
 	if damage_numbers_check != null:
 		damage_numbers_check.button_pressed = bool(PlayerSettings.get("damage_numbers_enabled"))
 	if screen_shake_check != null:

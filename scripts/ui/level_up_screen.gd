@@ -179,6 +179,7 @@ func show_options(options: Array) -> void:
 
 
 func _on_upgrade_pressed(upgrade: Dictionary) -> void:
+	preload("res://scripts/services/haptics.gd").pulse("upgrade")  # R94 A2：選到升級卡的震動提示（只在手機原生版）
 	_reset_pending_mobile_confirm()
 	root.visible = false
 	_publish_probe()
