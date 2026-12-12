@@ -23,6 +23,13 @@ const R9_ICONS := {
 const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
 const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 const DRAG_GUARD := preload("res://scripts/ui/drag_guard.gd")
+const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
+# R94.1（體驗試玩手 029→030：升級卡剛好在玩家點陣形鈕時跳出，第三張卡就在陣形鈕的位置，點成選卡）：
+# 升級卡出現後 TAP_GUARD_SECONDS 秒內不接受點擊；卡片出現時還按著的那根手指，放開也不算（tap_guard.gd，
+# 和結算、出擊整備同一套）。鍵盤 1／2／3 不受影響。
+const TAP_GUARD := preload("res://scripts/ui/tap_guard.gd")
+const TAP_GUARD_SECONDS := 0.5
+var tap_guard: Node
 
 signal upgrade_selected(upgrade: Dictionary)
 
@@ -65,6 +72,9 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
+	tap_guard = TAP_GUARD.new()
+	tap_guard.watch = root
+	add_child(tap_guard)
 
 	var dim := ColorRect.new()
 	dim.color = Color(0.0, 0.0, 0.0, 0.62)
@@ -174,8 +184,14 @@ func show_options(options: Array) -> void:
 	if card_scroll != null:
 		card_scroll.scroll_vertical = 0
 	root.visible = true
+	if tap_guard != null:
+		tap_guard.arm(TAP_GUARD_SECONDS)
 	call_deferred("_animate_cards_in")
 	call_deferred("_publish_probe")
+
+
+func is_tap_guard_active() -> bool:
+	return tap_guard != null and tap_guard.is_active()
 
 
 func _on_upgrade_pressed(upgrade: Dictionary) -> void:
@@ -445,6 +461,7 @@ func _layout_card_content(button: Button, portrait: bool, mobile: bool) -> void:
 		# so a third line never runs past the card bottom.
 		var secondary_font: Font = secondary.get_theme_font("font")
 		var wrap_width := maxf(button.size.x, button.custom_minimum_size.x) - 32.0
+		wrap_secondary(secondary, wrap_width)
 		if secondary_font != null and wrap_width > 0.0:
 			var needed: float = secondary_font.get_multiline_string_size(secondary.text, HORIZONTAL_ALIGNMENT_CENTER, wrap_width, 12).y
 			if needed > 38.0:
@@ -498,6 +515,9 @@ func _layout_compact_card(icon: TextureRect, category: Label, card_title: Label,
 		secondary.offset_top = -40.0
 		secondary.offset_bottom = -8.0
 		secondary.add_theme_font_size_override("font_size", 12)
+		var compact_card := secondary.get_parent() as Control
+		if compact_card != null:
+			wrap_secondary(secondary, maxf(compact_card.size.x, compact_card.custom_minimum_size.x) - pad * 2.0)
 
 
 func _apply_card_style(button: Button, option: Dictionary) -> void:
@@ -706,6 +726,8 @@ func _fit_card_text() -> void:
 		# R93.2：副資訊（效果細節、連動、階段）照實際換行後的高度往上長；原本用估計的字型量，
 		# 平板橫拿常常實際多一行，最後一行被卡片下緣切掉。
 		var secondary := button.get_node_or_null("CardSecondary") as Label
+		if secondary != null and secondary.size.x > 1.0:
+			wrap_secondary(secondary, secondary.size.x)
 		if secondary != null and secondary.visible and secondary.text != "":
 			var bottom_gap := -secondary.offset_bottom
 			var secondary_height := secondary.get_minimum_size().y
@@ -719,6 +741,23 @@ func _fit_card_text() -> void:
 			button.custom_minimum_size.y = ceilf(needed_height)
 	await get_tree().process_frame
 	_grow_panel_for_cards()
+
+
+## R94.1：副資訊（效果細節、連動、階段）自己量寬度斷行：數字和單位不拆、標點不放行首
+## （網頁版引擎把「圓陣時回復1.5/秒」斷成「1.5/」「秒」，體驗試玩橫 012）。原文記在標籤上，
+## 版面改變時從原文重新斷行；外面直接改了字就把新字當原文。
+const META_SECONDARY_SHOWN := "r94_1_secondary_shown"
+func wrap_secondary(secondary: Label, width: float) -> void:
+	if secondary == null or width <= 1.0:
+		return
+	var shown := str(secondary.get_meta(META_SECONDARY_SHOWN, ""))
+	var source := secondary.text
+	if secondary.has_meta(META_SECONDARY_SHOWN) and secondary.text == shown:
+		source = str(secondary.get_meta(TEXT_FIT.META_WRAP_SOURCE, secondary.text))
+	secondary.set_meta(TEXT_FIT.META_WRAP_SOURCE, source)
+	secondary.autowrap_mode = TextServer.AUTOWRAP_OFF
+	secondary.text = TEXT_FIT.wrap_text(secondary.get_theme_font("font"), secondary.get_theme_font_size("font_size"), source, width - 1.0)
+	secondary.set_meta(META_SECONDARY_SHOWN, secondary.text)
 
 
 ## R93.2：精簡卡的標題放不進圖示右側（換成兩行以上）時，改放在圖示下方整列，說明往下移。

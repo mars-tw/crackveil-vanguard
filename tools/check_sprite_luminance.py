@@ -173,6 +173,19 @@ def _shader_params() -> dict[str, object] | None:
     return params
 
 
+def _tiers(params: dict[str, object] | None) -> list[tuple[str, dict[str, object] | None]]:
+    """R94.1: regular enemies (thin, light edge) and elites/bosses (marked_* edge) are both gated."""
+    if params is None:
+        return [("plain", None)]
+    tiers: list[tuple[str, dict[str, object] | None]] = [("regular", params)]
+    if all(f"marked_{key}" in params for key in ("edge_color", "edge_texels", "edge_max_texels")):
+        marked = dict(params)
+        for key in ("edge_color", "edge_texels", "edge_max_texels"):
+            marked[key] = params[f"marked_{key}"]
+        tiers.append(("marked", marked))
+    return tiers
+
+
 def _stage_tints() -> list[tuple[str, tuple[float, float, float]]]:
     weight = float(_gd_const(ENEMY_SCRIPT.read_text(encoding="utf-8"), "STAGE_TINT_WEIGHT"))
     tints: list[tuple[str, tuple[float, float, float]]] = [("white", (1.0, 1.0, 1.0))]
@@ -317,13 +330,14 @@ def runtime_main(args: argparse.Namespace) -> None:
                 continue
             enemies += 1
             worst: tuple[float, str, dict[str, float]] | None = None
-            widths = [0.0] if params is None else sorted({float(params["edge_texels"]), float(params["edge_max_texels"])})
-            for width in widths:
+            for tier_name, tier in _tiers(params):
+              widths = [0.0] if tier is None else sorted({float(tier["edge_texels"]), float(tier["edge_max_texels"])})
+              for width in widths:
                 for tint_name, tint in tints:
-                    rgb, visible = _enemy_render(cells, params, tint, width)
+                    rgb, visible = _enemy_render(cells, tier, tint, width)
                     stats = _stats(rgb[visible])
                     slack = _slack(stats)
-                    label = tint_name if params is None else f"{tint_name}@{width:g}texel"
+                    label = tint_name if tier is None else f"{tier_name}:{tint_name}@{width:g}texel"
                     records.append({"character": character_id, "atlas": atlas_path.name, "render": "battle", "tint": label, **{k: round(v, 4) for k, v in stats.items()}, "pass": slack >= 0.0, "gating": True})
                     if slack < 0.0:
                         failures.append(f"{character_id} tint={label}: {_line(stats)}")

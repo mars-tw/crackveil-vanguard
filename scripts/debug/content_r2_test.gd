@@ -75,7 +75,8 @@ func _run() -> void:
 		relay.advance(0.1)
 		check(relay.hold==0 and relay.wrong_penalties==1,"wrong formation has no visible cost")
 		check(captain.current_hp<hp,"wrong formation penalty is only text")
-		check(relay.next_action().contains("反噬"),"wrong formation message absent")
+		# R94.1：反噬改寫成白話「陣形不對，扣血了」。
+		check(relay.next_action().contains("反噬") or relay.next_action().contains("陣形不對，扣血了"),"wrong formation message absent")
 		squad.set_formation(relay.required_formation(),true)
 		_settle(squad,captain)
 		relay.advance(3)

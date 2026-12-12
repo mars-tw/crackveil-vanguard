@@ -108,12 +108,12 @@ static func remember_auto_battle(enabled: bool) -> bool:
 	return _save()
 
 
-# 手機的自動戰鬥預設：第一局、或還沒完成第一次封隙前一律關；之後照玩家上次的選擇，沒選過就開。
+# 手機的自動戰鬥預設：第一局、或還沒完成第一次封隙前一律關；之後照玩家上次自己的選擇。
+# R94.1：玩家從沒自己打開過就維持關（R94 是「沒選過就開」，第二局起自動戰鬥把隊長帶進錯陣封隙，手 094）。
 static func auto_battle_default(is_phone: bool) -> bool:
 	if not is_phone or not is_done(SEAL_GUIDE):
 		return false
-	var choice := auto_battle_choice()
-	return true if choice < 0 else choice == 1
+	return auto_battle_choice() == 1
 
 
 # 「重置進度」與測試用：清掉檔案與記憶。

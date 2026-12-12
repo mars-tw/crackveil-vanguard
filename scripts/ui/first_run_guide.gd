@@ -6,6 +6,8 @@ const WEB_REACHABILITY_PROBE := preload("res://scripts/services/qa_bridge.gd")
 const SAVE_PATH := "user://crackveil_guide.cfg"
 const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
 const BATTLE_LAYOUT := preload("res://scripts/ui/battle_layout.gd")
+# R94.1：提示卡內文自己量寬度斷行（網頁版引擎斷出「約 8／分鐘」「打一圈／。」，體驗試玩手 003、橫 002）。
+const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
 
 var root: Control
 var backdrop: ColorRect
@@ -29,6 +31,8 @@ var coach_started_at := -1.0
 var coach_card_started_at := -1.0
 var coach_start_position := Vector2.INF
 var coach_history: Array[String] = []
+# 提示卡內文原文（畫面上的字是照卡片寬度斷好行的版本）。
+var coach_body_source := ""
 const COACH_CARD_SECONDS := 7.0
 const COACH_MOVE_DISTANCE := 100.0
 
@@ -103,7 +107,7 @@ func _build_coach() -> void:
 	coach_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header.add_child(coach_title)
 	coach_body = Label.new()
-	coach_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coach_body.autowrap_mode = TextServer.AUTOWRAP_OFF
 	coach_body.add_theme_font_size_override("font_size", 16)
 	coach_body.add_theme_color_override("font_color", Color(0.92, 0.97, 1.0))
 	column.add_child(coach_body)
@@ -131,7 +135,8 @@ func _show_coach_card() -> void:
 	var limit := float(GameManager.stage_time_limit()) if GameManager.has_method("stage_time_limit") else 480.0
 	var card := coach_card_text(coach_step, MOBILE_TUNING.has_confirmed_touch(), roundi(maxf(60.0, limit) / 60.0))
 	coach_title.text = str(card.title)
-	coach_body.text = str(card.body)
+	coach_body_source = str(card.body)
+	coach_body.text = coach_body_source
 	coach_history.append(str(card.title))
 	coach_card_started_at = GameManager.elapsed_time
 	if is_instance_valid(GameManager.player):
@@ -221,7 +226,7 @@ func coach_height(width: float, body_size: int) -> float:
 	var font := coach_body.get_theme_font("font") if coach_body != null else null
 	var body_h := float(body_size) * 1.45 * 2.0
 	if font != null and coach_body != null:
-		body_h = font.get_multiline_string_size(coach_body.text, HORIZONTAL_ALIGNMENT_LEFT, width - 24.0, body_size).y
+		body_h = font.get_multiline_string_size(coach_body_lines(width - 24.0, body_size), HORIZONTAL_ALIGNMENT_LEFT, -1, body_size).y
 	return 8.0 + 44.0 + 4.0 + ceilf(body_h) + 8.0 + 10.0
 
 
@@ -338,6 +343,12 @@ func coach_rect(view: Vector2) -> Rect2:
 
 var _coach_body_size := 16
 var _coach_from_bottom := false
+
+# 內文照寬度自己斷行：數字和量詞不拆、句號逗號不放行首（text_fit.gd）。
+func coach_body_lines(room: float, body_size: int) -> String:
+	var font := coach_body.get_theme_font("font") if coach_body != null else null
+	return TEXT_FIT.wrap_text(font, body_size, coach_body_source, room - 1.0) if font != null else coach_body_source
+
 func _layout_coach() -> void:
 	if coach_panel == null:
 		return
@@ -353,6 +364,7 @@ func _layout_coach() -> void:
 	coach_button.custom_minimum_size = Vector2(88.0 if narrow else 112.0, 44.0)
 	coach_body.add_theme_font_size_override("font_size", _coach_body_size)
 	coach_body.custom_minimum_size = Vector2(maxf(40.0, card.size.x - 24.0), 0.0)
+	coach_body.text = coach_body_lines(maxf(40.0, card.size.x - 24.0), _coach_body_size)
 	coach_panel.custom_minimum_size = Vector2(card.size.x, 0.0)
 	coach_panel.position = card.position
 	coach_panel.reset_size()
@@ -363,7 +375,7 @@ func _layout_coach() -> void:
 
 
 func coach_probe() -> Dictionary:
-	return {"active": coach_active(), "step": coach_step, "visible": coach_root != null and coach_root.visible and coach_panel.visible, "rect": coach_panel.get_global_rect() if coach_panel != null else Rect2(), "history": coach_history.duplicate(), "title": coach_title.text if coach_title != null else "", "body": coach_body.text if coach_body != null else "", "button": coach_button.get_global_rect() if coach_button != null else Rect2()}
+	return {"active": coach_active(), "step": coach_step, "visible": coach_root != null and coach_root.visible and coach_panel.visible, "rect": coach_panel.get_global_rect() if coach_panel != null else Rect2(), "history": coach_history.duplicate(), "title": coach_title.text if coach_title != null else "", "body": coach_body_source, "body_lines": coach_body.text if coach_body != null else "", "button": coach_button.get_global_rect() if coach_button != null else Rect2()}
 
 
 func _build_ui() -> void:

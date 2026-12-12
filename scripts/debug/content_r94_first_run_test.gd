@@ -212,7 +212,9 @@ func _first_run_phone() -> void:
 	gm.elapsed_time = float(relay.OPEN_TIMES[1]) - 1.5
 	await _frames(4)
 	var lesson: String = relay.first_seal_lesson()
-	check(lesson.contains("封得快") and bool(meta.seal_lesson_seen), "second seal: the formation lesson follows the guided step (%s)" % lesson)
+	# R94.1：陣形教學改成白話帶領（這裡前面換成了散兵，兩翼包抄用散兵也行：「陣形對了：走進發光的圈」；
+	# 陣形不對時是「這道要換成圓陣：點右下「陣形」」，見 content_r94_1_formation_guide_test）。
+	check((lesson.begins_with("陣形對了") or lesson.begins_with("這道要換成")) and bool(meta.seal_lesson_seen), "second seal: the formation lesson follows the guided step (%s)" % lesson)
 	check(not _guide_on(relay), "second seal uses the normal rules")
 	await _close(ctx)
 
@@ -255,7 +257,8 @@ func _second_run_phone() -> void:
 	gm.elapsed_time = 10.5
 	await _frames(3)
 	check(not _guide_on(relay), "second run: no guided seal again")
-	check(_b(gm.get("auto_battle_enabled")) and bool(gm.player.get_channel_debug_state().get("auto_channel_enabled", false)), "second phone run (first seal done): auto battle starts ON")
+	# R94.1：玩家從沒自己打開過自動戰鬥，第二局也維持關（R94 是「沒選過就開」，體驗試玩手 094）。
+	check(not _b(gm.get("auto_battle_enabled")) and not bool(gm.player.get_channel_debug_state().get("auto_channel_enabled", false)), "second phone run (first seal done, never chose): auto battle stays OFF")
 	await _close(ctx)
 
 
@@ -268,7 +271,7 @@ func _lesson_after_guide() -> void:
 	gm.auto_upgrade_enabled = true
 	gm.elapsed_time = float(relay.OPEN_TIMES[0]) - 1.5
 	await _frames(4)
-	check(str(hud.tactical_hint.text).contains("封得快"), "a save that finished the guided step sees the formation lesson on its first seal (%s)" % str(hud.tactical_hint.text).replace("\n", "/"))
+	check(str(hud.tactical_hint.text).contains("陣形對了：") or str(hud.tactical_hint.text).contains("這道要換成"), "a save that finished the guided step sees the formation lesson on its first seal (%s)" % str(hud.tactical_hint.text).replace("\n", "/"))
 	await _close(ctx)
 
 

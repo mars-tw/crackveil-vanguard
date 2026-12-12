@@ -166,6 +166,8 @@ func _final_boss_route(seals: int) -> void:
 	await _frames(2)
 	check(_bosses().is_empty(), "%s: no final boss before the time limit" % label)
 	gm.elapsed_time = 480.2
+	# R94.1：最終頭目血量改成照隊伍實際強度（出現前 60 秒每秒打出的傷害 × 60 秒，最少 1.5 倍頭目血量）。
+	var squad_dps: float = float(gm.recent_squad_dps()) if gm.has_method("recent_squad_dps") else -1.0
 	spawner.call("_process", 0.0)
 	await _frames(3)
 	var bosses := _bosses()
@@ -176,7 +178,10 @@ func _final_boss_route(seals: int) -> void:
 	var boss: Node = bosses[0]
 	var stage := STAGES.get_stage("moon")
 	var expected_hp: float = float(stage.boss_hp) * 3.0 * (1.0 - 0.15 * float(seals))
-	check(absf(float(boss.get("max_hp")) - expected_hp) < 1.0, "%s: the final boss has %.0f HP (3× the stage boss, -15%% per seal; got %.0f)" % [label, expected_hp, float(boss.get("max_hp"))])
+	if finale.has_method("final_boss_hp"):
+		expected_hp = float(finale.final_boss_hp("moon", seals, squad_dps))
+		check(expected_hp >= float(stage.boss_hp) * 1.5 * (1.0 - 0.15 * float(seals)) - 1.0, "%s: the final boss is never weaker than 1.5× the stage boss before seals (%.0f)" % [label, expected_hp])
+	check(absf(float(boss.get("max_hp")) - expected_hp) < 1.0, "%s: the final boss has %.0f HP (team strength, -15%% per seal; got %.0f)" % [label, expected_hp, float(boss.get("max_hp"))])
 	check(str(boss.get("type_id")).begins_with("stage_final_boss") or str(boss.get("special_elite_name")).begins_with("最終頭目"), "%s: it is named the final boss (%s)" % [label, str(boss.get("special_elite_name"))])
 	var config := STAGES.get_boss_config("moon")
 	check(int(boss.get("tactical_min_cycles")) == 2 and str(boss.get("boss_pattern")) == str(config.boss_pattern), "%s: it uses the stage boss's own pattern and attack cycles (%s)" % [label, str(boss.get("boss_pattern"))])

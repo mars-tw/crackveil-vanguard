@@ -72,25 +72,65 @@ static func line_width(font: Font, text: String, font_size: int) -> float:
 
 
 ## 把一段字拆成「不能再拆的單位」：一個中文字、一串英數、黏著前後字的標點。
+## R94.1：數字和後面的量詞不拆（體驗試玩：「約 8／分鐘」「契約券 20／張」「1.5/／秒」「（10／連抽）」）：
+## 數字（含後面緊接的「/」「／」「%」）之後的一個空白，和最多 MEASURE_GLUE 個中文字，黏在數字上。
+## 標題結尾的裝飾符號（「降臨！ ★」的 ★）跟著前面的驚嘆號，不會自己跑到下一行開頭。
+const MEASURE_GLUE := 2
+const ORNAMENTS := "★◆◇"
+const ORNAMENT_AFTER := "！？。"
 static func wrap_units(text: String) -> PackedStringArray:
 	var joiner := String.chr(0x2060)
 	var units := PackedStringArray()
 	var current := ""
+	var measure := 0
 	for i in range(text.length()):
 		var ch := text[i]
 		if current == "":
 			current = ch
+			measure = 0
 			continue
 		var prev := current[current.length() - 1]
 		var stick := (WRAP_TOKENS.contains(prev) and WRAP_TOKENS.contains(ch)) or WRAP_NO_START.contains(ch) or WRAP_NO_END.contains(prev) or ch == joiner or prev == joiner
+		var measure_word := false
+		if not stick:
+			var next := text[i + 1] if i + 1 < text.length() else ""
+			if ch == " " and number_tail(current) and not current.ends_with(" ") and is_cjk(next):
+				stick = true
+			elif is_cjk(ch) and measure < MEASURE_GLUE and (measure > 0 or number_tail(current)):
+				stick = true
+				measure_word = true
+			elif ch == " " and ORNAMENT_AFTER.contains(prev) and next != "" and ORNAMENTS.contains(next):
+				stick = true
+			elif ORNAMENTS.contains(ch) and current.ends_with(" ") and current.length() >= 2 and ORNAMENT_AFTER.contains(current[current.length() - 2]):
+				stick = true
 		if stick:
 			current += ch
+			measure = measure + 1 if measure_word else (measure if ch == " " else 0)
 		else:
 			units.append(current)
 			current = ch
+			measure = 0
 	if current != "":
 		units.append(current)
 	return units
+
+
+static func is_cjk(ch: String) -> bool:
+	if ch.length() != 1:
+		return false
+	var code := ch.unicode_at(0)
+	return (code >= 0x4E00 and code <= 0x9FFF) or (code >= 0x3400 and code <= 0x4DBF)
+
+
+## 字尾是數字（可再接一個空白，或緊接著「/」「／」「%」）。
+static func number_tail(text: String) -> bool:
+	var t := text.trim_suffix(" ")
+	if t == "":
+		return false
+	var last := t[t.length() - 1]
+	if last in "0123456789":
+		return true
+	return last in "/／%" and t.length() >= 2 and t[t.length() - 2] in "0123456789"
 
 
 ## 回傳插好換行的字：每一行量起來都不超過 room。原本的換行照留。
@@ -130,6 +170,9 @@ static func _wrap_paragraph(font: Font, font_size: int, paragraph: String, room:
 		while line.length() > 1 and line_width(font, line, font_size) > room:
 			var keep := line.length() - 1
 			while keep > 1 and line_width(font, line.substr(0, keep), font_size) > room:
+				keep -= 1
+			# R94.1：照字切也不把標點留在下一行開頭、不把數字和量詞切開（能退就退一個字）。
+			if keep > 1 and (WRAP_NO_START.contains(line[keep]) or (number_tail(line.substr(0, keep)) and is_cjk(line[keep]))):
 				keep -= 1
 			out.append(line.substr(0, keep))
 			line = line.substr(keep)

@@ -47,7 +47,9 @@ func _initialize() -> void:
 	paused = false
 	relay.advance(0.01)
 	hud._update_tactical_hint()
-	check(str(hud.tactical_hint.text).contains("圓陣封得慢回16血") and meta.seal_lesson_seen, "tutorial appears through the real HUD")
+	# R94.1：戰鬥上方改成白話帶領（陣形對了：「陣形對了：走進發光的圈」；不對：「這道要換成圓陣：點右下「陣形」」），
+	# 「楔形封得快回8血…」（lesson_text）只留給說明與上面的檢查。
+	check(str(relay.lesson_line()) != "" and str(hud.tactical_hint.text).contains(str(relay.lesson_line())) and meta.seal_lesson_seen, "tutorial appears through the real HUD")
 	meta.load_progress()
 	check(meta.seal_lesson_seen, "seen state survives reload")
 	game.elapsed_time = 20.0

@@ -10,6 +10,11 @@ extends SceneTree
 ##    （1 texel 外框在手機上不到 0.5 CSS px。）
 ## 3. 外框只取同一格（128 texel）裡的像素，不會畫出隔壁幀的假外框（cell_texels＝圖集格寬）。
 ## 4. 每位活著的隊員腳下都有青色圈，隊長仍是金圈（一位）。
+## R94.1 調整（第二次體驗試玩：大群小兵全是紅橘外框變成一片紅牆，紅色警告被稀釋，橫 010、014；平 024；手 072）：
+## 外框分兩級：一般小兵細、半透明暖色（著色器預設值），精英與頭目（marked_*）維持 A2 的明顯紅橘外框。
+## 第 2 項的「至少 2 texel、強紅橘」與畫面寬度門檻改看明顯那一級；小兵那一級另設較細的門檻（手機直拿 ≥0.45、
+## 一般小兵 ≥0.6，iPad ≥0.7、一般小兵 ≥0.9 CSS px），敵我仍分得清由亮度工具 --runtime（兩級都要過雙閘門）
+## 和 content_r94_1_outline_test 把關。
 
 const SHADER_PATH := "res://scripts/shaders/enemy_readability.gdshader"
 const R38 := preload("res://scripts/services/r38_enemy_catalog.gd")
@@ -96,13 +101,19 @@ func _run() -> void:
 	if not shared is ShaderMaterial:
 		shared = null
 	var shader: Shader = (shared as ShaderMaterial).shader if shared != null else null
-	var edge_texels := float(_shader_default(shader, "edge_texels")) if shader != null else 0.0
-	var edge_screen_px := float(_shader_default(shader, "edge_screen_px")) if shader != null else 0.0
-	var edge_max_texels := float(_shader_default(shader, "edge_max_texels")) if shader != null else 0.0
+	# R94.1：明顯外框（精英、頭目）是 marked_* 那一級；舊著色器沒有分級時就是原本的預設值。
+	var tiered := shader != null and _shader_default(shader, "marked_edge_texels") != ""
+	var prefix := "marked_" if tiered else ""
+	var edge_texels := float(_shader_default(shader, prefix + "edge_texels")) if shader != null else 0.0
+	var edge_screen_px := float(_shader_default(shader, prefix + "edge_screen_px")) if shader != null else 0.0
+	var edge_max_texels := float(_shader_default(shader, prefix + "edge_max_texels")) if shader != null else 0.0
+	var grunt_texels := float(_shader_default(shader, "edge_texels")) if shader != null else 0.0
+	var grunt_screen_px := float(_shader_default(shader, "edge_screen_px")) if shader != null else 0.0
+	var grunt_max_texels := float(_shader_default(shader, "edge_max_texels")) if shader != null else 0.0
 	var cell_texels := float(_shader_default(shader, "cell_texels")) if shader != null else 0.0
 	_check(is_equal_approx(cell_texels, 128.0), "outline taps stay inside one 128-texel atlas cell (cell_texels=%.0f)" % cell_texels)
 	_check(edge_max_texels >= edge_texels and edge_max_texels <= 4.0, "the widest outline stays within 4 texels (%.2f)" % edge_max_texels)
-	var edge_color := _numbers(_shader_default(shader, "edge_color"))
+	var edge_color := _numbers(_shader_default(shader, prefix + "edge_color"))
 	_check(edge_texels >= 2.0, "the outline is at least 2 texels wide (1 texel is under 1px on phones): %.2f" % edge_texels)
 	_check(edge_color.size() == 4 and edge_color[0] >= 0.9 and edge_color[1] <= 0.5 and edge_color[2] <= 0.4 and edge_color[3] >= 0.85, "the outline is a strong hostile red-orange: %s" % str(edge_color))
 	var scales := {}
@@ -118,9 +129,9 @@ func _run() -> void:
 	# 2. 外框換算到畫面上的寬度：一個 texel 的 CSS px ＝ 敵人圖縮放 × 鏡頭倍率 × 每個畫面單位的 CSS px；
 	#    著色器的寬度（texel）＝ clamp(edge_screen_px ÷ 一個 texel 的螢幕像素, edge_texels, edge_max_texels)。
 	var devices := [
-		{"name": "phone portrait 390x844", "units": Vector2(1280, 2770), "css_per_unit": 390.0 / 1280.0, "dpr": 3.0, "hints": {"ua_mobile": true, "ua_phone": true, "touch_available": true, "mouse_available": false}, "min_small": 0.8, "min_grunt": 1.1},
-		{"name": "phone landscape 844x390", "units": Vector2(1558, 720), "css_per_unit": 390.0 / 720.0, "dpr": 3.0, "hints": {"ua_mobile": true, "ua_phone": true, "touch_available": true, "mouse_available": false}, "min_small": 0.8, "min_grunt": 1.1},
-		{"name": "iPad portrait 1024x1366", "units": Vector2(1280, 1708), "css_per_unit": 1024.0 / 1280.0, "dpr": 2.0, "hints": {"ua_mobile": true, "ua_tablet": true, "touch_available": true, "mouse_available": false}, "min_small": 1.2, "min_grunt": 1.5},
+		{"name": "phone portrait 390x844", "units": Vector2(1280, 2770), "css_per_unit": 390.0 / 1280.0, "dpr": 3.0, "hints": {"ua_mobile": true, "ua_phone": true, "touch_available": true, "mouse_available": false}, "min_small": 0.8, "min_grunt": 1.1, "regular_small": 0.45, "regular_grunt": 0.6},
+		{"name": "phone landscape 844x390", "units": Vector2(1558, 720), "css_per_unit": 390.0 / 720.0, "dpr": 3.0, "hints": {"ua_mobile": true, "ua_phone": true, "touch_available": true, "mouse_available": false}, "min_small": 0.8, "min_grunt": 1.1, "regular_small": 0.45, "regular_grunt": 0.6},
+		{"name": "iPad portrait 1024x1366", "units": Vector2(1280, 1708), "css_per_unit": 1024.0 / 1280.0, "dpr": 2.0, "hints": {"ua_mobile": true, "ua_tablet": true, "touch_available": true, "mouse_available": false}, "min_small": 1.2, "min_grunt": 1.5, "regular_small": 0.7, "regular_grunt": 0.9},
 	]
 	for device in devices:
 		view.size = Vector2i(device.units)
@@ -139,6 +150,15 @@ func _run() -> void:
 		print("R94A2_OUTLINE device=%s zoom=%.2f thinnest=%s %.2f css_px grunt=%.2f css_px" % [device.name, zoom, thinnest_id, thinnest, grunt_css])
 		_check(thinnest >= float(device.min_small), "%s: the thinnest enemy outline (%s) is %.2f CSS px, needs %.2f" % [device.name, thinnest_id, thinnest, float(device.min_small)])
 		_check(grunt_css >= float(device.min_grunt), "%s: the regular grunt outline is %.2f CSS px, needs %.2f" % [device.name, grunt_css, float(device.min_grunt)])
+		if tiered:
+			# R94.1：一般小兵那一級（細、半透明）。
+			var regular_thinnest := INF
+			for id in scales.keys():
+				regular_thinnest = minf(regular_thinnest, _outline_css(float(scales[id]) * zoom * float(device.css_per_unit), float(device.dpr), grunt_texels, grunt_screen_px, grunt_max_texels))
+			var regular_grunt: float = _outline_css(float(scales.get("normal", 0.0)) * zoom * float(device.css_per_unit), float(device.dpr), grunt_texels, grunt_screen_px, grunt_max_texels)
+			print("R94_1_REGULAR_OUTLINE device=%s thinnest=%.2f css_px grunt=%.2f css_px" % [device.name, regular_thinnest, regular_grunt])
+			_check(regular_thinnest >= float(device.regular_small), "%s: the thinnest regular-enemy outline is %.2f CSS px, needs %.2f" % [device.name, regular_thinnest, float(device.regular_small)])
+			_check(regular_grunt >= float(device.regular_grunt), "%s: the regular grunt outline is %.2f CSS px, needs %.2f" % [device.name, regular_grunt, float(device.regular_grunt)])
 	view.size = Vector2i(1280, 2770)
 
 	# 3. 物件池：回收再生出來的敵人仍是同一個材質（不重建、不重編譯）

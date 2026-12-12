@@ -16,6 +16,22 @@ const MAX_LIMIT := 600.0
 const FINAL_HP_MULT := 3.0
 const FINAL_DAMAGE_MULT := 1.2
 const FINAL_SCALE_MULT := 1.18
+# R94.1（體驗試玩手 089→090、平 024→025：最終頭目 8～17 秒就倒）：血量照隊伍實際強度＝出現前 60 秒隊伍
+# （隊長＋隊員）每秒打出的傷害 × FINAL_DPS_SECONDS（等級、隊員數、傷害倍率、裝備都已經算在這個數字裡），
+# 目標打 45～90 秒（模擬量測見 docs/OPTIM_PLAN_R94_1.md）。最少是該關頭目血量 × FINAL_HP_MIN_MULT、
+# 最多 × FINAL_HP_MAX_MULT；量不到（出現前不到 10 秒、沒有傷害紀錄）時照 R94 的 × FINAL_HP_MULT。封隙削弱照舊。
+const FINAL_DPS_SECONDS := 60.0
+# 第一次打中頭目後在 FINAL_RECAL_POINTS 各校正一次：出現前量的是對整群敵人的傷害，範圍攻擊多的隊伍打單一頭目會慢一截
+# （模擬量到打頭目的每秒傷害是打整群的 0.55～1.25 倍），所以照開打以來真的打在頭目身上的平均速度，把剩下的血量
+# 調成大約在 FINAL_TARGET_SECONDS × 封隙保留比例打完（血條百分比不變，倍率限 FINAL_RECAL_MIN～MAX）。
+# 第二次只往上調（第一次之後打得比預期快才補血；只量到一段追跑、打得慢的時候不再縮）。
+const FINAL_RECAL_POINTS: Array[float] = [15.0, 30.0]
+const FINAL_RECAL_AT := 15.0
+const FINAL_TARGET_SECONDS := 55.0
+const FINAL_RECAL_MIN := 0.5
+const FINAL_RECAL_MAX := 1.6
+const FINAL_HP_MIN_MULT := 1.5
+const FINAL_HP_MAX_MULT := 40.0
 # 每完成一道封隙：最終頭目血量 -15%（三道 -45%），金幣 +SEAL_GOLD。回血沿用封隙原本的回血量。
 const SEAL_WEAKEN := 0.15
 const SEAL_GOLD := 30
@@ -36,10 +52,29 @@ static func final_boss_name(stage_id: String) -> String:
 	return "最終頭目・%s" % str(stage.get("boss_name", "守關者"))
 
 
-static func final_boss_config(stage_id: String, seals: int) -> Dictionary:
+# 最終頭目的血量（已含封隙削弱）。squad_dps：出現前隊伍每秒打出的傷害，<= 0 表示量不到。
+static func final_boss_hp(stage_id: String, seals: int, squad_dps: float = -1.0) -> float:
+	var base := float(STAGE_CATALOG.get_boss_config(stage_id).get("max_hp", 1800.0))
+	var hp := base * FINAL_HP_MULT
+	if squad_dps > 0.0:
+		hp = clampf(squad_dps * FINAL_DPS_SECONDS, base * FINAL_HP_MIN_MULT, base * FINAL_HP_MAX_MULT)
+	return hp * (1.0 - weaken_ratio(seals))
+
+
+# 開打後校正的倍率：span 秒內打掉 dealt（遊戲用開打以來的總量），開打 age 秒、現在剩 remaining；照這個速度要在剩下的目標時間打完。
+# 半血或最後 12% 的關卡把血量卡住時（gated），量到的速度偏低，只往上調。
+static func final_boss_recal_factor(dealt: float, span: float, age: float, remaining: float, seals: int, gated: bool = false) -> float:
+	if dealt <= 0.0 or span <= 0.0 or remaining <= 0.0:
+		return 1.0
+	var target := FINAL_TARGET_SECONDS * (1.0 - weaken_ratio(seals))
+	var left := maxf(5.0, target - age)
+	var factor := clampf(dealt / span * left / remaining, FINAL_RECAL_MIN, FINAL_RECAL_MAX)
+	return maxf(1.0, factor) if gated else factor
+
+
+static func final_boss_config(stage_id: String, seals: int, squad_dps: float = -1.0) -> Dictionary:
 	var config := STAGE_CATALOG.get_boss_config(stage_id)
-	var keep := 1.0 - weaken_ratio(seals)
-	config["max_hp"] = float(config.get("max_hp", 1800.0)) * FINAL_HP_MULT * keep
+	config["max_hp"] = final_boss_hp(stage_id, seals, squad_dps)
 	config["damage"] = float(config.get("damage", 15.0)) * FINAL_DAMAGE_MULT
 	config["projectile_damage"] = float(config.get("projectile_damage", 5.0)) * FINAL_DAMAGE_MULT
 	config["sprite_scale"] = float(config.get("sprite_scale", 2.08)) * FINAL_SCALE_MULT

@@ -98,7 +98,8 @@ func _check_notice(size: Vector2i, lesson: bool, notice: String) -> void:
 	await _frames(3)
 	var hint: Label = hud.tactical_hint
 	_check(hint.is_visible_in_tree(), "%s: the top bar is shown" % name)
-	_check(hint.text.contains("封得快") == lesson, "%s: the first-seal lesson is %s on the top bar (%s)" % [name, "shown" if lesson else "not shown", hint.text.replace("\n", "/")])
+	# R94.1：教學改成白話帶領（「陣形對了：…」或「這道要換成…」）。
+	_check((hint.text.contains("陣形對了：") or hint.text.contains("這道要換成")) == lesson, "%s: the first-seal lesson is %s on the top bar (%s)" % [name, "shown" if lesson else "not shown", hint.text.replace("\n", "/")])
 	# 直接送出提示，不等遊戲時間
 	hud.toast_queue.clear()
 	hud.toast_showing = false

@@ -135,7 +135,9 @@ static func choice_text(pressure_kind: String, node_id: String) -> String:
 	# R17: both seal times, so the trade can be compared at a glance.
 	# R19: the top bar now carries both seal times and heals for the whole wave,
 	# so the toast names the two answers and the slow one's longer counter only.
-	return "快封%s／慢封%s・慢封反擊%d秒" % [names.get(primary, ""), names.get(secondary, ""), int(catalog.counter_seconds(node_id, pressure_kind, secondary))]
+	# R94.1：白話「圓陣最快／散兵也行」（體驗試玩：「快封圓陣／慢封散兵」看不懂）。慢封的反擊秒數只留在
+	# 戰報（hud 顯示時切掉「・慢封反擊」之後的字）。
+	return "%s最快／%s也行・慢封反擊%d秒" % [names.get(primary, ""), names.get(secondary, ""), int(catalog.counter_seconds(node_id, pressure_kind, secondary))]
 
 func _exit_tree() -> void:
 	DAMAGE_NUMBER_SCRIPT.focus_dim = false

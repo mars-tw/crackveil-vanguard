@@ -1712,6 +1712,28 @@ static func shared_readability_material() -> ShaderMaterial:
 		_readability_material = ShaderMaterial.new()
 		_readability_material.shader = READABILITY_SHADER
 	return _readability_material
+# R94.1（體驗試玩橫 010、014；平 024；手 072：大群敵人全是紅橘外框，變成一片紅牆，紅色的危險訊號被稀釋）：
+# 一般小兵用上面那個材質（外框細、半透明的暖色，見著色器預設值）；精英與頭目用第二個共用材質（marked = 1，
+# 維持 A2 的明顯紅橘外框）。兩個都是全部敵人共用的 static 材質，同一張圖集最多分兩批合批。
+static var _marked_readability_material: ShaderMaterial = null
+static func shared_marked_readability_material() -> ShaderMaterial:
+	if _marked_readability_material == null:
+		_marked_readability_material = ShaderMaterial.new()
+		_marked_readability_material.shader = READABILITY_SHADER
+		_marked_readability_material.set_shader_parameter("marked", 1.0)
+	return _marked_readability_material
+# 這隻敵人該用的辨識材質。網頁 QA 版測效能時（網址參數 cv_outline=off|all，見 scripts/qa/start_stage.gd）可以整個關掉或全部用明顯外框。
+const QA_BRIDGE_FOR_OUTLINE := preload("res://scripts/services/qa_bridge.gd")
+static var _qa_outline_mode := "?"
+static func readability_material_for(elite: bool, boss: bool) -> ShaderMaterial:
+	if _qa_outline_mode == "?":
+		_qa_outline_mode = str(QA_BRIDGE_FOR_OUTLINE.outline_mode())
+	match _qa_outline_mode:
+		"off":
+			return null
+		"all":
+			return shared_marked_readability_material()
+	return shared_marked_readability_material() if elite or boss else shared_readability_material()
 func hit_flash_color() -> Color:
 	var ratio := clampf(hit_flash_timer / HIT_FLASH_DURATION, 0.0, 1.0)
 	return Color.WHITE.lerp(Color(2.2, 2.15, 2.0, 1.0), pow(ratio, 0.65))
@@ -2130,7 +2152,7 @@ func _ensure_visual_nodes() -> void:
 		add_child(animated_sprite)
 	animated_sprite.centered = true
 	animated_sprite.z_index = 0
-	animated_sprite.material = shared_readability_material()
+	animated_sprite.material = readability_material_for(is_elite, is_boss)
 	animated_sprite.position = Vector2.ZERO
 	animated_sprite.rotation = 0.0
 	# Enemy frames are advanced by EntityFactory's shared 50 ms ticker.  Keeping
@@ -2240,6 +2262,9 @@ func _hide_attack_cue() -> void:
 
 func _apply_sprite() -> void:
 	_ensure_visual_nodes()
+	# R94.1：小兵細淡外框、精英與頭目明顯外框（物件池重生時照這次的設定換）。
+	if animated_sprite != null:
+		animated_sprite.material = readability_material_for(is_elite, is_boss)
 	sprite.rotation = 0.0
 	sprite.position = Vector2.ZERO
 	sprite.flip_h = false

@@ -209,6 +209,12 @@ func _check_card_swipe() -> void:
 	screen.upgrade_selected.connect(func(_upgrade: Dictionary) -> void: picked[0] += 1)
 	screen.show_options([{"id": "a", "name": "測試甲", "description": "x"}, {"id": "b", "name": "測試乙", "description": "y"}, {"id": "c", "name": "測試丙", "description": "z"}])
 	await _frames(4)
+	# R94.1：等升級卡的防誤觸（0.5 秒）結束，這裡測的是滑動與點擊本身。
+	var guard_wait := 0
+	while screen.has_method("is_tap_guard_active") and bool(screen.call("is_tap_guard_active")) and guard_wait < 600:
+		guard_wait += 1
+		await process_frame
+		OS.delay_msec(5)
 	var card: Button = screen.option_buttons[1]
 	_check(card.mouse_filter == Control.MOUSE_FILTER_PASS, "level-up cards pass the swipe to the scroll list")
 	var spot := _rect(card).get_center()
@@ -223,6 +229,12 @@ func _check_card_swipe() -> void:
 	_mouse(view, spot + Vector2(0, -40), true, false)
 	await _frames(2)
 	_check(picked[0] == 0 and screen.root.visible, "a swipe that starts on a card does not pick it")
+	# R94.1：升級卡出現後 0.5 秒內不接受點擊（防誤觸），等它結束再點。
+	var guard := 0
+	while screen.has_method("is_tap_guard_active") and bool(screen.call("is_tap_guard_active")) and guard < 600:
+		guard += 1
+		await process_frame
+		OS.delay_msec(5)
 	_mouse(view, spot, true)
 	_mouse(view, spot, true, false)
 	await _frames(2)

@@ -23,6 +23,9 @@ const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
 var battle_journal: Control
 # R94：暫停→設定的「複製種子／重看教學」那一排（手機橫拿時移到勾選下面，不再被「繼續／撤退」切掉）。
 var pause_tool_row: HBoxContainer
+# R94.1：暫停設定的「手機震動」（橫拿時和「介面大小」滑桿排在同一列，見 _place_pause_tools）。
+var pause_haptics_check: CheckBox
+var pause_scale_row: HBoxContainer
 
 var root: Control
 var hud_panel: Panel
@@ -1162,7 +1165,7 @@ func _build_pause_settings_page() -> void:
 
 	# R94 A2（A2 線加的最小一段）：手機震動開關，和主選單設定同步（PlayerSettings.haptics_enabled）。
 	# 放在設定頁最後：放進上面的勾選格會把「高對比」「介面大小」擠出橫拿的第一屏（R14 檢查）。
-	var pause_haptics_check := CheckBox.new()
+	pause_haptics_check = CheckBox.new()
 	pause_haptics_check.name = "PauseHapticsCheck"
 	pause_haptics_check.text = "手機震動"
 	pause_haptics_check.toggled.connect(func(value: bool) -> void:
@@ -2504,7 +2507,8 @@ func _compact_pause_controls(mobile: bool) -> void:
 		pause_run_page.add_theme_constant_override("separation", 6 if compact_landscape else 10)
 	var check_font_size: int = int(round(float(15 if compact_landscape else 20 if mobile else 15) * ui_multiplier))
 	var check_height: float = 44.0 if compact_landscape else 54.0 if mobile else 44.0
-	for control in [pause_mute_check, pause_music_check, pause_sfx_check, pause_damage_numbers_check, pause_screen_shake_check, pause_force_joystick_check, pause_high_contrast_check]:
+	# R94.1：「手機震動」和其他勾選同字級、同高度（原本沒在清單裡，字被通用倍率放大，橫拿時一格 252 寬）。
+	for control in [pause_mute_check, pause_music_check, pause_sfx_check, pause_damage_numbers_check, pause_screen_shake_check, pause_force_joystick_check, pause_high_contrast_check, pause_haptics_check]:
 		var check := control as CheckBox
 		if check == null:
 			continue
@@ -2575,6 +2579,9 @@ func _settle_pause_layout(mobile: bool, portrait: bool) -> void:
 	# R94：手機橫拿時「複製種子／重看教學」併進勾選格（原本在最後一排，被「繼續／撤退」切掉一半，截圖橫 003），
 	# 少一整排，設定頁不用捲就看得到全部；直拿與桌機照舊排在最後一排。
 	_place_pause_tools(mobile and not portrait)
+	# R94.1：搬過「介面大小」那一列後，捲動區寬度再設一次（直拿也是）。
+	if _pause_scroll_width > 0.0:
+		pause_scroll.size.x = _pause_scroll_width
 	if pause_settings_toggle_grid == null or not mobile or portrait:
 		return
 	var widest := 0.0
@@ -2599,9 +2606,48 @@ func _settle_pause_layout(mobile: bool, portrait: bool) -> void:
 
 
 # R94：手機橫拿時把「複製種子／重看教學」放進勾選格最後兩格；其他版面放回原本那一排。
+# R94.1：橫拿時「介面大小」標題、滑桿、「手機震動」排成同一列（原本「手機震動」在設定頁最後一列，被「繼續／撤退」
+# 切掉一半，截圖橫 033；放進勾選格會多一排，667×375 放不下）。其他版面放回原本的位置（標題、滑桿各一列，
+# 「手機震動」在最後一列）。
+func _place_pause_haptics(landscape: bool) -> void:
+	if pause_haptics_check == null or not is_instance_valid(pause_haptics_check) or pause_settings_page == null or pause_ui_scale_slider == null or pause_ui_scale_label == null:
+		return
+	if pause_scale_row == null:
+		pause_scale_row = HBoxContainer.new()
+		pause_scale_row.name = "PauseScaleRow"
+		pause_scale_row.add_theme_constant_override("separation", 12)
+		pause_scale_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pause_settings_page.add_child(pause_scale_row)
+		pause_settings_page.move_child(pause_scale_row, pause_ui_scale_label.get_index())
+	# 先收起那一列再搬：搬的過程中那一列的最小寬度會把捲動區撐寬，之後也不會縮回來。
+	if not landscape:
+		pause_scale_row.visible = false
+	for control in [pause_ui_scale_label, pause_ui_scale_slider]:
+		var target: Node = pause_scale_row if landscape else pause_settings_page
+		if (control as Node).get_parent() != target:
+			(control as Node).get_parent().remove_child(control)
+			target.add_child(control)
+			if landscape:
+				target.move_child(control, pause_scale_row.get_child_count() - 1)
+			else:
+				pause_settings_page.move_child(control, pause_scale_row.get_index())
+	if landscape:
+		pause_scale_row.move_child(pause_ui_scale_label, 0)
+		pause_scale_row.move_child(pause_ui_scale_slider, 1)
+		pause_ui_scale_slider.custom_minimum_size.x = minf(pause_ui_scale_slider.custom_minimum_size.x, 160.0)
+	pause_ui_scale_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var check_parent: Node = pause_scale_row if landscape else pause_settings_page
+	if pause_haptics_check.get_parent() != check_parent:
+		pause_haptics_check.get_parent().remove_child(pause_haptics_check)
+		check_parent.add_child(pause_haptics_check)
+	check_parent.move_child(pause_haptics_check, check_parent.get_child_count() - 1)
+	pause_haptics_check.size_flags_horizontal = Control.SIZE_SHRINK_END if landscape else Control.SIZE_FILL
+	pause_scale_row.visible = landscape
+
 func _place_pause_tools(in_grid: bool) -> void:
 	if pause_tool_row == null or pause_settings_toggle_grid == null:
 		return
+	_place_pause_haptics(in_grid)
 	for button in [pause_seed_button, pause_guide_button]:
 		if button == null or not is_instance_valid(button):
 			continue
@@ -3257,7 +3303,9 @@ func _update_tactical_hint() -> void:
 		# R94：第一行改成白話目標（最終頭目倒數＋封隙進度），陣形名稱只留在陣形鈕上。
 		var objective := objective_line()
 		if objective != "":
-			tactical_hint.text = "%s%s\n%s" % [objective, "" if BATTLE_LAYOUT.novice_hud() else catch_up_tag, _tide_or(relay.next_action())]
+			# R94.1：直拿手機不接「｜隊員傷害 ×2.4」（接上去會折成第三行，三行目標加預警橫幅蓋住上方將近一半，
+			# 體驗試玩手 062、068、096）。
+			tactical_hint.text = "%s%s\n%s" % [objective, "" if BATTLE_LAYOUT.novice_hud() or portrait_phone_bar(view) else catch_up_tag, _tide_or(relay.next_action())]
 	else:
 		tactical_hint.text = "%s｜封隙 3/3\n%s" % [formation, _tide_or(GameManager.tactical_director.current_hint())]
 		var done_objective := objective_line()
@@ -3275,7 +3323,7 @@ func _update_tactical_hint() -> void:
 			tactical_hint.text = "%s\n%s" % [toast_current_text.strip_edges(), tactical_hint.text.get_slice("\n", 1)]
 	if GameManager.run_mode == "campaign":
 		var stage_instruction := _tide_or("")
-		var seal_notice := toast_current_text.contains("｜預警・") and toast_current_text.contains("快封")
+		var seal_notice := is_seal_warning_text(toast_current_text)
 		var progress_line := 0
 		# R51: the first-seal lesson keeps the first line for its whole window. A
 		# stage action (潮紋, 花蕾, 齒核) or an urgent notice merged into the phone
@@ -3466,10 +3514,14 @@ func _reserve_hud_areas() -> void:
 func seal_warning_folds(text: String, view: Vector2) -> bool:
 	if CLARITY.r50_layout or GameManager.run_mode != "campaign" or BATTLE_LAYOUT.compact_battle(view):
 		return false
-	if not (text.contains("｜預警・") and text.contains("快封")) or _tide_or("") != "":
+	if not is_seal_warning_text(text) or _tide_or("") != "":
 		return false
 	var director: Node = GameManager.tactical_director
 	return is_instance_valid(director) and is_instance_valid(director.relay) and not director.relay.completed
+
+# 封隙預警的提示：「兩翼包抄｜預警・圓陣最快／散兵也行」（R94.1 白話；舊寫法「快封圓陣／慢封散兵」也認）。
+static func is_seal_warning_text(text: String) -> bool:
+	return text.contains("｜預警・") and (text.contains("最快") or text.contains("快封"))
 
 func _merge_seal_warning(relay: Node) -> bool:
 	if not seal_warning_folds(toast_current_text, MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)):
@@ -3480,12 +3532,19 @@ func _merge_seal_warning(relay: Node) -> bool:
 	# the banner opens as before, so the warning is never lost.
 	var lines := tactical_hint.text.split("\n")
 	var attack := toast_current_text.get_slice("｜", 0)
-	if lines.size() < 2 or not lines[1].contains(attack):
+	# R94.1：直拿手機一律收進任務列最後一行（就算那一行是反噬提示：預警本身就寫了哪個陣形最快），
+	# 不再另外開一條大橫幅蓋在連斬框下面（體驗試玩手 068、096）。
+	var portrait := portrait_phone_bar(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size))
+	if lines.size() < 2 or (not lines[1].contains(attack) and not portrait):
 		return false
-	lines[1] = "%s・%s" % [relay.pressure.status_text(), toast_current_text.get_slice("｜預警・", 1)]
+	lines[lines.size() - 1 if portrait else 1] = "%s・%s" % [relay.pressure.status_text(), toast_current_text.get_slice("｜預警・", 1)]
 	tactical_hint.text = "\n".join(lines)
 	seal_notice_in_bar = true
 	return true
+
+# R94.1：直拿手機的任務列（在計時旁邊那一窄條）。
+static func portrait_phone_bar(view: Vector2) -> bool:
+	return MOBILE_TUNING.use_mobile_ui(view) and view.y > view.x
 
 static func merges_urgent_notice(view: Vector2, phone: bool, urgent: bool) -> bool:
 	return phone and view.x > view.y and urgent
@@ -4022,7 +4081,6 @@ func _sync_settings_controls() -> void:
 		return
 	syncing_settings_controls = true
 	# R94 A2（A2 線加的最小一段）：手機震動開關同步。
-	var pause_haptics_check := pause_settings_page.get_node_or_null("PauseHapticsCheck") as CheckBox if pause_settings_page != null else null
 	if pause_haptics_check != null:
 		pause_haptics_check.button_pressed = bool(PlayerSettings.get("haptics_enabled"))
 	if pause_damage_numbers_check != null:
@@ -4376,17 +4434,21 @@ func _portrait_notice_lane() -> Rect2:
 			lane.position.y = maxf(lane.position.y, (box as Control).get_global_rect().end.y + PORTRAIT_NOTICE_GAP)
 	return lane
 
+# R94.1：反噬改寫成白話「陣形不對，扣血了」，三種寫法都算錯陣提示。
+static func is_wrong_formation_text(text: String) -> bool:
+	return text.contains("錯陣") or text.contains("反噬") or text.contains("陣形不對")
+
 func clear_wrong_formation_notice() -> void:
 	var cleared := false
-	if toast_showing and (toast_current_text.contains("錯陣") or toast_current_text.contains("反噬")):
+	if toast_showing and is_wrong_formation_text(toast_current_text):
 		toast_current_text = ""
 		toast_showing = false
 		toast_remaining = 0.0
 		cleared = true
-	toast_queue = toast_queue.filter(func(m: String) -> bool: return not (m.contains("錯陣") or m.contains("反噬")))
+	toast_queue = toast_queue.filter(func(m: String) -> bool: return not is_wrong_formation_text(m))
 	if is_instance_valid(toast_panel) and cleared:
 		toast_panel.visible = false
-	if is_instance_valid(tactical_hint) and (tactical_hint.text.contains("錯陣") or tactical_hint.text.contains("反噬")):
+	if is_instance_valid(tactical_hint) and is_wrong_formation_text(tactical_hint.text):
 		_update_tactical_hint()
 		# R51: the backlash line gave way to the wave; a seal warning shown as a
 		# banner during the backlash now folds into the bar this same frame.
@@ -4528,7 +4590,7 @@ func _on_battle_notice(message: String,kind: String,urgent: bool) -> void:
 
 
 func is_urgent_toast(message: String) -> bool:
-	return message.contains("預警") or message.contains("反噬") or message.contains("封隙") or message.contains("護衛")
+	return message.contains("預警") or message.contains("反噬") or message.contains("封隙") or message.contains("護衛") or message.contains("陣形不對")
 
 
 func has_urgent_toast() -> bool:

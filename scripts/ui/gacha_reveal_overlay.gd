@@ -3,6 +3,9 @@ extends CanvasLayer
 const GACHA := preload("res://scripts/services/gacha_catalog.gd")
 const EQUIP_ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
+const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
+const HEADLINE_SIZE := 20
+const HEADLINE_MIN_SIZE := 14
 
 var _results: Array = []
 var _note: String = ""
@@ -15,6 +18,8 @@ var _active_tween: Tween = null
 var _root_ctrl: Control
 var _vbox: VBoxContainer
 var _phase_label: Label
+# R94.1：標題與括號說明分開記，排行時放不下就把說明放到第二行。
+var _headline_parts: Array[String] = []
 var _portal_ring: PanelContainer
 var _cards_grid: GridContainer
 var _cards_scroll: ScrollContainer
@@ -48,6 +53,49 @@ static func present(tree: SceneTree, results: Array, note: String = "", options:
 	overlay._options = options.duplicate(true)
 	tree.root.add_child(overlay)
 	return overlay
+
+## R94.1：一行放得下就一行；放不下時標題一行、括號說明一行；還放不下就縮字（最小 14px），
+## 最後才照寬度斷行（數字和量詞不拆、標點不放行首，見 text_fit.gd）。
+func _fit_headline() -> void:
+	if _phase_label == null or _headline_parts.is_empty():
+		return
+	var width := _phase_label.size.x
+	var font := _phase_label.get_theme_font("font")
+	if width <= 1.0 or font == null:
+		return
+	var one_line := "".join(_headline_parts)
+	if font.get_string_size(one_line, HORIZONTAL_ALIGNMENT_LEFT, -1, HEADLINE_SIZE).x <= width:
+		_set_headline(one_line, HEADLINE_SIZE)
+		return
+	var lines: Array[String] = []
+	for part in _headline_parts:
+		if part != "":
+			lines.append(part)
+	var size := HEADLINE_SIZE
+	while size > HEADLINE_MIN_SIZE and _widest(font, lines, size) > width:
+		size -= 1
+	var out := PackedStringArray()
+	for line in lines:
+		out.append(TEXT_FIT.wrap_text(font, size, line, width - 1.0))
+	_set_headline("\n".join(out), size)
+
+
+func _widest(font: Font, lines: Array[String], size: int) -> float:
+	var widest := 0.0
+	for line in lines:
+		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	return widest
+
+
+func _set_headline(text: String, size: int) -> void:
+	if _phase_label.text != text:
+		_phase_label.text = text
+	_phase_label.add_theme_font_size_override("font_size", size)
+
+
+func headline_probe() -> Dictionary:
+	return {"text": _phase_label.text if _phase_label != null else "", "width": _phase_label.size.x if _phase_label != null else 0.0, "size": _phase_label.get_theme_font_size("font_size") if _phase_label != null else 0, "parts": _headline_parts.duplicate()}
+
 
 func _highest_rarity() -> String:
 	var best := "N"
@@ -89,11 +137,17 @@ func _ready() -> void:
 	_phase_label = Label.new()
 	if _options.has("headline"):
 		headline = str(_options.headline)
-	_phase_label.text = "%s（%s）" % [headline, _note] if _note != "" else headline
+	_phase_label.name = "RevealHeadline"
+	_headline_parts = [headline, ("（%s）" % _note) if _note != "" else ""]
+	_phase_label.text = "".join(_headline_parts)
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_phase_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_phase_label.add_theme_font_size_override("font_size", 20)
+	# R94.1：不交給引擎自動換行（網頁版斷成「★（10／連抽）」「史詩紫光覺醒！／◆（星紋召喚）」，體驗試玩
+	# 手 053、105），改由 _fit_headline 照實際寬度排；clip_text 讓標籤寬度跟著上方那一列，不被字撐開。
+	_phase_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_phase_label.clip_text = true
+	_phase_label.resized.connect(_fit_headline)
+	_phase_label.add_theme_font_size_override("font_size", HEADLINE_SIZE)
 	_phase_label.add_theme_color_override("font_color", accent)
 	top_bar.add_child(_phase_label)
 	var close_top := Button.new()

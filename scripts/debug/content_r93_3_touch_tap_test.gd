@@ -105,6 +105,14 @@ func _swipe(control: Control) -> void:
 
 # ---------- 升級三選一 ----------
 
+# R94.1：升級卡有防誤觸（出現後 0.5 秒內不接受點擊，見 level_up_screen.gd）；這支測的是點擊本身，等它結束。
+func _wait_guard(screen: Node) -> void:
+	var guard := 0
+	while screen.has_method("is_tap_guard_active") and bool(screen.call("is_tap_guard_active")) and guard < 600:
+		guard += 1
+		await process_frame
+		OS.delay_msec(5)
+
 func _check_level_up() -> void:
 	var screen: CanvasLayer = load("res://scripts/ui/level_up_screen.gd").new()
 	root.add_child(screen)
@@ -116,9 +124,10 @@ func _check_level_up() -> void:
 		{"id": "r93_3_b", "name": "裂隙隊長：磁暴回收", "description": "b"},
 		{"id": "r93_3_c", "name": "裂弧斥候：獵隙導引", "description": "c"},
 	]
-	# 1. 點一下
+	# 1. 點一下（R94.1：升級卡出現後 0.5 秒內不接受點擊，等防誤觸結束再點）
 	screen.show_options(options)
 	await _frames(6)
+	await _wait_guard(screen)
 	seen.clear()
 	_watch_events(screen.option_buttons[0])
 	await _tap(screen.option_buttons[0])
@@ -128,6 +137,7 @@ func _check_level_up() -> void:
 	picked.clear()
 	screen.show_options(options)
 	await _frames(6)
+	await _wait_guard(screen)
 	await _swipe(screen.option_buttons[1])
 	_check(picked.is_empty() and screen.root.visible, "level-up: a swipe longer than 12 px does not pick the card (%s)" % str(picked))
 	# 3. 捲動清單後再點
@@ -137,6 +147,7 @@ func _check_level_up() -> void:
 	_check(scroll.scroll_vertical > 0, "level-up: the card list really scrolled (%d of %.0f, page %.0f)" % [scroll.scroll_vertical, scroll.get_v_scroll_bar().max_value, scroll.get_v_scroll_bar().page])
 	var last: Control = screen.option_buttons[2]
 	_check(scroll.get_global_rect().intersects(last.get_global_rect()), "level-up: the last card is on screen after scrolling")
+	await _wait_guard(screen)
 	await _tap(last)
 	_check(picked == ["r93_3_c"], "level-up: after scrolling the list a tap picks the card (%s, scrolled %d)" % [str(picked), scroll.scroll_vertical])
 	screen.queue_free()

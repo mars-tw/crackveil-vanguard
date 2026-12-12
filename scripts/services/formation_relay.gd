@@ -43,6 +43,16 @@ var lesson_started_at := -1.0
 var lesson_warning_left := -1.0
 # R51: the lesson stays up this long, through the strike and its verdict.
 const LESSON_SECONDS := 6.0
+# R94.1（體驗試玩手 014、022、064；橫 020）：這堂課就是第一次「陣形不對」的帶領：上方白話寫
+# 「這道要換成圓陣：點右下「陣形」」、陣形鈕上有脈動框，站進封隙不扣血（帶領期）。陣形不對時課程
+# 不在 6 秒結束，一直留到換成可用的陣形（最多 FORMATION_GUIDE_MAX 秒），換好後再留
+# FORMATION_GUIDE_AFTER 秒讓玩家看到「陣形對了」。無敵與清場仍只在原本的 6 秒（LESSON_SECONDS）。
+const FORMATION_GUIDE_MAX := 30.0
+const FORMATION_GUIDE_AFTER := 2.5
+var lesson_fixed_at := -1.0
+var lesson_was_wrong := false
+var guide_reminders := 0
+var _guide_remind_timer := 0.0
 # R51: the first-ever seal wave starts its warning this much before the seal
 # opens, so the lesson appears with WARNING + LESSON_LEAD left to read it.
 # Only the zone, countdown and lesson come early: the guards still spawn and
@@ -206,6 +216,19 @@ func accepted_formations() -> Array[String]:
 			accepted.append(id)
 	return accepted
 
+# R94.1：白話寫哪個陣形最快（體驗試玩：「快封圓陣／慢封散兵」看不懂）：「圓陣最快／散兵也行」。
+func fastest_text() -> String:
+	var names := PackedStringArray()
+	for id in accepted_formations():
+		names.append(NAMES[ORDER.find(id)])
+	if names.is_empty():
+		return "要換%s" % NAMES[maxi(0, ORDER.find(required_formation()))]
+	return "%s最快／%s也行" % [names[0], names[1]] if names.size() > 1 else "要換%s" % names[0]
+
+# R94.1：反噬的白話（上方任務列與提示同一句，提示不會重複跳出）：「陣形不對，扣血了・圓陣最快／散兵也行・點陣形鈕」。
+func backlash_text() -> String:
+	return "陣形不對，扣血了・%s・%s" % [fastest_text(), switch_hint()]
+
 func accepted_text() -> String:
 	var names := PackedStringArray()
 	for id in accepted_formations():
@@ -316,7 +339,7 @@ func is_open() -> bool:
 func marker_text() -> String:
 	if guide_active():
 		return "第 1 道・隊長站上去就好"
-	return "第 %d 道・%s" % [mini(step+1,3), "完成" if completed else "反噬" if wrong_timer > 0 else "封隙上 %d 人・需 %d" % [on_seal, SEAL_NEED]]
+	return "第 %d 道・%s" % [mini(step+1,3), "完成" if completed else "陣形不對" if wrong_timer > 0 else "封隙上 %d 人・需 %d" % [on_seal, SEAL_NEED]]
 
 # R52: real seconds still to stand for the held formation (the seal only fills
 # between attacks, so this is standing time, not wall time).
@@ -348,8 +371,8 @@ func next_action() -> String:
 	if wrong_timer > 0:
 		var current: String=GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
 		if is_instance_valid(pressure) and GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,current):
-			return "錯陣反噬・進度歸零・已換%s，重新站進封隙" % NAMES[maxi(0,ORDER.find(current))]
-		return "錯陣反噬・進度歸零・%s・%s" % [accepted_text(),switch_hint()]
+			return "陣形不對，扣血了・已換%s，再走進圈裡" % NAMES[maxi(0,ORDER.find(current))]
+		return backlash_text()
 	if is_instance_valid(pressure) and pressure.started and pressure.phase in ["warning","active"]:
 		var needed:=required_formation()
 		var selected: String=GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else "wedge"
@@ -424,17 +447,69 @@ func first_seal_lesson() -> String:
 		return ""
 	if not MetaProgress.seal_lesson_seen:
 		_start_lesson(maxf(0.0, pressure.warning_seconds - pressure.clock) if pressure.phase == "warning" else 0.0)
-	if GameManager.elapsed_time >= lesson_until:
+	if GameManager.elapsed_time >= lesson_end():
 		return ""
 	return lesson_line()
 
 # R52: the lesson line as the bar shows it, with where to switch; no side effects.
+# R94.1：白話帶領。陣形不對：「這道要換成圓陣：點右下「陣形」」（名稱是快封的那個）；
+# 陣形對了：「陣形對了：走進發光的圈」。原本的「圓陣封得快回8血，散兵封得慢回16血」（lesson_text）
+# 留給說明頁與測試，戰鬥上方不再出現。
 func lesson_line() -> String:
-	var kind: String = pressure.kind if is_instance_valid(pressure) else "front"
-	return lesson_text(kind, GameManager.active_starting_node, lesson_switch_words())
+	if lesson_formation_wrong():
+		return "這道要換成%s：%s" % [fast_formation_name(), guide_switch_words()]
+	return "陣形對了：走進發光的圈"
+
+# 這一波可用的陣形裡快封的那個（accepted_formations 第一個）。
+func fast_formation_name() -> String:
+	var accepted := accepted_formations()
+	var id: String = accepted[0] if not accepted.is_empty() else required_formation()
+	return NAMES[maxi(0, ORDER.find(id))]
+
+func lesson_formation_wrong() -> bool:
+	if not is_instance_valid(pressure) or not is_instance_valid(GameManager.squad_manager):
+		return false
+	return not GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node, pressure.kind, GameManager.squad_manager.get_formation_id())
+
+# 課程結束的時間：至少原本的 6 秒；陣形不對就一直留著（最多 FORMATION_GUIDE_MAX 秒），
+# 帶領中換對了再留 FORMATION_GUIDE_AFTER 秒。
+func lesson_end() -> float:
+	if lesson_until <= 0.0:
+		return lesson_until
+	var end := lesson_until
+	if lesson_started_at >= 0.0 and lesson_was_wrong:
+		if lesson_fixed_at < 0.0:
+			end = maxf(end, minf(GameManager.elapsed_time + 0.5, lesson_started_at + FORMATION_GUIDE_MAX))
+		else:
+			end = maxf(end, minf(lesson_fixed_at + FORMATION_GUIDE_AFTER, lesson_started_at + FORMATION_GUIDE_MAX))
+	return end
 
 func lesson_active() -> bool:
-	return not completed and lesson_until > 0.0 and GameManager.elapsed_time < lesson_until
+	return not completed and lesson_until > 0.0 and GameManager.elapsed_time < lesson_end()
+
+# 課程中記下陣形是否不對、何時換對（每格在 advance 開頭呼叫）。
+func _track_lesson_formation() -> void:
+	if lesson_started_at < 0.0 or completed or lesson_fixed_at >= 0.0:
+		return
+	if lesson_formation_wrong():
+		if GameManager.elapsed_time < lesson_started_at + FORMATION_GUIDE_MAX:
+			lesson_was_wrong = true
+	else:
+		lesson_fixed_at = GameManager.elapsed_time
+
+# R94.1：帶領的換陣說明：觸控「點右下「陣形」」、鍵盤「按 Q 或點右下「陣形」」（陣形鈕上的字就是陣形名，
+# 鈕在哪裡照實際位置）。
+func guide_switch_words() -> String:
+	var side := "右下"
+	var button: Control = null
+	if is_instance_valid(marker_label) and marker_label.get_parent() != null:
+		button = marker_label.get_parent().get_node_or_null("FormationButton") as Control
+	if is_instance_valid(button) and button.is_visible_in_tree() and is_inside_tree():
+		var view := MobileTuning.ui_layout_size(get_viewport_rect().size)
+		side = button_side(button.get_global_rect().get_center(), view)
+	if MobileTuning.has_confirmed_touch():
+		return "點%s「陣形」" % side
+	return "按 Q 或點%s「陣形」" % side
 
 # R52: the lesson names the formation button where it really is: bottom right
 # on a phone held sideways, elsewhere on other layouts; Q on a keyboard.
@@ -457,8 +532,9 @@ static func button_side(center: Vector2, view: Vector2) -> String:
 # no damage (hero.gd asks this), no backlash, and no enemy (guards included)
 # within LESSON_CLEAR_RADIUS of the captain or the seal. Only the 6 s of that
 # wave on a new save; the wave's timing and every other wave are unchanged.
+# R94.1：無敵與清場只在原本的 6 秒（lesson_until）；帶領延長的時間只免反噬（advance）。
 func lesson_shield_active() -> bool:
-	return lesson_safe and lesson_active() and GameManager.run_mode == "campaign"
+	return lesson_safe and not completed and lesson_until > 0.0 and GameManager.elapsed_time < lesson_until and GameManager.run_mode == "campaign"
 
 func _keep_lesson_clear(captain: Node2D) -> void:
 	var centres: Array[Vector2] = [captain.global_position, anchor]
@@ -500,6 +576,8 @@ func _start_lesson(warning_left: float) -> void:
 	lesson_started_at = GameManager.elapsed_time
 	lesson_until = GameManager.elapsed_time + LESSON_SECONDS
 	lesson_warning_left = warning_left
+	lesson_fixed_at = -1.0
+	lesson_was_wrong = false
 	MetaProgress.seal_lesson_seen = true
 	MetaProgress.save_progress()
 
@@ -656,12 +734,10 @@ func _update_label() -> void:
 		var crossed := other_text.duplicate()
 		crossed.append_array(CLARITY.name_plate_rects(self))
 		var plbl := str(pointer_marks.get("label", ""))
-		if plbl != "":
-			var pat: Vector2 = pointer_marks.get("label_at", Vector2.ZERO)
-			var pw: float = float(pointer_marks.get("label_width", 0.0))
-			var px: float = pat.x - pw if bool(pointer_marks.get("label_right", false)) else pat.x
+		if plbl != "" or pointer_marks.has("text_box"):
 			var pxf := get_viewport().get_canvas_transform() * get_global_transform()
-			crossed.append(pxf * Rect2(Vector2(px, pat.y - 15.0), Vector2(pw, 19.0)))
+			# R94.1：箭頭旁的字照實際畫的範圍算（text_box）。
+			crossed.append(pxf * (pointer_marks.get("text_box", Rect2()) as Rect2))
 		if link_crosses_text(link, scale_factor, crossed):
 			marker_link = PackedVector2Array()
 	marker_label.text = marker_text()
@@ -813,6 +889,8 @@ func _count_on_seal(squad: Node, captain: Node2D) -> void:
 
 func advance(delta: float) -> void:
 	_tick_feedback(delta)
+	_track_lesson_formation()
+	_guide_remind_timer = maxf(0.0, _guide_remind_timer - maxf(0.0, delta))
 	if clear_wrong_if_correct():
 		clear_wrong_notice()
 	if completed:
@@ -878,11 +956,18 @@ func advance(delta: float) -> void:
 		if correct:
 			matched_seconds += maxf(0.0, delta)
 	# R52: no backlash while the first-seal lesson is still being read.
-	if not correct and captain.global_position.distance_to(anchor) <= CAPTAIN_RADIUS and wrong_timer <= 0 and not lesson_shield_active():
+	# R94.1：帶領期（第一次陣形不對，lesson_active）站進封隙只提醒、不扣血；之後照原規則。
+	# 和 6 秒的保護一樣，只在課程照正常流程（提前預警）開始時（lesson_safe）；測試直接跳時間開的課程照原規則。
+	# 白話：「陣形不對，扣血了」（原本「錯陣反噬：進度歸零」）。
+	if not correct and captain.global_position.distance_to(anchor) <= CAPTAIN_RADIUS and wrong_timer <= 0 and lesson_safe and lesson_active():
+		if _guide_remind_timer <= 0.0:
+			_guide_remind_timer = 2.5
+			guide_reminders += 1
+	elif not correct and captain.global_position.distance_to(anchor) <= CAPTAIN_RADIUS and wrong_timer <= 0 and not lesson_shield_active():
 		wrong_timer = 2.5
 		wrong_penalties += 1
 		captain.take_damage(8.0,anchor+Vector2(1,0))
-		GameManager.show_toast("錯陣反噬：進度歸零・%s・%s" % [accepted_text(), switch_hint()], "battle", true)
+		GameManager.show_toast(backlash_text(), "battle", true)
 	if not correct or captain.global_position.distance_to(anchor) > 160:
 		hold = 0.0
 		return
@@ -1506,61 +1591,77 @@ func _draw_offscreen_pointer() -> void:
 	var center := view.get_center()
 	var direction := center.direction_to(anchor)
 	var point := Vector2(clampf(anchor.x, inner.position.x, inner.end.x), clampf(anchor.y, inner.position.y, inner.end.y))
+	var compact := BattleLayout.compact_battle(size)
+	var label := "第 %d 道" % mini(step + 1, 3)
+	# R51: the 第N道 marker beside the pointer already names the seal; the
+	# ordinal under the badge was a third plate in the same corner. Shown only
+	# while the marker is hidden, at the first side clear of the HUD.
+	var show_label := not compact and (CLARITY.r50_layout or not (is_instance_valid(marker_label) and marker_label.visible))
+	# R94.1（體驗試玩手 024、063：「第3道・4公」「7」被「抽卡」蓋住）：箭頭旁的字（距離，或「第 N 道・N 公尺」）
+	# 照實際字寬和字級挑上下左右一邊放，不壓任何按鈕與資訊框；原本只量「第 N 道」、距離固定畫在下面。
+	var text := ("%d 公尺" % distance_meters()) if not show_label else "%s・%d 公尺" % [label, distance_meters()]
+	var text_size := pointer_text_size()
 	# R51: the badge and its arrow step off the HUD buttons and panels beside
 	# them (it sat half under 陣形／技能 on a short desktop) and off a bloom ring.
 	if not CLARITY.r50_layout:
-		point = _pointer_off_blockers(point, view)
+		point = _pointer_off_blockers(point, view, text, text_size)
 	var tip := point + direction * 30
 	var layout_size := MobileTuning.ui_layout_size(size)
 	pointer_layout = (get_viewport().get_canvas_transform() * get_global_transform() * point) / (size.x / maxf(1.0, layout_size.x))
 	pointer_marks = {"point": point, "tip": tip, "direction": direction, "badge": required_formation(), "label": "", "label_at": point + Vector2(-50, 50), "align": HORIZONTAL_ALIGNMENT_CENTER, "distance": "%d 公尺" % distance_meters()}
-	if BattleLayout.compact_battle(size):
-		return
-	var label := "第 %d 道" % mini(step + 1, 3)
 	# R12: the off-screen pointer (badge, arrow, ordinal) keeps elite plates off
 	# it; owned by this node, whose _draw clears its areas first.
-	if is_inside_tree():
+	if is_inside_tree() and not compact:
 		Enemy.reserve_label_area((get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(point + Vector2(-50, -40), Vector2(100, 96)), self)
 		# R53: and every floating word keeps off it (花蕾斬開 covered it in R52).
 		CLARITY.keep_clear(self, (get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(point - Vector2.ONE * POINTER_REACH, Vector2.ONE * POINTER_REACH * 2.0), "seal_pointer")
-	# R51: the 第N道 marker beside the pointer already names the seal; the
-	# ordinal under the badge was a third plate in the same corner. Shown only
-	# while the marker is hidden, at the first side clear of the HUD.
-	if not CLARITY.r50_layout and is_instance_valid(marker_label) and marker_label.visible:
-		return
-	pointer_marks.label = label
-	if not CLARITY.r50_layout:
-		var spot := pointer_label_spot(point, label)
-		pointer_marks.label_at = spot.at
-		pointer_marks.align = spot.align
-		if is_inside_tree():
-			Enemy.reserve_label_area((get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(spot.box), self)
+	if show_label:
+		pointer_marks.label = label
+	var spot := pointer_label_spot(point, text, text_size)
+	pointer_marks.text = text
+	pointer_marks.text_size = text_size
+	pointer_marks.text_box = spot.box
+	pointer_marks.label_at = spot.at
+	pointer_marks.align = spot.align
+	# 標記牌在旁邊時（只畫距離）不佔位，標記牌照原本的規則找位置。
+	if is_inside_tree() and show_label:
+		Enemy.reserve_label_area((get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(spot.box), self)
 
 # R51: the pointer's ordinal goes below, right, left or above its badge, the
 # first side whose text box is on screen and clear of every HUD box; else the
-# side the HUD covers least. Local units; at = baseline start of a 100-wide box.
+# side the HUD covers least. Local units.
+# R94.1：box 照實際字寬與字級量（含距離）；at 是左對齊的基線起點。
 const POINTER_LABEL_SIZE := 15
-func pointer_label_spot(point: Vector2, label: String) -> Dictionary:
-	var w := FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, POINTER_LABEL_SIZE).x + 10.0
-	var options := [
-		{"box": Rect2(point + Vector2(-w * 0.5, 34), Vector2(w, 22)), "at": point + Vector2(-50, 50), "align": HORIZONTAL_ALIGNMENT_CENTER},
-		{"box": Rect2(point + Vector2(36, -11), Vector2(w, 22)), "at": point + Vector2(41, 5), "align": HORIZONTAL_ALIGNMENT_LEFT},
-		{"box": Rect2(point + Vector2(-36 - w, -11), Vector2(w, 22)), "at": point + Vector2(-136, 5), "align": HORIZONTAL_ALIGNMENT_RIGHT},
-		{"box": Rect2(point + Vector2(-w * 0.5, -58), Vector2(w, 22)), "at": point + Vector2(-50, -42), "align": HORIZONTAL_ALIGNMENT_CENTER},
+const POINTER_TEXT_GAP := 32.0
+func pointer_label_spot(point: Vector2, label: String, text_size: int = POINTER_LABEL_SIZE) -> Dictionary:
+	var w := FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x + 10.0
+	var h := ceilf(float(text_size) * 1.45)
+	var boxes := [
+		Rect2(point + Vector2(-w * 0.5, POINTER_TEXT_GAP), Vector2(w, h)),
+		Rect2(point + Vector2(POINTER_TEXT_GAP, -h * 0.5), Vector2(w, h)),
+		Rect2(point + Vector2(-POINTER_TEXT_GAP - w, -h * 0.5), Vector2(w, h)),
+		Rect2(point + Vector2(-w * 0.5, -POINTER_TEXT_GAP - h), Vector2(w, h)),
 	]
+	var options := []
+	for box in boxes:
+		options.append({"box": box, "at": (box as Rect2).position + Vector2(5.0, float(text_size) * 1.1), "align": HORIZONTAL_ALIGNMENT_LEFT})
 	if not is_inside_tree():
 		return options[0]
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
 	var screen_room := Rect2(Vector2.ZERO, get_viewport_rect().size)
 	var hud := Enemy.hud_areas()
 	# R51: and off the other words on the ground (a verdict, a plate)
-	hud.append_array(Enemy.active_label_areas_except(self))
+	var words := Enemy.active_label_areas_except(self)
+	var hud_weight := 10.0 if MobileTuning.use_mobile_ui(MobileTuning.ui_layout_size(get_viewport_rect().size)) else 1.0
 	var best: Dictionary = options[0]
 	var best_cover := INF
 	for option in options:
 		var screen: Rect2 = xf * Rect2(option.box)
 		var cover := 0.0
+		# R94.1：手機與平板上，按鈕和資訊框畫在字上面、會整個蓋掉字，比壓到地上的其他字嚴重得多（加重 10 倍）。
 		for area in hud:
+			cover += screen.intersection(area.grow(4.0)).get_area() * hud_weight
+		for area in words:
 			cover += screen.intersection(area.grow(4.0)).get_area()
 		if not screen_room.encloses(screen):
 			cover += screen.get_area()
@@ -1574,7 +1675,7 @@ func pointer_label_spot(point: Vector2, label: String) -> Dictionary:
 # R51: pushes the pointer badge (radius 28 plus its arrow) out from under any
 # HUD box or bloom ring, toward the middle of the view; local units.
 const POINTER_REACH := 46.0
-func _pointer_off_blockers(point: Vector2, view: Rect2) -> Vector2:
+func _pointer_off_blockers(point: Vector2, view: Rect2, text: String = "", text_size: int = POINTER_LABEL_SIZE) -> Vector2:
 	if not is_inside_tree():
 		return point
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
@@ -1605,7 +1706,73 @@ func _pointer_off_blockers(point: Vector2, view: Rect2) -> Vector2:
 			break
 		if not moved:
 			break
+	# R94.1（體驗試玩手 063：右側「戰報／村莊／補給／抽卡」一整排上下相連，往上或往下推只會推到下一顆鈕底下）：
+	# 推了 4 次徽章還壓在按鈕上、或旁邊的字四邊都會壓到按鈕，就從原位往外一圈一圈找最近、完全不壓任何按鈕與
+	# 資訊框（這時連方向箭頭的長度一起算）、字也至少有一邊放得下的位置。只剩資訊框擦邊的照原本的位置，不另外搬。
+	# 只在手機與平板（觸控版面，右側有一整排按鈕）；桌機照原本的推法。
+	var buttons := _hud_button_px_rects()
+	var touch_layout := MobileTuning.use_mobile_ui(MobileTuning.ui_layout_size(get_viewport_rect().size))
+	if touch_layout and (_pointer_blocked(point, xf, buttons, POINTER_REACH) or (text != "" and _text_cover(point, text, text_size, buttons) > 0.0)):
+		var start := point
+		var found := false
+		var reach := maxf(POINTER_REACH, 30.0 + 16.0 * pointer_text_scale())
+		# 搬家時也不要搬到隊長、隊員身上（「第 N 道」標記牌會跟著停在箭頭旁邊，壓住角色）。
+		var ring_blockers := blockers.duplicate()
+		var px := get_viewport_rect().size.x / maxf(1.0, MobileTuning.ui_layout_size(get_viewport_rect().size).x)
+		if is_instance_valid(GameManager.squad_manager):
+			for member in GameManager.squad_manager.get_members():
+				if is_instance_valid(member) and member is Node2D:
+					var at_px: Vector2 = get_viewport().get_canvas_transform() * (member as Node2D).global_position
+					ring_blockers.append(Rect2(at_px - Vector2(30.0, 60.0) * px, Vector2(60.0, 84.0) * px))
+		# 第一輪什麼都不壓；找不到時第二輪只要求不壓按鈕（資訊框、角色擦邊可以）。
+		for strict in [true, false]:
+			for ring in range(1, 17):
+				for i in range(16):
+					var candidate := start + Vector2.RIGHT.rotated(TAU * float(i) / 16.0) * (16.0 * float(ring))
+					candidate = Vector2(clampf(candidate.x, room.position.x, room.end.x), clampf(candidate.y, room.position.y, room.end.y))
+					var badge_ok := not _pointer_blocked(candidate, xf, ring_blockers if strict else buttons, reach)
+					if badge_ok and (text == "" or _text_cover(candidate, text, text_size, blockers if strict else buttons) <= 0.0):
+						point = candidate
+						found = true
+						break
+				if found:
+					break
+			if found:
+				break
 	return point
+
+# 箭頭旁的字四個位置裡最少被 areas 蓋到的面積（畫面像素；出畫面算全蓋）。
+func _text_cover(point: Vector2, text: String, text_size: int, areas: Array[Rect2]) -> float:
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var room := Rect2(Vector2.ZERO, get_viewport_rect().size)
+	var w := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x + 10.0
+	var h := ceilf(float(text_size) * 1.45)
+	var best := INF
+	for box in [Rect2(point + Vector2(-w * 0.5, POINTER_TEXT_GAP), Vector2(w, h)), Rect2(point + Vector2(POINTER_TEXT_GAP, -h * 0.5), Vector2(w, h)), Rect2(point + Vector2(-POINTER_TEXT_GAP - w, -h * 0.5), Vector2(w, h)), Rect2(point + Vector2(-w * 0.5, -POINTER_TEXT_GAP - h), Vector2(w, h))]:
+		var screen: Rect2 = xf * (box as Rect2)
+		var cover := 0.0 if room.encloses(screen) else screen.get_area()
+		for area in areas:
+			cover += screen.intersection(area.grow(4.0)).get_area()
+		best = minf(best, cover)
+	return best
+
+# 畫面上看得到的 HUD 按鈕（畫面像素）。
+func _hud_button_px_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if _hud_buttons.is_empty():
+		_hud_rects()
+	for button in _hud_buttons:
+		if is_instance_valid(button) and button.is_visible_in_tree():
+			rects.append(button.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, button.size))
+	return rects
+
+# 徽章（reach：半徑，含方向箭頭時要算長一點）壓到任何擋住的範圍。
+func _pointer_blocked(point: Vector2, xf: Transform2D, blockers: Array[Rect2], reach: float) -> bool:
+	var badge: Rect2 = xf * Rect2(point - Vector2.ONE * reach, Vector2.ONE * reach * 2.0)
+	for area in blockers:
+		if badge.intersects(area.grow(6.0)):
+			return true
+	return false
 
 func _mark_inside_screen(local_point: Vector2) -> bool:
 	if not is_inside_tree():
@@ -1642,22 +1809,19 @@ func _draw_pointer_marks() -> void:
 	# R94：手機上世界座標縮小約 0.67 倍，方向箭頭與距離字照比例放大，畫面上至少 12px。
 	var grow := pointer_text_scale()
 	text_layer.draw_colored_polygon(PackedVector2Array([tip_draw + direction * 14 * grow, tip_draw + direction.orthogonal() * 9 * grow, tip_draw - direction.orthogonal() * 9 * grow]), Color("7fd4ff"))
-	var label := str(pointer_marks.label)
-	# R94：箭頭下方寫距離（例如「12 公尺」），玩家知道要走多遠。
-	var distance := str(pointer_marks.get("distance", ""))
-	var distance_size := maxi(POINTER_LABEL_SIZE, ceili(13.0 * grow))
-	if distance != "" and label == "":
-		var distance_at: Vector2 = point + Vector2(-60, 30 + float(distance_size) * 1.1)
-		text_layer.draw_string_outline(FONT, distance_at, distance, HORIZONTAL_ALIGNMENT_CENTER, 120, distance_size, 6, Color("08121f", 0.9))
-		text_layer.draw_string(FONT, distance_at, distance, HORIZONTAL_ALIGNMENT_CENTER, 120, distance_size, Color("bff0ff"))
-	if label == "":
+	# R94：箭頭旁寫距離（例如「12 公尺」），玩家知道要走多遠。
+	# R94.1：字放在 _draw_offscreen_pointer 挑好的那一邊（text_box），照實際字寬畫，字級畫面上至少 12px。
+	var text := str(pointer_marks.get("text", ""))
+	if text == "":
 		return
-	if distance != "":
-		label = "%s・%s" % [label, distance]
+	var text_size := int(pointer_marks.get("text_size", POINTER_LABEL_SIZE))
 	var at: Vector2 = pointer_marks.label_at
-	var align: int = int(pointer_marks.align)
-	text_layer.draw_string_outline(FONT, at, label, align, 100, POINTER_LABEL_SIZE, 6, Color("08121f", 0.9))
-	text_layer.draw_string(FONT, at, label, align, 100, POINTER_LABEL_SIZE, Color("ffdcac"))
+	text_layer.draw_string_outline(FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, 6, Color("08121f", 0.9))
+	text_layer.draw_string(FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color("ffdcac") if str(pointer_marks.label) != "" else Color("bff0ff"))
+
+# 箭頭旁的字級（本身的座標）：手機上世界座標縮小，照比例放大，畫面上至少 12px。
+func pointer_text_size() -> int:
+	return maxi(POINTER_LABEL_SIZE, ceili(13.0 * pointer_text_scale()))
 
 # 世界座標 1 單位在畫面上（版面單位）有多大的倒數，至少 1：手機約 1.5。
 func pointer_text_scale() -> float:

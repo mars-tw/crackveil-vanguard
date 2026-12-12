@@ -36,6 +36,12 @@ const SHOP_MIN_GAP := 60.0
 const EARLY_LEVEL_UPS_60S := 4
 const OPENING_XP_RATE := 0.35
 const OPENING_XP_FULL_AT := 120.0
+# R94.1（體驗試玩手 034：2:36 已選 14 次卡，1 分鐘後約每 10 秒升一級）：1～3 分鐘的經驗也打折，
+# 讓這段約每 20～25 秒升一級：60～180 秒從 0.35 慢慢升到 MID_XP_RATE，180～XP_FULL_AT 秒再慢慢回到全額
+# （不會在 3 分鐘時突然變快）。前 60 秒照 R94（不超過 4 次）。
+const MID_XP_RATE := 0.45
+const MID_XP_UNTIL := 180.0
+const XP_FULL_AT := 360.0
 const STAGE_FINALE := preload("res://scripts/services/stage_finale.gd")
 const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
 const COMBO_WINDOW := 1.15
@@ -842,8 +848,11 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	final_boss_killed = false
 	final_boss_seals = 0
 	final_boss_spawn_time = -1.0
+	final_boss_node = null
+	final_boss_recal_factor = 1.0
 	clear_route = ""
 	seal_bonus_gold = 0
+	auto_seal_switches = 0
 	shop_schedule_index = 0
 	next_shop_time = _shop_time_for_index(shop_schedule_index)
 	shop_refresh_count = 0
@@ -858,6 +867,8 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	member_damage_total = 0.0
 	catch_up_peak = 1.0
 	catch_up_damage = 0.0
+	squad_damage_samples.clear()
+	_squad_sample_at = -INF
 	vine_snares_cast = 0
 	vine_snare_hits = 0
 	vine_snares_clean = 0
@@ -962,6 +973,9 @@ func _process(delta: float) -> void:
 		if camera_threat_zoom_timer > 0.0:
 			camera_threat_zoom_timer = max(camera_threat_zoom_timer - delta, 0.0)
 		_tick_combo_break()
+		_tick_auto_seal_formation()
+		_sample_squad_damage()
+		_tick_final_boss_recal()
 		stats_timer -= delta
 		if stats_timer <= 0.0:
 			stats_timer = 0.1
@@ -1820,12 +1834,14 @@ static func next_xp_required(new_level: int, _previous: int = 0) -> int:
 	return required_xp_for_level(new_level)
 
 
-# 開局 60 秒經驗打折，60～120 秒回到全額。
+# 開局 60 秒經驗打折；R94.1：60～180 秒 0.35→0.45，180～360 秒 0.45→全額（R94 是 60～120 秒就回到全額）。
 static func opening_xp_rate(time_value: float) -> float:
 	if time_value < 60.0:
 		return OPENING_XP_RATE
-	if time_value < OPENING_XP_FULL_AT:
-		return lerpf(OPENING_XP_RATE, 1.0, (time_value - 60.0) / (OPENING_XP_FULL_AT - 60.0))
+	if time_value < MID_XP_UNTIL:
+		return lerpf(OPENING_XP_RATE, MID_XP_RATE, (time_value - 60.0) / (MID_XP_UNTIL - 60.0))
+	if time_value < XP_FULL_AT:
+		return lerpf(MID_XP_RATE, 1.0, (time_value - MID_XP_UNTIL) / (XP_FULL_AT - MID_XP_UNTIL))
 	return 1.0
 
 
@@ -2901,20 +2917,122 @@ func get_touch_move_vector() -> Vector2:
 
 
 # R94：自動戰鬥時，封隙開著就讓隊長自己走過去（玩家一動搖桿或鍵盤就交還）。
+# R94.1（體驗試玩手 064、066、088～096：自動戰鬥把隊長帶進陣形不對的封隙，一直被扣血到倒下）：
+# 封隙要的陣形和目前不同時，先自動換成可用的陣形（快封那個優先，見 _tick_auto_seal_formation），
+# 換好才走進去；換不了（陣形鈕冷卻中）就停在圈外 AUTO_SEAL_WAIT 的地方等，不走進去被反噬。
 const AUTO_SEAL_STOP := 18.0
-func auto_move_vector() -> Vector2:
+const AUTO_SEAL_WAIT := 100.0
+const AUTO_SEAL_WAIT_BAND := 14.0
+const AUTO_SEAL_SPOT_STOP := 4.0
+var auto_seal_switches := 0
+
+# 自動戰鬥現在要帶隊長去的封隙；玩家在操作、沒開自動戰鬥、封隙沒開時是 null。
+func _auto_seal_relay() -> Node:
 	if not auto_battle_enabled or not game_running or run_mode != "campaign" or not is_instance_valid(player) or not is_instance_valid(tactical_director):
-		return Vector2.ZERO
+		return null
 	if InputMap.has_action("move_left") and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.1:
-		return Vector2.ZERO
+		return null
 	var relay: Node = tactical_director.get("relay")
 	if not is_instance_valid(relay) or bool(relay.get("completed")) or not relay.has_method("is_open") or not bool(relay.is_open()):
+		return null
+	return relay
+
+# 目前的陣形能不能站進這道封隙（第一道的帶領步驟不看陣形）。
+func auto_seal_formation_ok(relay: Node) -> bool:
+	if relay.has_method("guide_active") and bool(relay.guide_active()):
+		return true
+	if not relay.has_method("accepted_formations") or not is_instance_valid(squad_manager):
+		return true
+	var accepted: Array = relay.accepted_formations()
+	return accepted.is_empty() or accepted.has(str(squad_manager.get_formation_id()))
+
+func auto_move_vector() -> Vector2:
+	var relay := _auto_seal_relay()
+	if relay == null:
 		return Vector2.ZERO
 	var anchor: Vector2 = relay.get("anchor")
-	var offset: Vector2 = anchor - (player as Node2D).global_position
+	var at: Vector2 = (player as Node2D).global_position
+	var offset: Vector2 = anchor - at
+	if not auto_seal_formation_ok(relay):
+		# 先退到圈外，再到圈外離自己最近、又不在這一波攻擊範圍裡的位置等。
+		if offset.length() < AUTO_SEAL_WAIT - AUTO_SEAL_WAIT_BAND:
+			return -offset.normalized() if offset.length() > 0.5 else Vector2.RIGHT
+		var spot := auto_seal_wait_spot(relay, at)
+		var to_spot := spot - at
+		if to_spot.length() <= AUTO_SEAL_SPOT_STOP:
+			return Vector2.ZERO
+		# 已經在圈邊：沿著圈外繞過去（直線會切進圈裡）。
+		if offset.length() <= AUTO_SEAL_WAIT + AUTO_SEAL_WAIT_BAND * 2.0:
+			var angle := (-offset).angle()
+			var step := clampf(angle_difference(angle, (spot - anchor).angle()), -0.4, 0.4)
+			var waypoint := anchor + Vector2.RIGHT.rotated(angle + step) * AUTO_SEAL_WAIT
+			return (waypoint - at).normalized() * 0.8
+		return to_spot.normalized() * clampf(to_spot.length() / 90.0, 0.35, 1.0)
 	if offset.length() <= AUTO_SEAL_STOP:
 		return Vector2.ZERO
 	return offset.normalized() * clampf(offset.length() / 90.0, 0.35, 1.0)
+
+# 圈外等待的位置：離封隙中心 AUTO_SEAL_WAIT，取離隊長最近、又不在這一波攻擊範圍（contains_danger）裡的一點。
+func auto_seal_wait_spot(relay: Node, from: Vector2) -> Vector2:
+	var anchor: Vector2 = relay.get("anchor")
+	var away := from - anchor
+	var best := anchor + (away.normalized() if away.length() > 0.5 else Vector2.RIGHT) * AUTO_SEAL_WAIT
+	var pressure: Node = relay.get("pressure")
+	var best_distance := INF
+	for i in range(24):
+		var spot := anchor + Vector2.RIGHT.rotated(TAU * float(i) / 24.0) * AUTO_SEAL_WAIT
+		if is_instance_valid(pressure) and pressure.has_method("contains_danger"):
+			var unsafe := false
+			for nudge in [Vector2.ZERO, Vector2(10, 0), Vector2(-10, 0), Vector2(0, 10), Vector2(0, -10)]:
+				if bool(pressure.contains_danger(spot + nudge)):
+					unsafe = true
+					break
+			if unsafe:
+				continue
+		var distance := spot.distance_squared_to(from)
+		if distance < best_distance:
+			best_distance = distance
+			best = spot
+	return best
+
+# 每格：自動戰鬥帶隊長去封隙、陣形又不對時，照可用陣形的順序（快封在前）換一次；冷卻中換不了就等。
+func _tick_auto_seal_formation() -> void:
+	if touch_move_vector.length() > 0.05:
+		return
+	var relay := _auto_seal_relay()
+	if relay == null or auto_seal_formation_ok(relay):
+		return
+	for id in relay.accepted_formations():
+		if squad_manager.set_formation(str(id)):
+			auto_seal_switches += 1
+			return
+
+
+# R94.1：最終頭目的血量照隊伍實際強度。每 SQUAD_DPS_SAMPLE 秒記一次隊伍（隊長＋隊員）累計傷害，
+# 留最近 SQUAD_DPS_WINDOW 秒；暫停中時間不走，也不會打出傷害。
+const SQUAD_DPS_WINDOW := 60.0
+const SQUAD_DPS_SAMPLE := 5.0
+const SQUAD_DPS_MIN_SPAN := 10.0
+var squad_damage_samples: Array[Vector2] = []
+var _squad_sample_at := -INF
+
+func _sample_squad_damage() -> void:
+	if elapsed_time - _squad_sample_at < SQUAD_DPS_SAMPLE:
+		return
+	_squad_sample_at = elapsed_time
+	squad_damage_samples.append(Vector2(elapsed_time, captain_damage_total + member_damage_total))
+	while squad_damage_samples.size() > 2 and squad_damage_samples[1].x <= elapsed_time - SQUAD_DPS_WINDOW:
+		squad_damage_samples.pop_front()
+
+# 最近約 60 秒隊伍每秒打出的傷害；紀錄不到 10 秒時回傳 0（量不到）。
+func recent_squad_dps() -> float:
+	if squad_damage_samples.is_empty():
+		return 0.0
+	var first: Vector2 = squad_damage_samples[0]
+	var span := elapsed_time - first.x
+	if span < SQUAD_DPS_MIN_SPAN:
+		return 0.0
+	return maxf(0.0, (captain_damage_total + member_damage_total - first.y) / span)
 
 
 func set_auto_battle(enabled: bool, remember: bool = true) -> void:
@@ -3155,13 +3273,57 @@ func seals_completed() -> int:
 	return 3 if bool(relay.get("completed")) else clampi(int(relay.get("step")), 0, 3)
 
 
-func record_final_boss_spawn() -> void:
+func record_final_boss_spawn(boss: Node = null) -> void:
 	final_boss_spawned = true
 	final_boss_killed = false
 	final_boss_seals = seals_completed()
 	final_boss_spawn_time = elapsed_time
+	final_boss_node = boss
+	final_boss_recal_factor = 0.0
+	final_boss_recal_index = 0
+	_final_boss_dealt = 0.0
+	_final_boss_engaged_at = -1.0
+	_final_boss_mark_hp = float(boss.get("max_hp")) if is_instance_valid(boss) else 0.0
+	_final_boss_mark_time = elapsed_time
 	var weak := roundi(STAGE_FINALE.weaken_ratio(final_boss_seals) * 100.0)
 	show_toast("最終頭目出現！打倒它就過關" + ("（封隙削弱 %d%%）" % weak if weak > 0 else ""), "battle", true)
+
+
+# R94.1：最終頭目開打後在 STAGE_FINALE.FINAL_RECAL_POINTS 各校正一次血量（見 stage_finale.gd）。
+# final_boss_recal_factor：還沒校正是 0；之後是到目前為止乘上的總倍率（給測試看）。
+var final_boss_node: Node = null
+var final_boss_recal_factor := 1.0
+var final_boss_recal_index := 0
+var _final_boss_mark_hp := 0.0
+var _final_boss_mark_time := 0.0
+var _final_boss_dealt := 0.0
+var _final_boss_engaged_at := -1.0
+func _tick_final_boss_recal() -> void:
+	if not final_boss_spawned or final_boss_killed or final_boss_recal_index >= STAGE_FINALE.FINAL_RECAL_POINTS.size():
+		return
+	if not is_instance_valid(final_boss_node) or final_boss_node.get("is_active") != true:
+		return
+	# 從第一次打中頭目開始算（頭目從畫面外走過來的那幾秒不算，不然會把還沒開打量成打得很慢）。
+	if _final_boss_engaged_at < 0.0:
+		if float(final_boss_node.get("hp")) >= float(final_boss_node.get("max_hp")) - 0.01:
+			return
+		_final_boss_engaged_at = elapsed_time
+	var age := elapsed_time - _final_boss_engaged_at
+	if age < STAGE_FINALE.FINAL_RECAL_POINTS[final_boss_recal_index]:
+		return
+	var max_value := float(final_boss_node.get("max_hp"))
+	var now := float(final_boss_node.get("hp"))
+	var gated := now <= max_value * 0.52
+	# 從開打到現在真的打在頭目身上的總傷害（每次校正前後分段加起來），用整段的平均速度，不被一小段追跑拉偏。
+	_final_boss_dealt += maxf(0.0, _final_boss_mark_hp - now)
+	var factor: float = STAGE_FINALE.final_boss_recal_factor(_final_boss_dealt, age, age, now, final_boss_seals, gated or final_boss_recal_index > 0)
+	final_boss_recal_index += 1
+	final_boss_recal_factor = (final_boss_recal_factor if final_boss_recal_factor > 0.0 else 1.0) * factor
+	if not is_equal_approx(factor, 1.0) and now > 0.0:
+		final_boss_node.set("max_hp", max_value * factor)
+		final_boss_node.set("hp", now * factor)
+	_final_boss_mark_hp = float(final_boss_node.get("hp"))
+	_final_boss_mark_time = elapsed_time
 
 
 # 戰鬥上方的一行目標（主線關卡）。

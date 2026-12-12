@@ -422,7 +422,9 @@ func _spawn_final_boss() -> Node:
 		if not EntityFactory.reclaim_regular_enemy_for_elite(_elite_reclaim_reference_position()):
 			return null
 	var stage_id := str(GameManager.selected_stage_id)
-	var config := STAGE_FINALE.final_boss_config(stage_id, int(GameManager.seals_completed()))
+	# R94.1：血量照隊伍實際強度（出現前 60 秒隊伍每秒打出的傷害，見 stage_finale.gd）。
+	var squad_dps: float = float(GameManager.recent_squad_dps()) if GameManager.has_method("recent_squad_dps") else -1.0
+	var config := STAGE_FINALE.final_boss_config(stage_id, int(GameManager.seals_completed()), squad_dps)
 	config["tactical_min_cycles"] = 2
 	config["death_spawn_cap"] = max_enemies
 	var boss := EntityFactory.spawn_enemy("stage_final_boss_%s" % stage_id, config, _get_spawn_position())
@@ -430,7 +432,7 @@ func _spawn_final_boss() -> Node:
 		return null
 	boss_spawned = true
 	GameManager.record_boss_spawn(STAGE_FINALE.final_boss_name(stage_id))
-	GameManager.record_final_boss_spawn()
+	GameManager.record_final_boss_spawn(boss)
 	GameManager.set_boss_active(true)
 	return boss
 

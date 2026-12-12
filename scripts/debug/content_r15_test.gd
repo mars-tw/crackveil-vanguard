@@ -68,7 +68,9 @@ func _test_cards_and_text() -> void:
 
 func _test_r15_review_fixes() -> void:
 	var relay_src := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")
-	_check(relay_src.contains("\"錯陣反噬・進度歸零・%s・%s\" % [accepted_text(),switch_hint()]"), "the wrong-formation top bar lists every usable formation, like the badges")
+	# R94.1：白話「陣形不對，扣血了・圓陣最快／散兵也行」（原本「錯陣反噬・進度歸零・可用：圓陣／散兵」），
+	# 仍然列出每一種可用的陣形，快封的在前。
+	_check(relay_src.contains("return \"陣形不對，扣血了・%s・%s\" % [fastest_text(), switch_hint()]") and relay_src.contains("for id in accepted_formations():\n\t\tnames.append(NAMES[ORDER.find(id)])"), "the wrong-formation top bar lists every usable formation, like the badges")
 	_check(not relay_src.contains("錯陣反噬・進度歸零・需%s"), "the top bar never names a single required formation")
 	var relay_script: GDScript = load("res://scripts/services/formation_relay.gd")
 	var relay: Node2D = relay_script.new()
@@ -83,7 +85,8 @@ func _test_r15_review_fixes() -> void:
 
 func _test_choice_and_result() -> void:
 	var pressure_script: GDScript = load("res://scripts/services/encounter_pressure.gd")
-	_check(pressure_script.choice_text("pincer", "") == "快封圓陣／慢封散兵・慢封反擊10秒", "the wave warning names both answers and their counter windows")
+	# R94.1：白話「圓陣最快／散兵也行」（原本「快封圓陣／慢封散兵」）；慢封的反擊秒數照樣跟在後面，記進戰報。
+	_check(pressure_script.choice_text("pincer", "") == "圓陣最快／散兵也行・慢封反擊10秒", "the wave warning names both answers and their counter windows")
 	_check(pressure_script.choice_text("front", "spec_prepare").contains("慢封反擊15秒"), "the warning reflects the prepare node's real +5 s")
 	var result_script: GDScript = load("res://scripts/ui/r4_result_screen.gd")
 	var line: String = result_script.formation_read_line({"pressure_seconds": 40.0, "matched_seconds": 30.0, "wrong": 1, "fast_seals": 2, "slow_seals": 1})

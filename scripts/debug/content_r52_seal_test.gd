@@ -402,8 +402,10 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 	check(absf(strike - (open_time + PRESSURE.WARNING)) <= 0.05 and strike < relay.lesson_until, "%s first strike at open + warning, inside the lesson (%.2f)" % [label, strike])
 	check(bar_progress, "%s 封隙 x/3 stays on the bar through the lesson" % label)
 	var first_line: String = str(bar_first[0]).get_slice("\n", 0) if not bar_first.is_empty() else ""
-	var words := "點右下陣形鈕換陣" if phone else "按 Q 或點"
-	check(first_line.ends_with(words) or first_line.contains(words), "%s lesson names the formation button: %s" % [label, first_line])
+	# R94.1：要換陣時白話寫「這道要換成X：點右下「陣形」」；這一波楔形本來就對，改說「陣形對了：走進發光的圈」，
+	# 陣形鈕仍有脈動框（下面檢查）。
+	var words := "點右下「陣形」" if phone else "按 Q 或點"
+	check(first_line.contains(words) or (first_line.begins_with("陣形對了") and str(gm.squad_manager.get_formation_id()) == "wedge" and str(relay.pressure.kind) == "front"), "%s lesson names the formation button or says the held formation is right: %s" % [label, first_line])
 	check(not first_line.contains("選錯"), "%s lesson no longer says 選錯扣血重來" % label)
 	row["pointer"] = {"visible": pointer.get("visible", false)}
 	check(bool(pointer.get("visible", false)) and (pointer.rect as Rect2).encloses(pointer.button as Rect2), "%s a frame pulses on the formation button during the lesson" % label)
