@@ -11,6 +11,7 @@ extends SceneTree
 
 const TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const FINALE_PATH := "res://scripts/services/stage_finale.gd"
+const HAPTICS_PATH := "res://scripts/services/haptics.gd"
 const STAGES := preload("res://scripts/services/stage_catalog.gd")
 const DESKTOP := {"ua_phone": false, "ua_mobile": false, "touch_available": false, "mouse_available": true}
 const PHONE := {"ua_phone": true, "ua_mobile": true, "touch_available": true, "primary_coarse": true, "mouse_available": false}
@@ -245,8 +246,18 @@ func _seal_bonus() -> void:
 	await _frames(2)
 	var gold_before: int = int(gm.gold)
 	toasts.clear()
+	# 封隙完成的震動：A2 線的 haptics.gd（合併後才有這支檔；沒有時呼叫端不報錯）。
+	var haptics: Script = load(HAPTICS_PATH) if ResourceLoader.exists(HAPTICS_PATH) else null
+	var pulses: Array[String] = []
+	if haptics != null:
+		haptics.call("set_test_hooks", 1, func(kind: String, _ms: int, _amp: float) -> void: pulses.append(kind))
 	if relay.has_method("_complete_seal"):
 		relay.call("_complete_seal", gm.squad_manager)
+	if haptics != null:
+		check(pulses.has("seal"), "closing a seal sends Haptics.pulse(\"seal\") (%s)" % str(pulses))
+		haptics.call("clear_test_hooks")
+	else:
+		check(relay.has_method("pulse_seal_haptic") and not bool(relay.call("pulse_seal_haptic")), "without haptics.gd the seal closes without calling it (no error)")
 	check(int(relay.step) == 1, "the seal closes")
 	check(int(gm.gold) == gold_before + 30, "a seal gives 30 gold (+%d)" % (int(gm.gold) - gold_before))
 	var named := false

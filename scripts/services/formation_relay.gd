@@ -1634,16 +1634,22 @@ func _draw_pointer_marks() -> void:
 	var tip: Vector2 = pointer_marks.tip
 	var direction: Vector2 = pointer_marks.direction
 	var texture: Texture2D = BADGES.get(str(pointer_marks.badge), BADGES.wedge)
+	# R94：帶領步驟不看陣形，徽章改用封隙圖示（楔形徽章像向上的箭頭，封隙在下方時會看錯方向）。
+	if guide_active():
+		texture = SEAL_EMBLEM
 	text_layer.draw_texture_rect(texture, Rect2(point - Vector2.ONE * 28.0, Vector2.ONE * 56.0), false)
 	var tip_draw := _clamp_pointer_tip(tip)
-	text_layer.draw_colored_polygon(PackedVector2Array([tip_draw + direction * 14, tip_draw + direction.orthogonal() * 9, tip_draw - direction.orthogonal() * 9]), Color("7fd4ff"))
+	# R94：手機上世界座標縮小約 0.67 倍，方向箭頭與距離字照比例放大，畫面上至少 12px。
+	var grow := pointer_text_scale()
+	text_layer.draw_colored_polygon(PackedVector2Array([tip_draw + direction * 14 * grow, tip_draw + direction.orthogonal() * 9 * grow, tip_draw - direction.orthogonal() * 9 * grow]), Color("7fd4ff"))
 	var label := str(pointer_marks.label)
 	# R94：箭頭下方寫距離（例如「12 公尺」），玩家知道要走多遠。
 	var distance := str(pointer_marks.get("distance", ""))
+	var distance_size := maxi(POINTER_LABEL_SIZE, ceili(13.0 * grow))
 	if distance != "" and label == "":
-		var distance_at: Vector2 = point + Vector2(-50, 47)
-		text_layer.draw_string_outline(FONT, distance_at, distance, HORIZONTAL_ALIGNMENT_CENTER, 100, POINTER_LABEL_SIZE, 6, Color("08121f", 0.9))
-		text_layer.draw_string(FONT, distance_at, distance, HORIZONTAL_ALIGNMENT_CENTER, 100, POINTER_LABEL_SIZE, Color("bff0ff"))
+		var distance_at: Vector2 = point + Vector2(-60, 30 + float(distance_size) * 1.1)
+		text_layer.draw_string_outline(FONT, distance_at, distance, HORIZONTAL_ALIGNMENT_CENTER, 120, distance_size, 6, Color("08121f", 0.9))
+		text_layer.draw_string(FONT, distance_at, distance, HORIZONTAL_ALIGNMENT_CENTER, 120, distance_size, Color("bff0ff"))
 	if label == "":
 		return
 	if distance != "":
@@ -1652,6 +1658,15 @@ func _draw_pointer_marks() -> void:
 	var align: int = int(pointer_marks.align)
 	text_layer.draw_string_outline(FONT, at, label, align, 100, POINTER_LABEL_SIZE, 6, Color("08121f", 0.9))
 	text_layer.draw_string(FONT, at, label, align, 100, POINTER_LABEL_SIZE, Color("ffdcac"))
+
+# 世界座標 1 單位在畫面上（版面單位）有多大的倒數，至少 1：手機約 1.5。
+func pointer_text_scale() -> float:
+	if not is_inside_tree():
+		return 1.0
+	var size := get_viewport_rect().size
+	var px := size.x / maxf(1.0, MobileTuning.ui_layout_size(size).x)
+	var unit := (get_viewport().get_canvas_transform() * get_global_transform()).x.length() / maxf(0.001, px)
+	return clampf(1.0 / maxf(0.001, unit), 1.0, 2.2)
 
 # Runs on text_layer's draw signal: drawn after the seal and pressure children.
 func _draw_text_layer() -> void:
@@ -1671,6 +1686,9 @@ func _draw_text_layer() -> void:
 # pips (the captain and two members, SEAL_NEED), the people on the seal and
 # the standing seconds. The seconds only run between attacks.
 func seal_plate_text() -> String:
+	# R94：帶領步驟只要隊長站上去 2 秒（不看陣形、不需隊友）。
+	if guide_active():
+		return "站上去 %d 秒" % maxi(1, ceili(GUIDE_HOLD - guide_hold))
 	var held: String = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
 	var kind: String = pressure.kind if is_instance_valid(pressure) else "front"
 	if not GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node, kind, held):
@@ -1763,7 +1781,7 @@ func _draw_seal_count() -> void:
 		return
 	var text := seal_plate_text()
 	var text_width: float = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE).x
-	var size := Vector2(float(SEAL_NEED) * SEAL_PIP_STEP + text_width + 22.0, 34.0)
+	var size := Vector2(float(plate_pips()) * SEAL_PIP_STEP + text_width + 22.0, 34.0)
 	var xf := get_viewport().get_canvas_transform() * get_global_transform()
 	var view := get_viewport_rect().size
 	var unit := view.x / maxf(1.0, MobileTuning.ui_layout_size(view).x)
@@ -1836,24 +1854,29 @@ func refit_numbers(marks: Array) -> void:
 				number._update_hud_visibility()
 				break
 
+# R94：人數牌的圓點：帶領步驟只要隊長一個人。
+func plate_pips() -> int:
+	return 1 if guide_active() else SEAL_NEED
+
 func _draw_plate_layer() -> void:
 	CLARITY.begin_covers(plate_layer)
 	if not plate_box.has_area() or completed:
 		return
 	var box := plate_box
 	var text := seal_plate_text()
-	var full := on_seal >= SEAL_NEED
+	var pips := plate_pips()
+	var full := on_seal >= pips if not guide_active() else guide_on_seal()
 	var ink := Color("bdf5a8") if full else Color("ffdcac")
 	# opaque: no floor, monster or flash shows through the count
 	plate_layer.draw_rect(box, Color(0.03, 0.05, 0.09, 1.0), true)
 	plate_layer.draw_rect(box, ink, false, 2.0, true)
-	for i in range(SEAL_NEED):
+	for i in range(pips):
 		var pip := box.position + Vector2(14.0 + float(i) * SEAL_PIP_STEP, box.size.y * 0.5)
-		if i < on_seal:
+		if i < (1 if full and guide_active() else on_seal):
 			plate_layer.draw_circle(pip, 6.0, ink)
 		else:
 			plate_layer.draw_arc(pip, 5.5, 0.0, TAU, 16, ink, 2.0, true)
-	plate_layer.draw_string(FONT, box.position + Vector2(float(SEAL_NEED) * SEAL_PIP_STEP + 14.0, 24.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE, ink)
+	plate_layer.draw_string(FONT, box.position + Vector2(float(pips) * SEAL_PIP_STEP + 14.0, 24.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, SEAL_PLATE_SIZE, ink)
 	CLARITY.rec_rect(plate_layer, box, "seal_plate")
 
 func _draw_switch_card() -> void:

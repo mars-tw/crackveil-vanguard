@@ -175,6 +175,7 @@ func _first_run_phone() -> void:
 	check(bar.get_slice("\n", 0) == "走到發光的圈裡，隊友會跟上", "first seal: the top bar says 走到發光的圈裡，隊友會跟上 (%s)" % bar.replace("\n", "/"))
 	check(not bar.contains("楔形") and not bar.contains("攻勢"), "first seal: no jargon on the bar (%s)" % bar.replace("\n", "/"))
 	check(str(relay.marker_text()).contains("站上去"), "first seal: the marker says 隊長站上去 (%s)" % str(relay.marker_text()))
+	check(str(relay.seal_plate_text()).begins_with("站上去") and not str(relay.seal_plate_text()).contains("6 秒"), "first seal: the plate on the seal says 站上去 2 秒, not the 6 s rule (%s)" % str(relay.seal_plate_text()))
 	# 帶領中敵人不會站進發光圈（站上去的 2 秒不被圍住）
 	var near_enemy: Node2D = null
 	for enemy in get_nodes_in_group("enemies"):

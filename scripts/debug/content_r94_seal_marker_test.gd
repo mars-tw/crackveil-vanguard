@@ -202,6 +202,11 @@ func _covered_seal(size: Vector2i, cover: String) -> void:
 			check(not badge.intersects(rect), "%s: the pointer %s keeps off %s %s" % [label, str(badge), control_name, str(rect)])
 	var distance := str(marks.get("distance", ""))
 	check(distance.ends_with("公尺") and distance.to_int() >= 1, "%s: the pointer shows the distance (%s)" % [label, distance])
+	# 距離字在手機畫面上至少 12px（世界座標在手機上縮小約 0.67 倍）
+	var text_px := 0.0
+	if relay.has_method("pointer_text_scale"):
+		text_px = float(maxi(int(relay.POINTER_LABEL_SIZE), ceili(13.0 * float(relay.pointer_text_scale())))) * _world_scale(relay)
+	check(text_px >= 12.0, "%s: the distance text is at least 12 px on screen (%.1f)" % [label, text_px])
 	var expected: int = maxi(1, roundi(gm.player.global_position.distance_to(relay.anchor) / 40.0))
 	check(absi(distance.to_int() - expected) <= 1, "%s: the distance matches the walk to the seal (%s, expected %d 公尺)" % [label, distance, expected])
 	# 箭頭朝向封隙

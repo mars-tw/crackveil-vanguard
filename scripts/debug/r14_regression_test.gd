@@ -1066,7 +1066,8 @@ func _test_press_capture_contract() -> bool:
 	viewport.add_child(hud)
 	await get_tree().process_frame
 	hud._on_boss_phase_transition_requested()
-	if not hud.boss_intro_label.visible or ("PHASE II" not in hud.boss_intro_label.text and "第二階段" not in hud.boss_intro_label.text):
+	# R94：第二階段的大字改白話「頭目變強了・第二階段」（原本「裂隙過熱・首領第二階段（PHASE II）」）。
+	if not hud.boss_intro_label.visible or "第二階段" not in hud.boss_intro_label.text:
 		_fail("Boss phase-two danger banner missing")
 		return false
 	if hud.boss_intro_label.modulate.r <= hud.boss_intro_label.modulate.b:
