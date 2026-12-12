@@ -309,7 +309,7 @@ func load_progress() -> void:
 			int(track.get("max_level", 1))
 		)
 	summon_tickets = maxi(0, int(config.get_value("r56", "summon_tickets", 3)))
-	gacha_pity_sr = clampi(int(config.get_value("r56", "gacha_pity_sr", 0)), 0, GACHA.PITY_SR)
+	gacha_pity_sr = clampi(int(config.get_value("r56", "gacha_pity_sr", 0)), 0, maxi(GACHA.PITY_SR, 10))
 	gacha_pity_ssr = clampi(int(config.get_value("r56", "gacha_pity_ssr", 0)), 0, GACHA.PITY_SSR)
 	gacha_total_pulls = maxi(0, int(config.get_value("r56", "gacha_total_pulls", 0)))
 	var saved_relics: Variant = config.get_value("r56", "relic_levels", {})
@@ -763,7 +763,11 @@ func get_starting_upgrade_choice_bonus(run_level: int) -> int:
 
 func get_max_hp_multiplier() -> float:
 	var relic := get_relic_bonuses()
-	return minf(4.0, (1.0 + float(get_upgrade_level("echo_vitality")) * 0.02) * (1.0 + float(relic.get("max_hp", 0.0))))
+	var camp_hp := 1.0
+	var cb := get_active_campfire_buff_def()
+	if not cb.is_empty():
+		camp_hp = float(cb.get("hp_mult", 1.0))
+	return minf(4.0, (1.0 + float(get_upgrade_level("echo_vitality")) * 0.02) * (1.0 + float(relic.get("max_hp", 0.0))) * camp_hp)
 
 
 func get_pickup_radius_bonus() -> float:

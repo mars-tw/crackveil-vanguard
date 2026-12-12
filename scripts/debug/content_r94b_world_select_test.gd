@@ -125,8 +125,7 @@ func _check_cards(board: Node) -> void:
 		_check(not joined.contains(OLD_PLACEHOLDER), "%s card drops the shared placeholder line" % sid)
 		var desc := card.find_child("StageDescription", true, false) as Label
 		# 說明會照寬度自己斷行（插入換行與不佔寬度的連字符），比對時拿掉。
-		var shown := desc.text.replace(String.chr(0x2060), "").replace("
-", "") if desc != null else ""
+		var shown := desc.text.replace(String.chr(0x2060), "").replace("\r", "").replace("\n", "") if desc != null else ""
 		_check(desc != null and shown == str(stage.description), "%s card shows its own description (%s)" % [sid, shown])
 		if desc != null:
 			descriptions[shown] = true

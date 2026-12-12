@@ -305,6 +305,10 @@ func _on_ad_promo_pressed() -> void:
 		if _doubled_loot_claimed:
 			return
 		AD_REWARDS.request_rewarded_ad(get_tree(), "victory_2x_loot", func(_id: String):
+			if _doubled_loot_claimed:
+				return
+			if MetaProgress.has_method("consume_ad_quota"):
+				MetaProgress.consume_ad_quota()
 			_doubled_loot_claimed = true
 			var bonus := maxi(50, int(displayed_summary.get("echo_shards_earned", 50)))
 			MetaProgress.shards += bonus
@@ -502,6 +506,11 @@ func _refresh() -> void:
 		var lines := summary_label.text.split("\n")
 		lines.insert(2, badges)
 		summary_label.text = "\n".join(lines)
+	if victory:
+		# R94 合併：過關方式已寫在結果那一行（victory_outcome），這裡只補封隙金幣，不重複寫過關方式。
+		var bonus_gold := int(displayed_summary.get("seal_bonus_gold", 0))
+		if bonus_gold > 0:
+			summary_label.text += "\n封隙金幣 +%d" % bonus_gold
 	var rotation: Dictionary = displayed_summary.get("endless_rotation", {})
 	if not rotation.is_empty():
 		# R51: the endless result names the wave reached and splits the kills.

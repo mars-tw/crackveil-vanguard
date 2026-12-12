@@ -20,6 +20,9 @@ func _initialize() -> void:
 	_check(finale.ROUTE_FINAL == "final_boss" and finale.ROUTE_SEALS == "seals", "the result screen matches the finale route ids")
 	var result_src := FileAccess.get_file_as_string("res://scripts/ui/r4_result_screen.gd")
 	_check(not result_src.contains("攻勢間隙") and result_src.contains("攻擊空檔帶兩名隊友站進封隙"), "the result hint uses the plain wording 攻擊空檔")
+	# 兩位寫入者各自加過「過關方式」：結果那一行已寫，另一行只補封隙金幣，不重複。
+	_check(not result_src.contains("\"過關：%s\""), "the clear route is written once, on the outcome line")
+	_check(result_src.contains("封隙金幣 +%d"), "the seal bonus gold still shows on a victory")
 	var menu_src := FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
 	_check(menu_src.contains("時間到會出現最終頭目，打倒就過關") and not menu_src.contains("完成封隙並擊破守門者才能通關"), "the menu guide explains the time limit and the final boss")
 	_check(not menu_src.contains("攻勢間隙讓隊長站上封隙中心"), "the menu guide drops the old jargon")

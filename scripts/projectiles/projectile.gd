@@ -730,6 +730,13 @@ func _cache_cel_geometry() -> void:
 		dart_body = PackedVector2Array([Vector2(8.0, 0.0), Vector2(-5.0, -half_width), Vector2(-dart_length, 0.0), Vector2(-5.0, half_width)])
 
 
+const R95_FX_BLADE_WAVE := "res://assets/art/r95/attack_blade_wave.webp"
+const R95_FX_BOOMERANG := "res://assets/art/r95/attack_boomerang.webp"
+const R95_FX_MISSILE := "res://assets/art/r95/attack_homing_missile.webp"
+const R95_FX_GRENADE := "res://assets/art/r95/attack_ember_grenade.webp"
+const R95_FX_ARCANE_BOLT := "res://assets/art/r95/attack_arcane_bolt.webp"
+
+
 func _draw() -> void:
 	if not is_active or not _uses_cel_weapon():
 		return
@@ -745,6 +752,12 @@ func _draw() -> void:
 	if source_weapon_id == "riftline_emitter" or (source != null and is_instance_valid(source) and source.get("is_leader") == true and target_group == "enemies"):
 		_draw_cel_blade_wave()
 		return
+	var bolt_tex := SPRITE_LOADER.get_texture(R95_FX_ARCANE_BOLT)
+	if bolt_tex != null:
+		var bw := clampf(26.0 * maxf(0.85, sprite_scale), 22.0, 42.0)
+		var bh := bw * 0.62
+		draw_texture_rect(bolt_tex, Rect2(-bw * 0.5, -bh * 0.5, bw, bh), false, Color(1.0, 1.0, 1.0, 0.98))
+		return
 	draw_colored_polygon(dart_outline, Color(0.08, 0.035, 0.015, 0.94))
 	draw_colored_polygon(dart_body, Color(1.0, 0.88, 0.58, 1.0))
 	draw_line(Vector2(-dart_length + 3.0, 0.0), Vector2(7.0, 0.0), Color(1.0, 1.0, 0.91), 1.8, true)
@@ -753,21 +766,21 @@ func _draw() -> void:
 
 
 func _draw_cel_blade_wave() -> void:
-	# R75: Crescent sword-wave slash (replaces arrow/dart look for sword-wielding Captain!)
+	# R95: High-quality painted crescent sword-wave slash image
+	var tex := SPRITE_LOADER.get_texture(R95_FX_BLADE_WAVE)
+	if tex != null:
+		var sz := clampf(38.0 * maxf(0.88, sprite_scale), 32.0, 62.0)
+		var tint := Color(1.0, 1.0, 1.0, 0.98)
+		if projectile_color.a > 0.1:
+			tint = Color(lerpf(1.0, projectile_color.r, 0.35), lerpf(1.0, projectile_color.g, 0.35), lerpf(1.0, projectile_color.b, 0.35), 0.98)
+		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, tint)
+		return
 	var wave_r := clampf(13.5 * maxf(0.85, sprite_scale), 11.0, 26.0)
 	var c := projectile_color if projectile_color.a > 0.1 else Color(0.48, 0.92, 1.0)
 	var span := 1.48
-	# Outer dark ink crescent rim for crisp silhouette readability
 	draw_arc(Vector2(-wave_r * 0.55, 0.0), wave_r, -span * 0.5, span * 0.5, 16, Color(0.04, 0.05, 0.09, 0.92), 7.4, true)
-	# Main elemental glowing sword-wave arc
 	draw_arc(Vector2(-wave_r * 0.55, 0.0), wave_r, -span * 0.48, span * 0.48, 16, Color(c.r, c.g, c.b, 0.96), 5.0, true)
-	# Razor-bright white-hot crescent core
 	draw_arc(Vector2(-wave_r * 0.52, 0.0), wave_r * 0.96, -span * 0.36, span * 0.36, 12, Color(1.0, 1.0, 0.95, 0.98), 2.1, true)
-	# Trailing energy streaks behind the blade tips
-	var tip_top := Vector2(-wave_r * 0.55, 0.0) + Vector2.from_angle(-span * 0.44) * wave_r
-	var tip_bot := Vector2(-wave_r * 0.55, 0.0) + Vector2.from_angle(span * 0.44) * wave_r
-	draw_line(tip_top, tip_top + Vector2(-9.0, -2.0), Color(c.r, c.g, c.b, 0.55), 1.8, true)
-	draw_line(tip_bot, tip_bot + Vector2(-9.0, 2.0), Color(c.r, c.g, c.b, 0.55), 1.8, true)
 
 
 func get_friendly_visual_cap() -> int:
@@ -809,12 +822,19 @@ func get_visual_budget_debug_state() -> Dictionary:
 
 func _draw_cel_boomerang() -> void:
 	draw_set_transform(Vector2.ZERO, traveled * 0.036)
-	var tint := Color(0.55, 0.95, 1.0) if boomerang_returning else Color(1.0, 0.82, 0.32)
+	var tex := SPRITE_LOADER.get_texture(R95_FX_BOOMERANG)
+	if tex != null:
+		var sz := clampf(48.0 * maxf(0.9, sprite_scale), 42.0, 68.0)
+		var tint := Color(0.75, 0.98, 1.0, 1.0) if boomerang_returning else Color(1.0, 0.96, 0.86, 1.0)
+		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, tint)
+		draw_set_transform(Vector2.ZERO)
+		return
+	var fallback_tint := Color(0.55, 0.95, 1.0) if boomerang_returning else Color(1.0, 0.82, 0.32)
 	for side in [-1.0, 1.0]:
 		var blade := PackedVector2Array([Vector2(22.0 * side, -2.0), Vector2(11.0 * side, -8.0), Vector2(0.0, -4.0), Vector2(-7.0 * side, 1.0), Vector2(8.0 * side, -1.0)])
 		var outline := PackedVector2Array([Vector2(24.0 * side, -2.0), Vector2(12.0 * side, -10.0), Vector2(-1.0 * side, -6.0), Vector2(-10.0 * side, 3.0), Vector2(9.0 * side, 1.0)])
 		draw_colored_polygon(outline, Color(0.03, 0.04, 0.06, 0.96))
-		draw_colored_polygon(blade, tint)
+		draw_colored_polygon(blade, fallback_tint)
 		draw_line(Vector2(-2.0 * side, -4.0), Vector2(22.0 * side, -2.0), Color(1.0, 1.0, 0.9), 2.0, true)
 	draw_circle(Vector2.ZERO, 4.5, Color(0.06, 0.1, 0.13))
 	draw_circle(Vector2.ZERO, 2.2, Color(1.0, 1.0, 0.9))
@@ -822,6 +842,12 @@ func _draw_cel_boomerang() -> void:
 
 
 func _draw_cel_missile() -> void:
+	var tex := SPRITE_LOADER.get_texture(R95_FX_MISSILE)
+	if tex != null:
+		var w := clampf(38.0 * maxf(0.9, sprite_scale), 32.0, 56.0)
+		var h := w * 0.62
+		draw_texture_rect(tex, Rect2(-w * 0.5, -h * 0.5, w, h), false, Color(1.0, 1.0, 1.0, 0.98))
+		return
 	var shell := PackedVector2Array([Vector2(13.0, 0.0), Vector2(1.0, -5.0), Vector2(-14.0, -5.0), Vector2(-8.0, 0.0), Vector2(-14.0, 5.0), Vector2(1.0, 5.0)])
 	var outline := PackedVector2Array([Vector2(15.0, 0.0), Vector2(1.0, -6.5), Vector2(-16.0, -6.5), Vector2(-10.0, 0.0), Vector2(-16.0, 6.5), Vector2(1.0, 6.5)])
 	draw_colored_polygon(outline, Color(0.05, 0.04, 0.02, 0.96))
@@ -837,6 +863,12 @@ func _draw_cel_grenade() -> void:
 	draw_set_transform(Vector2(0.0, 0.0), 0.0, Vector2(1.3, 0.45))
 	draw_circle(Vector2.ZERO, 6.0, Color(0.02, 0.025, 0.025, 0.45))
 	draw_set_transform(Vector2(0.0, -lift).rotated(-rotation))
+	var tex := SPRITE_LOADER.get_texture(R95_FX_GRENADE)
+	if tex != null:
+		var sz := clampf(30.0 * maxf(0.9, sprite_scale), 26.0, 44.0)
+		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, Color(1.0, 1.0, 1.0, 0.98))
+		draw_set_transform(Vector2.ZERO)
+		return
 	draw_circle(Vector2.ZERO, 9.0, Color(0.08, 0.04, 0.025, 0.96))
 	draw_circle(Vector2.ZERO, 7.0, Color(1.0, 0.6, 0.19))
 	draw_circle(Vector2(-1.5, -1.5), 4.3, Color(1.0, 1.0, 0.86))

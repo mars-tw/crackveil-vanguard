@@ -45,7 +45,7 @@ static func get_item_icon(category: String, rarity: String = "R", item_id: Strin
 
 # ---------- R94B：每件抽卡結果用自己的圖 ----------
 ## 原本隨從用名字雜湊隨便配一位英雄、小廢物與小廢物寵物全是同一張綠色小怪頭（手 072）。
-## - 隨從與限定神寵：照它自己的 hero_id 用那位英雄的真動畫幀；
+## - 隨從與限定神寵：照它自己的 hero_id 用那位英雄的真動畫格；
 ## - 小廢物、小廢物寵物：每種物品／動物一張專屬圖（assets/art/r94b/junk/<key>.webp）。這批圖要用 gpt-image-2 產生，
 ##   本輪 API 額度用完產不出來，所以先照物品種類用現有的裝備圖示（戰靴→靴、護具→盾、晶石電池→核心、羅盤吊墜→聖物、刀劍→神裝），
 ##   寵物先沿用小怪頭；圖檔一放進去就自動換上，不必改程式。缺件清單見 docs/CODEX_RESPONSE_R94B.md。
@@ -95,9 +95,9 @@ static func get_item_icon_for(item: Dictionary) -> Texture2D:
 	return get_item_icon(category, rarity, item_id)
 
 
-## 有真動畫幀的抽卡結果（隨從、限定神寵）回傳那位英雄的 SpriteFrames；其他回傳 null。
+## 有真動畫格的抽卡結果（隨從、限定神寵）回傳那位英雄的 SpriteFrames；其他回傳 null。
 static func get_item_frames(item: Dictionary) -> SpriteFrames:
-	# 局內「星紋召喚」的寵物（焰尾靈狐、星雷羽鷹、翠玉靈兔）有自己的逐幀圖集；傳 pet_id 就用它。
+	# 局內「星紋召喚」的寵物（焰尾靈狐、星雷羽鷹、翠玉靈兔）有自己的逐格圖集；傳 pet_id 就用它。
 	var pet_id := str(item.get("pet_id", ""))
 	if pet_id != "":
 		return preload("res://scripts/services/pet_catalog.gd").get_frames(pet_id)

@@ -192,7 +192,7 @@ func _on_committed(result: Dictionary) -> void:
 
 
 # R94 A2（B 線轉來，手 026）：局內用金幣抽到寵物，原本只有一行小字。
-# 改用 B 線的抽卡揭曉畫面，帶 pet_id 播這隻寵物自己的待機幀；同一次抽取只播一次。
+# 改用 B 線的抽卡揭曉畫面，帶 pet_id 播這隻寵物自己的待機格；同一次抽取只播一次。
 func _present_pet_reveal(result: Dictionary) -> void:
 	var pet: Dictionary = result.get("pet", {})
 	var id := str(pet.get("id", ""))

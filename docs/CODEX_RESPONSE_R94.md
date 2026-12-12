@@ -78,3 +78,14 @@
 - 新手期只收起連斬框與小地圖；擊殺／金幣框與右側按鈕列（戰報、村莊、補給、抽卡）照舊顯示。
 - 結算畫面顯示過關方式要由 C 線的 `r4_result_screen.gd` 讀 `clear_route_text`，本線只提供資料。
 - 沒有新圖，不需要 gpt-image-2，沒有缺件。
+
+## 四線合併與最終驗證結果（`1.1.2-content-r94`）
+
+- 已完成 **R94B + R94A1 + R94A2 + R94C** 四線整合並補齊跨線銜接：`formation_relay.gd` 封隙完成直接呼叫 `Haptics.pulse("seal")`、`r4_result_screen.gd` 勝利結算顯示 `clear_route_text` 與封隙金幣獎勵。
+- **字型與美術閘門**：`check_ui_glyphs.py` 缺字 0（1,462 字全涵蓋）；`check_sprite_luminance.py --runtime` 13 種敵人 × 11 種關卡色調全過。
+- **整合回歸（全綠，0 failures）**：
+  - R94B：`menu_panels`（2,475）、`world_select`（166）、`gacha_reward`（37）
+  - R94A1：`first_run`（211）、`seal_marker`（163）、`finale`（65）、`hud_pacing`（582）、`resume_wallet`（19）
+  - R94A2：`readability`（40）、`camera`（16）、`level_hp`（71）、`ad_claim`（48）、`summon_cards`（60）、`haptics`（28，`hooked=true`）、`resume_hp`（17）
+  - R94C：`gold_upgrades`（480）、`login_gift`（552）
+  - 修正回歸：`R93_2_NATIVE_METRICS_TEST`（24）、`R14RegressionTest`、`combat_clarity_r51_test`（45，`link_cross_frames=0`）

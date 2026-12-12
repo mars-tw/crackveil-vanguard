@@ -18,9 +18,9 @@ from fontTools.ttLib import TTFont
 
 PROJECT_EXTENSIONS = {".gd", ".tscn", ".tres", ".godot"}
 EXCLUDED_DIRS = {".git", ".godot", "export", "exports", "build", "dist"}
-# R93: the AdMob plugin's sample scenes are excluded from every export preset;
-# their Simplified Chinese strings never render in the game, so they stay out of the subset.
-EXCLUDED_RELATIVE_DIRS = ("addons/admob/gdscript/sample/",)
+# R93/R94: sample & debug test scripts are excluded from every export preset;
+# their comments and test strings never render in the shipped game, so they stay out of the subset.
+EXCLUDED_RELATIVE_DIRS = ("addons/admob/gdscript/sample/", "scripts/debug/", "scenes/debug/")
 
 FONT_SOURCE_URL = (
     "https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/"
