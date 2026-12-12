@@ -507,7 +507,7 @@ func _refresh() -> void:
 		lines.insert(2, badges)
 		summary_label.text = "\n".join(lines)
 	if victory:
-		# R94 合併：過關方式已寫在結果那一行（victory_outcome），這裡只補封隙金幣，不重複寫過關方式。
+		# R94 合併：過關方式已由 victory_outcome 寫在結果那一行；這裡只補封隙金幣，不重複寫過關方式。
 		var bonus_gold := int(displayed_summary.get("seal_bonus_gold", 0))
 		if bonus_gold > 0:
 			summary_label.text += "\n封隙金幣 +%d" % bonus_gold
