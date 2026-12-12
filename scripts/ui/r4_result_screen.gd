@@ -486,7 +486,7 @@ func _refresh() -> void:
 	var team: String=str(build.get("team",GameManager.active_starting_team))
 	var node: Dictionary=CATALOG.node(str(build.get("node",GameManager.active_starting_node)))
 	var bond: Dictionary=displayed_summary.get("bond_benefits",GameManager.bond_benefits)
-	var outcome: String="擊破"+str(displayed_summary.get("boss_name",GameManager.STAGE_CATALOG.get_stage(GameManager.selected_stage_id).get("boss_name","守門者"))) if victory else defeat_cause(displayed_summary)
+	var outcome: String=victory_outcome(displayed_summary,str(displayed_summary.get("boss_name",GameManager.STAGE_CATALOG.get_stage(GameManager.selected_stage_id).get("boss_name","守門者")))) if victory else defeat_cause(displayed_summary)
 	var echo: Dictionary=displayed_summary.get("echo_progress",MetaProgress.get_progress_summary())
 	var goal: Dictionary=echo.get("next_goal",MetaProgress.get_next_progress_goal())
 	summary_label.text="%s｜%s\n%s・%s\n擊殺 %d・存活 %d/%d\n羈絆收益（全隊加成）回%d／減%d HP\n殘響 +%d・現有 %d\n下一步 %s・%s" % [CATALOG.TEAMS.get(team,CATALOG.TEAMS.legacy).name,node.get("name","未裝節點"),outcome,GameManager.format_time(float(displayed_summary.get("elapsed_time",0))),displayed_summary.get("kills",0),displayed_summary.get("squad_alive",0),displayed_summary.get("squad_total",rows.size()),bond.get("healing",0),bond.get("prevented",0),displayed_summary.get("echo_shards_earned",0),echo.get("shards",MetaProgress.shards),goal.get("name","強化完成"),("還差 %d" % int(goal.get("remaining",0))) if int(goal.get("remaining",0))>0 else ("可在整備兌換" if goal.get("kind","")=="spendable" else "已達成")]
@@ -696,8 +696,8 @@ func _defeat_advice(seal: Dictionary) -> String:
 	var accepted: Array = seal.get("accepted", [seal.get("required","")])
 	var held_ok := accepted.has(str(seal.get("formation","")))
 	if int(seal.get("wrong",0))>0 and not held_ok:return "下次：倒在第 %d 道時需%s、當時%s，錯陣反噬 %d 次；先看危險區上的陣形圖示" % [mini(step+1,3),need,held,int(seal.get("wrong",0))]
-	if int(seal.get("wrong",0))>0:return "下次：倒在第 %d 道時%s陣形對了，但先前錯陣反噬 %d 次；攻勢間隙帶兩名隊友站進封隙" % [mini(step+1,3),held,int(seal.get("wrong",0))]
-	return "下次：倒在第 %d 道・封隙 %d/3，攻勢間隙帶兩名隊友站進封隙" % [mini(step+1,3),step]
+	if int(seal.get("wrong",0))>0:return "下次：倒在第 %d 道時%s陣形對了，但先前錯陣反噬 %d 次；攻擊空檔帶兩名隊友站進封隙" % [mini(step+1,3),held,int(seal.get("wrong",0))]
+	return "下次：倒在第 %d 道・封隙 %d/3，攻擊空檔帶兩名隊友站進封隙" % [mini(step+1,3),step]
 
 # R13: how well the squad read the attack waves this run, from real timers:
 # share of attack-wave time spent in an accepted formation, and backlashes.
@@ -798,6 +798,15 @@ static func key_contribution_parts(contribution_rows: Array) -> PackedStringArra
 		used[str(best.get("name", ""))] = true
 		parts.append("%s %s" % [str(best.get("name", "")), str(spec[1]) % int(best_value)])
 	return parts
+
+# R94：過關方式寫進結果那一行，不多佔一行：打倒最終頭目，或三道封隙後提早擊破守門者。
+static func victory_outcome(summary: Dictionary, boss_name: String) -> String:
+	match str(summary.get("clear_route", "")):
+		"final_boss":
+			return "擊破最終頭目・" + boss_name
+		"seals":
+			return "三道封隙・擊破" + boss_name
+	return "擊破" + boss_name
 
 # R32: the run's tactical achievements as one line under the outcome, so a
 # clean victory reads as a feat before the numbers.

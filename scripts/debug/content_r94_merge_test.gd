@@ -1,0 +1,47 @@
+extends SceneTree
+## R94 合併：四條線接起來後才成立的幾件事。
+## - 結算那一行寫出過關方式（A1 的 clear_route 由 C 線的結算畫面顯示）。
+## - 結算建議與主選單說明改成新規則與白話（攻擊空檔、時間到出最終頭目）。
+## - 封隙完成的震動真的接上 A2 的 Haptics。
+const RELEASE_VERSION := preload("res://scripts/debug/release_version_contract.gd")
+
+var checks := 0
+var failures: Array[String] = []
+
+func _initialize() -> void:
+	await process_frame
+	var result: GDScript = load("res://scripts/ui/r4_result_screen.gd")
+	_check(result.has_method("victory_outcome"), "the result screen has a route-aware outcome line")
+	if result.has_method("victory_outcome"):
+		_check(result.victory_outcome({"clear_route": "final_boss"}, "蒼月石鬼") == "擊破最終頭目・蒼月石鬼", "a final-boss clear names the final boss")
+		_check(result.victory_outcome({"clear_route": "seals"}, "蒼月石鬼") == "三道封隙・擊破蒼月石鬼", "an early clear names the three seals")
+		_check(result.victory_outcome({}, "蒼月石鬼") == "擊破蒼月石鬼", "an old summary without a route keeps the old line")
+	var finale: GDScript = load("res://scripts/services/stage_finale.gd")
+	_check(finale.ROUTE_FINAL == "final_boss" and finale.ROUTE_SEALS == "seals", "the result screen matches the finale route ids")
+	var result_src := FileAccess.get_file_as_string("res://scripts/ui/r4_result_screen.gd")
+	_check(not result_src.contains("攻勢間隙") and result_src.contains("攻擊空檔帶兩名隊友站進封隙"), "the result hint uses the plain wording 攻擊空檔")
+	var menu_src := FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
+	_check(menu_src.contains("時間到會出現最終頭目，打倒就過關") and not menu_src.contains("完成封隙並擊破守門者才能通關"), "the menu guide explains the time limit and the final boss")
+	_check(not menu_src.contains("攻勢間隙讓隊長站上封隙中心"), "the menu guide drops the old jargon")
+	_check(ResourceLoader.exists("res://scripts/services/haptics.gd"), "the haptics service is present after the merge")
+	var relay_src := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")
+	_check(relay_src.contains("pulse\", \"seal\"") or relay_src.contains("pulse(\"seal\")"), "a finished seal calls the seal haptic")
+	var font: FontFile = load("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
+	var missing := ""
+	for s in ["擊破最終頭目・蒼月石鬼", "三道封隙・擊破", "攻擊空檔帶兩名隊友站進封隙", "攻擊空檔讓隊長走進發光的圈、兩名隊友排在身邊", "時間到會出現最終頭目，打倒就過關；三道封隙都完成再擊破守門者，可以提早過關。"]:
+		for i in range(s.length()):
+			var c: int = s.unicode_at(i)
+			if c > 0x7f and not font.has_char(c):
+				missing += char(c)
+	_check(missing == "", "every new string is covered by the CJK subset font (missing: %s)" % missing)
+	_check(RELEASE_VERSION.is_consistent(), RELEASE_VERSION.label())
+	if failures.is_empty():
+		print("R94_MERGE status=PASS checks=%d" % checks)
+	else:
+		printerr("R94_MERGE status=FAIL checks=%d failures=%s" % [checks, JSON.stringify(failures)])
+	quit(0 if failures.is_empty() else 1)
+
+func _check(condition: bool, label: String) -> void:
+	checks += 1
+	if not condition:
+		failures.append(label)

@@ -322,6 +322,7 @@ jobs:
           CV_QA_PROFILE=content_r94a2_resume_hp "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94a2_resume_hp_test.gd
           CV_QA_PROFILE=content_r94c_gold_upgrades "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94c_gold_upgrades_test.gd
           CV_QA_PROFILE=content_r94c_login_gift "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94c_login_gift_test.gd
+          CV_QA_PROFILE=content_r94_merge "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_merge_test.gd
 
       - name: Inject build date
         shell: bash

@@ -129,7 +129,8 @@ func _run() -> void:
 	var run5 := await _start_run(5)
 	var before: Dictionary = _snapshot()
 	for step in range(5):
-		gm.add_xp(int(gm.xp_required) - int(gm.xp))
+		# R94 合併：A1 加了開局經驗打折（opening_xp_rate），一次補足差額不一定升級；補到真的升一級為止。
+		_level_up_once()
 		# 升級畫面只是停住等玩家選卡；這裡不選卡（選卡可能是「裂隙護甲」+20 HP），直接收掉。
 		gm.waiting_for_upgrade = false
 		if gm.has_method("_release_system_pause"):
@@ -151,7 +152,7 @@ func _run() -> void:
 	# 4. 封頂後再升級不再增加
 	var run31 := await _start_run(31)
 	var capped: Dictionary = _snapshot()
-	gm.add_xp(int(gm.xp_required) - int(gm.xp))
+	_level_up_once()
 	gm.waiting_for_upgrade = false
 	if gm.has_method("_release_system_pause"):
 		gm.call("_release_system_pause", "upgrade")
@@ -171,3 +172,11 @@ func _finish() -> void:
 	else:
 		printerr("R94A2_LEVEL_HP_TEST checks=%d failures=%s" % [checks, JSON.stringify(failures)])
 	quit(0 if failures.is_empty() else 1)
+
+## 給經驗直到等級真的 +1（開局經驗打折時要補不只一次）。
+func _level_up_once() -> void:
+	var target := int(gm.level) + 1
+	var guard := 0
+	while int(gm.level) < target and guard < 64:
+		gm.add_xp(maxi(1, int(gm.xp_required) - int(gm.xp)))
+		guard += 1
