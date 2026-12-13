@@ -1,12 +1,12 @@
 {
  "purpose": "R94B 抽卡小廢物（84 件）與小廢物寵物（120 隻）各自的圖示；同一種物品或動物共用一張。程式在 scripts/services/equipment_icon_catalog.gd 的 junk_icon_key()，圖檔放 res://assets/art/r94b/junk/<key>.webp 就自動換上。",
- "model": "gpt-image-2",
+ "model": "generate_image (Nano Banana; no model slug reported by tool)",
  "size": "1024x1024",
  "quality": "medium",
  "background": "flat #FF00FF matte, removed in post (gpt-image-2 has no transparent output)",
  "runtime_spec": "RGBA WebP, 128x128, alpha=0 outside the subject, no baked matte",
- "status": "BLOCKED",
- "blocked_reason": "2026-12-10 OpenAI images API returned HTTP 429 insufficient_quota / credit_balance_exhausted on the first two test calls; no image was produced",
+ "status": "DONE",
+ "blocked_reason": "改由 Agy 產生，原因：原定 OpenAI gpt-image-2 額度用完（HTTP 429 insufficient_quota）。2026-12-13 以 Agy generate_image（Nano Banana）完成前 58 張（tn_00..pn_03），2026-12-14 補齊剩餘 31 張（pn_04..pr_14，以 2 張 4x4 圖集切圖去背），全數 89 張已驗收完成。",
  "count": 89,
  "items": [
   {
@@ -14,623 +14,801 @@
    "zh": "螺絲",
    "subject": "a chunky steel screw bolt",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a chunky steel screw bolt, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a chunky steel screw bolt, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_00.webp",
+   "sha256": "1977686ab81be5380cdc5a139a5e9d5a2914a03952c56caa490c30729c579ced"
   },
   {
    "key": "tn_01",
    "zh": "護目鏡",
    "subject": "a pair of adventurer goggles",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a pair of adventurer goggles, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a pair of adventurer goggles, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_01.webp",
+   "sha256": "d0dc30a25a15085d0804ef496748050abc15093eccdcb75cb0b4575e42874582"
   },
   {
    "key": "tn_02",
    "zh": "戰靴",
    "subject": "a single leather combat boot",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a single leather combat boot, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a single leather combat boot, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_02.webp",
+   "sha256": "30bebf689235969b9d3e5fbc8e6d0756fd4d61c16bab300921128f3d0b8dc72c"
   },
   {
    "key": "tn_03",
    "zh": "手套",
    "subject": "a single leather work glove",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a single leather work glove, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a single leather work glove, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_03.webp",
+   "sha256": "9f82ee3a28220b42e07da46a584b960caf5eff4d2da49ea33e2fb1d13dc58e91"
   },
   {
    "key": "tn_04",
    "zh": "齒輪",
    "subject": "a bronze gear cog",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a bronze gear cog, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a bronze gear cog, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_04.webp",
+   "sha256": "1c5a0a5e245926f5d25af611f1dc73f1c1f01f818f065dbd32a4f798d63ae225"
   },
   {
    "key": "tn_05",
    "zh": "指南針",
    "subject": "a small brass pocket compass",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small brass pocket compass, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small brass pocket compass, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_05.webp",
+   "sha256": "c4e4a97824591644157d2bab5a6774ddc79bd636b6a2c1a557f9ca4ac9ba299a"
   },
   {
    "key": "tn_06",
    "zh": "晶石",
    "subject": "a blue crystal shard",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a blue crystal shard, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a blue crystal shard, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_06.webp",
+   "sha256": "193b056888df16762055174e13ac1f22ff50be5e31b77f93298b2dce9bad5c46"
   },
   {
    "key": "tn_07",
    "zh": "胸針",
    "subject": "an ornate brooch pin",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: an ornate brooch pin, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: an ornate brooch pin, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_07.webp",
+   "sha256": "f79c10c15fa7f6501e191bfd964a8718af0ba2ef588c67d161749c45d2efe8db"
   },
   {
    "key": "tn_08",
    "zh": "吊墜",
    "subject": "a pendant on a short chain",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a pendant on a short chain, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a pendant on a short chain, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_08.webp",
+   "sha256": "6d822102d0971f8985f12a10b50f6b0ed3e1b0d384b775503c3d99e58037bec4"
   },
   {
    "key": "tn_09",
    "zh": "藥瓶",
    "subject": "a corked potion bottle with green liquid",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a corked potion bottle with green liquid, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a corked potion bottle with green liquid, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_09.webp",
+   "sha256": "5c73746ad831c9b9723556b3193235db33e280b2c3186a04316f639b7696c53a"
   },
   {
    "key": "tn_10",
    "zh": "電池",
    "subject": "a chunky fantasy battery cell",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a chunky fantasy battery cell, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a chunky fantasy battery cell, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_10.webp",
+   "sha256": "5e050013f9a56674613f75d3baeb1e482adf6c1a1c333461198ba8154fe17217"
   },
   {
    "key": "tn_11",
    "zh": "天線",
    "subject": "a small metal antenna rod with a base",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small metal antenna rod with a base, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small metal antenna rod with a base, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_11.webp",
+   "sha256": "2c86ddbcda44b9a1ccb2f99f8ec16a7e7c9e90a8b852935e48834b358f5a63b5"
   },
   {
    "key": "tn_12",
    "zh": "地圖",
    "subject": "a rolled parchment map with a ribbon",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a rolled parchment map with a ribbon, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a rolled parchment map with a ribbon, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_12.webp",
+   "sha256": "23e20bfde064503fc86d6c2121bcd3c1a41c0c7b340a599d4eb1d9314eef867d"
   },
   {
    "key": "tn_13",
    "zh": "徽章",
    "subject": "a round metal badge emblem",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a round metal badge emblem, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a round metal badge emblem, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_13.webp",
+   "sha256": "ab94dafc303bc8f575553dca7bcc51f6c9b7e60774f8f3afd977c64bb5de9129"
   },
   {
    "key": "tn_14",
    "zh": "哨子",
    "subject": "a metal whistle on a cord",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a metal whistle on a cord, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a metal whistle on a cord, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_14.webp",
+   "sha256": "58f3427c165b4b17a1e4b44ed068e9a05d4be25fc2486e24a931c174955569fd"
   },
   {
    "key": "tn_15",
    "zh": "透鏡",
    "subject": "a round glass lens in a metal rim",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a round glass lens in a metal rim, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a round glass lens in a metal rim, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_15.webp",
+   "sha256": "81c3f94890b015a87ecdbe6740a0ed264e664752b09681ebaa224dc23929f49a"
   },
   {
    "key": "tn_16",
    "zh": "護符",
    "subject": "a paper talisman charm with a tassel",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a paper talisman charm with a tassel, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a paper talisman charm with a tassel, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_16.webp",
+   "sha256": "b875b60c59da85633e8875387363c2a9242ef178a26eaf4c587378de91853033"
   },
   {
    "key": "tn_17",
    "zh": "指環",
    "subject": "a simple silver ring with a small gem",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a simple silver ring with a small gem, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a simple silver ring with a small gem, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_17.webp",
+   "sha256": "9e3ae939e8bae12f72248312c10a0493723e42fe57ffdd833417d30d821294f5"
   },
   {
    "key": "tn_18",
    "zh": "羽飾",
    "subject": "a feather hair ornament",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a feather hair ornament, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a feather hair ornament, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_18.webp",
+   "sha256": "3dc0b7cee3faf47225769a5b8c26a17de3671d1b6604bfbffa1aad2739cb3d07"
   },
   {
    "key": "tn_19",
    "zh": "海螺",
    "subject": "a spiral conch shell",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a spiral conch shell, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a spiral conch shell, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_19.webp",
+   "sha256": "6f8b61eeb60951c5466322f2dd5e90969ed126777c81913b3391646b239676d7"
   },
   {
    "key": "tn_20",
    "zh": "鐵盾",
    "subject": "a small round iron buckler shield",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small round iron buckler shield, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small round iron buckler shield, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_20.webp",
+   "sha256": "fb698de114a7d7ea5101224be1880302f8f51b7bb79f239dd75897f4f2590a65"
   },
   {
    "key": "tn_21",
    "zh": "星盤",
    "subject": "a brass astrolabe",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a brass astrolabe, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a brass astrolabe, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_21.webp",
+   "sha256": "0ac418724b5cc54a0f4180786418b40a8c1847155c71c83889ffe96d0f3f2526"
   },
   {
    "key": "tn_22",
    "zh": "能源盒",
    "subject": "a small metal energy box with a glowing window",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small metal energy box with a glowing window, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small metal energy box with a glowing window, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_22.webp",
+   "sha256": "2bedb9eca2a0a21d3dd1a0f8fdee0d1ddc2813e162384d3d0055a0e66fb0487f"
   },
   {
    "key": "tn_23",
    "zh": "腰包",
    "subject": "a small leather belt pouch",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small leather belt pouch, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small leather belt pouch, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_23.webp",
+   "sha256": "8ea231862bbb72c1285784af0a326c7f8b2ae24ee6573a4ac36bc591b1a4a327"
   },
   {
    "key": "tn_24",
    "zh": "護腕",
    "subject": "a leather wrist bracer",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a leather wrist bracer, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a leather wrist bracer, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_24.webp",
+   "sha256": "8007fb433cd21e0f0238f3e476ba034f68c17dd1506a3407fff3f87da22aa73c"
   },
   {
    "key": "tn_25",
    "zh": "護膝",
    "subject": "a single metal knee guard",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a single metal knee guard, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a single metal knee guard, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_25.webp",
+   "sha256": "1ff3e6b2c2af2f2051b0b8a15da319cb736e2a184acdb2c10d86780ac2e9eb76"
   },
   {
    "key": "tn_26",
    "zh": "頭盔",
    "subject": "a dented iron helmet",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a dented iron helmet, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a dented iron helmet, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_26.webp",
+   "sha256": "94e693750e15bf59a8dfb95f9fbd71a2dbfffa6cf89361f23b53e2f9489f8040"
   },
   {
    "key": "tn_27",
    "zh": "折刀",
    "subject": "a folding pocket knife, half open",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a folding pocket knife, half open, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a folding pocket knife, half open, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_27.webp",
+   "sha256": "f55c18028a1b3821fabcad9718d66cd833c28afbadefb7cd163686ce222cc40d"
   },
   {
    "key": "tn_28",
    "zh": "鐵絲",
    "subject": "a coil of iron wire",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a coil of iron wire, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a coil of iron wire, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_28.webp",
+   "sha256": "95ba32652494571d72e383851c5400a47a29d43ca059233f58f9a0f7c5099674"
   },
   {
    "key": "tn_29",
    "zh": "石板",
    "subject": "a small carved stone tablet",
    "kind": "item_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small carved stone tablet, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a small carved stone tablet, a humble slightly worn piece of junk loot, a little funny and charming, muted colors with one accent color.",
+   "file": "assets/art/r94b/junk/tn_29.webp",
+   "sha256": "bfe760203b60a9a9d940b3dcb5b975bf068b4642051fb6cb8c98aa1068cbd269"
   },
   {
    "key": "tr_00",
    "zh": "戰術腰包",
    "subject": "a tactical waist pack with many buckles",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tactical waist pack with many buckles, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tactical waist pack with many buckles, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_00.webp",
+   "sha256": "b500fd9a95f75dcf6a5b8f0621ba0042688dda4aec7949839bd855012c099977"
   },
   {
    "key": "tr_01",
    "zh": "脈衝電池",
    "subject": "a glowing cyan pulse battery with energy rings",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a glowing cyan pulse battery with energy rings, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a glowing cyan pulse battery with energy rings, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_01.webp",
+   "sha256": "8e3787cdef063fe5d73b247554b2b27b533e51fdbe915643dd845533ba6affc6"
   },
   {
    "key": "tr_02",
    "zh": "雷射透鏡",
    "subject": "a red laser focusing lens in a mechanical housing",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a red laser focusing lens in a mechanical housing, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a red laser focusing lens in a mechanical housing, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_02.webp",
+   "sha256": "0031b8dbca979e667f88def211c71b54f08c442366a1f4825b0f7083aaa49787"
   },
   {
    "key": "tr_03",
    "zh": "星圖殘頁",
    "subject": "a torn page of a glowing star chart",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a torn page of a glowing star chart, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a torn page of a glowing star chart, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_03.webp",
+   "sha256": "099d7ed30e0799fc7224e0f698103f78e5af2389031996504ecc8666c5efd282"
   },
   {
    "key": "tr_04",
    "zh": "金屬護胸",
    "subject": "a steel chestplate armor piece",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a steel chestplate armor piece, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a steel chestplate armor piece, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_04.webp",
+   "sha256": "49dc9ceed00d6d0a11c4752b4e762daed43814262881098e2bb50f56c1d978b1"
   },
   {
    "key": "tr_05",
    "zh": "冷卻核心",
    "subject": "a frosty blue cooling core cylinder",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a frosty blue cooling core cylinder, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a frosty blue cooling core cylinder, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_05.webp",
+   "sha256": "0e2de031aaed22fec4ab840b0eefcfa448fdc5d7d2cf766e72142d9c2f55a8fd"
   },
   {
    "key": "tr_06",
    "zh": "訓練木劍",
    "subject": "a wooden training sword",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a wooden training sword, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a wooden training sword, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_06.webp",
+   "sha256": "c9cf26f2bec58b10885bb37077de9d94f45a4e3406927ca1c269cfd07ebe251e"
   },
   {
    "key": "tr_07",
    "zh": "訊號天線",
    "subject": "a signal antenna with a blinking tip and dish",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a signal antenna with a blinking tip and dish, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a signal antenna with a blinking tip and dish, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_07.webp",
+   "sha256": "1a11c7993a0b49d7442d30054cc7ad5d51b1e7543f4c9439d895159ea84a2b58"
   },
   {
    "key": "tr_08",
    "zh": "磁力護扣",
    "subject": "a magnetic armor buckle with a horseshoe magnet motif",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a magnetic armor buckle with a horseshoe magnet motif, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a magnetic armor buckle with a horseshoe magnet motif, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_08.webp",
+   "sha256": "d8c57a008b86aed19568c7cbd4eee7f6bbeebdc70a187fc7e7b653caf1531d90"
   },
   {
    "key": "tr_09",
    "zh": "夜視護鏡",
    "subject": "night-vision goggles with green lenses",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: night-vision goggles with green lenses, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: night-vision goggles with green lenses, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_09.webp",
+   "sha256": "71ae5792b6b65d8767733ebbb9143d9370e449a5b91aa3b0ba9a8dd347da844c"
   },
   {
    "key": "tr_10",
    "zh": "增壓護腕",
    "subject": "a pressurized mechanical gauntlet bracer with pipes",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a pressurized mechanical gauntlet bracer with pipes, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a pressurized mechanical gauntlet bracer with pipes, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_10.webp",
+   "sha256": "3b4632cf7ec4586f672702de0bdb54407f4f15b05c284a1c07e31801992d81c2"
   },
   {
    "key": "tr_11",
    "zh": "備用戰靴",
    "subject": "a pair of spare combat boots tied together",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a pair of spare combat boots tied together, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a pair of spare combat boots tied together, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_11.webp",
+   "sha256": "3ce78cd99d53302f9ae5252b24e43693696baf472244f6e3cb83e50fb2d72d14"
   },
   {
    "key": "tr_12",
    "zh": "工兵扳手",
    "subject": "a large engineer wrench",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a large engineer wrench, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a large engineer wrench, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_12.webp",
+   "sha256": "06a90e37dd54e6c564fd9c3c121eb3f20d2d1d36b59450b78dd0395579fa6c58"
   },
   {
    "key": "tr_13",
    "zh": "斥候羅盤",
    "subject": "a scout's compass with a lid and glowing needle",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a scout's compass with a lid and glowing needle, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a scout's compass with a lid and glowing needle, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_13.webp",
+   "sha256": "b4ffe8c23bd115a2842a89168088542ac40e0f7a776eda2f49b5e563a26b80d4"
   },
   {
    "key": "tr_14",
    "zh": "補給鐵盒",
    "subject": "a metal supply tin box with a latch",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a metal supply tin box with a latch, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a metal supply tin box with a latch, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_14.webp",
+   "sha256": "3a71fb9d0f3008cc128e28530890a421741843366707c5f24f3dde287f835b89"
   },
   {
    "key": "tr_15",
    "zh": "裂隙樣本",
    "subject": "a sealed glass vial holding a purple rift sample",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a sealed glass vial holding a purple rift sample, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a sealed glass vial holding a purple rift sample, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_15.webp",
+   "sha256": "dbb4af438bae43ef0a03baed6820e6ccf802bf5f378e24f0b2e40e9e0a988786"
   },
   {
    "key": "tr_16",
    "zh": "防震護膝",
    "subject": "a padded shock-absorbing knee guard",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a padded shock-absorbing knee guard, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a padded shock-absorbing knee guard, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_16.webp",
+   "sha256": "c505aa3bdecb11b4c64cf9e82a1580bfc01fa8c27493d20498a173b90fe7f0d5"
   },
   {
    "key": "tr_17",
    "zh": "半成符石",
    "subject": "a half-carved rune stone with one glowing rune",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a half-carved rune stone with one glowing rune, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a half-carved rune stone with one glowing rune, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_17.webp",
+   "sha256": "6ef4e887dc15b3f3df8d5f3b0be8261e390c2d49bfd8fe9858bbdc56bf87abe7"
   },
   {
    "key": "tr_18",
    "zh": "見習偵察兵",
    "subject": "a tiny chibi trainee scout soldier with oversized binoculars",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny chibi trainee scout soldier with oversized binoculars, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny chibi trainee scout soldier with oversized binoculars, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_18.webp",
+   "sha256": "e481bc04ce8f76f8cec81f93a4dac070714cf4526b0f17a0099b41a72d4f2087"
   },
   {
    "key": "tr_19",
    "zh": "實習補給兵",
    "subject": "a tiny chibi intern supply porter carrying a big crate",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny chibi intern supply porter carrying a big crate, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny chibi intern supply porter carrying a big crate, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_19.webp",
+   "sha256": "590a16cdb2f4fe15434ce32c63c30c4a9e8291973b748be708eb3b43bf5d53f5"
   },
   {
    "key": "tr_20",
    "zh": "加班工兵",
    "subject": "a tiny tired chibi engineer with a wrench and a lamp helmet",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny tired chibi engineer with a wrench and a lamp helmet, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny tired chibi engineer with a wrench and a lamp helmet, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_20.webp",
+   "sha256": "52e66f3d32575d80f62a6327367f401723de783aba2b15b9019dca9cc12fdfae"
   },
   {
    "key": "tr_21",
    "zh": "迷路斥候",
    "subject": "a tiny chibi scout holding a map upside down, confused",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny chibi scout holding a map upside down, confused, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny chibi scout holding a map upside down, confused, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_21.webp",
+   "sha256": "8cfd5dac21b23afcf1fc38dea738db911d63287e24ee29f6f8732d941661de73"
   },
   {
    "key": "tr_22",
    "zh": "見習牧者",
    "subject": "a tiny chibi apprentice shepherd with a crook staff",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny chibi apprentice shepherd with a crook staff, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny chibi apprentice shepherd with a crook staff, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_22.webp",
+   "sha256": "049e129baebcf010f23441bbdb6ff8d7e0252e1c747b4f7798dbf2e3433f4d23"
   },
   {
    "key": "tr_23",
    "zh": "後勤學徒",
    "subject": "a tiny chibi logistics apprentice holding a clipboard and boxes",
    "kind": "item_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny chibi logistics apprentice holding a clipboard and boxes, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a tiny chibi logistics apprentice holding a clipboard and boxes, a second-hand but useful piece of adventurer gear, slightly more polished with a small cyan or gold accent.",
+   "file": "assets/art/r94b/junk/tr_23.webp",
+   "sha256": "104acb0bdbc0abcb43d119c378aa2ff440580d026e9d4a6882b09bef5cfff1c6"
   },
   {
    "key": "pn_00",
    "zh": "小貓",
    "subject": "a kitten",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a kitten, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a kitten, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_00.webp",
+   "sha256": "c6399cd6ba72ae75329357f26ede5f88da47922eb326dac6d3c82640cd6c3422"
   },
   {
    "key": "pn_01",
    "zh": "小狗",
    "subject": "a puppy",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a puppy, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a puppy, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_01.webp",
+   "sha256": "2ce741fc5058f01ee53e2f77af51087090c5269fe21eca46ad5141c140ea66bd"
   },
   {
    "key": "pn_02",
    "zh": "小龜",
    "subject": "a baby turtle",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a baby turtle, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a baby turtle, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_02.webp",
+   "sha256": "36996d98b43446bff72d0a6122c123f8aedbbfb236f2a6eb3c8ca2bf79f5ce8e"
   },
   {
    "key": "pn_03",
    "zh": "小蛙",
    "subject": "a little frog",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little frog, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little frog, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_03.webp",
+   "sha256": "846fa64f94406595a42f438c6bd59f44a3edcca56cee3f7b5e8745fb9710c348"
   },
   {
    "key": "pn_04",
    "zh": "小雞",
    "subject": "a fluffy chick",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a fluffy chick, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a fluffy chick, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_04.webp",
+   "sha256": "f8d7e241270ce8d627af3ef69374236faf913ec83f66137ab6335fe2a52ae35f"
   },
   {
    "key": "pn_05",
    "zh": "小熊",
    "subject": "a bear cub",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a bear cub, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a bear cub, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_05.webp",
+   "sha256": "01a68b60f3ad8df1e9aba8e63b96748aa93443fc7486dc5c9eb94658f6dc0321"
   },
   {
    "key": "pn_06",
    "zh": "小鳥",
    "subject": "a little round songbird",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little round songbird, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little round songbird, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_06.webp",
+   "sha256": "41ff2bcef930a5d6bb88d9c6cd768b36d3dbec26cc789710327de0ea0d521b61"
   },
   {
    "key": "pn_07",
    "zh": "小蟲",
    "subject": "a little caterpillar bug",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little caterpillar bug, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little caterpillar bug, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_07.webp",
+   "sha256": "6a137e564da3b806e2935a560175839bfdde2be2fddf39867ea91e016a642432"
   },
   {
    "key": "pn_08",
    "zh": "小狐",
    "subject": "a fox kit",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a fox kit, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a fox kit, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_08.webp",
+   "sha256": "848d71419df9fa4b638bb73a9a7d5be0fc3b0a7c118eb3e6255507eb7cea430f"
   },
   {
    "key": "pn_09",
    "zh": "小狼",
    "subject": "a wolf pup",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a wolf pup, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a wolf pup, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_09.webp",
+   "sha256": "2677bf395d397214102e6b97400e010c2097c895e065b4291b39349085c2fcaf"
   },
   {
    "key": "pn_10",
    "zh": "小兔",
    "subject": "a bunny",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a bunny, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a bunny, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_10.webp",
+   "sha256": "0475fba96997e0e37268533b86f3ad839357d9a69af98f7d633a84df05ff4b94"
   },
   {
    "key": "pn_11",
    "zh": "小蛇",
    "subject": "a little snake",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little snake, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little snake, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_11.webp",
+   "sha256": "fd3d1388055c62c600f6da6a36a7a743b2605666b9fdfd687703db102f5c78aa"
   },
   {
    "key": "pn_12",
    "zh": "小魚",
    "subject": "a little fish flopping",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little fish flopping, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little fish flopping, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_12.webp",
+   "sha256": "f40940959a57bea864f816a8285d475b3a1513740f6a4caaea097e32ce8998d7"
   },
   {
    "key": "pn_13",
    "zh": "胖鼠",
    "subject": "a chubby round mouse",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a chubby round mouse, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a chubby round mouse, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_13.webp",
+   "sha256": "7bb20f98469231b520732c60f37abbb4c96a8e26a8d3b68b9f6f0ee582f7cf13"
   },
   {
    "key": "pn_14",
    "zh": "小鴨",
    "subject": "a duckling",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a duckling, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a duckling, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_14.webp",
+   "sha256": "5bf73e69d9650172c49c174ac8285ec2c0eae10e6f98682e83894f1b5eb681ee"
   },
   {
    "key": "pn_15",
    "zh": "小羊",
    "subject": "a lamb",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a lamb, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a lamb, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_15.webp",
+   "sha256": "9a5333b05dd9fb414aea83349ce21587f378519771f87ff04286657e03f39558"
   },
   {
    "key": "pn_16",
    "zh": "小豆",
    "subject": "a little bean sprite creature (a bean with tiny face, leaf sprout on head)",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little bean sprite creature (a bean with tiny face, leaf sprout on head), full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little bean sprite creature (a bean with tiny face, leaf sprout on head), full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_16.webp",
+   "sha256": "c788b407b6d4ef49950132882c3bbdbd58f2f3966449d6388e1920a7fb8726f3"
   },
   {
    "key": "pn_17",
    "zh": "小蟹",
    "subject": "a little crab",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little crab, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a little crab, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_17.webp",
+   "sha256": "23846f5a475baff2318f1a6dd87f38fd460c0280835a287b580449a7cf7d42e6"
   },
   {
    "key": "pn_18",
    "zh": "小鹿",
    "subject": "a fawn",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a fawn, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a fawn, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_18.webp",
+   "sha256": "afd7ca43e8b6098f003b8e7dd7ba808ee6f419879691245c362b5c557da7219a"
   },
   {
    "key": "pn_19",
    "zh": "小豬",
    "subject": "a piglet",
    "kind": "pet_n",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a piglet, full body, big head, tiny body, goofy derpy lovable expression, soft colors."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a cute chibi pet: a piglet, full body, big head, tiny body, goofy derpy lovable expression, soft colors.",
+   "file": "assets/art/r94b/junk/pn_19.webp",
+   "sha256": "9c761122f9d64ee1f76ac8124e4fd1d9345fd1f5d85fb83d306253f0fa1c8352"
   },
   {
    "key": "pr_00",
    "zh": "石頭獸",
    "subject": "a little rock golem beast made of stones",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a little rock golem beast made of stones, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a little rock golem beast made of stones, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_00.webp",
+   "sha256": "8cf55c4a7ab413b93c54daf93dffdd3244f0db26bf1ee6c363a2460d6f81fffa"
   },
   {
    "key": "pr_01",
    "zh": "發條蛙",
    "subject": "a wind-up clockwork frog with a key on its back",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a wind-up clockwork frog with a key on its back, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a wind-up clockwork frog with a key on its back, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_01.webp",
+   "sha256": "4bedc2bae41ebd2fdb6087702c64b3835c36c82e7c8b94e08f380a69f151b3cb"
   },
   {
    "key": "pr_02",
    "zh": "氣球靈",
    "subject": "a balloon spirit creature floating with a string",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a balloon spirit creature floating with a string, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a balloon spirit creature floating with a string, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_02.webp",
+   "sha256": "4c94d0ee77cf9b0b559c9ab939c7b996cfb9fa10ee26979fbc3b9cb89f86cd99"
   },
   {
    "key": "pr_03",
    "zh": "紙箱貓",
    "subject": "a cat sitting inside a cardboard box",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a cat sitting inside a cardboard box, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a cat sitting inside a cardboard box, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_03.webp",
+   "sha256": "ad1b80f193666eebb23eaf72f2c3cdbfc42bd92e4061990fa00abf2ed23dfd3e"
   },
   {
    "key": "pr_04",
    "zh": "拖鞋龜",
    "subject": "a turtle whose shell is a fluffy slipper",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a turtle whose shell is a fluffy slipper, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a turtle whose shell is a fluffy slipper, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_04.webp",
+   "sha256": "40cd842a2cf25bb2f4f1145757fd9339327b30af1fda5901b5cf8727b30ff079"
   },
   {
    "key": "pr_05",
    "zh": "木頭鴨",
    "subject": "a wooden toy duck creature on little wheels",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a wooden toy duck creature on little wheels, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a wooden toy duck creature on little wheels, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_05.webp",
+   "sha256": "3bcc53ba97c98eb19978d3c75c5bfbaf062b216aef6764182843015469d0d3e1"
   },
   {
    "key": "pr_06",
    "zh": "棉花羊",
    "subject": "a sheep made of a cotton ball",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a sheep made of a cotton ball, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a sheep made of a cotton ball, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_06.webp",
+   "sha256": "e5900ffd28898587300355325b5da33bbde171496796bf30f717c478af33b5b8"
   },
   {
    "key": "pr_07",
    "zh": "茶杯熊",
    "subject": "a tiny bear sitting in a teacup",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a tiny bear sitting in a teacup, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a tiny bear sitting in a teacup, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_07.webp",
+   "sha256": "ce1dcd78759111286ef9ad2d91276c9d7dcb996ae1237bf6e4bf9d48d8f4fc60"
   },
   {
    "key": "pr_08",
    "zh": "跳跳兔",
    "subject": "a bunny bouncing on a spring",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a bunny bouncing on a spring, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a bunny bouncing on a spring, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_08.webp",
+   "sha256": "a3ffcae298ade7c9d45bce04ea94fd65fd50187cc562b270a905eb1a2cc0c3b6"
   },
   {
    "key": "pr_09",
    "zh": "燈籠魚",
    "subject": "a lantern fish with a glowing lure",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a lantern fish with a glowing lure, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a lantern fish with a glowing lure, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_09.webp",
+   "sha256": "a2ae36a2a278a12543415d14cd757574bd58f5ec0b9e400d91b3bc395eb54c80"
   },
   {
    "key": "pr_10",
    "zh": "泥巴豬",
    "subject": "a muddy pig splashing in mud",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a muddy pig splashing in mud, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a muddy pig splashing in mud, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_10.webp",
+   "sha256": "34745f719b8f00a4d8c1ae5d467b0c0e699e2db666372b678bbd7aff39036e5b"
   },
   {
    "key": "pr_11",
    "zh": "樹葉狐",
    "subject": "a fox made of leaves with a leaf tail",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a fox made of leaves with a leaf tail, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a fox made of leaves with a leaf tail, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_11.webp",
+   "sha256": "bda966f9eb90e3c136970a9dcf74d6020c5263f99adbe764b3019e081e6827fb"
   },
   {
    "key": "pr_12",
    "zh": "海綿蟹",
    "subject": "a crab with a yellow kitchen sponge body",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a crab with a yellow kitchen sponge body, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a crab with a yellow kitchen sponge body, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_12.webp",
+   "sha256": "5e532db9831fb413a70bb9c59b78303ef5d475ec3c3f049f22a821d5816ceeea"
   },
   {
    "key": "pr_13",
    "zh": "布偶狼",
    "subject": "a plush doll wolf with stitches and button eyes",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a plush doll wolf with stitches and button eyes, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a plush doll wolf with stitches and button eyes, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_13.webp",
+   "sha256": "367f03225463f71c890a9c25a14a922dedf936ef82217a5c0b93906cee6c4f08"
   },
   {
    "key": "pr_14",
    "zh": "草帽雞",
    "subject": "a chicken wearing a straw hat",
    "kind": "pet_r",
-   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a chicken wearing a straw hat, full body, big head, goofy lovable expression, slightly magical."
+   "prompt": "Game inventory icon for a fantasy chibi action RPG with painted anime key art (deep indigo, cyan rift glow, warm gold accents). Soft painterly cel shading, clean dark outline, warm rim light, bold readable silhouette that is recognizable at 48 pixels. Exactly one subject, centered, filling about 70 percent of the frame, nothing cropped. Background: perfectly flat solid pure magenta color #FF00FF everywhere, no gradient, no vignette, no cast shadow, no floor, no glow on the background. No text, no letters, no numbers, no frame, no border, no UI. Subject: a quirky chibi pet: a chicken wearing a straw hat, full body, big head, goofy lovable expression, slightly magical.",
+   "file": "assets/art/r94b/junk/pr_14.webp",
+   "sha256": "86a32f8df7041674b52e9d9051ef181c5d4a04a3bb33f4e4fc0125006e2c5835"
   }
  ]
 }

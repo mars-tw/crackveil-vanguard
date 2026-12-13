@@ -81,3 +81,14 @@ CC0 素材依法不要求署名，但本專案保留作者、來源與修改紀�
 
 - assets/ui/r9_vector/ 的 12 張 SVG 為 MUSE (Meta muse-wonder) 手寫純向量原創素材，逐檔用途與尺寸見該目錄 MANIFEST.json 與 README.md。
 - assets/ui/r10_vector/ 的 3 張 SVG 為 MUSE (Meta muse-wonder) 手寫純向量原創素材，逐檔用途與尺寸見該目錄 MANIFEST.json 與 README.md。
+
+## R95 攻擊特效素材
+
+- `assets/art/r95/attack_*.webp` 共 6 張攻擊射出物特效圖（`attack_arcane_bolt.webp`、`attack_blade_wave.webp`、`attack_boomerang.webp`、`attack_ember_grenade.webp`、`attack_homing_missile.webp` 於 2026-12-11 新增並於 2026-12-13 更新；`attack_orbit_blade.webp` 於 2026-12-13 新增），屬於本專案自製素材。
+- 產生模型：模型不明（WebP 檔案與 commit 紀錄未保留模型資訊）。完整檔名、日期、尺寸與 SHA-256 見 `assets/art/r95/manifest.json`。
+
+## R94B / R96 抽卡小廢物與寵物圖示（89 張）
+
+- `assets/art/r94b/junk/*.webp` 共 89 張抽卡小廢物與寵物圖示（`tn_00`～`tn_29`、`tr_00`～`tr_23`、`pn_00`～`pn_19`、`pr_00`～`pr_14`，皆為 128×128 RGBA WebP），屬於本專案自製素材。
+- 產生工具與模型：Agy 圖像生成工具 `generate_image`（Nano Banana；工具未回報模型 slug），原定 OpenAI `gpt-image-2` 額度用完改由 Agy 製作，再經切圖、去背與 128×128 尺寸整理產出。
+- 日期：2026-12-13（2026-12-13 完成前 58 張，2026-12-14 補齊後 31 張並全數驗收）。完整清單、提示詞與 SHA-256 見 `docs/evidence/r94b/junk_icon_manifest.json`，89 張總覽圖見 `docs/evidence/r96/junk_icons_sheet.png`。
