@@ -387,7 +387,8 @@ func next_action() -> String:
 			return "封隙中・再站 %d 秒%s" % [seal_seconds_left(), tag]
 		return "回到封隙・再站 %d 秒%s" % [seal_seconds_left(), tag]
 	if counter_timer>0:
-		var label: String="不回血・反擊增傷" if GameManager.active_starting_node=="spec_prepare" else "對陣反擊增傷"
+		# R94.3 整合：「對陣」不再用（結算改成「陣形對」），直接寫「反擊增傷」。
+		var label: String="不回血・反擊增傷" if GameManager.active_starting_node=="spec_prepare" else "反擊增傷"
 		return "%s +20%%・剩 %d 秒" % [label,ceili(counter_timer)]
 	if is_instance_valid(pressure) and pressure.started and is_instance_valid(GameManager.squad_manager) and not GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,GameManager.squad_manager.get_formation_id()):
 		return "%s・%s・%s" % [pressure.status_text(),accepted_text(),switch_hint()]
@@ -865,7 +866,8 @@ static func switch_card_for(kind: String, formation: String) -> String:
 		var counter: int = int(catalog.counter_seconds(build, kind, formation))
 		# R94.3B（B 線）：換陣後提示白話，原本「慢封 N 秒・反擊 N 秒」「快封 N 秒」；和戰鬥中「最快的陣形／較慢的陣形」同一說法。
 		# 字數和原本一樣，卡片寬度不變（卡片會推開別的字，變寬會讓戰場上的字互相讓位的結果不同）。
-		effect = effect.replace("可封隙", "較慢 %d 秒%s・增傷 %d 秒" % [seconds, source, counter])
+		# R94.3 整合：後半截「增傷」改「反擊」，和戰報「較慢陣形・反擊 N 秒」、封隙「反擊 +20%」同一個詞。
+		effect = effect.replace("可封隙", "較慢 %d 秒%s・反擊 %d 秒" % [seconds, source, counter])
 	elif catalog.PRIMARY.get(kind, "") == formation:
 		effect = effect.replace("可封隙", "最快 %d 秒" % catalog.seal_seconds("", kind, formation))
 	return "%s → %s：%s" % [NAMES[maxi(0, ORDER.find(formation))], pressure_name, effect]

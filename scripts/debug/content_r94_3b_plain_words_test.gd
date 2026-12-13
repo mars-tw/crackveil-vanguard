@@ -231,12 +231,12 @@ func _check_switch_cards() -> void:
 		for formation in ["wedge", "ring", "scatter"]:
 			var card := str(relay.switch_card_for(kind, formation))
 			_no_jargon(card, SWITCH_JARGON, "switch card %s/%s" % [kind, formation])
-	_check(str(relay.switch_card_for("front", "ring")).contains("較慢 9 秒・增傷 10 秒") and str(relay.switch_card_for("front", "wedge")).contains("最快 6 秒"), "the switch card keeps its seconds")
+	_check(str(relay.switch_card_for("front", "ring")).contains("較慢 9 秒・反擊 10 秒") and str(relay.switch_card_for("front", "wedge")).contains("最快 6 秒"), "the switch card keeps its seconds")
 	# 卡片會推開戰場上別的字：白話後字數不變，寬度和原本一樣。
 	var font_size := 18
 	for pair in [["front", "ring", "慢封 9 秒・反擊 10 秒"], ["front", "wedge", "快封 6 秒"]]:
 		var new_card := str(relay.switch_card_for(pair[0], pair[1]))
-		var old_card := new_card.replace("較慢 9 秒・增傷 10 秒", str(pair[2])).replace("最快 6 秒", str(pair[2]))
+		var old_card := new_card.replace("較慢 9 秒・反擊 10 秒", str(pair[2])).replace("最快 6 秒", str(pair[2]))
 		_check(absf(font.get_string_size(new_card, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x - font.get_string_size(old_card, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x) <= 1.0, "the switch card %s/%s is as wide as before" % [pair[0], pair[1]])
 
 

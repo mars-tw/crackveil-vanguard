@@ -61,6 +61,12 @@ const COMPACT_ICON := 44.0
 const LANDSCAPE_COMPACT_BELOW := 300.0
 # 面板最多能長到的高度（_fit_card_text 量到實際字高後，卡片放不下時面板往上下長）。
 var _panel_max_height := 0.0
+# R94.3：這次排版有沒有套用平板整頁放大（手機、桌機一定是 false）。
+var _page_zoomed := false
+# R94.3：放大後的頁面至少要有 iPad mini（744×1133）放大後的大小，三張卡才排得下。
+# 比它小的平板（折疊機 673×841 這類）放大後卡片放不下，維持原尺寸。
+const PAGE_ZOOM_MIN_SHORT := 540.0
+const PAGE_ZOOM_MIN_LONG := 820.0
 
 
 func _ready() -> void:
@@ -606,12 +612,29 @@ func _apply_responsive_layout() -> void:
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		viewport_size = Vector2(1280.0, 720.0)
 	viewport_size = MOBILE_TUNING.apply_web_canvas_scale(self, viewport_size, root)
+	# R94.3：平板整頁放大（和結算、出擊整備同一套）。iPad 上副資訊、分類、經驗那一行原本只有 12～14px；
+	# 頁面照放大前的尺寸排，再整頁放大 1.375 倍。手機、桌機倍數是 1，完全不變。
+	var page_zoom := MOBILE_TUNING.page_zoom(viewport_size)
+	var page := viewport_size / page_zoom
+	if page_zoom > 1.0 and (minf(page.x, page.y) < PAGE_ZOOM_MIN_SHORT or maxf(page.x, page.y) < PAGE_ZOOM_MIN_LONG):
+		page_zoom = 1.0
+	_page_zoomed = page_zoom > 1.0
+	if _page_zoomed:
+		viewport_size = MOBILE_TUNING.apply_page_zoom(root, viewport_size)
+	elif root.scale != Vector2.ONE:
+		root.scale = Vector2.ONE
+		root.size = viewport_size
 	var portrait := viewport_size.y > viewport_size.x
 	var mobile := MOBILE_TUNING.use_mobile_ui(viewport_size)
-	var outer_margin := 12.0 if mobile else 28.0
+	# R94.3：放大後的頁面比較小，外框留白和手機一樣用 12（畫面上約 16px），卡片才排得下。
+	var outer_margin := 12.0 if mobile or _page_zoomed else 28.0
 	# R93.2：面板放在系統安全區內（瀏海、動態島、手勢條），原本用整個畫面算，底部按鈕落在手勢條上。
 	# 邊距取「原本的外框留白」和安全區的較大值（不疊加），小手機才放得下三張卡。
 	var insets := MOBILE_TUNING.safe_insets(viewport_size)
+	if _page_zoomed:
+		# R94.3：安全區是畫面上的寬度，放大的頁面要換成放大前的單位。
+		for key in insets:
+			insets[key] = float(insets[key]) / page_zoom
 	var pad_left := maxf(outer_margin, float(insets.left))
 	var pad_right := maxf(outer_margin, float(insets.right))
 	var pad_top := maxf(outer_margin, float(insets.top))
@@ -623,10 +646,16 @@ func _apply_responsive_layout() -> void:
 	if mobile:
 		panel_height = safe_size.y - outer_margin * 2.0
 	_panel_max_height = safe_size.y - 24.0
+	if _page_zoomed:
+		# R94.3：放大後的頁面比較矮，面板往上下長時不可以超出系統安全區（原本最多長到畫面邊 12px，
+		# 放大後平板上方的狀態列會被面板蓋到）。
+		var center_y := viewport_size.y * 0.5 + safe_shift.y
+		_panel_max_height = minf(_panel_max_height, 2.0 * minf(center_y - float(insets.top), viewport_size.y - float(insets.bottom) - center_y))
 	# R93.2：直向（平板也一樣）面板高度照「三張卡＋標題列＋底部按鈕列」算，放不下原尺寸的卡時改精簡卡。
 	# 平板直拿原本面板最高 790，三張 244 高的卡只放得下兩張半，第三張要拖很細的捲軸才看得到。
 	var chrome_top := 92.0 if mobile else 94.0
-	var chrome_bottom := (20.0 if mobile else 26.0) + (52.0 if portrait and ad_take_all_button != null and ad_take_all_button.visible else 0.0)
+	# R94.3：平板直拿放大後，「三個技能全都要」放在標題列右側（_layout_take_all_button），底部不用讓出一列。
+	var chrome_bottom := (20.0 if mobile else 26.0) + (52.0 if portrait and not _page_zoomed and ad_take_all_button != null and ad_take_all_button.visible else 0.0)
 	var card_gap := 22.0 if mobile else 14.0
 	var design_card_height := 270.0 if mobile and portrait else 244.0
 	compact_cards = false
@@ -636,8 +665,12 @@ func _apply_responsive_layout() -> void:
 			panel_height = minf(needed_full, safe_size.y - 54.0)
 			if panel_height < needed_full:
 				panel_height = minf(needed_full, safe_size.y - 24.0)
+			if _page_zoomed:
+				panel_height = minf(panel_height, _panel_max_height)
 		var per_card := (panel_height - chrome_top - chrome_bottom - card_gap * 2.0) / 3.0
-		compact_cards = per_card < design_card_height
+		# R94.3：平板直拿放大後，原尺寸的卡（圖示在上）照實際字高排是 260～330 高，三張放不下，
+		# 第三張要捲動才看得到；改用精簡卡（和手機、iPad mini 直拿同一種）。
+		compact_cards = per_card < design_card_height or (_page_zoomed and not mobile)
 		if compact_cards:
 			per_card = (panel_height - chrome_top - chrome_bottom - COMPACT_CARD_GAP * 2.0) / 3.0
 			design_card_height = clampf(per_card, COMPACT_CARD_FLOOR, design_card_height)
@@ -724,6 +757,10 @@ func _layout_take_all_button(panel_width: float, panel_height: float, portrait: 
 	var bottom_pad := 20.0 if mobile else 26.0
 	if card_scroll != null:
 		card_scroll.offset_bottom = -bottom_pad
+	# R94.3：每次排版先把標題、強化次數放回置中（平板直拿放大時按鈕放標題列，可能改成靠左）。
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.offset_left = 0.0
+	progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if not ad_take_all_button.visible:
 		return
 	ad_take_all_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -742,6 +779,22 @@ func _layout_take_all_button(panel_width: float, panel_height: float, portrait: 
 		ad_take_all_button.position = Vector2(beside_title, title_label.offset_top)
 		ad_take_all_button.size = Vector2(width, height)
 		return
+	# R94.3：平板直拿放大後頁面比較矮，按鈕放標題列右側，三張卡不用讓出底部一列。
+	# 置中的標題放不下時，標題和強化次數改靠左（左邊留 20）。
+	if portrait and _page_zoomed:
+		var progress_font := progress_label.get_theme_font("font")
+		var progress_width := progress_font.get_string_size(progress_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, progress_label.get_theme_font_size("font_size")).x
+		var centered_fits := beside_title >= title_right + 12.0 and beside_title >= (panel_width + progress_width) * 0.5 + 12.0
+		var left := 20.0
+		if centered_fits or beside_title >= left + maxf(title_width, progress_width) + 12.0:
+			if not centered_fits:
+				title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				title_label.offset_left = left
+				progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				progress_label.offset_left = left
+			ad_take_all_button.position = Vector2(beside_title, title_label.offset_top)
+			ad_take_all_button.size = Vector2(width, height)
+			return
 	width = minf(maxf(width, 220.0), panel_width - 40.0)
 	ad_take_all_button.position = Vector2((panel_width - width) * 0.5, panel_height - bottom_pad - height)
 	ad_take_all_button.size = Vector2(width, height)
@@ -761,6 +814,8 @@ func _fit_card_text() -> void:
 			continue
 		if compact_cards:
 			_reflow_compact_title(button, description)
+		elif _page_zoomed:
+			_reflow_full_title(button, description)
 		# R93.2：副資訊（效果細節、連動、階段）照實際換行後的高度往上長；原本用估計的字型量，
 		# 平板橫拿常常實際多一行，最後一行被卡片下緣切掉。
 		# R94.2（手 013「射程：680／→ 710」、橫 008「燼脈聯爆／。」、橫 033「星／盾和聲。」）：說明也自己量寬度斷行。
@@ -820,6 +875,23 @@ func _reflow_compact_title(button: Button, description: Label) -> void:
 	card_title.offset_top = icon.offset_bottom + 4.0
 	card_title.offset_bottom = card_title.offset_top + full_height
 	description.offset_top = card_title.offset_bottom + 4.0
+
+
+## R94.3：平板整頁放大後橫拿的卡比較窄，長標題會換成兩行，原本標題框只留一行高，第二行壓到說明。
+## 標題框照實際行數長高，說明往下移（卡片放不下時 _fit_card_text 會讓卡片長高）。只用在放大的頁面。
+func _reflow_full_title(button: Button, description: Label) -> void:
+	var card_title := button.get_node_or_null("CardTitle") as Label
+	if card_title == null:
+		return
+	var slot := card_title.offset_bottom - card_title.offset_top
+	var font := card_title.get_theme_font("font")
+	var font_size := card_title.get_theme_font_size("font_size")
+	var width := maxf(1.0, maxf(button.size.x, button.custom_minimum_size.x) + card_title.offset_right - card_title.offset_left)
+	var needed := maxf(card_title.get_minimum_size().y, font.get_multiline_string_size(card_title.text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size).y + 4.0)
+	if needed <= slot + 1.0:
+		return
+	card_title.offset_bottom = card_title.offset_top + ceilf(needed)
+	description.offset_top = card_title.offset_bottom + 5.0
 
 
 ## R93.2：卡片量完實際字高後如果比捲動區高，面板在畫面內往上下長（最多到畫面邊 12px），

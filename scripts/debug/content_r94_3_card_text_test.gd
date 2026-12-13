@@ -3,6 +3,7 @@ extends SceneTree
 ## R94.3 第 3 項：升級卡的術語和斷行（第三次體驗試玩手 013、014、P2-9）。
 ## 1. 術語改白話：卡上不再出現「質變」「連動」「選後進化」「增幅 0／3」「強化階段」。
 ##    連動 → 同隊加成、質變 → 武器新效果、選後進化 → 武器進化、強化階段 → 強化等級。
+##    （R94.3 整合：「同隊加成」統一成「羈絆」，和結算、主選單說明、出擊整備同一個詞；句子照舊。）
 ## 2. 斷行：「名稱：數值」整組不拆（「數量：2 → 3・穿透：／3 → 4」這種不行），數字不拆，標點不放行首。
 ## 掃描所有升級卡：13 位英雄分兩隊（隊伍最多 9 人）招進來，產生升級池裡每一張卡（武器傷害、冷卻、數量、
 ## 武器新效果、進化、隊長的三張、招募），拿卡上真的會顯示的字（主文、副資訊、類別）：
@@ -150,14 +151,14 @@ func _jargon() -> void:
 			if shown.contains(word):
 				hits.append("%s: %s" % [str(card.name), word])
 		for line in str(card.secondary).split("\n"):
-			for head in ["同隊加成", "武器進化", "強化等級", "新效果等級"]:
+			for head in ["羈絆", "武器進化", "強化等級", "新效果等級"]:
 				if line.begins_with(head) and not samples.has(head):
 					samples[head] = line
 		if str(card.category) != "" and not samples.has("category:" + str(card.category)):
 			samples["category:" + str(card.category)] = str(card.name)
 	evidence["plain_samples"] = samples
 	check(hits.is_empty(), "no upgrade card shows 質變／連動／選後進化／增幅／強化階段 (%d hits: %s)" % [hits.size(), str(hits.slice(0, 6))])
-	for head in ["同隊加成", "武器進化", "強化等級", "新效果等級"]:
+	for head in ["羈絆", "武器進化", "強化等級", "新效果等級"]:
 		check(samples.has(head), "the plain wording 「%s」 shows on some card" % head)
 	check(samples.has("category:武器新效果"), "weapon-effect cards are called 武器新效果 (%s)" % str(samples.keys()))
 

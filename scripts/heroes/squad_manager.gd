@@ -1055,8 +1055,8 @@ func recompute_bonds() -> void:
 			if id == "bond_guard_echo" and formation_id == "ring":
 				effect += "・圓陣回復 1.5 HP／秒"
 			# R94.2：白話三行「連動「牧長裂約」／裂隙隊長＋裂隙牧者同隊／效果」，每行都不長，橫拿放左上也不用折行。
-			# R94.3：「連動」改「同隊加成」，和升級卡上的字一樣。
-			bond_reveal_text = "同隊加成「%s」\n%s同隊\n%s" % [definition.name, "＋".join(names), effect]
+			# R94.3：「連動」改白話；整合時統一成「羈絆」，和升級卡、結算、主選單說明同一個詞。
+			bond_reveal_text = "羈絆「%s」\n%s同隊\n%s" % [definition.name, "＋".join(names), effect]
 			bond_reveal_timer = 4.0
 			bond_flash_timer = BOND_FLASH_SECONDS
 			bond_flash_bond_id = id

@@ -59,7 +59,8 @@ func _test_cards_and_text() -> void:
 	var relay_script: GDScript = load("res://scripts/services/formation_relay.gd")
 	var secondary: String = relay_script.switch_card_for("front", "ring")
 	# R94.3B：換陣後提示白話（「慢封 9 秒・反擊 10 秒」→「較慢 9 秒・增傷 10 秒」），秒數不變。
-	_check(secondary.contains("較慢 9 秒") and secondary.contains("增傷 10 秒"), "the secondary switch card states its trade")
+	# R94.3 整合：後半截「增傷」改「反擊」，和戰報「較慢陣形・反擊 N 秒」同一個詞，秒數不變。
+	_check(secondary.contains("較慢 9 秒") and secondary.contains("反擊 10 秒"), "the secondary switch card states its trade")
 	var primary: String = relay_script.switch_card_for("front", "wedge")
 	_check(primary.contains("最快 6 秒") and not primary.contains("較慢"), "the primary switch card says it seals fast")
 	var relay: Node2D = relay_script.new()
