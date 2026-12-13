@@ -169,6 +169,7 @@ func pool_on_release() -> void:
 		trail.visible = false
 		trail.points = PackedVector2Array()
 		trail.gradient = null
+		trail.width_curve = null
 		trail.default_color = Color.TRANSPARENT
 	if trail_art != null:
 		trail_art.visible = false
@@ -281,7 +282,7 @@ func _physics_process(delta: float) -> void:
 	traveled += speed * delta
 	_tick_projectile_vfx(delta)
 	if not cosmetic_suppressed:
-		if cel_render_kind == 1:
+		if cel_render_kind == 1 or cel_render_kind == 2:
 			visual_redraw_timer -= delta
 			if visual_redraw_timer <= 0.0:
 				visual_redraw_timer += DART_GLINT_REDRAW_INTERVAL
@@ -394,10 +395,17 @@ func _apply_enemy_hit_feedback(body: Node) -> void:
 	if motion_mode == "homing":
 		EntityFactory.spawn_death_burst(global_position, Color(1.0, 0.48, 0.22), 0.82, "burst")
 		EntityFactory.spawn_death_burst(global_position, Color(0.48, 0.44, 0.38), 0.9, "smoke_ring")
-	elif source_weapon_id == "rift_shield_boomerang" and impact_sprite_path != "" and not _uses_cel_weapon():
-		# The generated impact is emitted only after the active Area2D hit succeeds;
-		# visual feedback never advances the damage timing.
-		EntityFactory.spawn_death_burst(global_position, Color.WHITE, 0.82, "r24_weapon_impact", impact_sprite_path)
+	elif source_weapon_id == "rift_shield_boomerang":
+		if impact_sprite_path != "" and not _uses_cel_weapon():
+			# The generated impact is emitted only after the active Area2D hit succeeds;
+			# visual feedback never advances the damage timing.
+			EntityFactory.spawn_death_burst(global_position, Color.WHITE, 0.82, "r24_weapon_impact", impact_sprite_path)
+		else:
+			var spark_c := Color(0.55, 0.96, 1.0) if boomerang_returning else Color(1.0, 0.86, 0.42)
+			EntityFactory.spawn_death_burst(global_position, spark_c, 0.62, "spark")
+	elif source_weapon_id == "riftline_emitter":
+		var hit_c := projectile_color.lerp(Color(0.85, 0.98, 1.0), 0.45)
+		EntityFactory.spawn_death_burst(global_position, hit_c, 0.46, "spark")
 
 
 func _play_boomerang_catch_feedback() -> void:
@@ -564,6 +572,8 @@ func _apply_sprite() -> void:
 		queue_redraw()
 		return
 	var display_sprite_path := return_sprite_path if boomerang_returning and return_sprite_path != "" else sprite_path
+	if target_group == "enemies" and display_sprite_path == "res://assets/sprites/proj_bullet.png":
+		display_sprite_path = R95_FX_ARCANE_BOLT
 	var texture: Texture2D = SPRITE_LOADER.get_texture(display_sprite_path)
 	if texture == null:
 		sprite.visible = false
@@ -571,7 +581,8 @@ func _apply_sprite() -> void:
 	sprite.visible = true
 	sprite.modulate = Color.WHITE if source_weapon_id == "rift_shield_boomerang" else _projectile_display_color()
 	var growth := _visual_growth(0.035, 0.14)
-	SPRITE_LOADER.fit_sprite(sprite, texture, radius * 4.0 * growth, sprite_scale)
+	var fit_mult := 5.6 if display_sprite_path == R95_FX_ARCANE_BOLT else 4.0
+	SPRITE_LOADER.fit_sprite(sprite, texture, radius * fit_mult * growth, sprite_scale)
 	match source_weapon_id:
 		"riftline_emitter":
 			sprite.scale.x *= 1.75
@@ -678,6 +689,20 @@ func _configure_projectile_vfx() -> void:
 			# R10: dense fights keep player trails from netting over the squad.
 			alpha *= preload("res://scripts/vfx/lightning_arc.gd").crowd_alpha_for_count(EntityFactory.get_enemy_active_count())
 		trail.default_color = Color(vfx_color.r, vfx_color.g, vfx_color.b, alpha)
+		if not enemy_projectile:
+			var t_grad := Gradient.new()
+			t_grad.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
+			t_grad.set_color(1, Color(1.0, 1.0, 1.0, 1.0))
+			t_grad.add_point(0.55, Color(1.0, 1.0, 1.0, 0.36))
+			trail.gradient = t_grad
+			var t_curve := Curve.new()
+			t_curve.add_point(Vector2(0.0, 0.08))
+			t_curve.add_point(Vector2(0.6, 0.55))
+			t_curve.add_point(Vector2(1.0, 1.0))
+			trail.width_curve = t_curve
+		else:
+			trail.gradient = null
+			trail.width_curve = null
 		var trail_time := 0.1 if source_weapon_id == "riftline_emitter" else (0.085 if source_weapon_id == "rift_seeker_missiles" else (0.072 if motion_mode == "boomerang" else 0.06))
 		var max_length := 72.0
 		if source_weapon_id == "riftline_emitter":
@@ -719,7 +744,7 @@ func _cache_cel_geometry() -> void:
 			cel_render_kind = 1
 		"rift_seeker_missiles":
 			cel_render_kind = 2
-		"rift_shield_boomerang":
+		"rift_shield_boomerang", "shadow_twinblades":
 			cel_render_kind = 3
 		"grenade_lob":
 			cel_render_kind = 4
@@ -740,7 +765,7 @@ const R95_FX_ARCANE_BOLT := "res://assets/art/r95/attack_arcane_bolt.webp"
 func _draw() -> void:
 	if not is_active or not _uses_cel_weapon():
 		return
-	if source_weapon_id == "rift_shield_boomerang":
+	if source_weapon_id == "rift_shield_boomerang" or source_weapon_id == "shadow_twinblades":
 		_draw_cel_boomerang()
 		return
 	if source_weapon_id == "grenade_lob":
@@ -754,8 +779,14 @@ func _draw() -> void:
 		return
 	var bolt_tex := SPRITE_LOADER.get_texture(R95_FX_ARCANE_BOLT)
 	if bolt_tex != null:
-		var bw := clampf(26.0 * maxf(0.85, sprite_scale), 22.0, 42.0)
+		var pulse := 1.0 + sin(head_animation_clock * 28.0) * 0.04
+		var bw := clampf(32.0 * maxf(0.88, sprite_scale), 26.0, 48.0) * pulse
 		var bh := bw * 0.62
+		var glow_tex := ART_RESOURCES.get_radial_glow()
+		if glow_tex != null:
+			draw_texture_rect(glow_tex, Rect2(-bw * 0.62, -bh * 0.85, bw * 1.35, bh * 1.7), false, Color(0.42, 0.86, 1.0, 0.24))
+		draw_line(Vector2(-bw * 0.92, 0.0), Vector2(-bw * 0.12, 0.0), Color(0.48, 0.82, 1.0, 0.34), 3.6, true)
+		draw_line(Vector2(-bw * 0.65, 0.0), Vector2(bw * 0.16, 0.0), Color(0.88, 0.98, 1.0, 0.56), 1.6, true)
 		draw_texture_rect(bolt_tex, Rect2(-bw * 0.5, -bh * 0.5, bw, bh), false, Color(1.0, 1.0, 1.0, 0.98))
 		return
 	draw_colored_polygon(dart_outline, Color(0.08, 0.035, 0.015, 0.94))
@@ -766,14 +797,30 @@ func _draw() -> void:
 
 
 func _draw_cel_blade_wave() -> void:
-	# R95: High-quality painted crescent sword-wave slash image
+	# R96: Layered painted crescent sword-wave with soft aura, motion afterimages and edge glint
 	var tex := SPRITE_LOADER.get_texture(R95_FX_BLADE_WAVE)
 	if tex != null:
-		var sz := clampf(38.0 * maxf(0.88, sprite_scale), 32.0, 62.0)
+		var pulse := 1.0 + sin(head_animation_clock * 26.0) * 0.045
+		var sz := clampf(40.0 * maxf(0.88, sprite_scale), 34.0, 64.0) * pulse
 		var tint := Color(1.0, 1.0, 1.0, 0.98)
+		var aura_c := Color(0.45, 0.88, 1.0)
 		if projectile_color.a > 0.1:
-			tint = Color(lerpf(1.0, projectile_color.r, 0.35), lerpf(1.0, projectile_color.g, 0.35), lerpf(1.0, projectile_color.b, 0.35), 0.98)
-		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, tint)
+			tint = Color(lerpf(1.0, projectile_color.r, 0.32), lerpf(1.0, projectile_color.g, 0.32), lerpf(1.0, projectile_color.b, 0.32), 0.98)
+			aura_c = aura_c.lerp(projectile_color, 0.45)
+		var glow_tex := ART_RESOURCES.get_radial_glow()
+		if glow_tex != null:
+			draw_texture_rect(glow_tex, Rect2(-sz * 0.78, -sz * 0.66, sz * 1.48, sz * 1.32), false, Color(aura_c.r, aura_c.g, aura_c.b, 0.24))
+		# Two sleek fading motion echoes trailing along -X
+		var echo2_sz := sz * 0.80
+		draw_texture_rect(tex, Rect2(-sz * 0.52 - echo2_sz * 0.5, -echo2_sz * 0.5, echo2_sz, echo2_sz), false, Color(aura_c.r, aura_c.g, aura_c.b, 0.14))
+		var echo1_sz := sz * 0.91
+		draw_texture_rect(tex, Rect2(-sz * 0.26 - echo1_sz * 0.5, -echo1_sz * 0.5, echo1_sz, echo1_sz), false, Color(tint.r, tint.g, tint.b, 0.30))
+		# Crisp main painted crescent slash with subtle forward velocity stretch
+		var w := sz * 1.06
+		draw_texture_rect(tex, Rect2(-w * 0.48, -sz * 0.5, w, sz), false, tint)
+		# Bright leading-edge energy glint
+		var glint_r := 2.4 + sin(head_animation_clock * 36.0) * 0.65
+		draw_circle(Vector2(w * 0.36, 0.0), glint_r, Color(0.92, 0.99, 1.0, 0.78))
 		return
 	var wave_r := clampf(13.5 * maxf(0.85, sprite_scale), 11.0, 26.0)
 	var c := projectile_color if projectile_color.a > 0.1 else Color(0.48, 0.92, 1.0)
@@ -820,12 +867,50 @@ func get_visual_budget_debug_state() -> Dictionary:
 	return {"cap": get_friendly_visual_cap(), "friendly_visible": active_friendly_visuals, "cosmetic_rejections": friendly_visual_rejections, "suppressed": cosmetic_suppressed, "logical_active": is_active, "physics": is_physics_processing(), "monitoring": monitoring}
 
 
+func _draw_tapered_wake(origin: Vector2, length: float, half_width: float, head_color: Color) -> void:
+	var tail_c := Color(head_color.r, head_color.g, head_color.b, 0.0)
+	var mid_c := Color(head_color.r, head_color.g, head_color.b, head_color.a * 0.45)
+	var tip := origin + Vector2(-length, 0.0)
+	var mid_top := origin + Vector2(-length * 0.35, -half_width * 0.62)
+	var mid_bot := origin + Vector2(-length * 0.35, half_width * 0.62)
+	var head_top := origin + Vector2(0.0, -half_width)
+	var head_bot := origin + Vector2(0.0, half_width)
+	draw_polygon(PackedVector2Array([tip, mid_top, mid_bot]), PackedColorArray([tail_c, mid_c, mid_c]))
+	draw_polygon(PackedVector2Array([mid_top, head_top, head_bot, mid_bot]), PackedColorArray([mid_c, head_color, head_color, mid_c]))
+
+
+func _draw_tapered_arc(arc_r: float, start_angle: float, sweep: float, max_width: float, color: Color) -> void:
+	var segs := 8
+	for i in range(segs):
+		var t0 := float(i) / float(segs)
+		var t1 := float(i + 1) / float(segs)
+		var a0 := start_angle + sweep * t0
+		var a1 := start_angle + sweep * t1
+		var p0 := Vector2(cos(a0), sin(a0)) * arc_r
+		var p1 := Vector2(cos(a1), sin(a1)) * arc_r
+		var w := maxf(0.8, max_width * t1)
+		var c := Color(color.r, color.g, color.b, color.a * t1 * t1)
+		draw_line(p0, p1, c, w, true)
+
+
 func _draw_cel_boomerang() -> void:
-	draw_set_transform(Vector2.ZERO, traveled * 0.036)
+	var spin_angle := traveled * 0.042
+	var is_shadow := source_weapon_id == "shadow_twinblades"
+	var aura_c := Color(0.74, 0.44, 1.0) if is_shadow else (Color(0.38, 0.94, 1.0) if boomerang_returning else Color(1.0, 0.84, 0.38))
+	var sz := clampf(48.0 * maxf(0.9, sprite_scale), 42.0, 68.0)
+	var glow_tex := ART_RESOURCES.get_radial_glow()
+	if glow_tex != null:
+		draw_texture_rect(glow_tex, Rect2(-sz * 0.72, -sz * 0.72, sz * 1.44, sz * 1.44), false, Color(aura_c.r, aura_c.g, aura_c.b, 0.24))
+	# Sleek tapered wake behind spinning chakram
+	_draw_tapered_wake(Vector2(-sz * 0.12, 0.0), sz * 0.88, 3.8, Color(aura_c.r, aura_c.g, aura_c.b, 0.34))
+	draw_set_transform(Vector2.ZERO, spin_angle)
+	# Dual tapered rotational motion-blur slash arcs
+	var arc_r := sz * 0.44
+	_draw_tapered_arc(arc_r, -1.05, 1.35, 3.0, Color(aura_c.r, aura_c.g, aura_c.b, 0.56))
+	_draw_tapered_arc(arc_r, PI - 1.05, 1.35, 3.0, Color(aura_c.r, aura_c.g, aura_c.b, 0.56))
 	var tex := SPRITE_LOADER.get_texture(R95_FX_BOOMERANG)
 	if tex != null:
-		var sz := clampf(48.0 * maxf(0.9, sprite_scale), 42.0, 68.0)
-		var tint := Color(0.75, 0.98, 1.0, 1.0) if boomerang_returning else Color(1.0, 0.96, 0.86, 1.0)
+		var tint := Color(0.86, 0.68, 1.0, 1.0) if is_shadow else (Color(0.78, 0.99, 1.0, 1.0) if boomerang_returning else Color(1.0, 0.97, 0.88, 1.0))
 		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, tint)
 		draw_set_transform(Vector2.ZERO)
 		return
@@ -844,8 +929,19 @@ func _draw_cel_boomerang() -> void:
 func _draw_cel_missile() -> void:
 	var tex := SPRITE_LOADER.get_texture(R95_FX_MISSILE)
 	if tex != null:
-		var w := clampf(38.0 * maxf(0.9, sprite_scale), 32.0, 56.0)
+		var flicker := 0.88 + sin(head_animation_clock * 46.0) * 0.14
+		var w := clampf(42.0 * maxf(0.9, sprite_scale), 36.0, 60.0)
 		var h := w * 0.62
+		var tail_len := w * (0.95 + 0.18 * flicker)
+		# Layered needle-tapered golden plasma exhaust plume
+		_draw_tapered_wake(Vector2(-w * 0.26, 0.0), tail_len, 4.4, Color(1.0, 0.50, 0.14, 0.42))
+		_draw_tapered_wake(Vector2(-w * 0.24, 0.0), tail_len * 0.68, 2.4, Color(1.0, 0.84, 0.34, 0.68))
+		_draw_tapered_wake(Vector2(-w * 0.22, 0.0), tail_len * 0.40, 1.2, Color(1.0, 0.98, 0.88, 0.86))
+		# Flickering thruster core flare
+		var glow_tex := ART_RESOURCES.get_radial_glow()
+		if glow_tex != null:
+			var g_sz := w * 0.68 * flicker
+			draw_texture_rect(glow_tex, Rect2(-w * 0.34 - g_sz * 0.5, -g_sz * 0.5, g_sz, g_sz), false, Color(1.0, 0.74, 0.26, 0.38))
 		draw_texture_rect(tex, Rect2(-w * 0.5, -h * 0.5, w, h), false, Color(1.0, 1.0, 1.0, 0.98))
 		return
 	var shell := PackedVector2Array([Vector2(13.0, 0.0), Vector2(1.0, -5.0), Vector2(-14.0, -5.0), Vector2(-8.0, 0.0), Vector2(-14.0, 5.0), Vector2(1.0, 5.0)])
@@ -857,15 +953,29 @@ func _draw_cel_missile() -> void:
 
 func _draw_cel_grenade() -> void:
 	var progress := clampf(traveled / maxf(1.0, lob_distance), 0.0, 1.0)
-	var lift := sin(progress * PI) * lob_arc_height
-	# The physics root still follows the ground trajectory; only the visible
-	# energy core follows the authored lob, keeping the landing area exact.
-	draw_set_transform(Vector2(0.0, 0.0), 0.0, Vector2(1.3, 0.45))
-	draw_circle(Vector2.ZERO, 6.0, Color(0.02, 0.025, 0.025, 0.45))
-	draw_set_transform(Vector2(0.0, -lift).rotated(-rotation))
+	var arc_factor := sin(progress * PI)
+	var lift := arc_factor * lob_arc_height
+	# Dynamic ground shadow shrinks & softens as the ember orb climbs higher
+	var shadow_scale := 1.0 - arc_factor * 0.36
+	var shadow_alpha := 0.44 - arc_factor * 0.16
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.35 * shadow_scale, 0.48 * shadow_scale))
+	draw_circle(Vector2.ZERO, 7.2, Color(0.02, 0.02, 0.025, shadow_alpha))
+	if progress > 0.72:
+		var warn_a := (progress - 0.72) / 0.28 * 0.35
+		draw_arc(Vector2.ZERO, 9.5, 0.0, TAU, 16, Color(1.0, 0.48, 0.14, warn_a), 1.6, true)
+	draw_set_transform(Vector2.ZERO)
+	var local_lift := Vector2(0.0, -lift).rotated(-rotation)
+	# Sleek tapered ember trail behind the airborne orb
+	_draw_tapered_wake(local_lift, 26.0, 4.2, Color(1.0, 0.46, 0.12, 0.38))
+	_draw_tapered_wake(local_lift, 15.0, 2.0, Color(1.0, 0.86, 0.42, 0.60))
+	draw_set_transform(local_lift, traveled * 0.024)
 	var tex := SPRITE_LOADER.get_texture(R95_FX_GRENADE)
 	if tex != null:
-		var sz := clampf(30.0 * maxf(0.9, sprite_scale), 26.0, 44.0)
+		var pulse := 1.0 + sin(head_animation_clock * 22.0) * 0.05
+		var sz := clampf(36.0 * maxf(0.9, sprite_scale), 30.0, 50.0) * pulse
+		var glow_tex := ART_RESOURCES.get_radial_glow()
+		if glow_tex != null:
+			draw_texture_rect(glow_tex, Rect2(-sz * 0.75, -sz * 0.75, sz * 1.5, sz * 1.5), false, Color(1.0, 0.54, 0.16, 0.34))
 		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, Color(1.0, 1.0, 1.0, 0.98))
 		draw_set_transform(Vector2.ZERO)
 		return

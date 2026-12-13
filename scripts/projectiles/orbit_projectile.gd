@@ -278,7 +278,9 @@ func _apply_sprite() -> void:
 		trail.points = PackedVector2Array()
 		queue_redraw()
 		return
-	var sprite_path: String = str(stats.get("orbit_sprite_path", "res://assets/sprites/proj_blade.png"))
+	var sprite_path: String = str(stats.get("orbit_sprite_path", R96_FX_ORBIT_BLADE))
+	if sprite_path == "" or sprite_path == "res://assets/sprites/proj_blade.png":
+		sprite_path = R96_FX_ORBIT_BLADE
 	var alternate_path := str(stats.get("orbit_alternate_sprite_path", ""))
 	if alternate_path != "" and orbit_index % 2 == 1:
 		sprite_path = alternate_path
@@ -325,12 +327,41 @@ func _apply_sprite() -> void:
 		])
 
 
+const R96_FX_ORBIT_BLADE := "res://assets/art/r95/attack_orbit_blade.webp"
+
+
 func _uses_captain_cel_blade() -> bool:
 	return owner_player != null and is_instance_valid(owner_player) and str(owner_player.get("hero_id")) == "rift_captain"
 
 
 func _draw() -> void:
 	if not is_active or not _uses_captain_cel_blade():
+		return
+	var tex := SPRITE_LOADER.get_texture(R96_FX_ORBIT_BLADE)
+	if tex != null:
+		var r_scale := clampf(float(stats.get("projectile_radius", 8.0)) / 8.0, 0.85, 1.6)
+		var bw := 46.0 * r_scale
+		var bh := bw * 0.5
+		var hit_ratio := clampf(hit_flash_timer / 0.09, 0.0, 1.0)
+		var aura_c := Color(0.45, 0.92, 1.0).lerp(Color(1.0, 0.86, 0.42), hit_ratio)
+		var glow_tex := ART_RESOURCES.get_radial_glow()
+		if glow_tex != null:
+			draw_texture_rect(glow_tex, Rect2(-bw * 0.62, -bh * 0.9, bw * 1.24, bh * 1.8), false, Color(aura_c.r, aura_c.g, aura_c.b, 0.24 + hit_ratio * 0.26))
+		# Smooth tapered orbital energy wake behind the saber
+		var wake_tip := Vector2(-bw * 0.96, -bh * 0.24)
+		var wake_head_top := Vector2(-bw * 0.16, -bh * 0.14)
+		var wake_head_bot := Vector2(-bw * 0.16, bh * 0.10)
+		var wake_tail_c := Color(aura_c.r, aura_c.g, aura_c.b, 0.0)
+		var wake_head_c := Color(aura_c.r, aura_c.g, aura_c.b, 0.44)
+		draw_polygon(PackedVector2Array([wake_tip, wake_head_top, wake_head_bot]), PackedColorArray([wake_tail_c, wake_head_c, wake_head_c]))
+		var core_tip := Vector2(-bw * 0.68, -bh * 0.14)
+		var core_top := Vector2(-bw * 0.12, -bh * 0.05)
+		var core_bot := Vector2(-bw * 0.12, bh * 0.04)
+		var core_tail_c := Color(0.92, 0.99, 1.0, 0.0)
+		var core_head_c := Color(0.92, 0.99, 1.0, 0.62)
+		draw_polygon(PackedVector2Array([core_tip, core_top, core_bot]), PackedColorArray([core_tail_c, core_head_c, core_head_c]))
+		var tint := Color(1.0, 1.0, 1.0, 0.98).lerp(Color(1.0, 0.94, 0.68, 1.0), hit_ratio)
+		draw_texture_rect(tex, Rect2(-bw * 0.5, -bh * 0.5, bw, bh), false, tint)
 		return
 	var blade := PackedVector2Array([Vector2(19.0, -1.0), Vector2(7.0, -5.0), Vector2(-10.0, -3.0), Vector2(-15.0, 3.0), Vector2(0.0, 2.0), Vector2(13.0, 4.0)])
 	var outline := PackedVector2Array([Vector2(21.0, -1.0), Vector2(8.0, -6.5), Vector2(-11.0, -4.5), Vector2(-18.0, 4.0), Vector2(0.0, 3.5), Vector2(14.0, 5.5)])
