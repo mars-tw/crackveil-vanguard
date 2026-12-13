@@ -16,7 +16,8 @@ func _initialize() -> void:
 	var result_script: GDScript = load("res://scripts/ui/r4_result_screen.gd")
 	var line: String = result_script.formation_read_line({"pressure_seconds": 60.0, "matched_seconds": 52.4, "wrong": 1, "fast_seals": 3, "slow_seals": 0})
 	# R52: 封隙 replaces 封合 on the result line.
-	_check(line == "攻勢中對陣 87%・錯陣反噬 1 次\n封隙：快封 3・慢封 0・隊員協同 52 秒", "the result reports how long the members fought with synergy")
+	# R94.3B：白話（「隊員協同 N 秒」→「隊員增傷 N 秒」，和戰鬥中「陣形正確・隊員增傷」同一說法），秒數不變。
+	_check(line == "來襲時陣形對 87%・陣形不對扣血 1 次\n封隙：最快陣形 3 道・較慢 0 道・隊員增傷 52 秒", "the result reports how long the members fought with synergy")
 	var catalog: GDScript = load("res://scripts/services/starting_build_catalog.gd")
 	var gunner: Dictionary = catalog.node("crew_gunner")
 	var escort: Dictionary = catalog.node("spec_escort")

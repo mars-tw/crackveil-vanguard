@@ -55,13 +55,14 @@ func _ready() -> void:
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.02, 0.03, 0.08, 0.92)
+	# R94.3B：外圍暗幕加深（0.92 → 0.96），底下村莊看板的字幾乎看不到；對話框完全不透明。
+	bg.color = Color(0.02, 0.03, 0.08, 0.96)
 	_root_ctrl.add_child(bg)
 
 	_panel = PanelContainer.new()
 	_panel.name = "StoryDialoguePanel"
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.06, 0.11, 0.20, 0.97)
+	st.bg_color = Color(0.06, 0.11, 0.20, 1.0)
 	st.border_color = Color("ffcf5c")
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(12)

@@ -410,7 +410,8 @@ func refresh() -> void:
 	walk_btn.pressed.connect(func():
 		var v_ov := preload("res://scripts/ui/village_sidescroll_overlay.gd")
 		v_ov.present(get_tree(), _on_sidescroll_feature_from_hub))
-	var tot_claim := int(badges.get("total_claimable", 0))
+	# R94.3B：數字只算按下去真的會領到的（原本連登入禮、突破、升階也算，按了卻沒領到）。
+	var tot_claim := MetaProgress.claim_all_ready_count()
 	var claim_all_btn := _button("一鍵全領(%d)" % tot_claim if tot_claim > 0 else "無待領", 38.0)
 	claim_all_btn.name = "ClaimAllRewards"
 	claim_all_btn.disabled = tot_claim <= 0
@@ -638,24 +639,49 @@ func _build_village_station(vprog: Dictionary) -> void:
 		add_child(guide)
 
 		# Daily 7-day check-in right in the village square
+		# R94.3B：每天只有一個領獎入口。新手 7 天登入禮還沒領完時，這張卡就是登入禮（同一份，按下去領當天的）；
+		# 7 天領完後才換成村莊每日簽到。
 		var checkin_card := _card(Color("8ae0b2"))
 		checkin_card.name = "DailyCheckinCard"
 		var cbox := VBoxContainer.new()
 		cbox.add_theme_constant_override("separation", 5)
 		checkin_card.add_child(cbox)
-		var next_day := DAILY.next_day_index(MetaProgress.daily_streak)
-		var today_rew := DAILY.day_reward(next_day)
-		var can_claim := MetaProgress.can_claim_daily_checkin()
-		cbox.add_child(_text("村莊每日簽到（第 %d 日・%s：殘響 +%d・券 +%d・核心 +%d）" % [next_day, str(today_rew.name), int(today_rew.shards), int(today_rew.tickets), int(today_rew.cores)], 13, Color("ffe38a")))
-		var checkin_btn := _button("領取今日簽到獎勵" if can_claim else "今日已簽到（明日繼續）", 40.0)
-		checkin_btn.name = "ClaimDailyCheckin"
-		checkin_btn.disabled = not can_claim
-		checkin_btn.pressed.connect(func():
-			var res := MetaProgress.claim_daily_checkin()
-			if bool(res.get("ok", false)):
-				last_action_note = "簽到成功：殘響 +%d・券 +%d・核心 +%d" % [int(res.shards), int(res.tickets), int(res.cores)]
-			refresh())
-		cbox.add_child(checkin_btn)
+		if MetaProgress.daily_checkin_paused_for_newbie():
+			var gift_st: Dictionary = MetaProgress.login_gift_status()
+			var gift_rew: Dictionary = gift_st.reward
+			cbox.add_child(_text("每日領獎・新手登入禮（%d／7 天）" % int(gift_st.claimed_days), 13, Color("ffe38a")))
+			cbox.add_child(_text("新手期間每天在這裡領一次；7 天領完後改成村莊每日簽到。", 12, Color("c9dceb")))
+			var gift_text := LOGIN_GIFT_BOARD.status_text(gift_st).get_slice("。", 0)
+			if bool(gift_st.claimable):
+				# 和抽卡頁的登入禮小卡同一句。
+				gift_text = "領取第 %d 天：契約券 ×%d" % [int(gift_st.next_day), int(gift_rew.tickets)]
+			elif bool(gift_st.complete):
+				gift_text = "7 天都領完了，明天開始村莊每日簽到"
+			var gift_btn := _button(gift_text, 40.0)
+			gift_btn.name = "ClaimDailyCheckin"
+			gift_btn.set_meta("daily_entry", "login_gift")
+			gift_btn.disabled = not bool(gift_st.claimable)
+			gift_btn.pressed.connect(func():
+				var res: Dictionary = LOGIN_GIFT_BOARD.claim_and_present(get_tree())
+				if bool(res.get("ok", false)):
+					last_action_note = "新手登入禮第 %d 天：契約券 +%d、殘響 +%d、鍛造核心 +%d。" % [int(res.day), int(res.tickets), int(res.shards), int(res.cores)]
+				refresh())
+			cbox.add_child(gift_btn)
+		else:
+			var next_day := DAILY.next_day_index(MetaProgress.daily_streak)
+			var today_rew := DAILY.day_reward(next_day)
+			var can_claim := MetaProgress.can_claim_daily_checkin()
+			cbox.add_child(_text("村莊每日簽到（第 %d 日・%s：殘響 +%d・券 +%d・核心 +%d）" % [next_day, str(today_rew.name), int(today_rew.shards), int(today_rew.tickets), int(today_rew.cores)], 13, Color("ffe38a")))
+			var checkin_btn := _button("領取今日簽到獎勵" if can_claim else "今日已簽到（明日繼續）", 40.0)
+			checkin_btn.name = "ClaimDailyCheckin"
+			checkin_btn.set_meta("daily_entry", "village_checkin")
+			checkin_btn.disabled = not can_claim
+			checkin_btn.pressed.connect(func():
+				var res := MetaProgress.claim_daily_checkin()
+				if bool(res.get("ok", false)):
+					last_action_note = "簽到成功：殘響 +%d・券 +%d・核心 +%d" % [int(res.shards), int(res.tickets), int(res.cores)]
+				refresh())
+			cbox.add_child(checkin_btn)
 		add_child(checkin_card)
 
 		var eb_card := _card(Color("ffcf5c"))

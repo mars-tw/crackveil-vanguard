@@ -118,7 +118,8 @@ func _test_duplicate_elite_names() -> void:
 
 func _test_formation_read() -> void:
 	var result_script: GDScript = load("res://scripts/ui/r4_result_screen.gd")
-	_check(result_script.formation_read_line({"pressure_seconds": 40.0, "matched_seconds": 30.0, "wrong": 1}) == "攻勢中對陣 75%・錯陣反噬 1 次", "result states the real share of attack-wave time in an accepted formation")
+	# R94.3B：結算改白話（「攻勢中對陣／錯陣反噬」→「來襲時陣形對／陣形不對扣血」），數字與規則不變。
+	_check(result_script.formation_read_line({"pressure_seconds": 40.0, "matched_seconds": 30.0, "wrong": 1}) == "來襲時陣形對 75%・陣形不對扣血 1 次", "result states the real share of attack-wave time in an accepted formation")
 	_check(result_script.formation_read_line({}) == "", "runs without attack waves show no formation line")
 	var relay_src := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")
 	_check(relay_src.contains("pressure_seconds += maxf(0.0, delta)") and relay_src.contains("matched_seconds += maxf(0.0, delta)"), "the share comes from real attack-wave timers")

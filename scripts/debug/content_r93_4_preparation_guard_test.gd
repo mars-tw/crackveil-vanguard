@@ -79,7 +79,8 @@ func _check_preparation(view_def: Dictionary) -> void:
 	preparation.open()
 	await _frames(2)
 	_check(controls.action.text == "選用編成" and not controls.action.disabled, "%s: 編成 page shows an active 選用編成 (%s)" % [name, controls.action.text])
-	_check(controls.clear.text == "卸下節點", "%s: 編成 page shows 卸下節點 (%s)" % [name, controls.clear.text])
+	# R94.3B：「卸下節點」改白話「卸下加成」。
+	_check(controls.clear.text == "卸下加成", "%s: 編成 page shows 卸下加成 (%s)" % [name, controls.clear.text])
 	await _mash(view, [_rect(controls.action).get_center(), _rect(controls.clear).get_center(), _rect(controls.launch).get_center()])
 	_check(_snapshot() == before, "%s: mashing 選用編成／卸下節點 right after opening changes nothing (%s -> %s)" % [name, str(before), str(_snapshot())])
 	_check(saves[0] == 0, "%s: mashing right after opening does not save (%d)" % [name, saves[0]])

@@ -17,8 +17,9 @@ const TUTORIAL_QUESTS: Array[Dictionary] = [
 		"name": "新手教學 1：領第 1 天登入禮",
 		"metric": "newbie_pack",
 		"target": 1,
-		"shards": 300,
-		"tickets": 10,
+		# R94.3B：原本再送 10 張券（領了登入禮又多一份登入禮），改送殘響；新手期的券由 7 天登入禮發。
+		"shards": 600,
+		"tickets": 0,
 		"cores": 2,
 		"desc": "到主選單上方的「新手登入禮」領第 1 天的禮物。",
 	},
@@ -28,8 +29,9 @@ const TUTORIAL_QUESTS: Array[Dictionary] = [
 		"name": "新手教學 2：進行 10 次裂隙祈願",
 		"metric": "gacha_pulls",
 		"target": 10,
-		"shards": 500,
-		"tickets": 10,
+		# R94.3B：同上，10 張券改成殘響 +300（第 1 天一鍵全領原本有 20 張是這兩項）。
+		"shards": 800,
+		"tickets": 0,
 		"cores": 5,
 		"desc": "前往「祈願套裝」分頁完成 10 次抽卡（每 5 抽必 SR+、15 抽必 SSR）。",
 	},

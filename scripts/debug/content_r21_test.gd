@@ -12,7 +12,8 @@ func _initialize() -> void:
 	var result_script: GDScript = load("res://scripts/ui/r4_result_screen.gd")
 	var line: String = result_script.formation_read_line({"pressure_seconds": 60.0, "matched_seconds": 52.4, "wrong": 0, "fast_seals": 3, "slow_seals": 0, "synergy_damage": 4321.4})
 	# R52: 封隙 and 回血 replace 封合 and 整補.
-	_check(line == "攻勢中對陣 87%・錯陣反噬 0 次\n封隙：快封 3・慢封 0・隊員協同 52 秒（多打 4321 HP）", "the result states the extra damage the synergy dealt")
+	# R94.3B：白話（「（多打 N HP）」→「，多打 N 傷害」），數字不變。
+	_check(line == "來襲時陣形對 87%・陣形不對扣血 0 次\n封隙：最快陣形 3 道・較慢 0 道・隊員增傷 52 秒，多打 4321 傷害", "the result states the extra damage the synergy dealt")
 	_check(not result_script.formation_read_line({"pressure_seconds": 60.0, "matched_seconds": 30.0, "wrong": 0, "fast_seals": 1, "slow_seals": 0}).contains("多打"), "runs without measured synergy damage do not claim any")
 	_check(relay_src.contains("\"下一道 \" if seal_flash_time < SEAL_FLASH_SECONDS else \"\""), "right after a seal the next wave's line is labelled as the next one")
 	var catalog: GDScript = load("res://scripts/services/starting_build_catalog.gd")

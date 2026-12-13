@@ -114,7 +114,8 @@ func _ready() -> void:
 	tap_guard.watch=root
 	add_child(tap_guard)
 	var dim:=ColorRect.new()
-	dim.color=Color(0.01,0.02,0.04,0.90)
+	# R94.3B：面板外的暗幕從 0.90 加深到 0.96，底下戰場 HUD 的字幾乎看不到；第三次試玩平 043 面板上方還看得到快選小卡。
+	dim.color=Color(0.01,0.02,0.04,0.96)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	panel=Panel.new()
@@ -334,7 +335,7 @@ func _page_count() -> int:
 
 
 func _per_page() -> int:
-	var view:=MobileTuning.ui_layout_size(get_viewport().get_visible_rect().size)
+	var view:=MobileTuning.page_layout_size(get_viewport().get_visible_rect().size)
 	if portrait_single_card and view.y>view.x:return 1
 	if view.y>view.x and view.y<640:return 1
 	if view.x<=900 and view.y<=430 and int(PlayerSettings.get("ui_scale_index"))>=2:return 1
@@ -493,7 +494,7 @@ func _refresh() -> void:
 	var outcome: String=victory_outcome(displayed_summary,str(displayed_summary.get("boss_name",GameManager.STAGE_CATALOG.get_stage(GameManager.selected_stage_id).get("boss_name","守門者")))) if victory else defeat_cause(displayed_summary)
 	var echo: Dictionary=displayed_summary.get("echo_progress",MetaProgress.get_progress_summary())
 	var goal: Dictionary=echo.get("next_goal",MetaProgress.get_next_progress_goal())
-	summary_label.text="%s｜%s\n%s・%s\n擊殺 %d・存活 %d/%d\n羈絆收益（全隊加成）回%d／減%d HP\n殘響 +%d・現有 %d\n下一步 %s・%s" % [CATALOG.TEAMS.get(team,CATALOG.TEAMS.legacy).name,node.get("name","未裝節點"),outcome,GameManager.format_time(float(displayed_summary.get("elapsed_time",0))),displayed_summary.get("kills",0),displayed_summary.get("squad_alive",0),displayed_summary.get("squad_total",rows.size()),bond.get("healing",0),bond.get("prevented",0),displayed_summary.get("echo_shards_earned",0),echo.get("shards",MetaProgress.shards),goal.get("name","強化完成"),("還差 %d" % int(goal.get("remaining",0))) if int(goal.get("remaining",0))>0 else ("可在整備兌換" if goal.get("kind","")=="spendable" else "已達成")]
+	summary_label.text="%s｜%s\n%s・%s\n擊殺 %d・存活 %d/%d\n羈絆收益（全隊加成）回%d／減%d HP\n殘響 +%d・現有 %d\n下一步 %s・%s" % [CATALOG.TEAMS.get(team,CATALOG.TEAMS.legacy).name,node.get("name","沒帶開局加成"),outcome,GameManager.format_time(float(displayed_summary.get("elapsed_time",0))),displayed_summary.get("kills",0),displayed_summary.get("squad_alive",0),displayed_summary.get("squad_total",rows.size()),bond.get("healing",0),bond.get("prevented",0),displayed_summary.get("echo_shards_earned",0),echo.get("shards",MetaProgress.shards),goal.get("name","強化完成"),("還差 %d" % int(goal.get("remaining",0))) if int(goal.get("remaining",0))>0 else ("可在整備兌換" if goal.get("kind","")=="spendable" else "已達成")]
 	if int(bond.get("healing",0)) == 0 and int(bond.get("prevented",0)) == 0:
 		summary_label.text = summary_label.text.replace("羈絆收益（全隊加成）回0／減0 HP", summary_bond_line())
 	var expedition: Dictionary = displayed_summary.get("expedition_result", {})
@@ -704,8 +705,9 @@ func _defeat_advice(seal: Dictionary) -> String:
 	# a run that held an accepted formation reads "陣形對了" instead of "需散兵，當時散兵".
 	var accepted: Array = seal.get("accepted", [seal.get("required","")])
 	var held_ok := accepted.has(str(seal.get("formation","")))
-	if int(seal.get("wrong",0))>0 and not held_ok:return "下次：倒在第 %d 道時需%s、當時%s，錯陣反噬 %d 次；先看危險區上的陣形圖示" % [mini(step+1,3),need,held,int(seal.get("wrong",0))]
-	if int(seal.get("wrong",0))>0:return "下次：倒在第 %d 道時%s陣形對了，但先前錯陣反噬 %d 次；攻擊空檔帶兩名隊友站進封隙" % [mini(step+1,3),held,int(seal.get("wrong",0))]
+	# R94.3B：白話（原本「錯陣反噬 N 次」）。
+	if int(seal.get("wrong",0))>0 and not held_ok:return "下次：倒在第 %d 道時需%s、當時%s，陣形不對扣血 %d 次；先看危險區上的陣形圖示" % [mini(step+1,3),need,held,int(seal.get("wrong",0))]
+	if int(seal.get("wrong",0))>0:return "下次：倒在第 %d 道時%s陣形對了，但之前陣形不對扣血 %d 次；攻擊空檔帶兩名隊友站進封隙" % [mini(step+1,3),held,int(seal.get("wrong",0))]
 	return "下次：倒在第 %d 道・封隙 %d/3，攻擊空檔帶兩名隊友站進封隙" % [mini(step+1,3),step]
 
 # R13: how well the squad read the attack waves this run, from real timers:
@@ -716,17 +718,20 @@ static func formation_read_line(seal: Dictionary) -> String:
 	if total < 10.0:
 		return ""
 	var share := roundi(100.0 * clampf(float(seal.get("matched_seconds", 0.0)) / total, 0.0, 1.0))
-	var line := "攻勢中對陣 %d%%・錯陣反噬 %d 次" % [share, int(seal.get("wrong", 0))]
+	# R94.3B：白話，原本「攻勢中對陣 N%・錯陣反噬 N 次」，第三次試玩 P2-9 看不懂。
+	var line := "來襲時陣形對 %d%%・陣形不對扣血 %d 次" % [share, int(seal.get("wrong", 0))]
 	# R15: which answer each seal used, fast (primary) or slow (secondary).
 	var fast := int(seal.get("fast_seals", 0))
 	var slow := int(seal.get("slow_seals", 0))
 	if fast + slow > 0:
-		line += "\n封隙：快封 %d・慢封 %d" % [fast, slow]
+		# R94.3B：白話，原本「快封 N・慢封 N」；和戰鬥中「最快的陣形／較慢的陣形」同一套說法。
+		line += "\n封隙：最快陣形 %d 道・較慢 %d 道" % [fast, slow]
 		# R20: how long the members fought with the formation synergy bonus.
-		line += "・隊員協同 %d 秒" % roundi(float(seal.get("matched_seconds", 0.0)))
+		# R94.3B：白話，原本「隊員協同 N 秒」；和戰鬥中「陣形正確・隊員增傷」同一個說法。
+		line += "・隊員增傷 %d 秒" % roundi(float(seal.get("matched_seconds", 0.0)))
 		# R21: and how much damage the synergy actually added.
 		if float(seal.get("synergy_damage", 0.0)) >= 1.0:
-			line += "（多打 %d HP）" % roundi(float(seal.get("synergy_damage", 0.0)))
+			line += "，多打 %d 傷害" % roundi(float(seal.get("synergy_damage", 0.0)))
 	return line
 
 # R51: the endless result's reach and kill lines. Kills split into the
@@ -750,7 +755,7 @@ static func campaign_segment_line(seal: Dictionary) -> String:
 		var waves := int(seal.get("waves", 0))
 		if waves <= 0:
 			return ""
-		return "關卡段：封隙攻勢處理成功 %d/%d 次・錯陣 %d 次" % [clampi(int(seal.get("waves_ok", 0)), 0, waves), waves, int(seal.get("wrong", 0))]
+		return "關卡段：封隙攻勢處理成功 %d/%d 次・陣形不對 %d 次" % [clampi(int(seal.get("waves_ok", 0)), 0, waves), waves, int(seal.get("wrong", 0))]
 	# A summary without wave counts keeps the time share, labelled.
 	var line := formation_read_line(seal)
 	return ("關卡段：" + line.get_slice("\n", 0)) if line != "" else ""
@@ -822,10 +827,11 @@ static func victory_outcome(summary: Dictionary, boss_name: String) -> String:
 static func victory_badges(summary: Dictionary) -> String:
 	var seal: Dictionary = summary.get("seal_state", {})
 	var out := PackedStringArray()
+	# R94.3B：白話（原本「零錯陣」「三道全快封」）。
 	if not seal.is_empty() and int(seal.get("wrong", 0)) == 0:
-		out.append("零錯陣")
+		out.append("陣形全對")
 	if int(seal.get("fast_seals", 0)) >= 3 and int(seal.get("slow_seals", 0)) == 0:
-		out.append("三道全快封")
+		out.append("三道都用最快陣形")
 	if int(summary.get("squad_total", 0)) > 0 and int(summary.get("squad_alive", 0)) >= int(summary.get("squad_total", 0)):
 		out.append("全員生還")
 	# R34: a hazard is a feat only when the squad beat it at least once.
@@ -921,12 +927,13 @@ static func catch_up_line(seal: Dictionary) -> String:
 	return "隊員傷害加成最高 ×%.1f・多打 %d HP" % [peak, roundi(added)]
 
 func _measured_gain(node: Dictionary,measured: Dictionary) -> String:
-	if node.is_empty():return "未裝起始節點・本局無節點增益"
-	if bool(node.get("campaign_only",false)) and str(displayed_summary.get("starting_mode",GameManager.run_mode))=="endless":return "封隙專用・無盡不再觸發，適用代價已停用"
+	# R94.3B：白話（原本「未裝起始節點・本局無節點增益」等；起始節點在整備頁改叫「開局加成」）。
+	if node.is_empty():return "這局沒帶開局加成（在出擊整備選）"
+	if bool(node.get("campaign_only",false)) and str(displayed_summary.get("starting_mode",GameManager.run_mode))=="endless":return "只在封隙關卡有效，無盡不再觸發（代價也停用）"
 	var key: String={"crew_singer":"hymn_casts","bond_harmony":"healing","bond_rail":"moving_hits","bond_relay":"relay_blasts","spec_shield":"shield_damage","spec_escort":"alternative_hold","spec_step":"step_seconds","spec_prepare":"counter_hits"}.get(node.id,"")
 	if key!="":
 		var amount: float=float(measured.get(key,0))
-		if amount<=0:return "%s：本局未觸發額外增益" % node.name
+		if amount<=0:return "%s：這局未觸發" % node.name
 		return {"crew_singer":"療唱施放 %d 次","bond_harmony":"護圈額外回復 %d HP","bond_rail":"機動命中 %d 次","bond_relay":"延後範圍爆炸 %d 次","spec_shield":"實際破盾增傷 %d HP","spec_escort":"圓陣實際封正面封隙 %.1f 秒","spec_step":"借步實際移動 %.1f 秒","spec_prepare":"延長反擊命中 %d 次"}[node.id] % amount
 	if node.id=="spec_collect":return "散兵拾取 +35%%（選散兵時生效）\n散兵實際封包抄封隙 %.1f 秒" % float(measured.get("alternative_hold",0))
 	if node.id=="bond_construct":return "裂傀壽命 +40% 已生效・編隊上限 8 人"
@@ -939,8 +946,8 @@ func _measured_gain(node: Dictionary,measured: Dictionary) -> String:
 		for row in rows:
 			if str(row.get("id","")) in ids and str(row.get("id",""))!="rift_captain":
 				damage+=float(row.get("damage",0));healing+=float(row.get("healing",0));prevented+=float(row.get("prevented",0))
-		return "節點先發實績：傷害 %d HP\n回復 %d HP／減傷 %d HP（含羈絆）" % [damage,healing,prevented]
-	return "節點已裝備・隊員表現見輸出／支援分頁"
+		return "加成指定的先發隊員：傷害 %d HP\n回復 %d HP／減傷 %d HP（含羈絆）" % [damage,healing,prevented]
+	return "開局加成已帶上・隊員表現看「輸出」「支援」分頁"
 
 func _apply_responsive_layout() -> void:
 	if not is_instance_valid(panel):return
@@ -948,6 +955,8 @@ func _apply_responsive_layout() -> void:
 		_refresh()
 		return
 	var view:=MobileTuning.apply_web_canvas_scale(self,get_viewport().get_visible_rect().size,root)
+	# R94.3B：平板整頁放大，字原本只有 12～14px；頁面照放大前的尺寸排。
+	view=MobileTuning.apply_page_zoom(root,view)
 	var moved_before:=[gain_moved,key_moved,progress_in_records,detail_card_room]
 	# R51: a tall phone gives the page up to 760 px (it was 620 with ~110 px of
 	# empty dim above and below), so the gold lines keep 11 px and stay on it.

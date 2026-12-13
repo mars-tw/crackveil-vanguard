@@ -341,6 +341,9 @@ jobs:
           CV_QA_PROFILE=content_r94_3_coach_pause "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_3_coach_pause_test.gd
           CV_QA_PROFILE=content_r94_3_level_interval "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_3_level_interval_test.gd
           CV_QA_PROFILE=content_r94_3_short_phone "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_3_short_phone_test.gd
+          CV_QA_PROFILE=content_r94_3b_daily_rewards "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_3b_daily_rewards_test.gd
+          CV_QA_PROFILE=content_r94_3b_tablet_text "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_3b_tablet_text_test.gd
+          CV_QA_PROFILE=content_r94_3b_plain_words "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_3b_plain_words_test.gd
 
       - name: Inject build date
         shell: bash

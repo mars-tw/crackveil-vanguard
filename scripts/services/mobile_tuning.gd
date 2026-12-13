@@ -163,6 +163,40 @@ static func apply_web_canvas_scale(layer: CanvasLayer, viewport_size: Vector2, r
 	return layout_size
 
 
+## R94.3B：平板整頁放大。結算、出擊整備這類寫死尺寸的頁面，在平板上照字排出來只有 12～14px
+## （面板最大 920 寬，iPad 上只佔中間一塊）。平板時把頁面當成小一號的畫面來排，再整頁放大這個倍數：
+## 字、按鈕、面板一起變大（12px 變 16.5px，11px 變 15.1px），排版關係不變。手機與桌機是 1。
+const TABLET_PAGE_ZOOM := 1.375
+
+
+static func page_zoom(layout_size: Vector2, device_hints: Dictionary = {}) -> float:
+	return TABLET_PAGE_ZOOM if layout_tier(layout_size, false, device_hints) == LayoutTier.TABLET else 1.0
+
+
+## 頁面拿來排版的尺寸（排版單位 ÷ 整頁放大倍數）。
+static func page_layout_size(viewport_size: Vector2) -> Vector2:
+	var layout := ui_layout_size(viewport_size)
+	return layout / page_zoom(layout)
+
+
+## 套用整頁放大：root 放大成 page_zoom 倍，大小設成 layout_size ÷ 倍數，回傳頁面要用來排版的尺寸。
+## 倍數是 1 時只把先前的放大還原，不動 root 的大小（桌機、手機照舊）。
+static func apply_page_zoom(root: Control, layout_size: Vector2) -> Vector2:
+	var zoom := page_zoom(layout_size)
+	if root == null:
+		return layout_size / zoom
+	if is_equal_approx(zoom, 1.0):
+		if root.scale != Vector2.ONE:
+			root.scale = Vector2.ONE
+			root.size = layout_size
+		return layout_size
+	var page := layout_size / zoom
+	root.position = Vector2.ZERO
+	root.scale = Vector2.ONE * zoom
+	root.size = page
+	return page
+
+
 static func ui_scale(viewport_size: Vector2, force_mobile: bool = false, device_hints: Dictionary = {}) -> float:
 	var tier := layout_tier(viewport_size, force_mobile, device_hints)
 	if tier == LayoutTier.DESKTOP:

@@ -20,7 +20,8 @@ const CHIP_GAP:=6.0
 const NARROW_CHIP_SPACING:=2.0
 const CHIP_SPACING:=4.0
 # R53: the menu behind the page (its key art) is dimmed further.
-const BACKDROP_ALPHA:=0.992
+# R94.3B：整頁蓋住主選單，改成完全不透明（0.992 時主選單的大字在上下空白處隱約看得到）。
+const BACKDROP_ALPHA:=1.0
 # R53: a landscape page with this much height under its title shows the
 # chosen roster once, as the lineup, in the left column (it was listed on the
 # left and drawn again on the right).
@@ -84,7 +85,8 @@ func _ready() -> void:
 	root.add_child(panel)
 	preload("res://scripts/ui/rift_frame_ornament.gd").attach(panel,true,Color("6fc4cf"),22.0)
 	heading=_label("出擊整備",20)
-	rule_label=_label("三線共用一個起始節點",12)
+	# R94.3B：白話（原本「三線共用一個起始節點」，第三次試玩 P2-9 看不懂）。隊員、羈絆、專精三頁的加成，每局只能帶一個。
+	rule_label=_label("隊員／羈絆／專精共選一個",12)
 	wallet=_label("",12)
 	progress_label=_label("",12)
 	title=_label("",17)
@@ -253,7 +255,7 @@ func _refresh() -> void:
 	var equipped: Dictionary=CATALOG.node(MetaProgress.starting_equipped)
 	wallet.text="殘響%d 免費%d" % [MetaProgress.shards,MetaProgress.starting_vouchers]
 	progress_label.text=_progress_hint()
-	controls.clear.text="重試保存" if not GameManager.pending_starting_settlements.is_empty() else "卸下節點"
+	controls.clear.text="重試保存" if not GameManager.pending_starting_settlements.is_empty() else "卸下加成"
 	current_ids=CATALOG.roster(MetaProgress.starting_team,MetaProgress.starting_equipped)
 	candidate_ids=CATALOG.roster(row.id,MetaProgress.starting_equipped) if tab==0 else CATALOG.roster(MetaProgress.starting_team,row.id)
 	_fill_roster(current_ids,portraits,portrait_names,false)
@@ -275,21 +277,22 @@ func _refresh() -> void:
 		if not candidate_ids.has(id):replaced_ids.append(id)
 	for id in candidate_ids:
 		if not current_ids.has(id):incoming_ids.append(id)
-	var selected_node: String=str(equipped.get("name","未裝節點")) if tab==0 else str(row.name)
-	swap_label.text="起始節點：%s → %s" % [equipped.get("name","未裝節點"),selected_node]
+	# R94.3B：「起始節點」改叫「開局加成」，沒帶寫「沒帶」。
+	var selected_node: String=str(equipped.get("name","沒帶")) if tab==0 else str(row.name)
+	swap_label.text="開局加成：%s → %s" % [equipped.get("name","沒帶"),selected_node]
 	if tab==0:
 		title.text=str(row.name)
-		detail.text=str(row.trade)+("\n已裝節點指定先發，實際名單如上" if equipped.has("roster") else "\n可搭配任一個起始節點")
+		detail.text=str(row.trade)+("\n已帶的加成會指定先發隊員，名單如上" if equipped.has("roster") else "\n可再帶一個開局加成")
 		controls.action.text="目前編成" if MetaProgress.starting_team==row.id else "選用編成"
 		controls.action.disabled=MetaProgress.starting_team==row.id
-		state_label.text=notice if notice!="" else "預覽不改編成，請確認選用"
+		state_label.text=notice if notice!="" else "這裡只是預覽，按「選用編成」才會換"
 	else:
 		var owned: bool=MetaProgress.starting_owned.has(row.id)
 		var active: bool=MetaProgress.starting_equipped==row.id
 		title.text=("%s・首次免費・之後 %d 殘響" % [row.name,row.cost]) if not MetaProgress.starting_owned.has(row.id) and MetaProgress.starting_vouchers>0 else ("%s・已解鎖" % row.name) if MetaProgress.starting_owned.has(row.id) else "%s・成本 %d 殘響" % [row.name,row.cost]
 		var cost: String=str(row.cost_text).replace("和聲回復僅限護圈 96 內","只回復淡藍護圈內隊友").replace("改 390 範圍槍","改用中距離直線貫槍")
 		detail.text="收益：%s\n代價：%s" % ["護盾＋星焰直線貫槍" if row.id=="crew_guard" else row.benefit,"少電弧連鎖，換中距離貫槍" if row.id=="crew_guard" else cost]
-		controls.action.text="已裝備" if active else "裝備此節點" if owned else "免費解鎖" if MetaProgress.starting_vouchers>0 else "解鎖 %d 殘響" % row.cost
+		controls.action.text="已裝備" if active else "裝備這個加成" if owned else "免費解鎖" if MetaProgress.starting_vouchers>0 else "解鎖 %d 殘響" % row.cost
 		controls.action.disabled=active or (not owned and MetaProgress.starting_vouchers<=0 and MetaProgress.shards<int(row.cost))
 		state_label.text=notice if notice!="" else "已裝備・本局生效" if active else "已解鎖・尚未裝備" if owned else "未解鎖・首次免費（之後 %d 殘響）" % row.cost if MetaProgress.starting_vouchers>0 else "未解鎖・殘響不足" if MetaProgress.shards<int(row.cost) else "未解鎖・可購買"
 		if bool(row.get("campaign_only",false)):state_label.text+="・封隙專用（無盡停用）"
@@ -315,6 +318,8 @@ func _refresh() -> void:
 func _layout() -> void:
 	if not is_instance_valid(panel):return
 	var view:=MobileTuning.apply_web_canvas_scale(self,get_viewport().get_visible_rect().size,root)
+	# R94.3B：平板整頁放大，整頁原本幾乎都是 12px；頁面照放大前的尺寸排。
+	view=MobileTuning.apply_page_zoom(root,view)
 	var size:=Vector2(minf(view.x-16,920),minf(view.y-16,640))
 	panel.position=(view-size)*0.5
 	panel.size=size
@@ -350,7 +355,8 @@ func _layout() -> void:
 	_place(rule_label,rule_x,rule_y,size.x-x0-close_w-8-rule_x if portrait else 240.0-8.0-rule_x,line_h)
 	if not portrait:
 		var rule_size:=roundi(12*scale)
-		while rule_size>10 and rule_y+FONT.get_height(rule_size)>52.0:
+		# R94.3B：說明改白話後字多了幾個，最大介面字級時也要放得下（原本只看高度）。
+		while rule_size>10 and (rule_y+FONT.get_height(rule_size)>52.0 or FONT.get_string_size(rule_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,rule_size).x>rule_label.size.x):
 			rule_size-=1
 		rule_label.add_theme_font_size_override("font_size",rule_size)
 	# R52: in portrait the wallet line runs up to the 返回 button.

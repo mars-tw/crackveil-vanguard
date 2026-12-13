@@ -863,9 +863,11 @@ static func switch_card_for(kind: String, formation: String) -> String:
 		var source: String = catalog.seal_time_source(build, kind, formation)
 		var seconds: int = catalog.seal_seconds(build, kind, formation)
 		var counter: int = int(catalog.counter_seconds(build, kind, formation))
-		effect = effect.replace("可封隙", "慢封 %d 秒%s・反擊 %d 秒" % [seconds, source, counter])
+		# R94.3B（B 線）：換陣後提示白話，原本「慢封 N 秒・反擊 N 秒」「快封 N 秒」；和戰鬥中「最快的陣形／較慢的陣形」同一說法。
+		# 字數和原本一樣，卡片寬度不變（卡片會推開別的字，變寬會讓戰場上的字互相讓位的結果不同）。
+		effect = effect.replace("可封隙", "較慢 %d 秒%s・增傷 %d 秒" % [seconds, source, counter])
 	elif catalog.PRIMARY.get(kind, "") == formation:
-		effect = effect.replace("可封隙", "快封 %d 秒" % catalog.seal_seconds("", kind, formation))
+		effect = effect.replace("可封隙", "最快 %d 秒" % catalog.seal_seconds("", kind, formation))
 	return "%s → %s：%s" % [NAMES[maxi(0, ORDER.find(formation))], pressure_name, effect]
 
 # R52: who stands on the seal this frame. The captain counts on the seal's

@@ -21,11 +21,12 @@ func _run() -> void:
 	meta.debug_use_save_path(save_path, true)
 
 	# 1. Leaderboard tracking across runs + rank rewards
+	# R94.3B：對手總擊殺改成實際打得到的量級（前 10 名約要 6,000），2,100 已經進不了前 10；改用 7,100。
 	meta.record_leaderboard_run(600)
-	meta.record_leaderboard_run(1500)
-	_check(meta.total_lifetime_kills == 2100 and meta.best_run_kills == 1500, "leaderboard tracks total and best run kills")
+	meta.record_leaderboard_run(6500)
+	_check(meta.total_lifetime_kills == 7100 and meta.best_run_kills == 6500, "leaderboard tracks total and best run kills")
 	var b_total: Dictionary = meta.get_leaderboard_data("total")
-	_check(int(b_total.player_rank) <= 7, "2100 total kills ranks inside top 7 (rank=%d)" % int(b_total.player_rank))
+	_check(int(b_total.player_rank) <= 10, "7100 total kills ranks inside top 10 (rank=%d)" % int(b_total.player_rank))
 	var r10: Dictionary = meta.claim_leaderboard_reward("rank_top10")
 	_check(bool(r10.ok) and int(r10.tickets) == 10 and int(r10.shards) == 400, "rank_top10 reward grants 400 shards and 10 tickets")
 	var r10_dup: Dictionary = meta.claim_leaderboard_reward("rank_top10")

@@ -58,9 +58,10 @@ func _test_counter_window() -> void:
 func _test_cards_and_text() -> void:
 	var relay_script: GDScript = load("res://scripts/services/formation_relay.gd")
 	var secondary: String = relay_script.switch_card_for("front", "ring")
-	_check(secondary.contains("慢封 9 秒") and secondary.contains("反擊 10 秒"), "the secondary switch card states its trade")
+	# R94.3B：換陣後提示白話（「慢封 9 秒・反擊 10 秒」→「較慢 9 秒・增傷 10 秒」），秒數不變。
+	_check(secondary.contains("較慢 9 秒") and secondary.contains("增傷 10 秒"), "the secondary switch card states its trade")
 	var primary: String = relay_script.switch_card_for("front", "wedge")
-	_check(primary.contains("快封 6 秒") and not primary.contains("慢封"), "the primary switch card says it seals fast")
+	_check(primary.contains("最快 6 秒") and not primary.contains("較慢"), "the primary switch card says it seals fast")
 	var relay: Node2D = relay_script.new()
 	_check(relay.seal_text(1, 10).contains("反擊 +20% 10 秒"), "a secondary seal banner shows 10 s")
 	_check(relay.seal_text(1).contains("5 秒"), "the default banner still shows 5 s (R11 contract)")
@@ -91,15 +92,17 @@ func _test_choice_and_result() -> void:
 	_check(pressure_script.choice_text("front", "spec_prepare").contains("較慢陣形・反擊 15 秒"), "the warning reflects the prepare node's real +5 s")
 	var result_script: GDScript = load("res://scripts/ui/r4_result_screen.gd")
 	var line: String = result_script.formation_read_line({"pressure_seconds": 40.0, "matched_seconds": 30.0, "wrong": 1, "fast_seals": 2, "slow_seals": 1})
-	_check(line.contains("快封 2") and line.contains("慢封 1"), "the result lists how many seals used each answer")
+	# R94.3B：「快封 N・慢封 N」→「最快陣形 N 道・較慢 N 道」。
+	_check(line.contains("最快陣形 2 道") and line.contains("較慢 1 道"), "the result lists how many seals used each answer")
 	_check(not line.contains("\r") and line.split("\n").size() == 2, "the seal line is a clean second line with no stray carriage return")
-	_check(result_script.formation_read_line({"pressure_seconds": 40.0, "matched_seconds": 40.0, "wrong": 0}) == "攻勢中對陣 100%・錯陣反噬 0 次", "runs without seals keep the single line (R13/R14 contract)")
+	_check(result_script.formation_read_line({"pressure_seconds": 40.0, "matched_seconds": 40.0, "wrong": 0}) == "來襲時陣形對 100%・陣形不對扣血 0 次", "runs without seals keep the single line (R13/R14 contract)")
 	var result: CanvasLayer = result_script.new()
 	root.add_child(result)
 	await process_frame
+	# R94.3B：三行改成新的白話寫法（比原本長一點），照樣要放得下。
 	result.gain_label.text = "實際破盾增傷 57 HP
-攻勢中對陣 100%・錯陣反噬 0 次
-封隙：快封 3・慢封 0"
+來襲時陣形對 100%・陣形不對扣血 0 次
+封隙：最快陣形 3 道・較慢 0 道"
 	# R52: the real lines now read 封隙 and 再打完 N 局 (same widths as before).
 	result.progress_label.text = "再打完 3 局送 1 次免費解鎖"
 	result._apply_responsive_layout()
