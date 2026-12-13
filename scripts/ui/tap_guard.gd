@@ -14,6 +14,9 @@ const QUIET_MSEC := 350
 ## 這個畫面看不見時不擋。
 var watch: Control
 var protect: Array = []
+## R94.2：也可以只擋畫面上的幾個範圍（視窗座標）。升級卡出現時戰鬥按鈕已經藏起來，按鈕本身量不到位置，
+## 所以升級畫面先把按鈕的位置記下來放在這裡。protect 和 protect_rects 都是空的才擋整個畫面。
+var protect_rects: Array[Rect2] = []
 var until_msec := 0
 # 現在按著的指頭："m" 是滑鼠左鍵（觸控模擬出來的滑鼠也算），"t0"、"t1"… 是各根手指。
 var held: Dictionary = {}
@@ -96,8 +99,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _covers(position: Vector2) -> bool:
-	if protect.is_empty():
+	if protect.is_empty() and protect_rects.is_empty():
 		return true
+	for rect in protect_rects:
+		if rect.grow(8.0).has_point(position):
+			return true
 	for control in protect:
 		if not is_instance_valid(control) or not (control is Control) or not control.is_visible_in_tree():
 			continue

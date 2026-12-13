@@ -298,8 +298,13 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 			var second := text.get_slice("\n", 1)
 			# the count and the seconds, after the live wave status while it is
 			# warned or active (the countdown stays on the bar, R21/R51)
-			var status_ok: bool = not (relay.pressure.started and relay.pressure.phase in ["warning", "active"]) or second.begins_with(str(relay.pressure.NAMES[relay.pressure.kind]) + "・")
-			if status_ok and second.contains("封隙上 %d 人・還要站 " % relay.on_seal) and second.ends_with("封隙 %d/3" % relay.step):
+			# R94.2：任務列的攻勢狀態改白話名稱（PLAIN_NAMES：正面衝撞／左右夾擊／遠處砲擊），原本的名稱也算。
+			var plain_names: Dictionary = relay.pressure.get("PLAIN_NAMES") if relay.pressure.get("PLAIN_NAMES") != null else {}
+			var status_ok: bool = not (relay.pressure.started and relay.pressure.phase in ["warning", "active"]) or second.begins_with(str(relay.pressure.NAMES[relay.pressure.kind]) + "・") or second.begins_with(str(plain_names.get(relay.pressure.kind, "?")) + "・")
+			# R94.2：手機橫拿的任務列也照「，・｜」換行（原本交給引擎照字切，會切出「需／3」），第二行放不下時會折到第三行；
+			# 人數、秒數、封隙進度仍然都在第一行之後（進度在最後）。
+			var rest := text.substr(text.find("\n") + 1).strip_edges()
+			if status_ok and (second.contains("封隙上 %d 人・還要站 " % relay.on_seal) or (rest.contains("封隙上 %d 人" % relay.on_seal) and rest.contains("還要站 "))) and rest.ends_with("封隙 %d/3" % relay.step):
 				line_ok += 1
 			if lines.size() < 3 and not lines.has(second):
 				lines.append(second)

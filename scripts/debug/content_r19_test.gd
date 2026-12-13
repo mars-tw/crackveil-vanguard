@@ -15,7 +15,8 @@ func _initialize() -> void:
 	_check(pressure_script.choice_text("pincer", "spec_prepare") == "圓陣最快／散兵也行・慢封反擊15秒", "the toast keeps the slow seal's real counter window")
 	_check(relay_script.switch_card_for("pincer", "ring").contains("隊長身邊隊員每擊受傷 14→4"), "the ring card says the allies take 14→4 per hit, not that they deal it")
 	var pressure_src := FileAccess.get_file_as_string("res://scripts/services/encounter_pressure.gd")
-	_check(pressure_src.contains("pace_tags.append([tag, pace, str(FORMATION_NAMES[accepted[i]]).substr(0, 1), pace_detail(kind, accepted[i])])") and pressure_src.contains("str(row[2]) + str(row[1])") and pressure_src.contains("return Rect2(Vector2(x, y), Vector2(TAG_WIDTH, TAG_HEIGHT))"), "ground tags name the formation (楔快／圓慢) as well as the pace")
+	# R94.2：快選小卡寫整個陣形名＋「最快／也行」（原本取第一個字＋快／慢「楔快／圓慢」）。
+	_check(pressure_src.contains("pace_tags.append([tag, pace, str(FORMATION_NAMES[accepted[i]]), pace_detail(kind, accepted[i])])") and pressure_src.contains("str(row[2]) + (\"最快\" if fast else \"也行\")") and pressure_src.contains("return Rect2(Vector2(x, y), Vector2(TAG_WIDTH, TAG_HEIGHT))"), "ground tags name the formation (楔形最快／圓陣也行) as well as the pace")
 	var fast: Color = relay_script.seal_flash_color(false)
 	var slow: Color = relay_script.seal_flash_color(true)
 	_check(fast.r > fast.b and slow.b > slow.r, "a fast seal flashes gold and a slow seal cyan")

@@ -275,7 +275,8 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 	check(shown_until - shown_from >= 4.0, "%s lesson stays at least 4 s (%.2f)" % [label, shown_until - shown_from])
 	check(not broken, "%s lesson line never replaced while active (%s)" % [label, row.get("broken_by", "")])
 	check(tide_injected and tide_line_seen and not tide_replaced, "%s a tide during the lesson takes the second line" % label)
-	check(str(row.get("bar_at_first_frame", "")).contains("預警"), "%s the warning countdown is on the bar when the lesson appears" % label)
+	# R94.2：任務列的倒數改白話「1.9 秒後來」（原本「預警 1.9 秒」）。
+	check(str(row.get("bar_at_first_frame", "")).contains("預警") or str(row.get("bar_at_first_frame", "")).contains("秒後來"), "%s the warning countdown is on the bar when the lesson appears" % label)
 	check(absf(strike - (open_time + PRESSURE.WARNING)) <= 0.05, "%s first strike still lands at open + warning (%.2f)" % [label, strike])
 	check(absf(float(row.get("guards_spawned_at", -1.0)) - open_time) <= 0.05, "%s seal guards still spawn when the seal opens (%s)" % [label, row.get("guards_spawned_at", -1)])
 	check(meta.seal_lesson_seen, "%s lesson is saved as seen" % label)

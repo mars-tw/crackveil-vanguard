@@ -427,7 +427,7 @@ func _spawn_final_boss() -> Node:
 	var config := STAGE_FINALE.final_boss_config(stage_id, int(GameManager.seals_completed()), squad_dps)
 	config["tactical_min_cycles"] = 2
 	config["death_spawn_cap"] = max_enemies
-	var boss := EntityFactory.spawn_enemy("stage_final_boss_%s" % stage_id, config, _get_spawn_position())
+	var boss := EntityFactory.spawn_enemy("stage_final_boss_%s" % stage_id, config, final_boss_spawn_position())
 	if boss == null:
 		return null
 	boss_spawned = true
@@ -435,6 +435,30 @@ func _spawn_final_boss() -> Node:
 	GameManager.record_final_boss_spawn(boss)
 	GameManager.set_boss_active(true)
 	return boss
+
+
+# R94.2（第三次體驗試玩手 112、125：最終頭目出生在畫面外隨機一邊，只看得到邊上的小「最終」標籤，找了約 2.5 分鐘）：
+# 改成出生在畫面裡、離隊長一段距離的地方。畫面上方 FINAL_SPAWN_TOP（任務列與上方提示）、下方 FINAL_SPAWN_BOTTOM
+# （按鈕列）和左右 FINAL_SPAWN_SIDE 不放；距離是畫面短邊的 FINAL_SPAWN_REACH 倍（150～340），從隨機方向開始
+# 每 30 度試一次，取第一個在這個範圍裡的點；都不行就夾進範圍裡。
+const FINAL_SPAWN_TOP := 0.32
+const FINAL_SPAWN_BOTTOM := 0.24
+const FINAL_SPAWN_SIDE := 0.12
+const FINAL_SPAWN_REACH := 0.34
+func final_boss_spawn_position() -> Vector2:
+	var view := _get_world_view_rect()
+	var leader: Vector2 = GameManager.player.global_position if GameManager.player != null and is_instance_valid(GameManager.player) else view.get_center()
+	return final_boss_spot(view, leader, randf() * TAU)
+
+
+static func final_boss_spot(view: Rect2, leader: Vector2, start_angle: float) -> Vector2:
+	var safe := Rect2(view.position + Vector2(view.size.x * FINAL_SPAWN_SIDE, view.size.y * FINAL_SPAWN_TOP), Vector2(view.size.x * (1.0 - FINAL_SPAWN_SIDE * 2.0), view.size.y * (1.0 - FINAL_SPAWN_TOP - FINAL_SPAWN_BOTTOM)))
+	var reach := clampf(minf(view.size.x, view.size.y) * FINAL_SPAWN_REACH, 150.0, 340.0)
+	for i in range(12):
+		var spot := leader + Vector2.RIGHT.rotated(start_angle + TAU * float(i) / 12.0) * reach
+		if safe.has_point(spot):
+			return spot
+	return (leader + Vector2.RIGHT.rotated(start_angle) * reach).clamp(safe.position, safe.end)
 
 
 func _choose_enemy_type() -> String:

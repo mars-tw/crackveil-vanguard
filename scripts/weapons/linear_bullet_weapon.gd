@@ -54,6 +54,8 @@ func _fire_at(target: Node2D) -> void:
 		var direction: Vector2 = base_direction.rotated(angle_offset).normalized()
 		var spawn_position: Vector2 = owner_player.global_position + direction * 20.0
 		var shot_stats := base_stats.duplicate(true)
+		# R94.2: where this shot sits in the fan (-1 left edge, 0 middle, 1 right edge); drawing only.
+		shot_stats["fan_ratio"] = angle_offset / (spread * 0.5) if spread > 0.0001 else 0.0
 		if evolved_fan and abs(angle_offset) > 0.001:
 			shot_stats["damage"] = float(shot_stats.get("damage", 10.0)) * 0.82
 			shot_stats["range"] = float(shot_stats.get("range", 520.0)) * 0.82

@@ -38,7 +38,7 @@ func _initialize() -> void:
 	_check(not left_tag.intersects(right_tag) and left_tag.end.y < left_badge.position.y and pressure.DETAIL_SIZE >= 18 and cjk.get_string_size(pressure.pace_detail("front", "ring"), HORIZONTAL_ALIGNMENT_LEFT, -1, pressure.DETAIL_SIZE).x <= pressure.TAG_WIDTH - 6.0, "the two tags never touch and the larger seconds/heal line fits its tag")
 	var below: Rect2 = pressure.pace_tag_rect(left_badge, -0.5, true)
 	var psrc := FileAccess.get_file_as_string("res://scripts/services/encounter_pressure.gd")
-	_check(below.position.y > left_badge.end.y and psrc.contains("var tags_below := count > 1 and _tags_blocked_above(center, count)") and psrc.contains("Enemy.active_label_areas_except(self)"), "the tags move under the badges when a notice or plate holds the space above")
+	_check(below.position.y > left_badge.end.y and psrc.contains("var tags_below := count > 1 and (_tags_blocked_above(center, count)") and psrc.contains("Enemy.active_label_areas_except(self)"), "the tags move under the badges when a notice or plate holds the space above")
 	_check(hud_src.contains("Enemy.reserve_label_area(toast_panel.get_global_rect(), toast_panel)"), "the battle notice registers its area so ground text steps around it")
 	# The shared registry leaves out the caller's own areas.
 	var owner_a := Node.new()

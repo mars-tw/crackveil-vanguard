@@ -105,9 +105,11 @@ func _wording_checks() -> void:
 	evidence["retired_word_hits"] = hits
 	check(hits.is_empty(), "retired seal words and jargon still in player strings: %s" % ", ".join(hits))
 	# One set of words for the seal: 封隙, 回血, 秒.
-	check(RELAY.compare_text("front") == "楔形快6秒回8血／圓陣慢9秒回16血", "fast/slow comparison uses 回血: " + RELAY.compare_text("front"))
+	# R94.2：「快／慢」改白話「最快／也行」，回血、秒數不變。
+	check(RELAY.compare_text("front") == "楔形最快6秒回8血／圓陣也行9秒回16血", "fast/slow comparison uses 回血: " + RELAY.compare_text("front"))
 	check(CATALOG.node("spec_prepare").cost_text == "封隙回血 8→0 HP" and CATALOG.node("spec_prepare").benefit == "封隙後反擊 5→10 秒", "prepare node reads 封隙／回血")
-	check(PRESSURE.pace_detail("front", "wedge") == "6秒 回8" and PRESSURE.pace_detail("front", "ring") == "9秒 回16", "ground tags read 回 like the lesson")
+	# R94.2：白話「站6秒・回8血」（原本「6秒 回8」），和教學一樣寫「回…血」。
+	check(PRESSURE.pace_detail("front", "wedge") == "站6秒・回8血" and PRESSURE.pace_detail("front", "ring") == "站9秒・回16血", "ground tags read 回 like the lesson")
 	var relay: Node = RELAY.new()
 	check(relay.seal_text(1) == "封隙 1/3・回血 +8・反擊 +20% 5 秒" and relay.seal_text(2, 10, 16) == "封隙 2/3・回血 +16・反擊 +20% 10 秒", "seal banner reads 封隙／回血: " + relay.seal_text(1))
 	relay.free()
@@ -374,7 +376,9 @@ func _lesson_run(size: Vector2i, phone: bool) -> Dictionary:
 						if d < RELAY.LESSON_CLEAR_RADIUS - 12.0:
 							crowded_frames += 1
 			var text := _bar(ctx)
-			if not text.get_slice("\n", 1).ends_with("封隙 %d/3" % relay.step):
+			# R94.2：第二行的字變長（「站上去開始計時」），窄手機上會照「・｜」再折一行；
+			# 封隙進度仍在任務列最後（第一行之後的最後一行結尾）。
+			if not text.substr(text.find("\n") + 1).strip_edges().ends_with("封隙 %d/3" % relay.step):
 				bar_progress = false
 			if bar_first.size() < 2:
 				bar_first.append(text)

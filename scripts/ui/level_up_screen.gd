@@ -30,6 +30,12 @@ const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
 const TAP_GUARD := preload("res://scripts/ui/tap_guard.gd")
 const TAP_GUARD_SECONDS := 0.5
 var tap_guard: Node
+# R94.2（第三次體驗試玩手 022、023；橫 011、013、015a、015：陣形鈕在第三張卡的範圍裡，點陣形鈕常變成選卡）：
+# 升級卡出現後 HUD_BUTTON_GUARD_SECONDS 秒內，點在陣形鈕（和旁邊的衝刺、技能鈕）位置的那一下不算，不會選到卡。
+# 0.5 秒的全畫面保護照舊。橫 015a→015 那一次：試玩的畫面慢，拍完 015a 再點下去時卡片已經出現超過 0.5 秒，
+# 0.5 秒保護已經結束，所以照常選卡；真人看到卡片跳出到手指停下也常超過 0.5 秒，所以按鈕位置多擋一段時間。
+const HUD_BUTTON_GUARD_SECONDS := 2.0
+var hud_button_guard: Node
 
 signal upgrade_selected(upgrade: Dictionary)
 
@@ -75,6 +81,10 @@ func _build_ui() -> void:
 	tap_guard = TAP_GUARD.new()
 	tap_guard.watch = root
 	add_child(tap_guard)
+	hud_button_guard = TAP_GUARD.new()
+	hud_button_guard.name = "HudButtonGuard"
+	hud_button_guard.watch = root
+	add_child(hud_button_guard)
 
 	var dim := ColorRect.new()
 	dim.color = Color(0.0, 0.0, 0.0, 0.62)
@@ -153,7 +163,8 @@ func show_options(options: Array) -> void:
 	pending_mobile_confirm_started_msec = 0
 	title_label.text = "Lv.%d · 選擇升級" % int(GameManager.level)
 	if progress_label != null:
-		progress_label.text = "第 %d 次強化 · 經驗 %d／%d" % [maxi(1, int(GameManager.level) - 1), int(GameManager.xp), int(GameManager.xp_required)]
+		# R94.2：本局第幾次強化（帶等級開局時不再從跨局等級算起）。
+		progress_label.text = "第 %d 次強化 · 經驗 %d／%d" % [maxi(1, int(GameManager.run_level_step()) - 1), int(GameManager.xp), int(GameManager.xp_required)]
 
 	for option in options:
 		var button := Button.new()
@@ -186,12 +197,38 @@ func show_options(options: Array) -> void:
 	root.visible = true
 	if tap_guard != null:
 		tap_guard.arm(TAP_GUARD_SECONDS)
+	if hud_button_guard != null:
+		hud_button_guard.protect_rects = hud_action_rects()
+		if not hud_button_guard.protect_rects.is_empty():
+			hud_button_guard.arm(HUD_BUTTON_GUARD_SECONDS)
 	call_deferred("_animate_cards_in")
 	call_deferred("_publish_probe")
 
 
 func is_tap_guard_active() -> bool:
 	return tap_guard != null and tap_guard.is_active()
+
+
+# 戰鬥畫面右下（手機）或左下（平板）的陣形鈕、衝刺鈕、技能鈕在畫面上的位置（視窗座標）。
+# 升級卡出現前遊戲先暫停，暫停時這幾顆按鈕已經藏起來，所以不看是否顯示，只看排過版（有大小）的。
+func hud_action_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var hud: Node = GameManager.arena.get_node_or_null("HUD") if GameManager != null and is_instance_valid(GameManager.arena) else null
+	if hud == null or not hud.has_method("_should_show_touch_controls") or not bool(hud.call("_should_show_touch_controls")):
+		return out
+	for key in ["formation_button", "dash_button", "active_ability_button"]:
+		var button: Variant = hud.get(key)
+		if not (button is Control) or not is_instance_valid(button) or not (button as Control).is_inside_tree():
+			continue
+		var control := button as Control
+		if control.size.x < 1.0 or control.size.y < 1.0:
+			continue
+		out.append(control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size))
+	return out
+
+
+func is_hud_button_guard_active() -> bool:
+	return hud_button_guard != null and hud_button_guard.is_time_guard_active()
 
 
 func _on_upgrade_pressed(upgrade: Dictionary) -> void:
@@ -725,6 +762,9 @@ func _fit_card_text() -> void:
 			_reflow_compact_title(button, description)
 		# R93.2：副資訊（效果細節、連動、階段）照實際換行後的高度往上長；原本用估計的字型量，
 		# 平板橫拿常常實際多一行，最後一行被卡片下緣切掉。
+		# R94.2（手 013「射程：680／→ 710」、橫 008「燼脈聯爆／。」、橫 033「星／盾和聲。」）：說明也自己量寬度斷行。
+		if description.size.x > 1.0:
+			wrap_secondary(description, description.size.x)
 		var secondary := button.get_node_or_null("CardSecondary") as Label
 		if secondary != null and secondary.size.x > 1.0:
 			wrap_secondary(secondary, secondary.size.x)

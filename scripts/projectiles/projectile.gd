@@ -17,6 +17,18 @@ static var friendly_visual_rejections: int = 0
 static var physics_tick_count: int = 0
 static var readability_check_count: int = 0
 static var dart_redraw_request_count: int = 0
+# R94.2 (playtest 3, phone 019 / ipad 018): one riftline fan (12-20 shots) drew a 200-300 px chain of
+# cyan crescents, often 2-4 chains at once. Drawing only: the crescent keeps full strength in the middle
+# half of the fan, fades and shrinks toward the fan edges and over the second half of its range, draws
+# one motion echo instead of two, and at most BLADE_WAVE_CAP shots draw a full crescent at once.
+# Shot count, direction, damage and hit timing are unchanged.
+const BLADE_WAVE_FAN_FULL := 0.5
+const BLADE_WAVE_CAP := 24
+const BLADE_WAVE_ECHOES := 1
+static var active_blade_waves: int = 0
+var fan_ratio: float = 0.0
+var blade_wave_registered: bool = false
+var blade_wave_lite: bool = false
 
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 560.0
@@ -107,6 +119,7 @@ func pool_on_acquire() -> void:
 
 func pool_on_release() -> void:
 	_release_visual_slot()
+	_release_blade_wave()
 	is_active = false
 	visible = false
 	set_process(false)
@@ -248,6 +261,8 @@ func setup(world_position: Vector2, projectile_direction: Vector2, projectile_st
 	readability_check_timer = READABILITY_CHECK_INTERVAL
 	visual_redraw_timer = 0.0
 	_cache_cel_geometry()
+	fan_ratio = clampf(float(projectile_stats.get("fan_ratio", 0.0)), -1.0, 1.0)
+	_reserve_blade_wave()
 	hit_bodies.clear()
 	_reserve_visual_slot()
 	if target_group == "none":
@@ -795,7 +810,8 @@ func _draw_cel_blade_wave() -> void:
 	var tex := SPRITE_LOADER.get_texture(R95_FX_BLADE_WAVE)
 	if tex != null:
 		var pulse := 1.0 + sin(head_animation_clock * 26.0) * 0.045
-		var sz := clampf(40.0 * maxf(0.88, sprite_scale), 34.0, 64.0) * pulse
+		var strength := blade_wave_strength(fan_ratio, traveled / maxf(1.0, max_range), blade_wave_lite)
+		var sz := clampf(40.0 * maxf(0.88, sprite_scale), 34.0, 64.0) * pulse * lerpf(0.6, 1.0, strength)
 		var tint := Color(1.0, 1.0, 1.0, 0.98)
 		var aura_c := Color(0.45, 0.88, 1.0)
 		if projectile_color.a > 0.1:
@@ -803,18 +819,17 @@ func _draw_cel_blade_wave() -> void:
 			aura_c = aura_c.lerp(projectile_color, 0.45)
 		var glow_tex := ART_RESOURCES.get_radial_glow()
 		if glow_tex != null:
-			draw_texture_rect(glow_tex, Rect2(-sz * 0.78, -sz * 0.66, sz * 1.48, sz * 1.32), false, Color(aura_c.r, aura_c.g, aura_c.b, 0.24))
-		# Two sleek fading motion echoes trailing along -X
-		var echo2_sz := sz * 0.80
-		draw_texture_rect(tex, Rect2(-sz * 0.52 - echo2_sz * 0.5, -echo2_sz * 0.5, echo2_sz, echo2_sz), false, Color(aura_c.r, aura_c.g, aura_c.b, 0.14))
-		var echo1_sz := sz * 0.91
-		draw_texture_rect(tex, Rect2(-sz * 0.26 - echo1_sz * 0.5, -echo1_sz * 0.5, echo1_sz, echo1_sz), false, Color(tint.r, tint.g, tint.b, 0.30))
+			draw_texture_rect(glow_tex, Rect2(-sz * 0.78, -sz * 0.66, sz * 1.48, sz * 1.32), false, Color(aura_c.r, aura_c.g, aura_c.b, 0.24 * strength))
+		# R94.2: one short fading echo (was two, reaching back 0.52 sz).
+		if BLADE_WAVE_ECHOES > 0:
+			var echo1_sz := sz * 0.91
+			draw_texture_rect(tex, Rect2(-sz * 0.26 - echo1_sz * 0.5, -echo1_sz * 0.5, echo1_sz, echo1_sz), false, Color(tint.r, tint.g, tint.b, 0.30 * strength))
 		# Crisp main painted crescent slash with subtle forward velocity stretch
 		var w := sz * 1.06
-		draw_texture_rect(tex, Rect2(-w * 0.48, -sz * 0.5, w, sz), false, tint)
+		draw_texture_rect(tex, Rect2(-w * 0.48, -sz * 0.5, w, sz), false, Color(tint.r, tint.g, tint.b, tint.a * strength))
 		# Bright leading-edge energy glint
 		var glint_r := 2.4 + sin(head_animation_clock * 36.0) * 0.65
-		draw_circle(Vector2(w * 0.36, 0.0), glint_r, Color(0.92, 0.99, 1.0, 0.78))
+		draw_circle(Vector2(w * 0.36, 0.0), glint_r, Color(0.92, 0.99, 1.0, 0.78 * strength))
 		return
 	var wave_r := clampf(13.5 * maxf(0.85, sprite_scale), 11.0, 26.0)
 	var c := projectile_color if projectile_color.a > 0.1 else Color(0.48, 0.92, 1.0)
@@ -822,6 +837,36 @@ func _draw_cel_blade_wave() -> void:
 	draw_arc(Vector2(-wave_r * 0.55, 0.0), wave_r, -span * 0.5, span * 0.5, 16, Color(0.04, 0.05, 0.09, 0.92), 7.4, true)
 	draw_arc(Vector2(-wave_r * 0.55, 0.0), wave_r, -span * 0.48, span * 0.48, 16, Color(c.r, c.g, c.b, 0.96), 5.0, true)
 	draw_arc(Vector2(-wave_r * 0.52, 0.0), wave_r * 0.96, -span * 0.36, span * 0.36, 12, Color(1.0, 1.0, 0.95, 0.98), 2.1, true)
+
+
+# R94.2: 1.0 for a full crescent; the outer half of the fan fades to 0.12, the second half of the
+# range fades to 0.2 of that, and shots over BLADE_WAVE_CAP stay at most 0.35.
+static func blade_wave_strength(fan: float, travel_ratio: float, lite: bool) -> float:
+	var side := absf(fan)
+	var strength := 1.0 if side <= BLADE_WAVE_FAN_FULL else lerpf(0.55, 0.12, clampf((side - BLADE_WAVE_FAN_FULL) / (1.0 - BLADE_WAVE_FAN_FULL), 0.0, 1.0))
+	if travel_ratio > 0.45:
+		strength *= clampf(1.0 - (travel_ratio - 0.45) / 0.55, 0.2, 1.0)
+	return minf(strength, 0.35) if lite else strength
+
+
+func _draws_blade_wave() -> bool:
+	return _uses_cel_weapon() and (source_weapon_id == "riftline_emitter" or (source != null and is_instance_valid(source) and source.get("is_leader") == true and target_group == "enemies")) and source_weapon_id not in ["rift_shield_boomerang", "shadow_twinblades", "grenade_lob", "rift_seeker_missiles"]
+
+
+func _reserve_blade_wave() -> void:
+	_release_blade_wave()
+	blade_wave_lite = false
+	if not _draws_blade_wave():
+		return
+	blade_wave_lite = active_blade_waves >= BLADE_WAVE_CAP
+	active_blade_waves += 1
+	blade_wave_registered = true
+
+
+func _release_blade_wave() -> void:
+	if blade_wave_registered:
+		active_blade_waves = maxi(0, active_blade_waves - 1)
+		blade_wave_registered = false
 
 
 func get_friendly_visual_cap() -> int:
@@ -855,6 +900,7 @@ func _release_visual_slot() -> void:
 
 func _exit_tree() -> void:
 	_release_visual_slot()
+	_release_blade_wave()
 
 
 func get_visual_budget_debug_state() -> Dictionary:

@@ -62,8 +62,15 @@ static func glue(text: String) -> String:
 ## - 句號、逗號這類標點不放在行首，左括號與上引號不放在行尾；
 ## - 空白落在斷行處就拿掉。
 const WRAP_TOKENS := GLUE_TOKENS + "()（）／/:"
-const WRAP_NO_START := "。，、！？：；）」』】"
+# R94.2（第三次體驗試玩橫 018：「・圓陣時傷害+8%」行首是點）：「・」也不放行首。
+const WRAP_NO_START := "。，、！？：；）」』】・"
 const WRAP_NO_END := "（「『【"
+# R94.2（手 013：「射程：680／→ 710」）：箭頭和前後的數字黏在一起，不從箭頭斷開。
+const ARROWS := "→"
+# R94.2（橫 021「『牧長裂約』已／成立」、橫 033「星／盾和聲。」、平 011「縫獵／協議。」）：一行放不下時，
+# 寧可在這些字後面斷（標點、引號、間隔號；空白常在數字旁邊，不算），不在一個詞中間斷；斷在這裡的那一行至少要有 STRONG_BREAK_KEEP 寬。
+const STRONG_BREAK_AFTER := "，。、！？：；）」』】・｜"
+const STRONG_BREAK_KEEP := 0.55
 const META_WRAP_SOURCE := "r93_4_wrap_source"
 
 
@@ -91,6 +98,10 @@ static func wrap_units(text: String) -> PackedStringArray:
 			continue
 		var prev := current[current.length() - 1]
 		var stick := (WRAP_TOKENS.contains(prev) and WRAP_TOKENS.contains(ch)) or WRAP_NO_START.contains(ch) or WRAP_NO_END.contains(prev) or ch == joiner or prev == joiner
+		# R94.2：箭頭黏住前面（含箭頭前的空白），箭頭後面的空白和數字也黏住。
+		var after_arrow := ARROWS.contains(prev) or (prev == " " and current.length() >= 2 and ARROWS.contains(current[current.length() - 2]))
+		if ARROWS.contains(ch) or (ch == " " and i + 1 < text.length() and ARROWS.contains(text[i + 1])) or (after_arrow and (ch == " " or WRAP_TOKENS.contains(ch))):
+			stick = true
 		var measure_word := false
 		if not stick:
 			var next := text[i + 1] if i + 1 < text.length() else ""
@@ -143,11 +154,17 @@ static func wrap_text(font: Font, font_size: int, text: String, room: float) -> 
 		if paragraph == "" or line_width(font, paragraph, font_size) <= room:
 			out.append(paragraph)
 			continue
-		var lines := _wrap_paragraph(font, font_size, paragraph, room)
+		# R94.2：在標點或引號後面斷（不在詞中間斷）只在不多出一行時才用，卡片、按鈕的高度不變。
+		var strong := true
+		var lines := _wrap_paragraph(font, font_size, paragraph, room, true)
+		var plain := _wrap_paragraph(font, font_size, paragraph, room, false)
+		if plain.size() < lines.size():
+			lines = plain
+			strong = false
 		var step := maxf(2.0, float(font_size) * 0.5)
 		var narrow := room - step
 		while lines.size() > 1 and narrow >= room * 0.5:
-			var even := _wrap_paragraph(font, font_size, paragraph, narrow)
+			var even := _wrap_paragraph(font, font_size, paragraph, narrow, strong)
 			if even.size() != lines.size():
 				break
 			lines = even
@@ -156,13 +173,17 @@ static func wrap_text(font: Font, font_size: int, text: String, room: float) -> 
 	return "\n".join(out)
 
 
-static func _wrap_paragraph(font: Font, font_size: int, paragraph: String, room: float) -> PackedStringArray:
+static func _wrap_paragraph(font: Font, font_size: int, paragraph: String, room: float, strong: bool = true) -> PackedStringArray:
 	var out := PackedStringArray()
 	var line := ""
 	for unit in wrap_units(paragraph):
 		if line != "" and line_width(font, (line + unit).strip_edges(), font_size) > room:
-			out.append(line.strip_edges())
-			line = ""
+			# R94.2：斷點落在一個詞中間（前後都是中文字）時，退回這一行裡最後一個標點或引號後面斷。
+			var cut := _strong_cut(font, font_size, line, unit, room) if strong else line.length()
+			out.append(line.substr(0, cut).strip_edges())
+			line = line.substr(cut)
+			if line.strip_edges() == "":
+				line = ""
 		if line == "" and unit.strip_edges() == "":
 			continue
 		line += unit
@@ -179,6 +200,21 @@ static func _wrap_paragraph(font: Font, font_size: int, paragraph: String, room:
 	if line.strip_edges() != "":
 		out.append(line.strip_edges())
 	return out
+
+
+## R94.2：line 放不下下一個 unit 時從哪裡斷。line 的最後一個字和 unit 的第一個字都是中文字（斷在詞中間）時，
+## 往前找最後一個 STRONG_BREAK_AFTER 的字，斷在它後面（那一行至少 STRONG_BREAK_KEEP 寬）；找不到就照原本整行斷。
+static func _strong_cut(font: Font, font_size: int, line: String, unit: String, room: float) -> int:
+	var tail := line.strip_edges(false, true)
+	var head := unit.strip_edges(true, false)
+	if tail == "" or head == "" or not is_cjk(tail[tail.length() - 1]) or not is_cjk(head[0]):
+		return line.length()
+	for i in range(line.length() - 1, 0, -1):
+		if STRONG_BREAK_AFTER.contains(line[i - 1]) and not WRAP_NO_START.contains(line[i]):
+			if line_width(font, line.substr(0, i).strip_edges(), font_size) >= room * STRONG_BREAK_KEEP:
+				return i
+			break
+	return line.length()
 
 
 ## 多行按鈕（商亭卡片）：照 box 的寬度自己斷行；行數多到放不進 box 的高度就縮字（最小 12px）。

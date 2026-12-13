@@ -197,7 +197,8 @@ var nearest_threat: Node2D
 
 # What each bond does from the moment it forms (the formation resonance above
 # is extra). Only 星盾和聲 needs incoming damage before it shows any gain.
-const BOND_BASE_EFFECT: Dictionary = {"bond_guard_echo":"全隊減傷 5%", "bond_ember_pulse":"爆裂範圍 +8%", "bond_void_rail":"緩速目標貫槍 +12%", "bond_captain_shepherd":"裂傀強化"}
+# R94.2（橫 017：「牧長裂約｜裂隙隊長＋裂隙牧者 裂傀強化」是術語）：效果改白話。
+const BOND_BASE_EFFECT: Dictionary = {"bond_guard_echo":"全隊減傷 5%", "bond_ember_pulse":"爆裂範圍 +8%", "bond_void_rail":"打被緩速的敵人傷害 +12%", "bond_captain_shepherd":"召出的裂傀變強"}
 const BOND_DEFINITIONS: Array[Dictionary] = [
 	{"id": "bond_ember_pulse", "name": "燼脈聯爆", "hero_ids": ["ember_grenadier", "pulse_artificer"]},
 	{"id": "bond_void_rail", "name": "縫獵協議", "hero_ids": ["void_weaver", "rift_sniper"]},
@@ -1053,7 +1054,8 @@ func recompute_bonds() -> void:
 			var effect: String = str(BOND_BASE_EFFECT.get(id,""))
 			if id == "bond_guard_echo" and formation_id == "ring":
 				effect += "・圓陣回復 1.5 HP／秒"
-			bond_reveal_text = "%s｜%s\n%s" % [definition.name, "＋".join(names), effect]
+			# R94.2：白話三行「連動「牧長裂約」／裂隙隊長＋裂隙牧者同隊／效果」，每行都不長，橫拿放左上也不用折行。
+			bond_reveal_text = "連動「%s」\n%s同隊\n%s" % [definition.name, "＋".join(names), effect]
 			bond_reveal_timer = 4.0
 			bond_flash_timer = BOND_FLASH_SECONDS
 			bond_flash_bond_id = id

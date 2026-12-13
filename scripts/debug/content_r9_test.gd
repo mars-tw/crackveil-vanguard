@@ -109,7 +109,8 @@ func _test_upgrade_screen() -> void:
 		if icon != null and icon.texture != null:
 			seen[icon.texture.resource_path] = true
 		var desc := button.get_node_or_null("CardDescription") as Label
-		_check(desc != null and desc.text.split("\n").size() <= 3, "shown card body within 3 lines")
+		# R94.2：說明改成自己量寬度斷行（插入換行），內文行數照原文算（level_up_screen.wrap_secondary 記在 r93_4_wrap_source）。
+		_check(desc != null and str(desc.get_meta("r93_4_wrap_source", desc.text)).split("\n").size() <= 3, "shown card body within 3 lines")
 		_check(button.get_node_or_null("CardSecondary") != null, "card has a secondary line")
 	_check(seen.size() == 3, "three cards use three different icons")
 	screen.hide_screen()

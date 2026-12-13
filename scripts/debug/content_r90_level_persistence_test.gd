@@ -25,7 +25,10 @@ func _run() -> void:
 	# Switching to next stage / starting new stage preserves Lv.7 instead of resetting to Lv.1
 	gm.selected_stage_id = "bloom"
 	gm.start_run(null, null, null, false)
-	_check(int(gm.level) == 7 and int(gm.xp) == 35 and int(gm.xp_required) == 110, "Stage transition preserves persistent Lv.7 and XP without resetting to 1")
+	# R94.2：等級照舊帶過來；局內升級改照「本局第幾級」算，本局第一次升級要的經驗和新存檔一樣（120），
+	# 上次經驗條的進度照比例帶過來（35／110 → 38／120），不會重設成 0。
+	var step_required := int(gm.required_xp_for_level(1))
+	_check(int(gm.level) == 7 and int(gm.xp_required) == step_required and int(gm.xp) == int(floor(35.0 / 110.0 * float(step_required))), "Stage transition preserves persistent Lv.7 and XP progress without resetting to 1 (Lv.%d %d/%d)" % [int(gm.level), int(gm.xp), int(gm.xp_required)])
 
 	# Syncing a lower level never downgrades persistent_hero_level
 	meta.sync_hero_level(2, 5, 30)

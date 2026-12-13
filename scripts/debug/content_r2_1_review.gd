@@ -149,7 +149,9 @@ func _run() -> void:
 			for frame in range(8): await get_tree().process_frame
 			check(not loot.visible and is_zero_approx(loot.age), "%s/%s warning consumed/covered loot" % [size,pressure.kind])
 			var attack_name := str(pressure.NAMES[pressure.kind])
-			check(_urgent_shown(hud, "預警", false, attack_name), "%s/%s named warning hidden behind loot" % [size,pressure.kind])
+			# R94.2：任務列上的攻勢狀態改白話（「左右夾擊・1.9 秒後來」，原本「兩翼包抄・預警 1.9 秒」）：預警提示或任務列上的白話狀態都算看得到。
+			var plain_name := str((pressure.get("PLAIN_NAMES") as Dictionary).get(pressure.kind, attack_name)) if pressure.get("PLAIN_NAMES") != null else attack_name
+			check(_urgent_shown(hud, "預警", false, attack_name) or _urgent_shown(hud, "秒後來", false, plain_name), "%s/%s named warning hidden behind loot" % [size,pressure.kind])
 			if compact:
 				check(not hud.toast_panel.is_visible_in_tree(), "%s/%s repeated warning banner" % [size,pressure.kind])
 				check(hud.tactical_hint.text.contains(pressure.status_text()), "%s/%s live attack and warning countdown missing from top bar" % [size,pressure.kind])

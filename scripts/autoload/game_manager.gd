@@ -245,6 +245,14 @@ var gold_earned: int = 0
 var level: int = 1
 var xp: int = 0
 var xp_required: int = 24
+# R94.2（第三次體驗試玩手 169、173：Lv.25 開局打第 2 關，2 分 49 秒一張升級卡都沒有，只有 3 人）：
+# 原本升級要的經驗照「等級」算（Lv.25 一級要九千多），又疊上開局經驗打折，後面的局幾乎不升級。
+# 改成照「本局已升了幾級」算：本局開局等級是 run_start_level，局內第 N 次升級要的經驗和新存檔第一局的
+# 第 N 次一樣（required_xp_for_level(run_level_step())）。跨局等級帶來的血量成長（A2）照舊看 level。
+var run_start_level: int = 1
+# 帶等級開局的局，本局第一次升級至少先有 CARRY_HEAD_START 條經驗：新存檔第一局要約 30 秒才第一次升級，
+# 帶等級進來的局不會比新存檔慢（目標 30 秒內第一次升級）。
+const CARRY_HEAD_START := 0.25
 var stats_timer: float = 0.0
 var touch_move_vector: Vector2 = Vector2.ZERO
 var upgrade_counts: Dictionary = {}
@@ -825,11 +833,14 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	gold = wallet_gold
 	gold_earned = 0
 	level = maxi(1, int(MetaProgress.persistent_hero_level)) if MetaProgress != null else 1
-	xp = maxi(0, int(MetaProgress.persistent_hero_xp)) if MetaProgress != null and level > 1 else 0
-	xp_required = maxi(24, int(MetaProgress.persistent_hero_xp_required)) if MetaProgress != null and level > 1 else 24
-	# R94：新存檔（等級 1）照新的開局曲線；已經存下的等級與經驗不重算。
-	if level <= 1:
-		xp_required = required_xp_for_level(1)
+	var carried_xp := maxi(0, int(MetaProgress.persistent_hero_xp)) if MetaProgress != null and level > 1 else 0
+	var carried_required := maxi(24, int(MetaProgress.persistent_hero_xp_required)) if MetaProgress != null and level > 1 else 24
+	# R94.2：等級照舊帶進來（血量跟著長），局內升級從本局第 1 次的經驗需求開始；上次經驗條的進度照比例換過來。
+	run_start_level = level
+	xp_required = required_xp_for_level(run_level_step())
+	xp = carry_xp(carried_xp, carried_required, xp_required)
+	if run_start_level > 1:
+		xp = maxi(xp, int(ceil(float(xp_required) * CARRY_HEAD_START)))
 	xp_fraction = 0.0
 	stats_timer = 0.0
 	touch_move_vector = Vector2.ZERO
@@ -933,6 +944,14 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 		level = maxi(1, int(snap.get("level", level)))
 		xp = maxi(0, int(snap.get("xp", xp)))
 		xp_required = maxi(10, int(snap.get("xp_required", xp_required)))
+		# R94.2：存檔有本局開局等級就照存檔；舊存檔沒有，就當成從這一級開局，經驗條進度照比例換過來。
+		if snap.has("run_start_level"):
+			run_start_level = clampi(int(snap.get("run_start_level", level)), 1, level)
+		else:
+			run_start_level = level
+			var old_required := xp_required
+			xp_required = required_xp_for_level(run_level_step())
+			xp = carry_xp(xp, old_required, xp_required)
 		kills = maxi(0, int(snap.get("kills", 0)))
 		# R94（C 線轉來）：局內金幣就是錢包。繼續上次戰鬥時以錢包為準，兩邊一致；
 		# 撤退後在主選單花掉的金幣不會因為存檔裡的舊數字變回來。
@@ -1810,7 +1829,7 @@ func _try_request_pending_level_up() -> bool:
 		return false
 	xp -= xp_required
 	level += 1
-	xp_required = next_xp_required(level, xp_required)
+	xp_required = next_xp_required(run_level_step(), xp_required)
 	if MetaProgress != null and MetaProgress.has_method("sync_hero_level"):
 		MetaProgress.sync_hero_level(level, xp, xp_required)
 	level_flash_requested.emit()
@@ -1832,6 +1851,19 @@ static func required_xp_for_level(target_level: int) -> int:
 
 static func next_xp_required(new_level: int, _previous: int = 0) -> int:
 	return required_xp_for_level(new_level)
+
+
+# R94.2：本局第幾級（本局開局那一級是 1）。局內升級的經驗需求照這個數字算，不看跨局等級。
+func run_level_step(at_level: int = -1) -> int:
+	var value := level if at_level < 0 else at_level
+	return maxi(1, value - run_start_level + 1)
+
+
+# R94.2：上次經驗條的進度（cur／req）照比例換成新的需求，最多到新需求減 1（開局不會馬上升級）。
+static func carry_xp(cur: int, req: int, new_required: int) -> int:
+	if cur <= 0 or req <= 0 or new_required <= 1:
+		return 0
+	return clampi(int(floor(float(cur) / float(req) * float(new_required))), 0, new_required - 1)
 
 
 # 開局 60 秒經驗打折；R94.1：60～180 秒 0.35→0.45，180～360 秒 0.45→全額（R94 是 60～120 秒就回到全額）。
@@ -2002,7 +2034,8 @@ func get_upgrade_choice_count() -> int:
 	if active_contract_id == "contract_golden_famine" and elapsed_time < float(contract_modifiers.get("upgrade_choice_until", 0.0)):
 		count = int(contract_modifiers.get("upgrade_choice_count", 2))
 	if MetaProgress.has_method("get_starting_upgrade_choice_bonus"):
-		count += int(MetaProgress.get_starting_upgrade_choice_bonus(level))
+		# R94.2：「開局多一張卡」照本局第幾級算（帶等級開局的局也是本局前兩次升級才有）。
+		count += int(MetaProgress.get_starting_upgrade_choice_bonus(run_level_step()))
 	return max(1, count)
 
 
@@ -2877,6 +2910,7 @@ func save_active_run_snapshot() -> void:
 		"level": level,
 		"xp": xp,
 		"xp_required": xp_required,
+		"run_start_level": run_start_level,
 		"kills": kills,
 		"gold": gold,
 		"gold_earned": gold_earned,

@@ -8,8 +8,9 @@ func _initialize() -> void:
 	await process_frame
 	var relay_script: GDScript = load("res://scripts/services/formation_relay.gd")
 	# R52: 回血 replaces 整補; times, heals and order unchanged.
-	_check(relay_script.compare_text("front") == "楔形快6秒回8血／圓陣慢9秒回16血", "the top bar lists both answers with seal time and heal, fast answer first")
-	_check(relay_script.compare_text("pincer") == "圓陣快6秒回8血／散兵慢9秒回16血", "pincer lists ring fast and scatter slow")
+	# R94.2：「快／慢」改白話「最快／也行」，秒數、回血、順序不變。
+	_check(relay_script.compare_text("front") == "楔形最快6秒回8血／圓陣也行9秒回16血", "the top bar lists both answers with seal time and heal, fast answer first")
+	_check(relay_script.compare_text("pincer") == "圓陣最快6秒回8血／散兵也行9秒回16血", "pincer lists ring fast and scatter slow")
 	var relay_src := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")
 	_check(not relay_src.contains("\"▶\""), "the top bar marker uses a glyph the game font has (▶ drew as a box)")
 	var pressure_src := FileAccess.get_file_as_string("res://scripts/services/encounter_pressure.gd")

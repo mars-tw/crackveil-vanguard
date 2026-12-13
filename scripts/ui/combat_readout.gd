@@ -11,6 +11,11 @@ var rows: VBoxContainer
 var refresh_timer: float = 0.0
 var ornament: Control
 const DETAIL_SIZE := 12
+# R94.2（第三次體驗試玩手 008、022：任務列、這個框、下面再一條提示，三層蓋到畫面上方 36～39%）：
+# 直拿手機時提示放不進上方 30% 就借用這個框的位置，這個框先讓開，提示收起來再回來（輪流顯示）。
+# wants_visible 是這個框自己想不想顯示；yield_to_notice 是讓位中（hud.gd 設定）。
+var wants_visible := false
+var yield_to_notice := false
 
 
 func _fit_ornament() -> void:
@@ -115,7 +120,8 @@ func _refresh() -> void:
 					guard = candidate
 	# R94：新手期只在頭目、護衛出現時顯示（頭目血量），單純的連斬數過關後才顯示。
 	var combo_shown := GameManager.combo_count >= 3 and not LAYOUT.novice_hud()
-	visible = GameManager.game_running and not GameManager.is_game_over and not GameManager.stage_victory_pending and not GameManager.manual_paused and (combo_shown or GameManager.boss_active or guard != null)
+	wants_visible = GameManager.game_running and not GameManager.is_game_over and not GameManager.stage_victory_pending and not GameManager.manual_paused and (combo_shown or GameManager.boss_active or guard != null)
+	visible = wants_visible and not yield_to_notice
 	detail.visible = true
 	if not visible:
 		return

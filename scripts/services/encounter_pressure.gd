@@ -5,6 +5,9 @@ extends Node2D
 const KINDS := ["front", "pincer", "artillery"]
 const COUNTERS := {"front":"wedge", "pincer":"ring", "artillery":"scatter"}
 const NAMES := {"front":"重盾正面推進", "pincer":"兩翼包抄", "artillery":"遠射鎖定落點"}
+# R94.2（第三次體驗試玩橫 030：任務列「兩翼包抄・預警 1.7 秒」「遠射鎖定落點」是術語）：任務列上的狀態改白話。
+# 戰報與預警提示照舊用 NAMES。
+const PLAIN_NAMES := {"front":"正面衝撞", "pincer":"左右夾擊", "artillery":"遠處砲擊"}
 const WARNING := 2.0
 const ACTIVE := 0.55
 const RECOVERY := 4.95
@@ -203,7 +206,7 @@ func contains_danger(point: Vector2) -> bool:
 func status_text() -> String:
 	if not started:
 		return str(NAMES[kind])
-	return "%s・%s" % [NAMES[kind],"預警 %.1f 秒" % maxf(0,warning_seconds-clock) if phase == "warning" else "攻擊中" if phase == "active" else "攻擊空檔"]
+	return "%s・%s" % [PLAIN_NAMES[kind],"%.1f 秒後來" % maxf(0,warning_seconds-clock) if phase == "warning" else "攻擊中" if phase == "active" else "攻擊空檔"]
 
 # Cracked stone edge: deterministic zig-zag so the frame reads as a rift
 # fissure, not a debug rectangle. Geometry matches contains_danger exactly.
@@ -270,9 +273,11 @@ const DAMAGE_NUMBER_SCRIPT := preload("res://scripts/vfx/damage_number.gd")
 const PACE_TAG_Z := 97
 var tag_layer: Node2D = null
 var pace_tags: Array = []
-const TAG_WIDTH := 80.0
+# R94.2（平 024：「散快 6秒 回8／楔慢 9秒 回16」是縮寫）：白話「散兵最快／站6秒・回8血」，牌子加寬。
+const TAG_WIDTH := 132.0
 const TAG_HEIGHT := 50.0
-const DETAIL_SIZE := 19
+const DETAIL_SIZE := 18
+const TITLE_SIZE := 20
 # R39: "6秒 回8" (R52: was 補8) under the 楔快／圓慢 tag: this build's seal time and heal.
 # R40: wider and larger so the numbers read at phone size; the two tags sit
 # slightly outward from their badges so the wider plates never touch.
@@ -281,7 +286,8 @@ static func pace_detail(kind_value: String, id: String) -> String:
 	var node: String = str(GameManager.active_starting_node) if is_instance_valid(GameManager) else ""
 	# R52: 回 like the lesson's 回血 (was 補); 不回 for the prepare build.
 	var heal: int = catalog.applied_seal_heal(node, kind_value, id)
-	return "%d秒 %s" % [int(catalog.seal_seconds(node, kind_value, id)), ("回%d" % heal) if heal > 0 else "不回"]
+	# R94.2（平 024：「6秒 回8」看不懂）：白話「站6秒・回8血」。
+	return "站%d秒・%s" % [int(catalog.seal_seconds(node, kind_value, id)), ("回%d血" % heal) if heal > 0 else "不回血"]
 func _draw_pace_tags() -> void:
 	CLARITY.begin_covers(tag_layer)
 	for mark in answer_marks:
@@ -306,9 +312,9 @@ func _draw_pace_tags() -> void:
 		var tint := (Color("ffd27a") if fast else Color("7fe3ff")) * Color(row[4])
 		tag_layer.draw_rect(tag, Color("08121f", 0.92), true)
 		tag_layer.draw_rect(tag, tint, false, 2.0, true)
-		var title := str(row[2]) + str(row[1])
+		var title := str(row[2]) + ("最快" if fast else "也行")
 		var source := str(row[5])
-		tag_layer.draw_string(FONT, tag.position + Vector2(0, 22), title + source, HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, 13 if source != "" else 22, tint)
+		tag_layer.draw_string(FONT, tag.position + Vector2(0, 22), title + source, HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, 13 if source != "" else TITLE_SIZE, tint)
 		# R39: the seal seconds and heal under the name (moved off the top bar).
 		if row.size() > 3:
 			tag_layer.draw_string_outline(FONT, tag.position + Vector2(0, 44), str(row[3]), HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, DETAIL_SIZE, 4, Color("08121f", 0.95))
@@ -341,6 +347,22 @@ func _tags_blocked_above(center: Vector2, count: int) -> bool:
 		hit_above = hit_above or above.intersects(area)
 		hit_below = hit_below or below.intersects(area)
 	return hit_above and not hit_below and not _under_equipment_bar(tags_area(center, count, true))
+
+# R94.2（手 029、038：快選牌跑到右側「戰報／村莊」按鈕後面）：上面那排會壓到按鈕、下面那排不會，就放下面。
+func _tags_above_hit_hud(center: Vector2, count: int) -> bool:
+	if not is_inside_tree():
+		return false
+	var xf := get_viewport().get_canvas_transform() * get_global_transform()
+	var hud := Enemy.hud_areas()
+	return tags_below_for_hud(xf * tags_area(center, count, false), xf * tags_area(center, count, true), hud) and not _under_equipment_bar(tags_area(center, count, true))
+
+static func tags_below_for_hud(above: Rect2, below: Rect2, hud: Array[Rect2]) -> bool:
+	var hit_above := false
+	var hit_below := false
+	for area in hud:
+		hit_above = hit_above or above.intersects(area)
+		hit_below = hit_below or below.intersects(area)
+	return hit_above and not hit_below
 
 # R44: the badges, or both tag rows (above and below), would sit on a HUD
 # button or panel the HUD reserved this frame.
@@ -470,7 +492,7 @@ func _draw_answer(center: Vector2) -> void:
 		return
 	# R40: the tags go under the badges when a HUD notice or another plate
 	# already holds the space above them.
-	var tags_below := count > 1 and _tags_blocked_above(center, count)
+	var tags_below := count > 1 and (_tags_blocked_above(center, count) or _tags_above_hit_hud(center, count))
 	for i in range(count):
 		var offset := Vector2((i - (count - 1) * 0.5) * (BADGE_SIZE + 6.0), 0)
 		var rect := Rect2(center + offset - Vector2.ONE * BADGE_SIZE * 0.5, Vector2.ONE * BADGE_SIZE)
@@ -486,7 +508,7 @@ func _draw_answer(center: Vector2) -> void:
 			# R17: drawn on a layer above effects, name plates and the crown.
 			# A switch card owns the seconds while it is on screen.
 			if get_parent().get("switch_card_time") >= get_parent().SWITCH_CARD_SECONDS:
-				pace_tags.append([tag, pace, str(FORMATION_NAMES[accepted[i]]).substr(0, 1), pace_detail(kind, accepted[i])])
+				pace_tags.append([tag, pace, str(FORMATION_NAMES[accepted[i]]), pace_detail(kind, accepted[i])])
 				var row: Array = pace_tags.back()
 				row.append(ink)
 				row.append(GameManager.STARTING_BUILD.seal_time_source(GameManager.active_starting_node, kind, accepted[i]))
@@ -517,7 +539,11 @@ func _draw_answer(center: Vector2) -> void:
 	if is_inside_tree():
 		var xf := get_viewport().get_canvas_transform() * get_global_transform()
 		var icons := Rect2(center - Vector2(count * (BADGE_SIZE + 6.0) * 0.5, BADGE_SIZE * 0.5), Vector2(count * (BADGE_SIZE + 6.0), BADGE_SIZE))
-		Enemy.reserve_label_area(xf * icons.merge(badge_backing), self)
+		# R94.2（平 012：陣形不對時快選牌和精英名牌「雷爪獵將・2」疊在一起）：陣形不對時快選牌的位置也登記，名牌會讓開。
+		var reserved := icons.merge(badge_backing)
+		if count > 1:
+			reserved = reserved.merge(tags_area(center, count, tags_below))
+		Enemy.reserve_label_area(xf * reserved, self)
 	if CLARITY.r50_layout:
 		draw_rect(badge_backing, Color("08121f", 0.88), true)
 		draw_rect(badge_backing, Color("ff8a99" if wrong else FORMATION_COLORS[accepted[0]], 0.85), false, 1.5, true)

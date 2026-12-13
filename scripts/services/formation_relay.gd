@@ -366,7 +366,8 @@ func next_action() -> String:
 		if GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node,pressure.kind,selected):
 			var label: String = accepted_text() if accepted_formations().size() > 1 else "需%s" % NAMES[ORDER.find(needed)]
 			# R16: always say which answer the squad holds: fast or slow seal.
-			var pace := ("慢封 %d 秒・反擊 %d 秒" % [GameManager.STARTING_BUILD.seal_seconds(GameManager.active_starting_node, pressure.kind, selected), int(GameManager.STARTING_BUILD.counter_seconds(GameManager.active_starting_node, pressure.kind, selected))]) if GameManager.STARTING_BUILD.is_secondary(pressure.kind, selected) else ("快封 %d 秒" % GameManager.STARTING_BUILD.seal_seconds(GameManager.active_starting_node, pressure.kind, selected))
+			# R94.2：白話（原本「慢封 N 秒・反擊 N 秒」「快封 N 秒」）。
+			var pace := ("要站 %d 秒・較慢" % GameManager.STARTING_BUILD.seal_seconds(GameManager.active_starting_node, pressure.kind, selected)) if GameManager.STARTING_BUILD.is_secondary(pressure.kind, selected) else ("要站 %d 秒" % GameManager.STARTING_BUILD.seal_seconds(GameManager.active_starting_node, pressure.kind, selected))
 			# R18: with two answers the comparison sits on the top bar's first line
 			# (see compare_line); this line keeps only the wave status.
 			if accepted_formations().size() > 1:
@@ -378,7 +379,8 @@ func next_action() -> String:
 	if hold > 0:
 		# R16: the fast/slow tag stays visible while the seal fills.
 		var held: String = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
-		var tag := ("・慢封" if is_instance_valid(pressure) and GameManager.STARTING_BUILD.is_secondary(pressure.kind, held) else "・快封")
+		# R94.2：白話（原本「・慢封」「・快封」）。
+		var tag := ("・較慢的陣形" if is_instance_valid(pressure) and GameManager.STARTING_BUILD.is_secondary(pressure.kind, held) else "・最快的陣形")
 		# R52: seconds still to stand instead of a percentage; off the seal the
 		# banked seconds wait a moment for the squad to step back on.
 		if seal_counting():
@@ -552,10 +554,19 @@ static func lesson_clear_radius(enemy: Object, from_seal: bool) -> float:
 # While the wave is warned or active the line starts with its live status
 # (「重盾正面推進・預警 1.6 秒」, R21/R51: the countdown stays on the bar).
 func lesson_seal_line() -> String:
-	var count := "封隙上 %d 人・還要站 %d 秒" % [on_seal, seal_seconds_left()]
+	var count := "封隙上 %d 人・%s" % [on_seal, seal_wait_words()]
 	if is_instance_valid(pressure) and pressure.started and pressure.phase in ["warning", "active"]:
 		return "%s｜%s" % [pressure.status_text(), count]
 	return count
+
+# R94.2（第三次體驗試玩手 022；橫 010：沒人站在封隙上、陣形又不對時顯示「還要站 0 秒」，意思反了）：
+# 陣形不對：「先換陣形」（第一行已經寫要換成哪個陣形）；隊長還沒站上去、也還沒開始累積：「站上去開始計時」；其他照舊「還要站 N 秒」。
+func seal_wait_words() -> String:
+	if seal_seconds_left() <= 0:
+		return "先換陣形"
+	if not captain_on and hold <= 0.0:
+		return "站上去開始計時"
+	return "還要站 %d 秒" % seal_seconds_left()
 
 # Started before the pressure begins: its warning notice reaches the top bar
 # inside begin(), and the bar must already show the lesson on that frame.
@@ -610,7 +621,8 @@ static func compare_text(kind: String) -> String:
 		var heal: int = catalog.applied_seal_heal(build, kind, id)
 		var source: String = catalog.seal_time_source(build, kind, id)
 		# R52: 回血 like the lesson (was 整補), 不回血 for the prepare build.
-		parts.append("%s%s%d秒%s%s" % [NAMES[ORDER.find(id)], "慢" if slow else "快", seconds, heal_words(heal), source])
+		# R94.2（橫 030：「圓陣快6秒回8血」是縮寫）：白話「圓陣最快6秒回8血／散兵也行9秒回16血」（任務列放得下一行）。
+		parts.append("%s%s%d秒%s%s" % [NAMES[ORDER.find(id)], "也行" if slow else "最快", seconds, heal_words(heal), source])
 	return "／".join(parts)
 
 func _update_label() -> void:
@@ -1610,8 +1622,10 @@ func _draw_offscreen_pointer() -> void:
 	pointer_marks.text_box = spot.box
 	pointer_marks.label_at = spot.at
 	pointer_marks.align = spot.align
-	# 標記牌在旁邊時（只畫距離）不佔位，標記牌照原本的規則找位置。
-	if is_inside_tree() and show_label:
+	# 直拿時標記牌在旁邊（只畫距離）不佔位，標記牌照原本的規則找位置。
+	# R94.2（橫 034：頭目名牌「荊棘狼王」和「40 公尺」疊在一起）：橫拿手機沒有地上的標記牌，只畫距離時也佔位，
+	# 精英與頭目名牌會讓開。
+	if is_inside_tree() and (show_label or compact):
 		Enemy.reserve_label_area((get_viewport().get_canvas_transform() * get_global_transform()) * Rect2(spot.box), self)
 
 # R51: the pointer's ordinal goes below, right, left or above its badge, the
@@ -1845,7 +1859,8 @@ func seal_plate_text() -> String:
 	if not GameManager.STARTING_BUILD.accepts(GameManager.active_starting_node, kind, held):
 		return "%d 人・要換陣" % on_seal
 	if seal_counting() and is_instance_valid(pressure) and pressure.started and pressure.phase in ["warning", "active"]:
-		return "%d 人・攻勢後計時" % on_seal
+		# R94.2：白話（原本「攻勢後計時」）。
+		return "%d 人・打完這波再計時" % on_seal
 	if hold > 0.0:
 		return "%d 人・再站 %d 秒" % [on_seal, seal_seconds_left()]
 	return "%d 人・站滿 %d 秒" % [on_seal, seal_seconds_left()]

@@ -120,7 +120,8 @@ func _ready() -> void:
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.02, 0.04, 0.09, 0.94)
+	# R94.2（第三次體驗試玩手 056、062：底下面板的標題和「關閉」鈕從半透明的底透出來疊字）：底色改成不透明。
+	bg.color = Color(0.02, 0.04, 0.09, 1.0)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	bg.gui_input.connect(func(ev: InputEvent):
 		if (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed) or (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed):
@@ -419,7 +420,7 @@ func _build_pet_stage(item: Dictionary) -> void:
 	_root_ctrl.add_child(_pet_stage)
 	var veil := ColorRect.new()
 	veil.name = "PetRevealVeil"
-	veil.color = Color(0.015, 0.03, 0.07, 0.96)
+	veil.color = Color(0.015, 0.03, 0.07, 1.0)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pet_stage.add_child(veil)

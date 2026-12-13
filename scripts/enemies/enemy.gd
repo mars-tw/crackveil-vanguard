@@ -85,6 +85,15 @@ var death_spawn_count: int = 0
 var death_spawn_cap: int = 150
 var is_elite: bool = false
 var is_boss: bool = false
+# R94.2（第三次體驗試玩手 112、125、132、136：最終頭目出現後不在畫面裡，也不會過來，找了約 2.5 分鐘）：
+# 最終頭目離隊長遠的時候直接往隊長走，而且走得比隊長快（FINAL_CATCH_UP_*），追的那段不被打到硬直、不放招，
+# 玩家往哪走都會被它追上；
+# 靠近之後照原本的頭目走法（找最近的隊員、速度不變）。
+var final_boss: bool = false
+const FINAL_CHASE_RANGE := 260.0
+const FINAL_CATCH_UP_RANGE := 300.0
+const FINAL_CATCH_UP_SPEED := 250.0
+const FINAL_CATCH_UP_LEADER_SCALE := 1.15
 var elite_bonus_xp: int = 0
 var affix_id: String = ""
 var affix_field_radius: float = 0.0
@@ -690,6 +699,7 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 	death_spawn_cap = int(config.get("death_spawn_cap", 150))
 	is_elite = bool(config.get("is_elite", false))
 	is_boss = bool(config.get("is_boss", false))
+	final_boss = bool(config.get("final_boss", false))
 	# R54: decorative bloom wisps shrink and darken. The four spirit flowers
 	# spawned by an opened bud keep their size (config spirit_flower).
 	if type_id == "bloom_wisp" and not is_elite and not is_boss and not bool(config.get("spirit_flower", false)):
@@ -899,6 +909,8 @@ func _physics_process(delta: float) -> void:
 		_tick_hp_bar(delta)
 		return
 	var target := _find_nearest_hero()
+	if final_boss:
+		target = _final_boss_target(target)
 	if target == null or not is_instance_valid(target):
 		return
 
@@ -1008,7 +1020,8 @@ func _physics_boss(delta: float, target: Node2D) -> void:
 		_try_contact_attack(target, 1.15)
 
 	boss_ability_timer -= delta
-	if boss_ability_timer <= 0.0 and current_animation_name != &"attack":
+	# R94.2：最終頭目追隊長的那段先不放招（放招會停下來），追上了再放。
+	if boss_ability_timer <= 0.0 and current_animation_name != &"attack" and not final_boss_catching_up():
 		_start_attack(target, 0.82, &"ring")
 		boss_ability_timer = boss_ability_cooldown * (0.72 if boss_phase_two_triggered else 1.0)
 
@@ -1650,7 +1663,39 @@ func _effective_speed() -> float:
 	var multiplier := 1.0
 	if status_timers.has("slow"):
 		multiplier -= float(status_strengths.get("slow", 0.0))
+	if final_boss_catching_up():
+		# 追上隊長的那段不吃緩速（不然被減速就又追不到）。
+		return final_boss_speed(speed, _leader_distance(), _leader_speed())
 	return speed * clamp(multiplier, 0.35, 1.6)
+
+
+# R94.2：最終頭目離隊長遠時往隊長走（不是最近的隊員），近了照原本找最近的隊員。
+func _final_boss_target(nearest: Node2D) -> Node2D:
+	var leader: Node2D = GameManager.player as Node2D if is_instance_valid(GameManager.player) and GameManager.player is Node2D else null
+	if leader == null or leader.get("is_alive") == false:
+		return nearest
+	return leader if global_position.distance_to(leader.global_position) > FINAL_CHASE_RANGE else nearest
+
+
+func final_boss_catching_up() -> bool:
+	return final_boss and _leader_distance() > FINAL_CATCH_UP_RANGE
+
+
+func _leader_distance() -> float:
+	if is_instance_valid(GameManager.player) and GameManager.player is Node2D:
+		return global_position.distance_to((GameManager.player as Node2D).global_position)
+	return 0.0
+
+
+func _leader_speed() -> float:
+	return float(GameManager.player.get("move_speed")) if is_instance_valid(GameManager.player) and GameManager.player.get("move_speed") != null else 220.0
+
+
+# 離隊長超過 FINAL_CATCH_UP_RANGE：速度至少 FINAL_CATCH_UP_SPEED，也至少是隊長移速的 FINAL_CATCH_UP_LEADER_SCALE 倍。
+static func final_boss_speed(base: float, leader_distance: float, leader_speed: float) -> float:
+	if leader_distance <= FINAL_CATCH_UP_RANGE:
+		return base
+	return maxf(base, maxf(FINAL_CATCH_UP_SPEED, leader_speed * FINAL_CATCH_UP_LEADER_SCALE))
 
 
 func elite_display_scale() -> float:
@@ -1902,6 +1947,9 @@ func _draw() -> void:
 func _can_stagger(severity: float) -> bool:
 	if not is_elite and not is_boss:
 		return true
+	# R94.2：最終頭目追隊長的那段不被打到硬直（不然隊伍一直打它就停在原地追不上）。
+	if final_boss_catching_up():
+		return false
 	if stagger_guard_timer > 0.0:
 		return false
 	# Preserve threatening active attacks under chip damage. A substantial hit

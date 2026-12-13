@@ -329,6 +329,12 @@ jobs:
           CV_QA_PROFILE=content_r94_1_pacing "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_1_pacing_test.gd
           CV_QA_PROFILE=content_r94_1_layout "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_1_layout_test.gd
           CV_QA_PROFILE=content_r94_1_line_break "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_1_line_break_test.gd
+          CV_QA_PROFILE=content_r94_2_level_pacing "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_2_level_pacing_test.gd
+          CV_QA_PROFILE=content_r94_2_final_boss "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_2_final_boss_test.gd
+          CV_QA_PROFILE=content_r94_2_card_guard "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_2_card_guard_test.gd
+          CV_QA_PROFILE=content_r94_2_top_hints "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_2_top_hints_test.gd
+          CV_QA_PROFILE=content_r94_2_blade_wave "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_2_blade_wave_test.gd
+          CV_QA_PROFILE=content_r94_2_small_fixes "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_2_small_fixes_test.gd
 
       - name: Inject build date
         shell: bash

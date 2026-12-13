@@ -34,13 +34,16 @@ func _test_slow_seal_heal() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")
 	_check(src.contains("squad.heal_members(float(last_seal_heal))") and src.contains("healing_forgone+=minf(last_seal_heal,"), "the real heal and the prepare node's forgone heal use the same amount")
 	var pressure_script: GDScript = load("res://scripts/services/encounter_pressure.gd")
-	_check(load("res://scripts/services/formation_relay.gd").compare_text("front").contains("慢9秒回16血"), "the slow seal's larger heal is named (top bar since R19)")
+	# R94.2：比較行改白話「圓陣也行9秒回16血」（原本「圓陣慢9秒回16血」）。
+	_check(load("res://scripts/services/formation_relay.gd").compare_text("front").contains("也行9秒回16血"), "the slow seal's larger heal is named (top bar since R19)")
 
 func _test_visible_pace() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")
-	_check(src.contains("\"%s・%s・陣形正確・%s・隊員 +80%%\" % [pressure.status_text(),label,pace]") and src.contains("\"慢封 %d 秒・反擊 %d 秒\""), "the top bar always says fast or slow seal for the held formation")
+	# R94.2：白話「要站 N 秒・較慢」（原本「慢封 N 秒・反擊 N 秒」）。
+	_check(src.contains("\"%s・%s・陣形正確・%s・隊員 +80%%\" % [pressure.status_text(),label,pace]") and src.contains("\"要站 %d 秒・較慢\""), "the top bar always says fast or slow seal for the held formation")
 	var pressure_src := FileAccess.get_file_as_string("res://scripts/services/encounter_pressure.gd")
-	_check(src.contains("var tag := (\"・慢封\" if is_instance_valid(pressure)"), "the fast/slow tag stays on the top bar while the seal fills")
+	# R94.2：白話「・較慢的陣形／・最快的陣形」（原本「・慢封／・快封」）。
+	_check(src.contains("var tag := (\"・較慢的陣形\" if is_instance_valid(pressure)"), "the fast/slow tag stays on the top bar while the seal fills")
 	_check(pressure_src.contains("var pace := \"快\" if i == 0 and accepted[i] == primary else \"慢\""), "each ground badge is tagged fast or slow")
 
 func _test_no_new_cover() -> void:

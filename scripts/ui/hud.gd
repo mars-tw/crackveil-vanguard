@@ -165,6 +165,9 @@ var _toast_font_base := 0
 var _toast_font_applied := 0
 var _toast_fit_key := Vector2(-1.0, -1.0)
 var seal_notice_in_bar := false
+# R94.2：直拿手機的提示借用連斬框的位置（連斬框先讓開）；_toast_base_y 是這次排版選的上緣（讓開任務列之前）。
+var notice_in_combo_slot := false
+var _toast_base_y := -1.0
 var reset_meta_confirm_pending: bool = false
 var level_flash_tween: Tween = null
 var captain_hit_flash_tween: Tween = null
@@ -343,6 +346,13 @@ func _process(_delta: float) -> void:
 		_fit_toast_panel()
 	elif toast_panel.visible and _toast_needs_refit():
 		_fit_toast_panel()
+	# R94.2：提示借用連斬框的位置時，連斬框先讓開；提示收起來就回來。
+	if is_instance_valid(_combat_readout):
+		var take_slot := toast_panel.visible and notice_in_combo_slot
+		_combat_readout.set("yield_to_notice", take_slot)
+		# 讓位時馬上藏起來；回來由連斬框自己每 0.1 秒的更新處理。
+		if take_slot:
+			_combat_readout.visible = false
 	# R40: ground answer tags and stamps step around the notice while it shows.
 	Enemy.clear_label_areas(toast_panel)
 	if toast_panel.visible:
@@ -3388,7 +3398,9 @@ func _update_tactical_hint() -> void:
 	# with its answers, 247 px) breaks at its last 「，」「・」「｜」 that fits,
 	# and the size stays low enough for the bar to end above the 連斬 box.
 	var portrait_bar := phone_ui and view.y > view.x
-	if portrait_bar:
+	# R94.2（橫 034：任務列「…封隙上 0 人・需／3」數字單獨掉到下一行）：手機橫拿也照「，・｜」換行，
+	# 不交給引擎照字切。
+	if phone_ui:
 		tactical_hint.text = wrap_bar_text(tactical_hint.text, tactical_hint.get_theme_font("font"), hint_room)
 	var hint_size := fitted_hint_size(tactical_hint.text, tactical_hint.get_theme_font("font"), hint_room, 13 if phone_ui else 15)
 	if portrait_bar:
@@ -3604,6 +3616,8 @@ func _mission_zone(view: Vector2, phone: bool) -> Rect2:
 # R93.2：任務列字級下限從 10 提高到 12（全遊戲字級不小於 12px）；放不下就照「，・｜」換行。
 const BAR_FLOOR_SIZE := 12
 const BAR_BREAKS := ["，", "・", "｜"]
+# R94.2：任務列最後一行比這個比例還短時，往前一個分隔號斷（不讓「需 3」單獨一行）。
+const BAR_SHORT_TAIL := 0.25
 const PORTRAIT_BAR_GAP := 4.0
 
 # Lines wider than `room` at the floor size break after their last separator
@@ -3618,6 +3632,12 @@ static func wrap_bar_text(text: String, font: Font, room: float) -> String:
 			var cut := -1
 			for i in range(rest.length() - 1, 0, -1):
 				if rest[i] in BAR_BREAKS and font.get_string_size(rest.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, BAR_FLOOR_SIZE).x <= room:
+					# R94.2：斷完剩下的最後一段太短（「需 3」）就往前一個分隔號斷，前面那行至少半行寬。
+					if cut < 0 and font.get_string_size(rest.substr(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, BAR_FLOOR_SIZE).x < room * BAR_SHORT_TAIL:
+						cut = i
+						continue
+					if cut >= 0 and font.get_string_size(rest.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, BAR_FLOOR_SIZE).x < room * 0.5:
+						break
 					cut = i
 					break
 			if cut <= 0:
@@ -4303,7 +4323,9 @@ func _dangerous_battle() -> bool:
 const LOW_HP_EDGE_THICKNESS := 16.0
 const LOW_HP_EDGE_ALPHA := 0.78
 const HURT_MARKER_LENGTH := 48.0
-static func toast_size_for_text(text: String, view_width: float, font: Font, font_size: int, lane_width: float = -1.0) -> Vector2:
+# R94.2：pad 是上下留白；為了放進上方 30% 縮字時用比較小的留白（TIGHT_NOTICE_PAD）。
+const TIGHT_NOTICE_PAD := 10.0
+static func toast_size_for_text(text: String, view_width: float, font: Font, font_size: int, lane_width: float = -1.0, pad: float = 24.0) -> Vector2:
 	var widest := 0.0
 	var line_count := 0
 	for line in text.split("\n"):
@@ -4322,7 +4344,7 @@ static func toast_size_for_text(text: String, view_width: float, font: Font, fon
 	for line in text.split("\n"):
 		var line_width := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font != null else 0.0
 		rows += maxi(1, int(ceilf(line_width / maxf(1.0, width - 40.0))))
-	return Vector2(width, clampf(float(rows) * line_height + 24.0, 52.0, 140.0))
+	return Vector2(width, clampf(float(rows) * line_height + pad, 52.0 if pad >= 24.0 else 30.0, 140.0))
 func _fit_toast_panel() -> void:
 	if toast_panel == null or toast_label == null:
 		return
@@ -4337,10 +4359,40 @@ func _fit_toast_panel() -> void:
 	_toast_fit_key = _toast_layout_key()
 	var lane := _portrait_notice_lane()
 	var fitted := toast_size_for_text(toast_label.text, view.x, font, font_size, lane.size.x if lane.has_area() else -1.0)
+	notice_in_combo_slot = false
 	if lane.has_area():
+		# R94.2：放在連斬框下面會超過上方 30% 時，提示借用連斬框的位置，連斬框先讓開（輪流顯示）；
+		# 還是放不下就把字縮小（最小 12px）。
+		var limit := top_hint_limit(view)
+		var base_y := lane.position.y
+		if _readout_wanted_rect().has_area() and base_y + fitted.y > limit:
+			base_y = (BATTLE_LAYOUT.regions(view, true).combo as Rect2).position.y
+			notice_in_combo_slot = true
+		_toast_base_y = base_y
 		toast_panel.size = fitted
-		toast_panel.position = Vector2(lane.position.x + maxf(0.0, (lane.size.x - fitted.x) * 0.5), lane.position.y)
+		toast_panel.position = Vector2(lane.position.x + maxf(0.0, (lane.size.x - fitted.x) * 0.5), base_y)
 		_keep_notice_below_bar(view, font, font_size, lane.size.x)
+		# 任務列很高（窄手機第一道封隙的教學，四行以上）時縮到 12px 還是會超過一點：提示照樣顯示（不排隊等，
+		# 提示不能看不到），緊貼任務列下面、連斬框讓開。
+		_keep_notice_in_top_share(view, font, lane.size.x, limit)
+		return
+	_toast_base_y = -1.0
+	# R94.2（橫 017：連動大橫幅出現在戰場正中央、隊長正上方）：手機橫拿、任務列在最上面一排時（915×412、844×390 這類），
+	# 提示放在左上、借用連斬框的位置（連斬框先讓開，和直拿一樣輪流顯示），寬度到畫面 40%，字小一號
+	# （LANDSCAPE_NOTICE_SIZE）。任務列在第二排的窄橫拿（667 寬）照 R93.2 原本的位置（任務列下面）。
+	var compact_regions: Dictionary = BATTLE_LAYOUT.regions(view, true)
+	if BATTLE_LAYOUT.compact_battle(view) and (compact_regions.mission as Rect2).position.y < (compact_regions.combo as Rect2).position.y - 1.0:
+		var combo: Rect2 = compact_regions.combo
+		var side_size := mini(font_size, LANDSCAPE_NOTICE_SIZE)
+		if side_size != font_size:
+			_toast_font_base = font_size
+			_toast_font_applied = side_size
+			toast_label.add_theme_font_size_override("font_size", side_size)
+		var cap := maxf(combo.size.x, minf(560.0, view.x * 0.40 - combo.position.x))
+		notice_in_combo_slot = _readout_wanted_rect().has_area()
+		var side_fitted := toast_size_for_text(toast_label.text, view.x, font, side_size, cap)
+		toast_panel.size = side_fitted
+		toast_panel.position = Vector2(combo.position.x, combo.position.y)
 		return
 	var center_x := toast_panel.position.x + toast_panel.size.x * 0.5 if toast_panel.size.x > 0.0 else view.x * 0.5
 	toast_panel.size = fitted
@@ -4379,6 +4431,29 @@ func _keep_notice_below_bar(view: Vector2, font: Font, font_size: int, lane_widt
 	toast_panel.position = Vector2(box.get_center().x - fitted.x * 0.5, top)
 
 
+## R94.2：提示框下緣不超過 limit（直拿手機上方 30%）；超過就把字縮小（最小 12px）。12px 還放不下回傳 false。
+func _keep_notice_in_top_share(view: Vector2, font: Font, lane_width: float, limit: float) -> bool:
+	var box := Rect2(toast_panel.position, toast_panel.size)
+	if box.end.y <= limit + 0.5:
+		return true
+	var current: int = toast_label.get_theme_font_size("font_size")
+	var size := current
+	var fitted := box.size
+	var room := limit - box.position.y
+	fitted = toast_size_for_text(toast_label.text, view.x, font, size, lane_width, TIGHT_NOTICE_PAD)
+	while size > TEXT_FIT.MIN_FONT and fitted.y > room:
+		size -= 1
+		fitted = toast_size_for_text(toast_label.text, view.x, font, size, lane_width, TIGHT_NOTICE_PAD)
+	if size != current:
+		if _toast_font_applied == 0:
+			_toast_font_base = current
+		_toast_font_applied = size
+		toast_label.add_theme_font_size_override("font_size", size)
+	toast_panel.size = fitted
+	toast_panel.position.x = box.get_center().x - fitted.x * 0.5
+	return toast_panel.position.y + fitted.y <= limit + 0.5
+
+
 ## 任務列看得到、而且左右和提示框重疊時，提示框最高能放到任務列實際下緣再空 6px；否則照原本的上緣。
 func _notice_top_below_bar(box: Rect2) -> float:
 	var bar := _bar_needed_rect()
@@ -4399,7 +4474,8 @@ func _bar_needed_rect() -> Rect2:
 ## 要不要重排提示框：直拿時提示框不在提示列的起點（或讓開任務列後的位置），或提示框的依據變了。
 func _toast_needs_refit() -> bool:
 	var lane := _portrait_notice_lane()
-	if lane.has_area() and not is_equal_approx(toast_panel.position.y, _notice_top_below_bar(Rect2(Vector2(toast_panel.position.x, lane.position.y), toast_panel.size))):
+	var base_y := _toast_base_y if _toast_base_y >= 0.0 else lane.position.y
+	if lane.has_area() and not is_equal_approx(toast_panel.position.y, _notice_top_below_bar(Rect2(Vector2(toast_panel.position.x, base_y), toast_panel.size))):
 		return true
 	return not _toast_layout_key().is_equal_approx(_toast_fit_key)
 
@@ -4409,6 +4485,10 @@ func _toast_layout_key() -> Vector2:
 	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size) if is_inside_tree() else Vector2(1280, 720)
 	var lane := _portrait_notice_lane()
 	var base_y: float = lane.position.y if lane.has_area() else (BATTLE_LAYOUT.regions(view, MOBILE_TUNING.use_mobile_ui(view)).notice as Rect2).position.y
+	# R94.2：橫拿手機（任務列在最上面一排）的提示借用連斬框的位置，連斬框出現或收起時也要重排（只用來比較，不當位置）。
+	var key_regions: Dictionary = BATTLE_LAYOUT.regions(view, true)
+	if not lane.has_area() and BATTLE_LAYOUT.compact_battle(view) and (key_regions.mission as Rect2).position.y < (key_regions.combo as Rect2).position.y - 1.0 and _readout_wanted_rect().has_area():
+		base_y += 10000.0
 	var bar := _bar_needed_rect()
 	return Vector2(base_y, bar.end.y if bar.has_area() else -1.0)
 # R51 (integration): on a portrait phone the notice lane starts under the 連斬
@@ -4428,11 +4508,28 @@ func _portrait_notice_lane() -> Rect2:
 		return Rect2()
 	var lane: Rect2 = BATTLE_LAYOUT.regions(view, true).notice
 	lane.size.x = view.x - PORTRAIT_RIGHT_COLUMN - lane.position.x
-	if is_instance_valid(_combat_readout) and _combat_readout.is_visible_in_tree():
-		var box = _combat_readout.get("panel")
-		if box is Control:
-			lane.position.y = maxf(lane.position.y, (box as Control).get_global_rect().end.y + PORTRAIT_NOTICE_GAP)
+	# R94.2：沒有連斬框時，提示從連斬框的位置開始（原本空著連斬框那一格，從更下面開始）。
+	lane.position.y = (BATTLE_LAYOUT.regions(view, true).combo as Rect2).position.y
+	var readout_box := _readout_wanted_rect()
+	if readout_box.has_area():
+		lane.position.y = maxf(lane.position.y, readout_box.end.y + PORTRAIT_NOTICE_GAP)
 	return lane
+
+
+## 連斬框想顯示時（就算正在讓位給提示）它在畫面上的位置；不顯示時是空的。
+func _readout_wanted_rect() -> Rect2:
+	if not is_instance_valid(_combat_readout) or not bool(_combat_readout.get("wants_visible")):
+		return Rect2()
+	var box = _combat_readout.get("panel")
+	return (box as Control).get_global_rect() if box is Control else Rect2()
+
+
+## R94.2（第三次體驗試玩手 008、022、029、099：任務列、精英進度框、連動或封隙獎勵橫幅三層，蓋到畫面上方 36～39%）：
+## 直拿手機時，上方所有提示合計不超過畫面高度 TOP_HINT_SHARE。
+const TOP_HINT_SHARE := 0.30
+const LANDSCAPE_NOTICE_SIZE := 16
+func top_hint_limit(view: Vector2) -> float:
+	return view.y * TOP_HINT_SHARE
 
 # R94.1：反噬改寫成白話「陣形不對，扣血了」，三種寫法都算錯陣提示。
 static func is_wrong_formation_text(text: String) -> bool:
