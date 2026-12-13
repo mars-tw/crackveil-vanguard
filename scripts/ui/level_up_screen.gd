@@ -63,6 +63,8 @@ const LANDSCAPE_COMPACT_BELOW := 300.0
 var _panel_max_height := 0.0
 # R94.3：這次排版有沒有套用平板整頁放大（手機、桌機一定是 false）。
 var _page_zoomed := false
+# R94.3：放大時把整頁錨點改成左上角錨點（不放大時改回來）。
+var _zoom_set_anchors := false
 # R94.3：放大後的頁面至少要有 iPad mini（744×1133）放大後的大小，三張卡才排得下。
 # 比它小的平板（折疊機 673×841 這類）放大後卡片放不下，維持原尺寸。
 const PAGE_ZOOM_MIN_SHORT := 540.0
@@ -620,10 +622,19 @@ func _apply_responsive_layout() -> void:
 		page_zoom = 1.0
 	_page_zoomed = page_zoom > 1.0
 	if _page_zoomed:
+		# 放大時 root 的大小要自己定；整頁錨點（PRESET_FULL_RECT）會照錨點把大小蓋回去，先改成左上角錨點
+		# （網頁版、原生手機版 apply_web_canvas_scale 已經改好，這裡只會在其他情況改）。
+		if root.anchor_right != 0.0 or root.anchor_bottom != 0.0:
+			root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			_zoom_set_anchors = true
 		viewport_size = MOBILE_TUNING.apply_page_zoom(root, viewport_size)
-	elif root.scale != Vector2.ONE:
+	elif root.scale != Vector2.ONE or _zoom_set_anchors:
 		root.scale = Vector2.ONE
-		root.size = viewport_size
+		if _zoom_set_anchors:
+			root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			_zoom_set_anchors = false
+		else:
+			root.size = viewport_size
 	var portrait := viewport_size.y > viewport_size.x
 	var mobile := MOBILE_TUNING.use_mobile_ui(viewport_size)
 	# R94.3：放大後的頁面比較小，外框留白和手機一樣用 12（畫面上約 16px），卡片才排得下。
