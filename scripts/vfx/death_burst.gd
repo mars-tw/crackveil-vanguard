@@ -410,24 +410,38 @@ func _draw() -> void:
 	if not is_active or not _uses_cel_contact():
 		return
 	var t := clampf(age / maxf(0.001, main_lifetime), 0.0, 1.0)
-	var alpha := pow(1.0 - t, 1.4)
-	var scale_value := burst_scale * (0.65 if burst_style == "spark" else 1.0)
-	var count := 3
+	var alpha := pow(1.0 - t, 1.35)
+	var scale_value := burst_scale * (0.72 if burst_style == "spark" else 1.0)
+	var accent := burst_color.lerp(Color(1.0, 0.86, 0.42), 0.38)
+	var glow_tex := ART_RESOURCES.get_radial_glow()
+	if glow_tex != null and t < 0.6:
+		var g_sz := (22.0 + t * 18.0) * scale_value
+		draw_texture_rect(glow_tex, Rect2(-g_sz * 0.5, -g_sz * 0.5, g_sz, g_sz), false, Color(accent.r, accent.g, accent.b, (1.0 - t / 0.6) * 0.36))
+	# Crisp micro impact shockwave ring
+	var ring_r := (3.5 + t * 14.0) * scale_value
+	draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 20, Color(accent.r, accent.g, accent.b, alpha * 0.62), maxf(0.9, (1.0 - t) * 2.2), true)
+	var count := 5 if burst_style == "burst" else 4
 	for index in range(count):
 		var angle := TAU * float(index) / float(count) + 0.38
 		var direction := Vector2.RIGHT.rotated(angle)
 		var side := direction.orthogonal()
-		var distance := (3.0 + t * (12.0 + float(index % 3) * 2.0)) * scale_value
+		var distance := (3.5 + t * (13.0 + float(index % 3) * 2.5)) * scale_value
 		var center := direction * distance
-		var length := (5.0 - t * 2.0) * scale_value
-		var width := (1.0 - t * 0.5) * scale_value
-		var shard := PackedVector2Array([center + direction * length, center + side * width, center - direction * length * 0.4, center - side * width])
-		draw_colored_polygon(shard, Color(1.0, 0.72, 0.25, alpha))
-		draw_line(center, center + direction * length * 0.7, Color(1.0, 1.0, 0.91, alpha), 1.2, true)
-	if t < 0.35:
-		var flash := 3.0 * (1.0 - t / 0.35) * scale_value
-		var star := PackedVector2Array([Vector2(flash * 1.6, 0.0), Vector2(2.0, 2.0), Vector2(0.0, flash), Vector2(-2.0, 2.0), Vector2(-flash * 1.6, 0.0), Vector2(-2.0, -2.0), Vector2(0.0, -flash), Vector2(2.0, -2.0)])
-		draw_colored_polygon(star, Color(1.0, 1.0, 0.94, alpha))
+		var length := (5.8 - t * 2.4) * scale_value
+		var width := (1.15 - t * 0.55) * scale_value
+		var shard := PackedVector2Array([center + direction * length, center + side * width, center - direction * length * 0.45, center - side * width])
+		draw_colored_polygon(shard, Color(accent.r, accent.g, accent.b, alpha))
+		draw_line(center, center + direction * length * 0.78, Color(1.0, 1.0, 0.94, alpha), 1.3, true)
+	if t < 0.42:
+		var flash := 4.4 * (1.0 - t / 0.42) * scale_value
+		var core_w := maxf(1.2, flash * 0.34)
+		var star := PackedVector2Array([
+			Vector2(flash * 1.75, 0.0), Vector2(core_w, core_w),
+			Vector2(0.0, flash * 1.2), Vector2(-core_w, core_w),
+			Vector2(-flash * 1.75, 0.0), Vector2(-core_w, -core_w),
+			Vector2(0.0, -flash * 1.2), Vector2(core_w, -core_w)
+		])
+		draw_colored_polygon(star, Color(1.0, 1.0, 0.95, alpha))
 
 
 func _sprite_base_size(t: float) -> float:

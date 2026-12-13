@@ -92,18 +92,38 @@ func _sync_segments() -> void:
 func _draw() -> void:
 	if not is_active or points.size() < 2:
 		return
-	var alpha := pow(1.0 - clampf(age / lifetime, 0.0, 1.0), 1.8) * crowd_alpha_factor()
-	var tint := arc_color.lerp(Color.WHITE, 0.84)
-	tint.a = alpha * 0.86
+	var progress := clampf(age / maxf(0.001, lifetime), 0.0, 1.0)
+	var alpha := pow(1.0 - progress, 1.7) * crowd_alpha_factor()
+	var outer_c := Color(arc_color.r, arc_color.g, arc_color.b, alpha * 0.38)
+	var mid_c := arc_color.lerp(Color.WHITE, 0.52)
+	mid_c.a = alpha * 0.86
+	var core_c := Color(1.0, 0.99, 0.94, alpha * 0.96)
 	for index in range(1, points.size()):
 		var incoming := points[index] - points[index - 1]
 		if incoming.length_squared() < 0.01:
 			continue
 		var direction := incoming.normalized()
+		var side := direction.orthogonal()
 		var contact := to_local(points[index])
 		var length := minf(MAX_CONTACT_STREAK, incoming.length())
-		draw_line(contact - direction * length, contact, tint, 1.8, true)
-		draw_circle(contact, 1.5, Color(1.0, 0.97, 0.82, alpha * 0.8))
+		var start_pt := contact - direction * length
+		var jitter_sign := 1.0 if (index % 2 == 0) else -1.0
+		var kink1 := start_pt.lerp(contact, 0.34) + side * (2.6 * jitter_sign)
+		var kink2 := start_pt.lerp(contact, 0.68) - side * (2.1 * jitter_sign)
+		var bolt := PackedVector2Array([start_pt, kink1, kink2, contact])
+		draw_polyline(bolt, outer_c, 4.6, true)
+		draw_polyline(bolt, mid_c, 2.2, true)
+		draw_polyline(bolt, core_c, 1.1, true)
+		# Crisp 4-point impact flash star at contact
+		var star_r := (4.8 - progress * 2.2)
+		var inner_r := star_r * 0.28
+		var star := PackedVector2Array([
+			contact + Vector2(star_r, 0.0), contact + Vector2(inner_r, inner_r),
+			contact + Vector2(0.0, star_r), contact + Vector2(-inner_r, inner_r),
+			contact + Vector2(-star_r, 0.0), contact + Vector2(-inner_r, -inner_r),
+			contact + Vector2(0.0, -star_r), contact + Vector2(inner_r, -inner_r)
+		])
+		draw_colored_polygon(star, Color(1.0, 0.98, 0.88, alpha * 0.92))
 
 
 static func crowd_alpha_for_count(enemy_count: int) -> float:

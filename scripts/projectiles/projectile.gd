@@ -400,12 +400,6 @@ func _apply_enemy_hit_feedback(body: Node) -> void:
 			# The generated impact is emitted only after the active Area2D hit succeeds;
 			# visual feedback never advances the damage timing.
 			EntityFactory.spawn_death_burst(global_position, Color.WHITE, 0.82, "r24_weapon_impact", impact_sprite_path)
-		else:
-			var spark_c := Color(0.55, 0.96, 1.0) if boomerang_returning else Color(1.0, 0.86, 0.42)
-			EntityFactory.spawn_death_burst(global_position, spark_c, 0.62, "spark")
-	elif source_weapon_id == "riftline_emitter":
-		var hit_c := projectile_color.lerp(Color(0.85, 0.98, 1.0), 0.45)
-		EntityFactory.spawn_death_burst(global_position, hit_c, 0.46, "spark")
 
 
 func _play_boomerang_catch_feedback() -> void:

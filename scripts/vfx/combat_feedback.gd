@@ -203,18 +203,39 @@ func _draw() -> void:
 			continue
 		var direction: Vector2 = effect["direction"]
 		var lethal := bool(effect["lethal"])
-		var tint := Color(1.0, 0.84, 0.42) if lethal else Color(0.84, 1.0, 0.96)
+		var critical := bool(effect.get("critical", false))
+		var tint := Color(1.0, 0.84, 0.34) if (lethal or critical) else Color(0.76, 0.98, 1.0)
 		tint.a = pow(1.0 - t, 1.35)
-		var spread := size * (0.35 + t * 1.3)
-		for shard in range(2):
-			var ray := direction.rotated((float(shard) - 0.5) * 0.8)
+		var spread := size * (0.35 + t * 1.35)
+		var shard_count := 3 if (lethal or critical) else 2
+		for shard in range(shard_count):
+			var fan := (float(shard) - float(shard_count - 1) * 0.5) * 0.65
+			var ray := direction.rotated(fan)
 			var start := origin + ray * spread
-			var finish := origin + ray * (spread + size * (1.0 - t) * 0.7)
-			draw_line(start, finish, Color(0.02, 0.035, 0.05, tint.a), 2.0, true)
-			draw_line(start, finish, tint, 1.2, true)
-		if lethal:
-			var cross := direction.orthogonal() * size * 0.5
-			draw_line(origin - cross, origin + cross, Color(1.0, 0.97, 0.84, tint.a * 0.8), 1.2, true)
+			var finish := origin + ray * (spread + size * (1.0 - t) * (0.95 if critical else 0.72))
+			draw_line(start, finish, Color(0.02, 0.035, 0.05, tint.a * 0.85), 2.2 if critical else 1.9, true)
+			draw_line(start, finish, tint, 1.4 if critical else 1.15, true)
+		if (critical or lethal) and t < 0.55:
+			var ring_t := t / 0.55
+			var ring_r := size * (0.45 + ring_t * 1.15)
+			draw_arc(origin, ring_r, 0.0, TAU, 16, Color(tint.r, tint.g, tint.b, (1.0 - ring_t) * 0.68), maxf(0.9, (1.0 - ring_t) * 2.0), true)
+		if critical and t < 0.48:
+			var star_r := size * (1.15 - t * 1.2)
+			var inner_r := star_r * 0.28
+			var star := PackedVector2Array([
+				origin + Vector2(star_r * 1.35, 0.0), origin + Vector2(inner_r, inner_r),
+				origin + Vector2(0.0, star_r), origin + Vector2(-inner_r, inner_r),
+				origin + Vector2(-star_r * 1.35, 0.0), origin + Vector2(-inner_r, -inner_r),
+				origin + Vector2(0.0, -star_r), origin + Vector2(inner_r, -inner_r)
+			])
+			draw_colored_polygon(star, Color(1.0, 0.96, 0.72, (1.0 - t / 0.48) * 0.92))
+		elif lethal:
+			var cross := direction.orthogonal() * size * 0.62
+			draw_line(origin - cross, origin + cross, Color(1.0, 0.97, 0.84, tint.a * 0.88), 1.5, true)
+			var slash_fwd := direction * size * 0.48
+			draw_line(origin - slash_fwd, origin + slash_fwd, Color(1.0, 0.92, 0.62, tint.a * 0.72), 1.2, true)
+		elif t < 0.35:
+			draw_circle(origin, 2.0 * (1.0 - t / 0.35), Color(1.0, 1.0, 0.96, tint.a))
 
 
 func _draw_slash(effect: Dictionary, anchor: Vector2, t: float) -> void:
