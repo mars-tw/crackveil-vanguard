@@ -33,7 +33,8 @@ func _test_card_wording() -> void:
 func _test_short_run_read() -> void:
 	var result_script: GDScript = load("res://scripts/ui/r4_result_screen.gd")
 	_check(result_script.formation_read_line({"pressure_seconds": 6.0, "matched_seconds": 6.0, "wrong": 0}) == "", "a run with under ten seconds of attack waves shows no formation share")
-	_check(result_script.formation_read_line({"pressure_seconds": 30.0, "matched_seconds": 15.0, "wrong": 2}) == "攻勢中對陣 50%・錯陣反噬 2 次", "a real run still reports its share and backlashes")
+	# R94.3B：結算改白話（「攻勢中對陣／錯陣反噬」→「來襲時陣形對／陣形不對扣血」），數字與規則不變。
+	_check(result_script.formation_read_line({"pressure_seconds": 30.0, "matched_seconds": 15.0, "wrong": 2}) == "來襲時陣形對 50%・陣形不對扣血 2 次", "a real run still reports its share and backlashes")
 
 func _test_boss_plate_style() -> void:
 	var enemy_script: GDScript = load("res://scripts/enemies/enemy.gd")

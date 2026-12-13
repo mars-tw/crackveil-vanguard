@@ -1,18 +1,21 @@
 extends RefCounted
 
+# R94.3B：總擊殺榜的對手原本只有 40～25,000，iPad 一局 8 分鐘就有一萬五千多擊殺，
+# 第一天就能領完前 10／5／3 名的券。改成打得到但要累積的量級：前 10 名約要 6,000、前 5 名 90,000、
+# 前 3 名 250,000、第 1 名 600,000。最佳單局與對決分數不變。
 const RIVALS: Array[Dictionary] = [
-	{"id": "rv_01", "name": "星輝先鋒", "total_kills": 25000, "best_kills": 1200, "pvp_rating": 2650},
-	{"id": "rv_02", "name": "蒼月戰將", "total_kills": 18000, "best_kills": 950, "pvp_rating": 2380},
-	{"id": "rv_03", "name": "虛空主宰", "total_kills": 12000, "best_kills": 780, "pvp_rating": 2120},
-	{"id": "rv_04", "name": "熔核統領", "total_kills": 8000, "best_kills": 620, "pvp_rating": 1880},
-	{"id": "rv_05", "name": "雷爪獵將", "total_kills": 5000, "best_kills": 480, "pvp_rating": 1680},
-	{"id": "rv_06", "name": "銀鋒守望", "total_kills": 3000, "best_kills": 360, "pvp_rating": 1520},
-	{"id": "rv_07", "name": "潮紋行者", "total_kills": 1800, "best_kills": 260, "pvp_rating": 1380},
-	{"id": "rv_08", "name": "疾風斥候", "total_kills": 1000, "best_kills": 190, "pvp_rating": 1260},
-	{"id": "rv_09", "name": "脈衝工兵", "total_kills": 550, "best_kills": 140, "pvp_rating": 1160},
-	{"id": "rv_10", "name": "星環護衛", "total_kills": 260, "best_kills": 95, "pvp_rating": 1080},
-	{"id": "rv_11", "name": "前哨牧者", "total_kills": 120, "best_kills": 60, "pvp_rating": 1030},
-	{"id": "rv_12", "name": "見習隊員", "total_kills": 40, "best_kills": 25, "pvp_rating": 980},
+	{"id": "rv_01", "name": "星輝先鋒", "total_kills": 600000, "best_kills": 1200, "pvp_rating": 2650},
+	{"id": "rv_02", "name": "蒼月戰將", "total_kills": 400000, "best_kills": 950, "pvp_rating": 2380},
+	{"id": "rv_03", "name": "虛空主宰", "total_kills": 250000, "best_kills": 780, "pvp_rating": 2120},
+	{"id": "rv_04", "name": "熔核統領", "total_kills": 150000, "best_kills": 620, "pvp_rating": 1880},
+	{"id": "rv_05", "name": "雷爪獵將", "total_kills": 90000, "best_kills": 480, "pvp_rating": 1680},
+	{"id": "rv_06", "name": "銀鋒守望", "total_kills": 50000, "best_kills": 360, "pvp_rating": 1520},
+	{"id": "rv_07", "name": "潮紋行者", "total_kills": 30000, "best_kills": 260, "pvp_rating": 1380},
+	{"id": "rv_08", "name": "疾風斥候", "total_kills": 18000, "best_kills": 190, "pvp_rating": 1260},
+	{"id": "rv_09", "name": "脈衝工兵", "total_kills": 10000, "best_kills": 140, "pvp_rating": 1160},
+	{"id": "rv_10", "name": "星環護衛", "total_kills": 6000, "best_kills": 95, "pvp_rating": 1080},
+	{"id": "rv_11", "name": "前哨牧者", "total_kills": 2500, "best_kills": 60, "pvp_rating": 1030},
+	{"id": "rv_12", "name": "見習隊員", "total_kills": 800, "best_kills": 25, "pvp_rating": 980},
 ]
 
 const RANK_REWARDS: Array[Dictionary] = [

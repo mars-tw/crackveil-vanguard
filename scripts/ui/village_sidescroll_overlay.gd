@@ -191,7 +191,8 @@ func _ready() -> void:
 	_dlg_panel.name = "NpcDialoguePanel"
 	_dlg_panel.visible = false
 	var dst := StyleBoxFlat.new()
-	dst.bg_color = Color(0.05, 0.10, 0.19, 0.97)
+	# R94.3B：對話框完全不透明，後面 NPC 名牌的字不透出來。
+	dst.bg_color = Color(0.05, 0.10, 0.19, 1.0)
 	dst.border_color = Color("ffcf5c")
 	dst.set_border_width_all(2)
 	dst.set_corner_radius_all(12)

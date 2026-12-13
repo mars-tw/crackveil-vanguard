@@ -55,7 +55,8 @@ func _build() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	var dim := ColorRect.new()
-	dim.color = Color(0.025,0.045,0.08,0.85)
+	# R94.3B：面板外的暗幕從 0.85 加深到 0.96，底下戰場 HUD 的字幾乎看不到。
+	dim.color = Color(0.025,0.045,0.08,0.96)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	panel = PanelContainer.new()
@@ -222,24 +223,27 @@ func _refresh(_unused: Dictionary = {}) -> void:
 	skill_reason.text = str(can_skill.reason)
 	pet_reason.text = str(can_pet.reason)
 	var qualitative_percent := int(state.skill_qualitative_percent)
-	# R93.3：「%／」不在中間斷行。
-	skill_odds.text = preload("res://scripts/ui/text_fit.gd").glue("每抽 1 張法術卡，未滿級法術等機率；另 2 張戰術 %d%%／質變 %d%%。\n已抽 %d 次 · 再 %d 抽保底質變卡（需有合法質變）。" % [100-qualitative_percent, qualitative_percent, int(state.skill_draws), int(state.skill_pity_remaining)])
+	# R94.3B：白話（原本「另 2 張戰術 75%／質變 25%…耗盡的一類由剩餘合法候選補足」，第三次試玩 P2-9 看不懂）。
+	# 「質變」卡就是會改變技能效果的特殊卡；機率和保底規則照舊，只換說法。R93.3：「%／」不在中間斷行（glue）。
+	# 網頁版只在空白處換行（數字旁的空白會被拿來斷行，「1／張」被拆開），所以每一行自己斷好、都放得進最窄的手機。
+	skill_odds.text = preload("res://scripts/ui/text_fit.gd").glue("一次給 3 張，選 1 張：\n・1 張法術卡（沒滿級的法術機會一樣）\n・另外 2 張：一般強化 %d%%、特殊卡 %d%%\n（特殊卡會改變技能效果）\n已抽 %d 次・再抽 %d 次一定有特殊卡。" % [100-qualitative_percent, qualitative_percent, int(state.skill_draws), int(state.skill_pity_remaining)])
 	if bool(state.skill_pity_active):
-		skill_odds.text += "\n本抽保底位：質變 100%。"
+		skill_odds.text += "\n這一抽一定有特殊卡。"
 	if not bool(state.skill_qualitative_available):
-		skill_odds.text += "\n目前無合法質變，保底進度保留。"
-	skill_odds.text += "\n同類候選等機率；耗盡的一類由剩餘合法候選補足。"
+		skill_odds.text += "\n現在沒有特殊卡可抽，保底次數先留著。"
+	skill_odds.text += "\n某一類抽完了，就用另一類補滿 3 張。"
 	var spell_lines := PackedStringArray()
 	for chance in state.spell_odds:
 		spell_lines.append("%s %.2f%%" % [str(chance.name), float(chance.percent)])
 	if not spell_lines.is_empty():
-		skill_odds.text += "\n法術位：" + " · ".join(spell_lines)
+		skill_odds.text += "\n法術卡機率：" + " · ".join(spell_lines)
 	var lines := PackedStringArray()
 	for chance in state.pet_odds:
 		lines.append("%s %.2f%%" % [str(chance.name), float(chance.percent)])
-	pet_odds.text = "本次機率：%s\n已抽 %d 次 · 再 %d 抽保底未擁有寵物。\n每星傷害／回復 +35%%、施放速度 +8%%，最高 5 星。" % [" · ".join(lines), int(state.pet_draws), int(state.pet_pity_remaining)]
+	# R94.3B：白話（原本「再 N 抽保底未擁有寵物」）。
+	pet_odds.text = "本次機率：%s\n已抽 %d 次・再抽 %d 次一定給還沒有的寵物。\n每升 1 星：傷害和回復 +35%%、施放速度 +8%%。\n最高 5 星。" % [" · ".join(lines), int(state.pet_draws), int(state.pet_pity_remaining)]
 	if (state.collection as Dictionary).size() == 3:
-		pet_odds.text = pet_odds.text.replace("再 %d 抽保底未擁有寵物。" % int(state.pet_pity_remaining), "三種已集滿，重複會升星。")
+		pet_odds.text = pet_odds.text.replace("再抽 %d 次一定給還沒有的寵物。" % int(state.pet_pity_remaining), "三種都有了，再抽到會升星。")
 	_refresh_pet_cards(state.collection)
 
 

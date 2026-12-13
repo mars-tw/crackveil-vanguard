@@ -119,9 +119,10 @@ func _static_checks() -> void:
 	check(RESULT.endless_reach_lines({"kills": 18181, "endless_kills": 15748, "endless_wave": 17}, 1, 11) == "到達第 17 波・存活 1/11\n擊殺 18181：關卡段 2433・無盡段 15748", "reach and split kill lines")
 	check(RESULT.endless_reach_lines({"kills": 900, "endless_kills": 900, "endless_rotation": {"final_wave": 5}}, 3, 3) == "到達第 5 波・存活 3/3\n擊殺 900（無盡段）", "a direct endless run says all kills are endless")
 	check(RESULT.endless_reach_lines({"kills": 500, "endless_rotation": {"final_wave": 4}}, 2, 3).begins_with("到達第 4 波"), "a summary without endless_wave falls back to the rotation's final wave")
-	check(RESULT.campaign_segment_line({"waves": 9, "waves_ok": 8, "wrong": 1}) == "關卡段：封隙攻勢處理成功 8/9 次・錯陣 1 次", "campaign seal line, counted like the endless rules")
+	# R94.3B：「錯陣 N 次」→「陣形不對 N 次」；「處理成功」和無盡段同一說法，照留。
+	check(RESULT.campaign_segment_line({"waves": 9, "waves_ok": 8, "wrong": 1}) == "關卡段：封隙攻勢處理成功 8/9 次・陣形不對 1 次", "campaign seal line, counted like the endless rules")
 	check(RESULT.campaign_segment_line({"waves": 0, "pressure_seconds": 40.0, "matched_seconds": 40.0}) == "", "a run whose seal waves never landed shows no campaign line")
-	check(RESULT.campaign_segment_line({"pressure_seconds": 40.0, "matched_seconds": 40.0, "wrong": 0}) == "關卡段：攻勢中對陣 100%・錯陣反噬 0 次", "a summary without wave counts keeps the labelled time share")
+	check(RESULT.campaign_segment_line({"pressure_seconds": 40.0, "matched_seconds": 40.0, "wrong": 0}) == "關卡段：來襲時陣形對 100%・陣形不對扣血 0 次", "a summary without wave counts keeps the labelled time share")
 	check(ROTATION.summary_lines({"rules": [{}, {}], "handled": 0, "cast": 16, "tip": "下次"}).begins_with("無盡段：遇到 2 種規則・處理成功 0/16 次"), "endless rule line is labelled 無盡段")
 	# Template shapes come from the real slots.
 	var wedge: PackedVector2Array = TEMPLATE.shape_points("wedge")
@@ -443,8 +444,9 @@ func _endless_run() -> Dictionary:
 	check(summary.contains("擊殺 18181：關卡段 2433・無盡段 15748"), "endless result splits kills into 關卡段 and 無盡段")
 	check(summary.contains("無盡段：遇到"), "endless rule line is labelled 無盡段")
 	check(not summary.contains("三道已封") and not summary.contains("・第 1 道"), "the defeat line does not carry the campaign seal state")
-	check(gain.contains("關卡段：封隙攻勢處理成功 8/9 次・錯陣 1 次"), "campaign seal line is labelled 關卡段 and counted like the endless rules")
-	check(not gain.contains("攻勢中對陣") and not gain.contains("封隙：快封"), "no unlabelled campaign seal statistics in the endless result")
+	check(gain.contains("關卡段：封隙攻勢處理成功 8/9 次・陣形不對 1 次"), "campaign seal line is labelled 關卡段 and counted like the endless rules")
+	# R94.3B：新舊兩種寫法都不能沒標「關卡段」就出現。
+	check(not gain.contains("攻勢中對陣") and not gain.contains("封隙：快封") and not gain.contains("\n來襲時陣形對") and not gain.contains("封隙：最快陣形"), "no unlabelled campaign seal statistics in the endless result")
 	for line in (summary + "\n" + gain).split("\n"):
 		if line.contains("處理成功"):
 			check(line.begins_with("關卡段：") or line.begins_with("無盡段："), "every 處理成功 line names its part: " + line)

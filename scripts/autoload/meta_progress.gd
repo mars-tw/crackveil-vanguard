@@ -2451,12 +2451,25 @@ func record_bonus_stage_clear(kills: int) -> Dictionary:
 	return {"shards": sr, "tickets": tr}
 
 
+## R94.3B：新手 7 天登入禮還沒領完時，村莊每日簽到先停，每天只有登入禮一個領獎入口；
+## 7 天領完後村莊簽到才開始（從第 1 日）。舊存檔已領的簽到天數照留，不扣回。
+func daily_checkin_paused_for_newbie() -> bool:
+	if not login_gift_complete():
+		return true
+	# 領第 7 天登入禮的那一天也只有登入禮一個入口，村莊簽到從隔天開始（一次領過 100 抽的舊存檔不受影響）。
+	return not newbie_pack_claimed and login_gift_last_day >= 0 and login_gift_today() <= login_gift_last_day
+
+
 func can_claim_daily_checkin(today: String = "") -> bool:
+	if daily_checkin_paused_for_newbie():
+		return false
 	var day_str := today if today != "" else Time.get_date_string_from_system()
 	return last_checkin_date != day_str
 
 
 func claim_daily_checkin(today: String = "") -> Dictionary:
+	if daily_checkin_paused_for_newbie():
+		return {"ok": false, "reason": "newbie_gift"}
 	var day_str := today if today != "" else Time.get_date_string_from_system()
 	if last_checkin_date == day_str:
 		return {"ok": false}
@@ -3359,84 +3372,62 @@ func get_village_badges() -> Dictionary:
 	}
 
 
+## R94.3B：一鍵全領按下去真的會領到的項目數（村莊「一鍵全領(N)」的 N）。
+## 村莊徽章的總數另外算了登入禮、突破、升階，這三個要到各自的頁面領，一鍵全領不會領。
+func claim_all_ready_count() -> int:
+	var badges := get_village_badges()
+	var n := int(badges.get("total_claimable", 0))
+	if bool(login_gift_status().get("claimable", false)):
+		n -= 1
+	if can_breakthrough():
+		n -= 1
+	if can_ascend():
+		n -= 1
+	return maxi(0, n)
+
+
 func claim_all_ready_rewards() -> Dictionary:
-	var claimed := 0
-	var total_shards := 0
-	var total_tickets := 0
-	var total_cores := 0
+	var out := {"claimed": 0, "shards": 0, "tickets": 0, "cores": 0, "sources": []}
 	if can_claim_daily_checkin():
-		var r := claim_daily_checkin()
-		if bool(r.get("ok", false)):
-			claimed += 1
-			total_shards += int(r.get("shards", 0))
-			total_tickets += int(r.get("tickets", 0))
-			total_cores += int(r.get("cores", 0))
+		_claim_all_add(out, "checkin", "daily", "村莊每日簽到", claim_daily_checkin())
 	for grp in ["tutorial", "long"]:
 		for q in get_campaign_quest_rows(grp):
 			if bool(q.claimable):
-				var r := claim_campaign_quest(str(q.id))
-				if bool(r.get("ok", false)):
-					claimed += 1
-					total_shards += int(r.get("shards", 0))
-					total_tickets += int(r.get("tickets", 0))
-					total_cores += int(r.get("cores", 0))
+				_claim_all_add(out, "quest", str(q.id), str(q.name), claim_campaign_quest(str(q.id)))
 	for b in get_bounty_rows():
 		if bool(b.claimable):
-			var r := claim_bounty(str(b.id))
-			if bool(r.get("ok", false)):
-				claimed += 1
-				total_shards += int(r.get("shards", 0))
-				total_tickets += int(r.get("tickets", 0))
+			_claim_all_add(out, "bounty", str(b.id), "懸賞：" + str(b.name), claim_bounty(str(b.id)))
 	var all_ms := ABYSS_GACHA.all_codex_milestones()
 	all_ms.append_array(CELESTIAL_GACHA.extra_codex_milestones())
 	for m in all_ms:
-		var r := claim_codex_milestone(str(m.id))
-		if bool(r.get("ok", false)):
-			claimed += 1
-			total_shards += int(r.get("shards", 0))
-			total_tickets += int(r.get("tickets", 0))
+		_claim_all_add(out, "codex", str(m.id), str(m.name), claim_codex_milestone(str(m.id)))
 	for s in GUILD_RAID.all_stages():
-		var r := claim_guild_raid_stage(str(s.id))
-		if bool(r.get("ok", false)):
-			claimed += 1
-			total_shards += int(r.get("shards", 0))
-			total_tickets += int(r.get("tickets", 0))
-			total_cores += int(r.get("cores", 0))
-	for t in SEASON_TRIAL.all_tiers():
-		var r := claim_season_tier(int(t.tier))
-		if bool(r.get("ok", false)):
-			claimed += 1
-			total_shards += int(r.get("shards", 0))
-			total_tickets += int(r.get("tickets", 0))
-			total_cores += int(r.get("cores", 0))
-	for rw in LEADERBOARD.RANK_REWARDS:
-		var r := claim_leaderboard_reward(str(rw.id))
-		if bool(r.get("ok", false)):
-			claimed += 1
-			total_shards += int(r.get("shards", 0))
-			total_tickets += int(r.get("tickets", 0))
-			total_cores += int(r.get("cores", 0))
+		_claim_all_add(out, "guild", str(s.id), str(s.name), claim_guild_raid_stage(str(s.id)))
+	# R94.3B：掛機寶箱和任務會加賽季經驗，先領它們再看賽季階級，按一次就把剛升上的階級一起領完
+	# （原本賽季排在掛機前面，按完數字還留著 1）。
 	if int(get_afk_patrol_preview().get("shards", 0)) > 0:
-		var afk_r := claim_afk_patrol(false)
-		if bool(afk_r.get("ok", false)):
-			claimed += 1
-			total_shards += int(afk_r.get("shards", 0))
-			total_cores += int(afk_r.get("cores", 0))
+		_claim_all_add(out, "afk", "afk", "掛機巡邏寶箱", claim_afk_patrol(false))
+	for t in SEASON_TRIAL.all_tiers():
+		_claim_all_add(out, "season", str(t.tier), "賽季：" + str(t.name), claim_season_tier(int(t.tier)))
+	for rw in LEADERBOARD.RANK_REWARDS:
+		_claim_all_add(out, "rank", str(rw.id), str(rw.name), claim_leaderboard_reward(str(rw.id)))
 	for eb in ELITE_BOUNTY.all_bounties():
 		if is_elite_bounty_ready(str(eb.id)):
-			var ebr := claim_elite_bounty(str(eb.id))
-			if bool(ebr.get("ok", false)):
-				claimed += 1
-				total_shards += int(ebr.get("shards", 0))
-				total_tickets += int(ebr.get("tickets", 0))
-				total_cores += int(ebr.get("cores", 0))
-	return {
-		"ok": claimed > 0,
-		"claimed": claimed,
-		"shards": total_shards,
-		"tickets": total_tickets,
-		"cores": total_cores,
-	}
+			_claim_all_add(out, "elite", str(eb.id), str(eb.title), claim_elite_bounty(str(eb.id)))
+	out["ok"] = int(out.claimed) > 0
+	return out
+
+
+## 一鍵全領：記下這一項領到多少（失敗的不算）。
+func _claim_all_add(out: Dictionary, kind: String, id: String, label: String, r: Dictionary) -> void:
+	if not bool(r.get("ok", false)):
+		return
+	var row := {"kind": kind, "id": id, "name": label, "shards": int(r.get("shards", 0)), "tickets": int(r.get("tickets", 0)), "cores": int(r.get("cores", 0))}
+	out["claimed"] = int(out.claimed) + 1
+	out["shards"] = int(out.shards) + int(row.shards)
+	out["tickets"] = int(out.tickets) + int(row.tickets)
+	out["cores"] = int(out.cores) + int(row.cores)
+	(out.sources as Array).append(row)
 
 
 func _grant_special_drop_raw(source_id: String, levels_add: int = 1) -> Dictionary:

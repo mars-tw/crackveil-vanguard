@@ -23,6 +23,8 @@ func _run() -> void:
 	meta.debug_use_save_path(save_path, true)
 
 	# 1. Daily check-in 7-day rolling track + duplicate-day guard
+	# R94.3B：新手 7 天登入禮領完前村莊簽到暫停（每天只有一個領獎入口）；這裡量簽到本身，先把登入禮設成領完。
+	meta.login_gift_days = 7
 	_check(meta.forge_cores == 2, "fresh save grants 2 starter forge cores")
 	_check(meta.can_claim_daily_checkin("2026-11-30"), "daily checkin available on new date")
 	var d1: Dictionary = meta.claim_daily_checkin("2026-11-30")

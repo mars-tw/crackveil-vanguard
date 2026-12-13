@@ -507,8 +507,9 @@ func _build_ui() -> void:
 	side_panel.name = "SidePanel"
 	side_panel.visible = false
 	# R29 P0-2：近不透明深底（alpha 0.97 ≥ 0.94），底下文字不再穿透；視覺語言與主選單按鈕同系。
+	# R94.3B：改成完全不透明。金幣強化、登入禮、村莊看板都在這一頁，底下主選單的字一點都不透出來。
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.027, 0.062, 0.094, 0.97)
+	panel_style.bg_color = Color(0.027, 0.062, 0.094, 1.0)
 	panel_style.border_color = Color(0.34, 0.82, 0.94, 0.85)
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(14)

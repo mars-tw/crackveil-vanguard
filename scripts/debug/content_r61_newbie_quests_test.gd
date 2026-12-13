@@ -34,7 +34,8 @@ func _run() -> void:
 	var t_rows: Array = meta.get_campaign_quest_rows("tutorial")
 	_check(t_rows.size() == 5, "5 tutorial quests exist")
 	var tut1: Dictionary = meta.claim_campaign_quest("tut_claim_newbie")
-	_check(bool(tut1.ok) and int(tut1.tickets) == 10, "tutorial step 1 claimable right after newbie pack")
+	# R94.3B：新手教學 1 不再送券（原本 10 張，等於領了登入禮又多一份），改送殘響 600。
+	_check(bool(tut1.ok) and int(tut1.tickets) == 0 and int(tut1.shards) == 600, "tutorial step 1 claimable right after newbie pack")
 
 	# Do 100 pulls using the 100 free newbie tickets!
 	var rng := RandomNumberGenerator.new()

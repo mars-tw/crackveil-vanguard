@@ -30,7 +30,8 @@ func _initialize() -> void:
 	check(rules.seal_time_source("spec_escort", "front", "ring") == "專精-2秒", "escort shows actual change from base duration")
 	check(rules.seal_time_source("spec_escort", "front", "wedge").is_empty(), "unmodified answer has no modifier")
 	game.active_starting_node = "spec_escort"
-	check(relay_type.switch_card_for("front", "ring").contains("慢封 7 秒專精-2秒"), "switch card uses live build")
+	# R94.3B：換陣後提示白話（「慢封 N 秒」→「較慢 N 秒」），專精少 2 秒照樣寫在後面。
+	check(relay_type.switch_card_for("front", "ring").contains("較慢 7 秒專精-2秒"), "switch card uses live build")
 	game.active_starting_node = ""
 	meta.reset_progress()
 	game.selected_stage_id = "forge"
