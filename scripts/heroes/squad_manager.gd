@@ -801,7 +801,7 @@ func _append_qualitative_upgrade_options(pool: Array, member: Node, weapon_id: S
 			"hero_id": str(member.get("hero_id")),
 			"weapon_id": str(weapon_id),
 			"upgrade_kind": upgrade_kind,
-			"name": hero_name + "：" + str(definition.get("name", "質變升級")),
+			"name": hero_name + "：" + str(definition.get("name", "武器新效果")),
 			"description": str(definition.get("description", "")),
 			"weight": 4 if bool(member.get("is_leader")) else 3,
 			"max_level": max_level,
@@ -1055,7 +1055,8 @@ func recompute_bonds() -> void:
 			if id == "bond_guard_echo" and formation_id == "ring":
 				effect += "・圓陣回復 1.5 HP／秒"
 			# R94.2：白話三行「連動「牧長裂約」／裂隙隊長＋裂隙牧者同隊／效果」，每行都不長，橫拿放左上也不用折行。
-			bond_reveal_text = "連動「%s」\n%s同隊\n%s" % [definition.name, "＋".join(names), effect]
+			# R94.3：「連動」改「同隊加成」，和升級卡上的字一樣。
+			bond_reveal_text = "同隊加成「%s」\n%s同隊\n%s" % [definition.name, "＋".join(names), effect]
 			bond_reveal_timer = 4.0
 			bond_flash_timer = BOND_FLASH_SECONDS
 			bond_flash_bond_id = id

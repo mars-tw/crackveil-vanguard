@@ -808,13 +808,13 @@ static func key_contribution_parts(contribution_rows: Array) -> PackedStringArra
 		parts.append("%s %s" % [str(best.get("name", "")), str(spec[1]) % int(best_value)])
 	return parts
 
-# R94：過關方式寫進結果那一行，不多佔一行：打倒最終頭目，或三道封隙後提早擊破守門者。
+# R94：過關方式寫進結果那一行，不多佔一行：打倒最終頭目，或三道封隙提早叫出最終頭目再打倒（R94.3）。
 static func victory_outcome(summary: Dictionary, boss_name: String) -> String:
 	match str(summary.get("clear_route", "")):
 		"final_boss":
 			return "擊破最終頭目・" + boss_name
 		"seals":
-			return "三道封隙・擊破" + boss_name
+			return "封隙提早叫出・擊破最終頭目・" + boss_name
 	return "擊破" + boss_name
 
 # R32: the run's tactical achievements as one line under the outcome, so a

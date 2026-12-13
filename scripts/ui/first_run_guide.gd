@@ -20,7 +20,19 @@ var dont_show_check: CheckBox
 var previous_button: Button
 var start_button: Button
 var page_index: int = 0
-# R94：第一次開遊戲的兩張情境提示卡（不擋操作、不暫停）：1 怎麼移動、2 怎麼過關。
+# R94：第一次開遊戲的兩張情境提示卡：1 怎麼移動、2 怎麼過關。
+# R94.3（第三次體驗試玩 P2-2：提示卡出現時計時照跑、怪物照打）：這兩張卡出現時暫停戰鬥，按「知道了」才繼續
+# （第二張也按完才恢復）。之後的提示（封隙帶領、陣形教學）照舊不暫停。暫停被別的畫面收掉時，照原本的規則自己換下一張。
+const COACH_PAUSE_OWNER := "first_coach"
+# 自動測試（設了 QA 設定檔的無頭回歸）沒有人按「知道了」，暫停會讓幾十支開戰場的舊測試停住：
+# 測試環境照 R94 不暫停，要驗暫停的測試把 pause_in_tests 打開（content_r94_3_coach_pause_test、content_r94_first_run_test）。
+# 玩家的遊戲（網頁、手機、桌機）一律暫停。
+static var pause_in_tests := false
+# 開局後先跑 COACH_PAUSE_DELAY 秒再暫停：戰場、按鈕與任務列先排好、怪物先出來，停住的畫面才完整。
+const COACH_PAUSE_DELAY := 0.35
+var coach_pause_pending := false
+var coach_pausing := false
+var coach_dim: ColorRect
 var coach_root: Control
 var coach_panel: PanelContainer
 var coach_title: Label
@@ -40,7 +52,7 @@ const COACH_MOVE_DISTANCE := 100.0
 const DECISION_PAGES: Array[Dictionary] = [
 	{
 		"title": "怎麼過關",
-		"body": "撐到最終頭目出現，打倒它就過關。地上發光的圈是封隙：隊長走進去站好，可以回血、拿金幣，還會削弱最終頭目。三道封隙加打倒頭目，可以提早過關。"
+		"body": "撐到最終頭目出現，打倒它就過關。地上發光的圈是封隙：隊長走進去站好，可以回血、拿金幣，還會削弱最終頭目。三道封隙都完成，最終頭目會提早出現。"
 	},
 	{
 		"title": "隊伍與升級",
@@ -65,7 +77,36 @@ func start_coach() -> void:
 		_build_coach()
 	coach_step = 0
 	coach_started_at = GameManager.elapsed_time
+	coach_pause_pending = coach_pauses_game()
 	_show_coach_card()
+
+
+static func coach_pauses_game() -> bool:
+	return pause_in_tests or not WEB_REACHABILITY_PROBE.qa_active()
+
+
+func _hold_coach_pause() -> void:
+	coach_pausing = true
+	if GameManager.has_method("_request_system_pause"):
+		GameManager._request_system_pause(COACH_PAUSE_OWNER)
+
+
+func _release_coach_pause() -> void:
+	coach_pause_pending = false
+	if not coach_pausing:
+		return
+	coach_pausing = false
+	if GameManager.system_pause_owners.has(COACH_PAUSE_OWNER):
+		GameManager._release_system_pause(COACH_PAUSE_OWNER)
+
+
+## 提示卡正在讓戰鬥暫停（給測試與版面看）。
+func coach_holds_pause() -> bool:
+	return coach_pausing and GameManager.system_pause_owners.has(COACH_PAUSE_OWNER)
+
+
+func _exit_tree() -> void:
+	_release_coach_pause()
 
 
 func coach_active() -> bool:
@@ -78,6 +119,14 @@ func _build_coach() -> void:
 	coach_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coach_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(coach_root)
+	# 暫停時戰場稍微變暗，看得出遊戲停了；不擋點擊（卡片上的「知道了」才是繼續）。
+	coach_dim = ColorRect.new()
+	coach_dim.name = "CoachDim"
+	coach_dim.color = Color(0.0, 0.02, 0.05, 0.32)
+	coach_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coach_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	coach_dim.visible = false
+	coach_root.add_child(coach_dim)
 	coach_panel = PanelContainer.new()
 	coach_panel.name = "CoachCard"
 	coach_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -143,6 +192,14 @@ func _show_coach_card() -> void:
 		coach_start_position = (GameManager.player as Node2D).global_position
 	coach_root.visible = true
 	_layout_coach()
+	call_deferred("_publish_coach_probe")
+
+
+# 網頁 QA 版（網址加測試參數）讓自動測試找得到「知道了」（tools/test_r33_web_smoke.mjs）。
+func _publish_coach_probe() -> void:
+	if coach_panel == null or not is_inside_tree():
+		return
+	WEB_REACHABILITY_PROBE.publish("coach", get_viewport().get_visible_rect().size, {"ok": coach_button}, {"visible": coach_root.visible and coach_panel.visible and coach_step >= 0, "step": coach_step, "paused": coach_holds_pause()})
 
 
 func _next_coach_card() -> void:
@@ -159,17 +216,32 @@ func _finish_coach() -> void:
 	coach_step = -1
 	if coach_root != null:
 		coach_root.visible = false
+	_release_coach_pause()
 	FIRST_RUN_FLAGS.mark_done(FIRST_RUN_FLAGS.COACH_CARDS)
+	call_deferred("_publish_coach_probe")
 
 
 func _process(_delta: float) -> void:
 	if coach_step < 0 or coach_root == null:
 		return
-	var blocked := get_tree().paused or not GameManager.game_running or (root != null and root.visible)
+	# R94.3：只有提示卡自己讓戰鬥暫停時照樣顯示；暫停選單、升級卡這類別的畫面打開時先收起來。
+	var holding := coach_holds_pause()
+	var others: bool = bool(GameManager.get("manual_paused")) or GameManager.system_pause_owners.size() > (1 if holding else 0)
+	var blocked := (get_tree().paused and (not holding or others)) or not GameManager.game_running or (root != null and root.visible)
 	coach_panel.visible = not blocked
+	if coach_dim != null:
+		coach_dim.visible = holding and not blocked
 	if blocked:
 		return
 	_layout_coach()
+	if coach_pause_pending and GameManager.elapsed_time >= coach_started_at + COACH_PAUSE_DELAY:
+		coach_pause_pending = false
+		_hold_coach_pause()
+		call_deferred("_publish_coach_probe")
+		return
+	if holding or coach_pause_pending:
+		# 暫停中只等「知道了」，不照時間或移動自己換下一張。
+		return
 	var relay: Node = GameManager.tactical_director.get("relay") if is_instance_valid(GameManager.tactical_director) else null
 	# 第一道封隙的帶領步驟開始時，提示卡讓位給地上的箭頭。
 	if is_instance_valid(relay) and relay.has_method("guide_active") and bool(relay.guide_active()):

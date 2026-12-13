@@ -65,6 +65,9 @@ func _bond_text() -> String:
 	var source: String = FileAccess.get_file_as_string("res://scripts/heroes/squad_manager.gd")
 	if source.contains("bond_reveal_text = \"連動「%s」\\n%s同隊\\n%s\""):
 		return "連動「燼脈聯爆」\n燼焰擲彈兵＋脈衝工匠同隊\n%s" % effect
+	# R94.3：「連動」改「同隊加成」，和升級卡一樣。
+	if source.contains("bond_reveal_text = \"同隊加成「%s」\\n%s同隊\\n%s\""):
+		return "同隊加成「燼脈聯爆」\n燼焰擲彈兵＋脈衝工匠同隊\n%s" % effect
 	return "燼脈聯爆｜燼焰擲彈兵＋脈衝工匠\n%s" % effect
 
 
@@ -77,7 +80,7 @@ func _bond_words() -> void:
 	check(not str(effects.get("bond_void_rail", "")).contains("貫槍"), "the rail bond says what it does (%s)" % str(effects.get("bond_void_rail", "")))
 	var text := _bond_text()
 	evidence["bond_text"] = text
-	check(text.begins_with("連動「") and text.contains("同隊"), "the bond banner reads plainly (%s)" % text.replace("\n", "/"))
+	check((text.begins_with("連動「") or text.begins_with("同隊加成「")) and text.contains("同隊"), "the bond banner reads plainly (%s)" % text.replace("\n", "/"))
 
 
 func _open(size: Vector2i, seed_value: int) -> Dictionary:

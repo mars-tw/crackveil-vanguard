@@ -152,6 +152,9 @@ func _test_progression() -> void:
 	_check(MetaProgress.shards==8 and MetaProgress.get_tactical_medal_count("moon")==2,"real elite kills did not claim hunt")
 	GameManager.elapsed_time=90
 	arena.get_node("EnemySpawner")._spawn_boss()
+	# R94.3：三道封隙加打倒關卡頭目不再過關（過關要打倒最終頭目，三道封隙改成提早叫出它）；這裡量的是過關獎章，
+	# 和上面的封隙一樣由測試把這隻頭目當成最終頭目，過關後照舊暫停（之後的追獵預告從頭量）。
+	GameManager.final_boss_spawned = true
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.is_boss:
 			enemy.tactical_recoveries = 2

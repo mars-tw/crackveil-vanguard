@@ -200,7 +200,8 @@ func _plain_words() -> void:
 	var hud: GDScript = load("res://scripts/ui/hud.gd")
 	for kind in ["front", "pincer", "artillery"]:
 		var text: String = pressure.choice_text(kind, "")
-		var shown := text.get_slice("・慢封反擊", 0)
+		# R94.3：hud 照新的白話後半截「・較慢陣形・反擊 N 秒」切。
+		var shown := text.get_slice("・較慢陣形", 0)
 		check(shown.contains("最快") and shown.contains("也行") and not shown.contains("快封") and not shown.contains("慢封"), "%s warning reads plainly: %s" % [kind, shown])
 		check(hud.is_seal_warning_text("兩翼包抄｜預警・" + shown), "the HUD still recognises the plain %s warning" % kind)
 
@@ -257,12 +258,18 @@ func _top_stack(size: Vector2i) -> void:
 	var share := bottom / view.y
 	evidence["stack " + label] = {"bottom": snappedf(bottom, 0.1), "share": snappedf(share, 0.001), "parts": parts, "banner": banner_visible, "toast": hud.toast_current_text, "bar": _bar(ctx).replace("\n", "/")}
 	check(str(hud.toast_current_text).contains("｜預警・"), "%s: fixture has the seal warning as the current notice (%s)" % [label, hud.toast_current_text])
-	check(parts.has("CombatReadout"), "%s: fixture shows the combo box" % label)
+	# R94.3（很矮的直拿手機，排版高度 <700）：單純的連斬數不另佔一格（content_r94_3_short_phone_test），
+	# 這時上方的最下緣是任務列，要在畫面高度 30% 以內；其他尺寸照原本量連斬框。
+	var short_phone := size.y < 700
+	check(parts.has("CombatReadout") != short_phone, "%s: fixture shows the combo box (on a short phone the plain combo counter takes no row)" % label)
 	check(not banner_visible, "%s: the seal warning folds into the top bar instead of opening a banner" % label)
 	check(_bar(ctx).contains("圓陣最快"), "%s: the top bar carries the warning's answer (%s)" % [label, _bar(ctx).replace("\n", "/")])
 	check(not _bar(ctx).contains("隊員傷害"), "%s: the catch-up tag no longer folds the goal into a third line (%s)" % [label, _bar(ctx).replace("\n", "/")])
 	# 上方資訊的最下緣就是連斬框（固定位置）：預警、反噬、加成都不再往下多加一塊。舊寫法 390×844 多一條橫幅到 35%。
-	check(bottom <= float(parts.get("CombatReadout", 0.0)) + 0.5, "%s: nothing extends below the combo box (top HUD ends at %.0f, combo box at %.0f)" % [label, bottom, float(parts.get("CombatReadout", 0.0))])
+	if short_phone:
+		check(bottom <= float(parts.get("TacticalHint", 0.0)) + 0.5 and share <= 0.30 + 0.0005, "%s: nothing extends below the top bar, which ends within 30%% (top HUD ends at %.0f, %.1f%%)" % [label, bottom, share * 100.0])
+	else:
+		check(bottom <= float(parts.get("CombatReadout", 0.0)) + 0.5, "%s: nothing extends below the combo box (top HUD ends at %.0f, combo box at %.0f)" % [label, bottom, float(parts.get("CombatReadout", 0.0))])
 	if size.y >= 844:
 		check(share <= 0.31, "%s: the top HUD ends at %.1f%% of the screen height (≤ 31%%; was 35%% with the banner)" % [label, share * 100.0])
 	await _close(ctx)

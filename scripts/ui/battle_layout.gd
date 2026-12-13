@@ -74,6 +74,13 @@ static func _regions_in(view: Vector2, phone: bool, top: float) -> Dictionary:
 		"minimap": Rect2(view.x - 80, top + 70, 68, 88)
 	}
 
+# R94.3：很矮的直拿手機（排版高度不到 SHORT_PORTRAIT_HEIGHT：320×568、360×640、375×667 這類）。
+# 上方空間只有 30% 線（568 高是 170px）減掉血量列（到 86px），任務列用短的目標、連斬數不佔一格（見 hud.gd）。
+const SHORT_PORTRAIT_HEIGHT := 700.0
+static func short_portrait(full_view: Vector2) -> bool:
+	var layout := MobileTuning.ui_layout_size(full_view)
+	return layout.y > layout.x and layout.y < SHORT_PORTRAIT_HEIGHT and MobileTuning.use_mobile_ui(layout)
+
 static func compact_battle(view: Vector2) -> bool:
 	var layout := MobileTuning.ui_layout_size(view)
 	return layout.x > layout.y and MobileTuning.use_mobile_ui(layout)

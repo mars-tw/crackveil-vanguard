@@ -427,6 +427,9 @@ func _settlement_navigation_test() -> bool:
 		relay.completed=true # Controlled lifecycle fixture, not natural-win evidence.
 		relay.reward_saved=true
 		relay.counter_timer=10 if id=="spec_prepare" else 5
+		# R94.3：三道封隙加打倒關卡頭目不再過關，過關要打倒最終頭目（三道封隙改成提早叫出它）；
+		# 這裡量的是過關後的結算流程，和上面的封隙一樣由測試把這次擊破當成最終頭目。
+		GameManager.final_boss_spawned=true
 		GameManager.record_boss_kill()
 		check(GameManager.stage_victory_pending and arena.get_node("StageVictoryScreen").root.visible,"formal victory summary was not reached")
 		var after_victory: int=MetaProgress.starting_settlements.size()

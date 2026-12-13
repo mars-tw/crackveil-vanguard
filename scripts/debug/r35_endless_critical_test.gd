@@ -299,6 +299,9 @@ func _kill_boss(boss: Node, campaign: bool) -> bool:
 	if campaign:
 		GameManager.tactical_director.relay.completed = true
 		GameManager.tactical_director.relay.reward_saved = true
+		# R94.3：三道封隙加打倒關卡頭目不再過關，過關要打倒最終頭目（三道封隙改成提早叫出它）。
+		# 這裡量的是過關的暫停路線，和封隙一樣由測試把這隻頭目當成最終頭目。
+		GameManager.final_boss_spawned = true
 	var clears_before := GameManager.campaign_clears.size()
 	boss.call("take_damage", 1000000.0, GameManager.player.global_position)
 	if not _check(bool(boss.get("is_dying")) and str(boss.get("current_animation_name")) == "death" and GameManager.campaign_clears.size() == clears_before and not GameManager.boss_killed, "boss skipped true death animation or awarded clear before finalization"):

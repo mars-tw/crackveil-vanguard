@@ -5,6 +5,7 @@ extends SceneTree
 ##    打倒就過關，不用封隙。
 ## 2. 封隙變成加分：每道回血（原本就有）、金幣 +30、讓最終頭目血量 -15%。
 ## 3. 原本「三道封隙＋打倒頭目」的提早過關路線保留。
+##    R94.3 改規格：三道封隙改成提早叫出最終頭目，打倒它才過關（_seal_route 照新規格，詳見 content_r94_3_early_final_test）。
 ## 4. 戰鬥上方一行白話目標：「最終頭目 7:48 後出現・封隙 0/3（加獎勵）」。
 ## 5. 結算資料帶過關方式（clear_route / clear_route_text），給 C 線的結算畫面顯示。
 ## 舊寫法（8caa085）：主線沒有時間上限，不封隙就永遠打不完。
@@ -160,7 +161,8 @@ func _final_boss_route(seals: int) -> void:
 	gm.emit_stats()
 	await _frames(3)
 	var line: String = str(hud.tactical_hint.text).get_slice("\n", 0)
-	check(line.contains("最終頭目") and line.contains("6:00") and line.contains("封隙 %d/3" % seals) and line.contains("加獎勵"), "%s: the top line reads the goal in plain words (%s)" % [label, line])
+	# R94.3：「（加獎勵）」改成「封滿提早叫出」（三道封隙改成提早叫出最終頭目）。
+	check(line.contains("最終頭目") and line.contains("6:00") and line.contains("封隙 %d/3" % seals) and line.contains("封滿提早叫出"), "%s: the top line reads the goal in plain words (%s)" % [label, line])
 	gm.elapsed_time = 479.0
 	spawner.call("_process", 0.0)
 	await _frames(2)
@@ -222,13 +224,15 @@ func _boss_alive_at_limit() -> void:
 	await _close(ctx)
 
 
-# 提早過關：三道封隙＋打倒頭目（護衛處理完），還沒到時間上限。
+# 提早路線（R94.3 改規格）：三道封隙＋中頭目倒下不再直接過關，而是提早叫出最終頭目；打倒它才過關。
 func _seal_route() -> void:
 	var ctx := await _open(Vector2i(1280, 720), DESKTOP, 94220)
 	var relay: Node = ctx.relay
+	var spawner: Node = ctx.spawner
 	gm.elapsed_time = 200.0
 	gm.boss_spawned = true
 	gm.boss_killed = false
+	spawner.set("boss_spawned", true)
 	victories.clear()
 	gm.try_complete_campaign_victory()
 	check(victories.is_empty(), "no seals and no boss: no clear")
@@ -236,10 +240,16 @@ func _seal_route() -> void:
 	relay.completed = true
 	gm.boss_killed = true
 	gm.try_complete_campaign_victory()
-	check(victories.size() == 1, "three seals and the stage boss still clear the stage early (before %s)" % ("8:00"))
+	check(victories.is_empty(), "three seals and the stage boss no longer clear the stage by themselves (R94.3)")
+	spawner.call("_process", 0.0)
+	await _frames(3)
+	var bosses := _bosses()
+	check(bosses.size() == 1 and _b(gm.get("final_boss_spawned")), "three seals call the final boss early, before %s (%d bosses)" % ["8:00", bosses.size()])
+	if not bosses.is_empty():
+		await _kill(bosses[0])
+	check(victories.size() == 1, "beating the early final boss clears the stage")
 	if victories.size() == 1:
 		check(str(victories[0].get("clear_route", "")) == "seals" and str(victories[0].get("clear_route_text", "")).contains("提早"), "the early clear names its route (%s)" % str(victories[0].get("clear_route_text", "")))
-	check(not _b(gm.get("final_boss_spawned")), "the early clear needs no final boss")
 	await _close(ctx)
 
 

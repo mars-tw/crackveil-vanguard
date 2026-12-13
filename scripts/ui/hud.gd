@@ -2132,7 +2132,7 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 	if is_instance_valid(battle_journal):
 		battle_journal.collapsed = shortcuts_collapsed and not shortcut_menu_open
 	if shortcut_menu_button != null:
-		shortcut_menu_button.visible = shortcuts_collapsed and GameManager.game_running and not get_tree().paused
+		shortcut_menu_button.visible = shortcuts_collapsed and GameManager.game_running and not hidden_by_pause()
 	if shortcuts_collapsed:
 		# 手機橫拿：四顆收進「選單」鍵；打開時在選單鍵上方往上排（位置在 _refresh_active_ability_button 排）。
 		var all_buttons: Array[Button] = buttons.duplicate()
@@ -2147,7 +2147,7 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 			button.size = Vector2(width, 44)
 			button.position = spots[spot_index]
 			spot_index += 1
-			button.visible = shortcut_menu_open and GameManager.game_running and not get_tree().paused
+			button.visible = shortcut_menu_open and GameManager.game_running and not hidden_by_pause()
 			if button == journal_button:
 				battle_journal.placement = Rect2(button.position, button.size)
 			if not button.has_meta("r93_2_closes_menu"):
@@ -3085,16 +3085,18 @@ func _refresh_active_ability_button() -> void:
 	var phone := MOBILE_TUNING.use_mobile_ui(layout)
 	var blocked := get_tree().paused or not GameManager.game_running
 	virtual_joystick.mouse_filter = Control.MOUSE_FILTER_IGNORE if blocked else Control.MOUSE_FILTER_STOP
+	# R94.3：第一次提示卡讓戰鬥暫停時按鈕照樣顯示（卡片講的搖桿、旋斬就在畫面上），只是點了不會動。
+	var hidden := hidden_by_pause() or not GameManager.game_running
 	var signature: Array = [layout, touch, GameManager.game_running, GameManager.auto_battle_enabled,
 		virtual_joystick.position if virtual_joystick != null else Vector2.ZERO,
 		equipment_panel.position if is_instance_valid(equipment_panel) else Vector2.ZERO,
-		active_ability_button.position, active_ability_button.size, blocked]
+		active_ability_button.position, active_ability_button.size, blocked, hidden]
 	var update_layout := signature != ability_layout_signature
 	if update_layout:
 		ability_layout_signature = signature
 		ability_layout_updates += 1
 	if summon_button != null and update_layout:
-		summon_button.visible = GameManager.game_running and not blocked
+		summon_button.visible = GameManager.game_running and not hidden
 		summon_button.add_theme_font_size_override("font_size", 14)
 		auto_button.visible = touch and GameManager.game_running and not phone
 		auto_button.add_theme_font_size_override("font_size", 14)
@@ -3113,7 +3115,7 @@ func _refresh_active_ability_button() -> void:
 		var auto_x := layout.x - 148.0 if layout.y > layout.x else 156.0
 		auto_button.position = Vector2(auto_x, row_y)
 		auto_button.size = Vector2(136.0, button_height)
-		phone_equipment_button.visible = phone and GameManager.game_running and not blocked
+		phone_equipment_button.visible = phone and GameManager.game_running and not hidden
 		if phone:
 			var bottom := MOBILE_TUNING.safe_bottom_padding(layout) + (24.0 if layout.y > layout.x else 18.0)
 			var utilities_x := virtual_joystick.position.x + virtual_joystick.size.x + 8
@@ -3133,7 +3135,7 @@ func _refresh_active_ability_button() -> void:
 				shortcut_menu_button.add_theme_font_size_override("font_size", 14)
 				shortcut_menu_button.position = Vector2(utilities_x + 124, utilities_y)
 				_layout_battle_shortcuts(layout)
-		_layout_formation_button(layout, touch, phone, blocked, row_y, button_height)
+		_layout_formation_button(layout, touch, phone, hidden, row_y, button_height)
 		pause_auto_button.text = auto_button.text
 	_refresh_formation_button(phone)
 	var channel: Dictionary = active_player.get_channel_debug_state() if is_instance_valid(active_player) and active_player.has_method("get_channel_debug_state") else {}
@@ -3147,7 +3149,7 @@ func _refresh_active_ability_button() -> void:
 	var visible_for_player := touch and active_player != null and is_instance_valid(active_player) and active_player.has_method("get_active_ability_cooldown_remaining")
 	active_ability_button.visible = visible_for_player
 	if dash_button != null:
-		dash_button.visible = visible_for_player and GameManager.game_running and not blocked
+		dash_button.visible = visible_for_player and GameManager.game_running and not hidden
 		# R93.2：手機通用倍率（apply_control_tree）在別的版面更新時又把字放大，「衝刺」被裁成只剩「衝」。
 		# 字級與大小每次都鎖回來，不只在重排版面那一次。
 		if dash_button.get_theme_font_size("font_size") != DASH_FONT_SIZE:
@@ -3260,7 +3262,7 @@ func _refresh_objective_marker() -> void:
 	if is_instance_valid(GameManager.tactical_director) and is_instance_valid(GameManager.tactical_director.relay):
 		GameManager.tactical_director.relay._update_label()
 		if is_instance_valid(tactical_hint) and BATTLE_LAYOUT.compact_battle(get_viewport().get_visible_rect().size):
-			if get_tree().paused or (is_instance_valid(formation_picker) and formation_picker.visible):
+			if hidden_by_pause() or (is_instance_valid(formation_picker) and formation_picker.visible):
 				tactical_hint.hide()
 			elif not tactical_hint.visible:
 				_update_tactical_hint()
@@ -3284,7 +3286,7 @@ func _select_formation(id: String) -> void:
 func _update_tactical_hint() -> void:
 	if not is_instance_valid(tactical_hint):
 		return
-	tactical_hint.visible = GameManager.game_running and not get_tree().paused and is_instance_valid(GameManager.tactical_director)
+	tactical_hint.visible = GameManager.game_running and not hidden_by_pause() and is_instance_valid(GameManager.tactical_director)
 	seal_notice_in_bar = false
 	if not tactical_hint.visible:
 		_point_formation_button(false)
@@ -3425,7 +3427,8 @@ func objective_line() -> String:
 	if GameManager.run_mode != "campaign" or not GameManager.has_method("objective_line"):
 		return ""
 	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
-	return str(GameManager.objective_line(BATTLE_LAYOUT.compact_battle(view)))
+	# R94.3：很矮的直拿手機也用短的目標（「最終頭目 7:14 後・封隙 1/3」一行），任務列少一行。
+	return str(GameManager.objective_line(BATTLE_LAYOUT.compact_battle(view) or BATTLE_LAYOUT.short_portrait(view)))
 
 
 # R52: while the first-seal lesson is up, a pulsing gold frame sits on the
@@ -4524,6 +4527,15 @@ func _readout_wanted_rect() -> Rect2:
 	return (box as Control).get_global_rect() if box is Control else Rect2()
 
 
+## R94.3：遊戲暫停時要不要把戰鬥按鈕、任務列收起來。只有第一次提示卡讓戰鬥暫停時不收（first_run_guide.gd 的
+## COACH_PAUSE_OWNER），玩家看得到卡片講的搖桿、旋斬和上方的目標；升級卡、商亭、暫停選單這些照舊收起來。
+func hidden_by_pause() -> bool:
+	if not is_inside_tree() or not get_tree().paused:
+		return false
+	var owners: Dictionary = GameManager.system_pause_owners
+	return bool(GameManager.get("manual_paused")) or owners.size() != 1 or not owners.has("first_coach")
+
+
 ## R94.2（第三次體驗試玩手 008、022、029、099：任務列、精英進度框、連動或封隙獎勵橫幅三層，蓋到畫面上方 36～39%）：
 ## 直拿手機時，上方所有提示合計不超過畫面高度 TOP_HINT_SHARE。
 const TOP_HINT_SHARE := 0.30
@@ -4683,7 +4695,8 @@ func _on_battle_notice(message: String,kind: String,urgent: bool) -> void:
 	if urgent:
 		# The battle log keeps the counter window. The warning names the two
 		# formations without a second duration that could be mistaken for seal time.
-		_on_toast_requested(message.get_slice("・慢封反擊", 0))
+		# R94.3：後半截改成白話「・較慢陣形・反擊 N 秒」，照新字切（舊字也照樣切掉）。
+		_on_toast_requested(message.get_slice("・較慢陣形", 0).get_slice("・慢封反擊", 0))
 
 
 func is_urgent_toast(message: String) -> bool:

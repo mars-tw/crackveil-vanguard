@@ -20,6 +20,14 @@ try {
   const start = await page.evaluate(() => window.__cvR22Controls.main_menu.controls.start);
   await page.mouse.click(start.center_x, start.center_y);
   await page.waitForFunction(() => window.__cvR32Runtime?.game_running && !window.__cvR32Runtime?.waiting_for_contract, null, { timeout: 30000 });
+  // R94.3：全新存檔的第一局有兩張提示卡，出現時戰鬥暫停，按「知道了」才繼續；照玩家的方式點掉再開打。
+  // 等卡片停住（paused）再點，位置才是最後排好的；點到卡片收起來為止。
+  for (let tap = 0; tap < 4; tap += 1) {
+    const shown = await page.waitForFunction(() => { const coach = window.__cvR22Controls?.coach; return coach?.flags?.visible && coach?.flags?.paused ? coach : null; }, null, { timeout: 4000 }).then(handle => handle.jsonValue()).catch(() => null);
+    if (!shown) break;
+    await page.mouse.click(shown.controls.ok.center_x, shown.controls.ok.center_y);
+    await page.waitForFunction(stamp => Number(window.__cvR22Controls?.coach?.timestamp_msec ?? 0) > stamp, shown.timestamp_msec, { timeout: 10000 }).catch(() => null);
+  }
   await page.keyboard.down("d");
   await page.keyboard.press("Space");
   await page.waitForTimeout(800);

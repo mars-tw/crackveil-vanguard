@@ -64,7 +64,11 @@ func _run() -> void:
 	check(not meta_src.contains("first_run_flags"), "the new first-run flags are not written into meta_progress.gd")
 	_fresh_save()
 	await _coach_other_layouts()
+	# R94.3：玩家的第一局提示卡會暫停戰鬥；自動測試環境預設不暫停，這段量玩家的第一局所以打開。
+	var guide_script: GDScript = load("res://scripts/ui/first_run_guide.gd")
+	guide_script.set("pause_in_tests", true)
 	await _first_run_phone()
+	guide_script.set("pause_in_tests", false)
 	await _second_run_phone()
 	await _lesson_after_guide()
 	await _auto_battle_rules()
@@ -143,9 +147,16 @@ func _first_run_phone() -> void:
 	check(bool(coach.get("visible", false)), "first run: a coach card shows at the start (was: nothing, the 6-page guide stayed hidden)")
 	check(str(coach.get("title", "")).contains("1/2"), "first run: the first card is 1 of 2 (%s)" % str(coach.get("title", "")))
 	check(not bool(guide.root.visible), "first run: the cards do not open the full-screen 6-page guide")
+	# R94.3：開局先跑 0.35 秒才停住（戰場、按鈕先排好）。
+	for i in range(60):
+		if paused:
+			break
+		await process_frame
 	var start_time: float = gm.elapsed_time
 	await _frames(20)
-	check(gm.elapsed_time > start_time + 0.2 and not paused, "first run: the cards do not pause the battle")
+	# R94.3（第三次體驗試玩 P2-2）：改規格，第一次的兩張提示卡讓戰鬥暫停，按「知道了」才繼續（R94 是不暫停）。
+	# 這支量的是玩家的第一局，打開 pause_in_tests（自動測試環境預設照 R94 不暫停，見 first_run_guide.gd）。
+	check(is_equal_approx(gm.elapsed_time, start_time) and paused, "first run: the cards pause the battle until 知道了 (R94.3)")
 	if not coach.is_empty():
 		var card: Rect2 = coach.rect
 		var view := Rect2(Vector2.ZERO, Vector2(ctx.size))

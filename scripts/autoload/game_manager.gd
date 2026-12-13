@@ -101,6 +101,8 @@ var final_boss_spawned: bool = false
 var final_boss_killed: bool = false
 var final_boss_seals: int = 0
 var final_boss_spawn_time: float = -1.0
+# R94.3：三道封隙完成就提早叫出最終頭目（還沒到時間上限）；打倒它才過關，結算寫「封隙提早叫出」。
+var final_boss_early: bool = false
 var clear_route: String = ""
 var seal_bonus_gold: int = 0
 var summon_director: Node = null
@@ -160,8 +162,8 @@ const SHOP_POOLS: Dictionary = {
 		{"id": "temporary_shield", "name": "帷幕護盾", "description": "全隊獲得 30 點暫時護盾，持續 12 秒。", "base_cost": 12, "weight": 2.0}
 	],
 	"power": [
-		{"id": "random_qualitative", "name": "偏壓改裝", "description": "隨機取得一張可用質變升級。", "base_cost": 18, "weight": 2.0},
-		{"id": "targeted_qualitative", "name": "定向改裝", "description": "指定一張目前可用的質變升級。", "base_cost": 24, "weight": 1.4},
+		{"id": "random_qualitative", "name": "偏壓改裝", "description": "隨機取得一張武器新效果。", "base_cost": 18, "weight": 2.0},
+		{"id": "targeted_qualitative", "name": "定向改裝", "description": "指定一張目前可用的武器新效果。", "base_cost": 24, "weight": 1.4},
 		{"id": "squad_damage_boost", "name": "裂隙過載", "description": "全隊傷害 +15%，持續 20 秒。", "base_cost": 10, "weight": 1.8}
 	],
 	"gamble": [
@@ -169,6 +171,28 @@ const SHOP_POOLS: Dictionary = {
 		{"id": "elite_xp_lure", "name": "精英餌標", "description": "下一隻精英額外掉落一顆可見大型 XP。", "base_cost": 9, "weight": 1.6}
 	]
 }
+
+# R94.3（第三次體驗試玩手 031、P2-7：身上 4002 到兩萬多金幣，商亭只賣 8～28 金幣）：金幣照舊跨局累積，
+# 商亭多一層「高階商品」讓有錢的玩家有地方花；原本的三張便宜商品照舊留給新玩家。
+# 開商亭（或重整庫存）時照身上的金幣決定：不到 500 只有原本三張；500～2999 多一張「高階」（300～500 金幣）；
+# 3000 以上多一張「頂級」（1500～2500 金幣）。效果是一般商品的好幾倍，但都是一次性或限時的：
+# 回血不加血量上限、傷害加成有時限且不疊加（買第二次只取較高的加成與較長的時間）、新效果就是升級卡那幾張。
+# 價格固定、不隨時間漲（一般商品照舊隨時間漲）。數字與理由見 docs/OPTIM_PLAN_R94_3A.md。
+const PREMIUM_SHOP_TIERS: Array[Dictionary] = [
+	{"tier": 2, "min_gold": 3000},
+	{"tier": 1, "min_gold": 500},
+]
+const PREMIUM_SHOP_POOL: Array[Dictionary] = [
+	{"id": "premium_heal", "weight": 1.0, "tiers": {
+		1: {"name": "高階急救包", "description": "回復全隊 120 HP，再給 40 點護盾 15 秒。", "cost": 300, "heal": 120.0, "shield": 40.0, "shield_seconds": 15.0},
+		2: {"name": "頂級急救包", "description": "全隊回滿血，再給 100 點護盾 20 秒。", "cost": 1500, "heal": 100000.0, "shield": 100.0, "shield_seconds": 20.0}}},
+	{"id": "premium_damage", "weight": 1.0, "tiers": {
+		1: {"name": "高階強攻令", "description": "全隊傷害 +30%，持續 45 秒。", "cost": 400, "damage_bonus": 0.30, "seconds": 45.0},
+		2: {"name": "頂級強攻令", "description": "全隊傷害 +50%，持續 60 秒。", "cost": 2000, "damage_bonus": 0.50, "seconds": 60.0}}},
+	{"id": "premium_upgrade", "weight": 1.0, "tiers": {
+		1: {"name": "高階改裝", "description": "隨機取得 2 張武器新效果。", "cost": 500, "upgrades": 2},
+		2: {"name": "頂級改裝", "description": "隨機取得 3 張武器新效果。", "cost": 2500, "upgrades": 3}}},
+]
 
 const PLAYER_UPGRADE_POOL: Array = [
 	{
@@ -292,6 +316,9 @@ var active_contract_id: String = ""
 var active_contract_name: String = "無契約"
 var contract_modifiers: Dictionary = {}
 var temporary_squad_damage_timer: float = 0.0
+# R94.3：高階商品「強攻令」的傷害加成（和一般商品的 +15% 分開算）。
+var premium_damage_bonus: float = 0.0
+var premium_damage_timer: float = 0.0
 var combo_fire_rate_timer: float = 0.0
 var next_elite_bonus_xp: int = 0
 var echo_shards_awarded_this_run: int = 0
@@ -859,6 +886,7 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	final_boss_killed = false
 	final_boss_seals = 0
 	final_boss_spawn_time = -1.0
+	final_boss_early = false
 	final_boss_node = null
 	final_boss_recal_factor = 1.0
 	clear_route = ""
@@ -872,6 +900,8 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	active_contract_name = "無契約"
 	contract_modifiers.clear()
 	temporary_squad_damage_timer = 0.0
+	premium_damage_bonus = 0.0
+	premium_damage_timer = 0.0
 	combo_fire_rate_timer = 0.0
 	contribution.clear()
 	captain_damage_total = 0.0
@@ -987,6 +1017,10 @@ func _process(delta: float) -> void:
 		critical_feedback_timer = maxf(0.0, critical_feedback_timer - delta)
 		if temporary_squad_damage_timer > 0.0:
 			temporary_squad_damage_timer = max(temporary_squad_damage_timer - delta, 0.0)
+		if premium_damage_timer > 0.0:
+			premium_damage_timer = maxf(premium_damage_timer - delta, 0.0)
+			if premium_damage_timer <= 0.0:
+				premium_damage_bonus = 0.0
 		if combo_fire_rate_timer > 0.0:
 			combo_fire_rate_timer = max(combo_fire_rate_timer - delta, 0.0)
 		if camera_threat_zoom_timer > 0.0:
@@ -1845,8 +1879,18 @@ static func original_xp_required(target_level: int) -> int:
 	return value
 
 
+# R94.3（第三次體驗試玩：1～3 分鐘約每 17 秒升一級，目標 20 秒左右）：本局第 5 級起每一級多要 MID_STEP_EXTRA 經驗，
+# 最多加 MID_STEP_CAP 級份（第 10 級起固定多 300）。開局前 4 級不變（第一次升級的時間、帶等級開局的節奏照 R94.2），
+# 經驗折扣（opening_xp_rate）也不變。照試玩實測校正過的收入模擬：1～3 分鐘平均 17.2 秒 → 19.8 秒，3～6 分鐘約 19 秒，
+# 8 分鐘時的等級和原本一樣（docs/OPTIM_PLAN_R94_3A.md）。
+const MID_STEP_FROM := 5
+const MID_STEP_EXTRA := 60
+const MID_STEP_CAP := 5
+
+
 static func required_xp_for_level(target_level: int) -> int:
-	return maxi(original_xp_required(target_level), 60 * maxi(1, target_level) + 60)
+	var mid := MID_STEP_EXTRA * clampi(target_level - MID_STEP_FROM, 0, MID_STEP_CAP)
+	return maxi(original_xp_required(target_level), 60 * maxi(1, target_level) + 60 + mid)
 
 
 static func next_xp_required(new_level: int, _previous: int = 0) -> int:
@@ -1913,7 +1957,46 @@ func _build_shop_options() -> Array:
 		if template.is_empty():
 			continue
 		options.append(_shop_option(_materialize_shop_option(template)))
+	var premium := premium_shop_option(gold)
+	if not premium.is_empty():
+		options.append(premium)
 	return options
+
+
+# R94.3：身上金幣對應的高階商品階級（0：不出現）。
+static func premium_shop_tier(current_gold: int) -> int:
+	for row in PREMIUM_SHOP_TIERS:
+		if current_gold >= int(row.min_gold):
+			return int(row.tier)
+	return 0
+
+
+# R94.3：一張高階商品（只從現在買了有用的幾種裡挑）；金幣不夠出現或都沒用時回傳空的。
+func premium_shop_option(current_gold: int, item_id: String = "") -> Dictionary:
+	var tier := premium_shop_tier(current_gold)
+	if tier <= 0:
+		return {}
+	var pool: Array = []
+	for item in PREMIUM_SHOP_POOL:
+		if item_id != "" and str(item.id) != item_id:
+			continue
+		var option := _premium_option(item, tier)
+		if _shop_option_disabled_reason(option) == "":
+			option["weight"] = float(item.get("weight", 1.0))
+			pool.append(option)
+	var picked := _pick_weighted_shop_template(pool)
+	if picked.is_empty():
+		return {}
+	picked.erase("weight")
+	return _shop_option(picked)
+
+
+static func _premium_option(item: Dictionary, tier: int) -> Dictionary:
+	var row: Dictionary = (item.tiers as Dictionary).get(tier, {})
+	var option := row.duplicate(true)
+	option["id"] = str(item.id)
+	option["premium_tier"] = tier
+	return option
 
 
 func _shop_option(option: Dictionary) -> Dictionary:
@@ -1932,10 +2015,10 @@ func _shop_option_disabled_reason(option_or_id: Variant) -> String:
 				return "全隊已滿血"
 		"random_qualitative":
 			if squad_manager == null or not is_instance_valid(squad_manager) or not squad_manager.has_method("has_available_qualitative_upgrade") or not squad_manager.has_available_qualitative_upgrade():
-				return "沒有可套用的質變"
+				return "沒有可取得的新效果"
 		"targeted_qualitative":
 			if not _can_apply_targeted_qualitative(option):
-				return "沒有可指定的質變"
+				return "沒有可指定的新效果"
 		"temporary_shield":
 			if squad_manager == null or not is_instance_valid(squad_manager) or not squad_manager.has_method("get_member_count") or squad_manager.get_member_count() <= 0:
 				return "沒有存活隊員"
@@ -1945,6 +2028,12 @@ func _shop_option_disabled_reason(option_or_id: Variant) -> String:
 		"elite_xp_lure":
 			if next_elite_bonus_xp > 0:
 				return "下一隻精英已標記"
+		"premium_heal", "premium_damage":
+			if squad_manager == null or not is_instance_valid(squad_manager) or not squad_manager.has_method("get_member_count") or squad_manager.get_member_count() <= 0:
+				return "沒有存活隊員"
+		"premium_upgrade":
+			if _available_qualitative_shop_options().size() < maxi(1, int(option.get("upgrades", 2))):
+				return "可取得的新效果不夠"
 	return ""
 
 
@@ -1988,6 +2077,8 @@ func apply_shop_purchase(option: Dictionary) -> void:
 			success = true
 		"refresh_shop":
 			success = true
+		"premium_heal", "premium_damage", "premium_upgrade":
+			success = _apply_premium_shop_item(option)
 
 	if success and spend_gold(cost):
 		if option_id == "refresh_shop":
@@ -1998,6 +2089,31 @@ func apply_shop_purchase(option: Dictionary) -> void:
 			_close_shop()
 	elif not success:
 		emit_stats()
+
+
+# R94.3：高階商品的效果（數字在 PREMIUM_SHOP_POOL）。
+func _apply_premium_shop_item(option: Dictionary) -> bool:
+	if squad_manager == null or not is_instance_valid(squad_manager):
+		return false
+	match str(option.get("id", "")):
+		"premium_heal":
+			var healed: bool = squad_manager.has_method("heal_members") and squad_manager.heal_members(float(option.get("heal", 0.0)))
+			var shielded: bool = squad_manager.has_method("apply_temporary_shield") and squad_manager.apply_temporary_shield(float(option.get("shield", 0.0)), float(option.get("shield_seconds", 0.0)))
+			return healed or shielded
+		"premium_damage":
+			if not squad_manager.has_method("get_member_count") or squad_manager.get_member_count() <= 0:
+				return false
+			# 不疊加：取較高的加成和較長的時間。
+			premium_damage_bonus = maxf(premium_damage_bonus, float(option.get("damage_bonus", 0.0)))
+			premium_damage_timer = maxf(premium_damage_timer, float(option.get("seconds", 0.0)))
+			return true
+		"premium_upgrade":
+			var applied := 0
+			for i in range(maxi(1, int(option.get("upgrades", 2)))):
+				if squad_manager.has_method("apply_random_qualitative_upgrade") and squad_manager.apply_random_qualitative_upgrade():
+					applied += 1
+			return applied > 0
+	return false
 
 
 func enable_magnetic_reclaim() -> void:
@@ -2127,6 +2243,8 @@ func get_outgoing_damage_multiplier(source: Node = null) -> float:
 		multiplier *= float(MetaProgress.get_damage_multiplier())
 	if temporary_squad_damage_timer > 0.0:
 		multiplier *= 1.15
+	if premium_damage_timer > 0.0:
+		multiplier *= 1.0 + premium_damage_bonus
 	if squad_manager != null and is_instance_valid(squad_manager) and squad_manager.has_method("get_formation_damage_multiplier"):
 		multiplier *= float(squad_manager.get_formation_damage_multiplier())
 	if active_contract_id == "contract_single_thread" and source != null and is_instance_valid(source):
@@ -2476,8 +2594,8 @@ func _materialize_shop_option(template: Dictionary) -> Dictionary:
 			option["hero_id"] = str(upgrade.get("hero_id", ""))
 			option["weapon_id"] = str(upgrade.get("weapon_id", ""))
 			option["upgrade_kind"] = str(upgrade.get("upgrade_kind", ""))
-			option["name"] = "定向改裝：" + str(upgrade.get("name", "質變"))
-			option["description"] = "直接取得這張質變升級。"
+			option["name"] = "定向改裝：" + str(upgrade.get("name", "新效果"))
+			option["description"] = "直接取得這張武器新效果。"
 	return option
 
 
@@ -3208,8 +3326,15 @@ func try_complete_campaign_victory() -> void:
 	if not game_running or is_game_over or not boss_killed or stage_victory_pending or run_mode != "campaign":
 		return
 	var route: String = STAGE_FINALE.ROUTE_FINAL if final_boss_killed else STAGE_FINALE.ROUTE_SEALS
-	# R94：打倒限時出現的最終頭目就過關；三道封隙＋頭目的提早過關路線照舊（要封隙完成、護衛處理完）。
-	if is_instance_valid(tactical_director) and route == STAGE_FINALE.ROUTE_SEALS:
+	# R94.3（第三次體驗試玩：三道封隙＋打倒頭目 1 分 54 秒到 3 分 36 秒就過關，最終頭目幾乎沒機會出現）：
+	# 主線關卡只有打倒最終頭目才過關。三道封隙完成時改成提早叫出最終頭目（final_boss_due），
+	# 封隙仍削弱它（每道 -15%）；這時結算寫「封隙提早叫出」。地宮、劇情這類特殊模式沒有時間上限，照原本的封隙路線；
+	# 沒有封隙（沒有 tactical_director，只有測試的簡化戰場）時照原本打倒頭目就過關。
+	if stage_time_limit() > 0.0 and is_instance_valid(tactical_director):
+		if not final_boss_killed:
+			return
+		route = STAGE_FINALE.ROUTE_SEALS if final_boss_early else STAGE_FINALE.ROUTE_FINAL
+	elif is_instance_valid(tactical_director) and route == STAGE_FINALE.ROUTE_SEALS:
 		if not tactical_director.relay.completed:
 			return
 		if not tactical_director.guards_resolved():
@@ -3294,8 +3419,16 @@ func final_boss_seconds_left() -> float:
 	return maxf(0.0, limit - elapsed_time) if limit > 0.0 else -1.0
 
 
+# R94.3：時間到，或三道封隙都完成（提早叫出），最終頭目就該出現（中頭目還在場時，生成那邊會等它倒下）。
 func final_boss_due() -> bool:
-	return run_mode == "campaign" and not final_boss_spawned and not stage_victory_pending and stage_time_limit() > 0.0 and elapsed_time >= stage_time_limit()
+	if run_mode != "campaign" or final_boss_spawned or stage_victory_pending or stage_time_limit() <= 0.0:
+		return false
+	return elapsed_time >= stage_time_limit() or seals_all_done()
+
+
+func seals_all_done() -> bool:
+	var relay: Node = tactical_director.get("relay") if is_instance_valid(tactical_director) else null
+	return is_instance_valid(relay) and bool(relay.get("completed"))
 
 
 func seals_completed() -> int:
@@ -3312,6 +3445,7 @@ func record_final_boss_spawn(boss: Node = null) -> void:
 	final_boss_killed = false
 	final_boss_seals = seals_completed()
 	final_boss_spawn_time = elapsed_time
+	final_boss_early = stage_time_limit() > 0.0 and elapsed_time < stage_time_limit() and seals_all_done()
 	final_boss_node = boss
 	final_boss_recal_factor = 0.0
 	final_boss_recal_index = 0
@@ -3320,6 +3454,10 @@ func record_final_boss_spawn(boss: Node = null) -> void:
 	_final_boss_mark_hp = float(boss.get("max_hp")) if is_instance_valid(boss) else 0.0
 	_final_boss_mark_time = elapsed_time
 	var weak := roundi(STAGE_FINALE.weaken_ratio(final_boss_seals) * 100.0)
+	if final_boss_early:
+		# 兩行各自不長，不會斷出行首的標點。
+		show_toast("三道封隙完成，最終頭目提早出現\n打倒它就過關（已削弱 %d%%）" % weak, "battle", true)
+		return
 	show_toast("最終頭目出現！打倒它就過關" + ("（封隙削弱 %d%%）" % weak if weak > 0 else ""), "battle", true)
 
 
@@ -3364,9 +3502,9 @@ func _tick_final_boss_recal() -> void:
 func objective_line(compact: bool = false) -> String:
 	if run_mode != "campaign" or stage_time_limit() <= 0.0:
 		return ""
-	var relay: Node = tactical_director.get("relay") if is_instance_valid(tactical_director) else null
-	var seals_done := is_instance_valid(relay) and bool(relay.get("completed"))
-	return STAGE_FINALE.objective_line(final_boss_seconds_left(), seals_completed(), final_boss_spawned and not final_boss_killed, seals_done, compact)
+	# R94.3：封隙封滿、但場上的關卡頭目還沒倒（最終頭目等它倒下才出現）時，目標寫「打倒它後最終頭目提早出現」。
+	var gate_boss := seals_all_done() and not final_boss_spawned and boss_active
+	return STAGE_FINALE.objective_line(final_boss_seconds_left(), seals_completed(), final_boss_spawned and not final_boss_killed, seals_all_done(), compact, str(STAGE_CATALOG.get_stage(selected_stage_id).get("boss_name", "")) if gate_boss else "")
 
 
 # R94：每道封隙的額外獎勵（回血沿用封隙原本的回血）：金幣 +SEAL_GOLD，最終頭目出現時再變弱。

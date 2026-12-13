@@ -134,6 +134,9 @@ func current_hint() -> String:
 		var boss_time:=float(stage.get("boss_time",90))
 		if GameManager.elapsed_time<boss_time:return "首領 %s・%s 後登場・首取 +8" % [boss_name,GameManager.format_time(boss_time-GameManager.elapsed_time)]
 		return "首領 %s・正在入場・首取 +8" % boss_name
+	# R94.3：三道封隙叫出的最終頭目還沒倒時，不說「本關目標完成」（打倒它才算過關）。
+	if GameManager.run_mode == "campaign" and float(GameManager.stage_time_limit()) > 0.0 and bool(GameManager.get("final_boss_spawned")) and not bool(GameManager.get("final_boss_killed")) and not GameManager.stage_victory_pending:
+		return "最終頭目已出現・打倒它才算過關"
 	return "本關目標完成！回主選單查看收藏"
 
 func progress_text() -> String:

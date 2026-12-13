@@ -1,7 +1,9 @@
 extends RefCounted
 
 # R94（使用者 12/10 決定）：每關有時間上限，時間到就出「最終頭目」，打倒就過關。
-# 封隙改成加分：每道封隙回血、給金幣，並讓最終頭目變弱。原本「三道封隙＋打倒頭目」的提早過關路線保留。
+# 封隙改成加分：每道封隙回血、給金幣，並讓最終頭目變弱。
+# R94.3：原本「三道封隙＋打倒頭目」就提早過關（1 分 54 秒到 3 分 36 秒，最終頭目幾乎沒機會出現），改成
+# 三道封隙完成時提早叫出最終頭目（照封隙削弱），打倒它才過關；沒封完就照時間上限出現。
 # 最終頭目沿用該關頭目的素材與招式（stage_catalog 的 boss 設定），只加血量、傷害與體型。
 const STAGE_CATALOG := preload("res://scripts/services/stage_catalog.gd")
 
@@ -93,17 +95,18 @@ static func clock_text(seconds: float) -> String:
 
 # 戰鬥上方的一行目標。
 # compact：手機橫拿的任務列後面還要接「第 N 道・封隙上 N 人」，用短的寫法。
-static func objective_line(seconds_left: float, seals: int, final_up: bool, seals_done: bool, compact: bool = false) -> String:
+# R94.3：封隙封滿就提早叫出最終頭目；gate_boss：封滿時場上還有關卡頭目（最終頭目等它倒下才出現），寫它的名字。
+static func objective_line(seconds_left: float, seals: int, final_up: bool, seals_done: bool, compact: bool = false, gate_boss: String = "") -> String:
 	if final_up:
 		var weak := roundi(weaken_ratio(seals) * 100.0)
 		return "打倒最終頭目就過關" + (("・已削弱 %d%%" if compact else "・封隙已削弱 %d%%") % weak if weak > 0 else "")
 	if seals_done:
-		if compact:
-			return "封隙 3/3・打倒頭目提早過關"
-		return "封隙 3/3・打倒頭目提早過關・最終頭目 %s 後出現" % clock_text(seconds_left)
+		if gate_boss != "":
+			return ("封隙 3/3・打倒%s後出最終頭目" if compact else "封隙 3/3・打倒%s後，最終頭目提早出現") % gate_boss
+		return "封隙 3/3・最終頭目提早出現"
 	if compact:
 		return "最終頭目 %s 後・封隙 %d/3" % [clock_text(seconds_left), clampi(seals, 0, 3)]
-	return "最終頭目 %s 後出現・封隙 %d/3（加獎勵）" % [clock_text(seconds_left), clampi(seals, 0, 3)]
+	return "最終頭目 %s 後・封隙 %d/3，封滿提早叫出" % [clock_text(seconds_left), clampi(seals, 0, 3)]
 
 
 static func route_text(route: String) -> String:
@@ -111,5 +114,5 @@ static func route_text(route: String) -> String:
 		ROUTE_FINAL:
 			return "打倒最終頭目過關"
 		ROUTE_SEALS:
-			return "三道封隙＋打倒頭目，提早過關"
+			return "三道封隙・提早叫出最終頭目"
 	return ""

@@ -63,7 +63,8 @@ static func glue(text: String) -> String:
 ## - 空白落在斷行處就拿掉。
 const WRAP_TOKENS := GLUE_TOKENS + "()（）／/:"
 # R94.2（第三次體驗試玩橫 018：「・圓陣時傷害+8%」行首是點）：「・」也不放行首。
-const WRAP_NO_START := "。，、！？：；）」』】・"
+# R94.3：升級卡數值之間的「·」（半形間隔號）也不放行首。
+const WRAP_NO_START := "。，、！？：；）」』】・·"
 const WRAP_NO_END := "（「『【"
 # R94.2（手 013：「射程：680／→ 710」）：箭頭和前後的數字黏在一起，不從箭頭斷開。
 const ARROWS := "→"
@@ -101,6 +102,9 @@ static func wrap_units(text: String) -> PackedStringArray:
 		# R94.2：箭頭黏住前面（含箭頭前的空白），箭頭後面的空白和數字也黏住。
 		var after_arrow := ARROWS.contains(prev) or (prev == " " and current.length() >= 2 and ARROWS.contains(current[current.length() - 2]))
 		if ARROWS.contains(ch) or (ch == " " and i + 1 < text.length() and ARROWS.contains(text[i + 1])) or (after_arrow and (ch == " " or WRAP_TOKENS.contains(ch))):
+			stick = true
+		# R94.3：「3 → 4 · 射程」：空白後面接不放行首的標點（「·」）時，空白和標點一起黏在前面，標點不會落到下一行開頭。
+		if ch == " " and i + 1 < text.length() and WRAP_NO_START.contains(text[i + 1]):
 			stick = true
 		var measure_word := false
 		if not stick:
@@ -144,9 +148,76 @@ static func number_tail(text: String) -> bool:
 	return last in "/／%" and t.length() >= 2 and t[t.length() - 2] in "0123456789"
 
 
+## R94.3（升級卡「數量：2 → 3・穿透：／3 → 4」：名稱和數值被拆開）：pairs 為 true 時，「名稱：數值」「名稱 數值」
+## 整組當成一個單位，只在分隔號、標點後面斷。名稱往前找到分隔號、標點、另一個冒號或行首為止，最多 PAIR_NAME_MAX 個字；
+## 數值是數字、正負號開頭的那一串（含箭頭與後面的數字、單位）。
+const PAIR_NAME_MAX := 6
+const PAIR_STOP := "・·｜，、。；！？「」『』（）()／/"
+const PAIR_VALUE_START := "0123456789+-×"
+
+
+static func pair_units(units: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for unit in units:
+		if out.is_empty() or unit == "" or not PAIR_VALUE_START.contains(unit[0]):
+			out.append(unit)
+			continue
+		var take := 0
+		var name_chars := 0
+		var j := out.size() - 1
+		while j >= 0:
+			var piece: String = out[j]
+			var first := take == 0
+			if piece == " ":
+				# 名稱和數值中間、或名稱裡面（「最大 HP」）的一個空白；前面還要接得到名稱。
+				if j == 0:
+					break
+				take += 1
+				j -= 1
+				continue
+			if piece.ends_with("：") or piece.ends_with(":"):
+				if not first:
+					break
+				var word := piece.substr(0, piece.length() - 1)
+				if word == "" or not _pair_word(word):
+					break
+				name_chars += word.length()
+				take += 1
+				j -= 1
+				continue
+			if not _pair_word(piece) or name_chars + piece.length() > PAIR_NAME_MAX:
+				break
+			name_chars += piece.length()
+			take += 1
+			j -= 1
+		# 往前多拿的空白（前面沒有接到名稱）退回去
+		while take > 0 and out[out.size() - take] == " ":
+			take -= 1
+		if take <= 0 or name_chars <= 0:
+			out.append(unit)
+			continue
+		var merged := ""
+		for k in range(out.size() - take, out.size()):
+			merged += out[k]
+		out.resize(out.size() - take)
+		out.append(merged + unit)
+	return out
+
+
+## 名稱的一段：一個中文字，或一串英文字母（「HP」「Lv」）。
+static func _pair_word(piece: String) -> bool:
+	if piece.length() == 1 and is_cjk(piece):
+		return true
+	for i in range(piece.length()):
+		var ch := piece[i]
+		if PAIR_STOP.contains(ch) or not (is_cjk(ch) or (ch >= "A" and ch <= "Z") or (ch >= "a" and ch <= "z")):
+			return false
+	return piece.length() <= PAIR_NAME_MAX
+
+
 ## 回傳插好換行的字：每一行量起來都不超過 room。原本的換行照留。
 ## 行數決定後再把每行的長度調勻（最後一行不會只剩一兩個字）。
-static func wrap_text(font: Font, font_size: int, text: String, room: float) -> String:
+static func wrap_text(font: Font, font_size: int, text: String, room: float, pairs: bool = false) -> String:
 	if font == null or room <= 1.0:
 		return text
 	var out := PackedStringArray()
@@ -156,16 +227,17 @@ static func wrap_text(font: Font, font_size: int, text: String, room: float) -> 
 			continue
 		# R94.2：在標點或引號後面斷（不在詞中間斷）只在不多出一行時才用，卡片、按鈕的高度不變。
 		var strong := true
-		var lines := _wrap_paragraph(font, font_size, paragraph, room, true)
-		var plain := _wrap_paragraph(font, font_size, paragraph, room, false)
+		var lines := _wrap_paragraph(font, font_size, paragraph, room, true, pairs)
+		var plain := _wrap_paragraph(font, font_size, paragraph, room, false, pairs)
 		if plain.size() < lines.size():
 			lines = plain
 			strong = false
 		var step := maxf(2.0, float(font_size) * 0.5)
 		var narrow := room - step
 		while lines.size() > 1 and narrow >= room * 0.5:
-			var even := _wrap_paragraph(font, font_size, paragraph, narrow, strong)
-			if even.size() != lines.size():
+			var even := _wrap_paragraph(font, font_size, paragraph, narrow, strong, pairs)
+			# R94.3：調勻時不接受得照字切開一個單位的寬度（「隊長拾取範／圍：96 → 120」）。
+			if even.size() != lines.size() or (pairs and (_forced_split or _colon_split)):
 				break
 			lines = even
 			narrow -= step
@@ -173,10 +245,20 @@ static func wrap_text(font: Font, font_size: int, text: String, room: float) -> 
 	return "\n".join(out)
 
 
-static func _wrap_paragraph(font: Font, font_size: int, paragraph: String, room: float, strong: bool = true) -> PackedStringArray:
+# R94.3：上一次 _wrap_paragraph 有沒有把一個單位照字切開。
+static var _forced_split := false
+# R94.3：上一次 _wrap_paragraph 有沒有在「名稱：」後面斷開一組數值（一組比一行還寬時才會）。
+static var _colon_split := false
+
+static func _wrap_paragraph(font: Font, font_size: int, paragraph: String, room: float, strong: bool = true, pairs: bool = false) -> PackedStringArray:
+	_forced_split = false
+	_colon_split = false
 	var out := PackedStringArray()
 	var line := ""
-	for unit in wrap_units(paragraph):
+	var units := wrap_units(paragraph)
+	if pairs:
+		units = pair_units(units)
+	for unit in units:
 		if line != "" and line_width(font, (line + unit).strip_edges(), font_size) > room:
 			# R94.2：斷點落在一個詞中間（前後都是中文字）時，退回這一行裡最後一個標點或引號後面斷。
 			var cut := _strong_cut(font, font_size, line, unit, room) if strong else line.length()
@@ -186,10 +268,28 @@ static func _wrap_paragraph(font: Font, font_size: int, paragraph: String, room:
 				line = ""
 		if line == "" and unit.strip_edges() == "":
 			continue
+		var single := line == ""
 		line += unit
 		# 單一單位就比一行寬（很長的英數）：只好照字切
 		while line.length() > 1 and line_width(font, line, font_size) > room:
+			# R94.3：整組「名稱：數值（說明）」一個單位就比一行寬時，先在括號前或冒號後面斷（放得下的最長那一段），數字不拆。
+			# 行尾的分隔號（「·」「・」）放不下就省掉：換行本身就分開了兩組。
+			var bare := line.strip_edges()
+			var no_sep := bare.trim_suffix("·").trim_suffix("・").strip_edges()
+			if pairs and single and no_sep != bare and line_width(font, bare, font_size) > room and line_width(font, no_sep, font_size) <= room:
+				out.append(no_sep)
+				line = ""
+				break
+			var cut := _pair_cut(font, font_size, line, room) if pairs and single and line_width(font, bare, font_size) > room else -1
+			if cut > 0:
+				if line[cut - 1] == "：":
+					_colon_split = true
+				out.append(line.substr(0, cut).strip_edges())
+				line = line.substr(cut).strip_edges()
+				continue
 			var keep := line.length() - 1
+			if line_width(font, line.strip_edges(), font_size) > room:
+				_forced_split = true
 			while keep > 1 and line_width(font, line.substr(0, keep), font_size) > room:
 				keep -= 1
 			# R94.1：照字切也不把標點留在下一行開頭、不把數字和量詞切開（能退就退一個字）。
@@ -200,6 +300,16 @@ static func _wrap_paragraph(font: Font, font_size: int, paragraph: String, room:
 	if line.strip_edges() != "":
 		out.append(line.strip_edges())
 	return out
+
+
+## R94.3：一個「名稱：數值（說明）」單位比一行寬時，可以斷的地方：冒號後面、左括號前面；取放得下的最後一個。
+static func _pair_cut(font: Font, font_size: int, line: String, room: float) -> int:
+	var best := -1
+	for i in range(1, line.length()):
+		var good := line[i - 1] == "：" or line[i] == "（" or line[i] == "("
+		if good and line_width(font, line.substr(0, i).strip_edges(), font_size) <= room:
+			best = i
+	return best
 
 
 ## R94.2：line 放不下下一個 unit 時從哪裡斷。line 的最後一個字和 unit 的第一個字都是中文字（斷在詞中間）時，

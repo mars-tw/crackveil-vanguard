@@ -108,6 +108,9 @@ func _advance_to_victory() -> Dictionary:
 	boss.boss_phase_two_triggered = true
 	GameManager.tactical_director.relay.completed = true
 	GameManager.tactical_director.relay.reward_saved = true
+	# R94.3：三道封隙加打倒關卡頭目不再過關，過關要打倒最終頭目（三道封隙改成提早叫出它）；
+	# 這個過關路徑和上面的封隙一樣，由測試把這隻頭目當成最終頭目。
+	GameManager.final_boss_spawned = true
 	var lethal_damage := float(boss.get("max_hp")) + 1.0
 	var applied_damage := float(boss.call("take_damage", lethal_damage, impact_origin))
 	if applied_damage <= 0.0:

@@ -11,8 +11,9 @@ func _initialize() -> void:
 	_check(relay_src.contains("if not is_open() or not (pressure.phase in [\"warning\", \"active\"] or wrong_timer > 0) or accepted_formations().size() < 2:"), "the top-bar comparison also shows while the squad holds a wrong formation")
 	var pressure_script: GDScript = load("res://scripts/services/encounter_pressure.gd")
 	# R94.1：白話「楔形最快／圓陣也行」（原本「快封楔形／慢封圓陣」）。
-	_check(pressure_script.choice_text("front", "") == "楔形最快／圓陣也行・慢封反擊10秒", "the warning toast no longer repeats the top bar's seal times and heals")
-	_check(pressure_script.choice_text("pincer", "spec_prepare") == "圓陣最快／散兵也行・慢封反擊15秒", "the toast keeps the slow seal's real counter window")
+	# R94.3：戰報後半截改白話「較慢陣形・反擊 N 秒」（原本「慢封反擊N秒」），秒數照舊檢查。
+	_check(pressure_script.choice_text("front", "") == "楔形最快／圓陣也行・較慢陣形・反擊 10 秒", "the warning toast no longer repeats the top bar's seal times and heals")
+	_check(pressure_script.choice_text("pincer", "spec_prepare") == "圓陣最快／散兵也行・較慢陣形・反擊 15 秒", "the toast keeps the slow seal's real counter window")
 	_check(relay_script.switch_card_for("pincer", "ring").contains("隊長身邊隊員每擊受傷 14→4"), "the ring card says the allies take 14→4 per hit, not that they deal it")
 	var pressure_src := FileAccess.get_file_as_string("res://scripts/services/encounter_pressure.gd")
 	# R94.2：快選小卡寫整個陣形名＋「最快／也行」（原本取第一個字＋快／慢「楔快／圓慢」）。

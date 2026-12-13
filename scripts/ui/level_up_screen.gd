@@ -422,7 +422,8 @@ func _upgrade_category_text(option: Dictionary) -> String:
 		return "武器進化"
 	match str(option.get("upgrade_category", "standard")):
 		"qualitative":
-			return "質變強化"
+			# R94.3：「質變強化」改白話（體驗試玩手 013）。
+			return "武器新效果"
 		"fallback":
 			return "裂隙補給"
 		_:
@@ -796,7 +797,8 @@ func wrap_secondary(secondary: Label, width: float) -> void:
 		source = str(secondary.get_meta(TEXT_FIT.META_WRAP_SOURCE, secondary.text))
 	secondary.set_meta(TEXT_FIT.META_WRAP_SOURCE, source)
 	secondary.autowrap_mode = TextServer.AUTOWRAP_OFF
-	secondary.text = TEXT_FIT.wrap_text(secondary.get_theme_font("font"), secondary.get_theme_font_size("font_size"), source, width - 1.0)
+	# R94.3（「數量：2 → 3・穿透：／3 → 4」）：「名稱：數值」整組不拆，只在分隔號後面斷。
+	secondary.text = TEXT_FIT.wrap_text(secondary.get_theme_font("font"), secondary.get_theme_font_size("font_size"), source, width - 1.0, true)
 	secondary.set_meta(META_SECONDARY_SHOWN, secondary.text)
 
 

@@ -86,8 +86,9 @@ func _test_r15_review_fixes() -> void:
 func _test_choice_and_result() -> void:
 	var pressure_script: GDScript = load("res://scripts/services/encounter_pressure.gd")
 	# R94.1：白話「圓陣最快／散兵也行」（原本「快封圓陣／慢封散兵」）；慢封的反擊秒數照樣跟在後面，記進戰報。
-	_check(pressure_script.choice_text("pincer", "") == "圓陣最快／散兵也行・慢封反擊10秒", "the wave warning names both answers and their counter windows")
-	_check(pressure_script.choice_text("front", "spec_prepare").contains("慢封反擊15秒"), "the warning reflects the prepare node's real +5 s")
+	# R94.3：戰報後半截改白話「較慢陣形・反擊 N 秒」（原本「慢封反擊N秒」），秒數照舊檢查。
+	_check(pressure_script.choice_text("pincer", "") == "圓陣最快／散兵也行・較慢陣形・反擊 10 秒", "the wave warning names both answers and their counter windows")
+	_check(pressure_script.choice_text("front", "spec_prepare").contains("較慢陣形・反擊 15 秒"), "the warning reflects the prepare node's real +5 s")
 	var result_script: GDScript = load("res://scripts/ui/r4_result_screen.gd")
 	var line: String = result_script.formation_read_line({"pressure_seconds": 40.0, "matched_seconds": 30.0, "wrong": 1, "fast_seals": 2, "slow_seals": 1})
 	_check(line.contains("快封 2") and line.contains("慢封 1"), "the result lists how many seals used each answer")

@@ -119,7 +119,8 @@ func _refresh() -> void:
 					nearest = distance
 					guard = candidate
 	# R94：新手期只在頭目、護衛出現時顯示（頭目血量），單純的連斬數過關後才顯示。
-	var combo_shown := GameManager.combo_count >= 3 and not LAYOUT.novice_hud()
+	# R94.3：很矮的直拿手機（320×568 這類）也只在頭目、護衛出現時顯示：連斬數這一格放在任務列下面就超過畫面上方 30%。
+	var combo_shown := GameManager.combo_count >= 3 and not LAYOUT.novice_hud() and not LAYOUT.short_portrait(get_viewport().get_visible_rect().size)
 	wants_visible = GameManager.game_running and not GameManager.is_game_over and not GameManager.stage_victory_pending and not GameManager.manual_paused and (combo_shown or GameManager.boss_active or guard != null)
 	visible = wants_visible and not yield_to_notice
 	detail.visible = true

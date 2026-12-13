@@ -44,6 +44,8 @@ static func target_text(option: Dictionary) -> String:
 
 
 # Links to the real bond and bond × formation resonance tables; read only.
+# R94.3（第三次體驗試玩手 013、014、P2-9：升級卡上「質變、連動、選後進化」新玩家看不懂）：卡上的字改白話：
+# 連動 → 同隊加成（兩位英雄同隊就有的加成）、質變 → 武器新效果、選後進化 → 武器進化（條件）、強化階段 → 強化等級。
 static func synergy_text(option: Dictionary) -> String:
 	if str(option.get("id", "")) != "upgrade_hero_weapon":
 		return ""
@@ -63,9 +65,9 @@ static func synergy_text(option: Dictionary) -> String:
 		var formation := str(resonance.get("formation", ""))
 		if squad.has_method("has_active_bond") and squad.has_active_bond(bond_id):
 			if formation == "":
-				return "連動：羈絆「%s」已成立" % bond_name
+				return "同隊加成「%s」已生效" % bond_name
 			var current: String = squad.get_formation_id() if squad.has_method("get_formation_id") else ""
-			return "連動：「%s」已成立・%s時%s%s" % [bond_name, FORMATION_NAMES.get(formation, formation), str(resonance.get("short", "")).get_slice(" ", 1), "（目前）" if current == formation else ""]
+			return "同隊加成「%s」已生效・%s時%s%s" % [bond_name, FORMATION_NAMES.get(formation, formation), str(resonance.get("short", "")).get_slice(" ", 1), "（目前）" if current == formation else ""]
 		var partner := ""
 		for other in ids:
 			if str(other) != hero_id:
@@ -73,7 +75,7 @@ static func synergy_text(option: Dictionary) -> String:
 		# Only name a partner this run can still bring in; otherwise stay quiet.
 		if not _partner_obtainable(squad, partner):
 			return ""
-		return "連動：招募%s可成立「%s」" % [_hero_name(partner), bond_name]
+		return "同隊加成：再招募%s，觸發「%s」" % [_hero_name(partner), bond_name]
 	return ""
 
 
@@ -140,14 +142,14 @@ static func progress_text(option: Dictionary) -> String:
 		var current := int(GameManager.upgrade_counts.get(GameManager._upgrade_level_key(option), 0))
 		if data != null and kind != "" and data.has_method("get_modifier_level"):
 			current = int(data.get_modifier_level(kind))
-		lines.append("%s：%d→%d／%d" % ["質變階段" if category == "qualitative" else "強化階段", current, mini(current + 1, max_level), max_level])
+		lines.append("%s：%d→%d／%d" % ["新效果等級" if category == "qualitative" else "強化等級", current, mini(current + 1, max_level), max_level])
 	if data != null and data.has_method("get_evolution_definition") and category != "evolution":
 		var evolution: Dictionary = data.get_evolution_definition()
 		if not evolution.is_empty() and not data.is_evolved():
 			var required_kind := str(evolution.get("required_modifier", ""))
 			var damage_level := int(data.get_modifier_level("weapon_damage")) + (1 if kind == "weapon_damage" else 0)
 			var modifier_level := int(data.get_modifier_level(required_kind)) + (1 if kind == required_kind else 0)
-			lines.append("選後進化：增幅%d／%d・質變%d／%d・Lv.%d" % [mini(damage_level, int(evolution.get("required_damage_level", 3))), int(evolution.get("required_damage_level", 3)), mini(modifier_level, int(evolution.get("required_level", 1))), int(evolution.get("required_level", 1)), int(evolution.get("run_level", 7))])
+			lines.append("武器進化：傷害強化 %d／%d・新效果 %d／%d・Lv.%d" % [mini(damage_level, int(evolution.get("required_damage_level", 3))), int(evolution.get("required_damage_level", 3)), mini(modifier_level, int(evolution.get("required_level", 1))), int(evolution.get("required_level", 1)), int(evolution.get("run_level", 7))])
 	return "\n".join(lines)
 
 

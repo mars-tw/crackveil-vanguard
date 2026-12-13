@@ -14,7 +14,8 @@ func _initialize() -> void:
 	_check(result.has_method("victory_outcome"), "the result screen has a route-aware outcome line")
 	if result.has_method("victory_outcome"):
 		_check(result.victory_outcome({"clear_route": "final_boss"}, "蒼月石鬼") == "擊破最終頭目・蒼月石鬼", "a final-boss clear names the final boss")
-		_check(result.victory_outcome({"clear_route": "seals"}, "蒼月石鬼") == "三道封隙・擊破蒼月石鬼", "an early clear names the three seals")
+		# R94.3：三道封隙改成提早叫出最終頭目，結算那一行跟著改。
+		_check(result.victory_outcome({"clear_route": "seals"}, "蒼月石鬼") == "封隙提早叫出・擊破最終頭目・蒼月石鬼", "an early clear names the seals calling the final boss early")
 		_check(result.victory_outcome({}, "蒼月石鬼") == "擊破蒼月石鬼", "an old summary without a route keeps the old line")
 	var finale: GDScript = load("res://scripts/services/stage_finale.gd")
 	_check(finale.ROUTE_FINAL == "final_boss" and finale.ROUTE_SEALS == "seals", "the result screen matches the finale route ids")
@@ -31,7 +32,7 @@ func _initialize() -> void:
 	_check(relay_src.contains("pulse\", \"seal\"") or relay_src.contains("pulse(\"seal\")"), "a finished seal calls the seal haptic")
 	var font: FontFile = load("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 	var missing := ""
-	for s in ["擊破最終頭目・蒼月石鬼", "三道封隙・擊破", "攻擊空檔帶兩名隊友站進封隙", "攻擊空檔讓隊長走進發光的圈、兩名隊友排在身邊", "時間到會出現最終頭目，打倒就過關；三道封隙都完成再擊破守門者，可以提早過關。"]:
+	for s in ["擊破最終頭目・蒼月石鬼", "封隙提早叫出・擊破最終頭目", "攻擊空檔帶兩名隊友站進封隙", "攻擊空檔讓隊長走進發光的圈、兩名隊友排在身邊", "時間到會出現最終頭目，打倒就過關；三道封隙都完成，最終頭目會提早出現。"]:
 		for i in range(s.length()):
 			var c: int = s.unicode_at(i)
 			if c > 0x7f and not font.has_char(c):

@@ -125,6 +125,9 @@ func _run() -> void:
 		boss.boss_phase_two_triggered = true
 		GameManager.tactical_director.relay.completed = true
 		GameManager.tactical_director.relay.reward_saved = true
+		# R94.3：三道封隙加打倒關卡頭目不再過關，過關要打倒最終頭目（三道封隙改成提早叫出它）。
+		# 這個轉場測試量的是過關後的流程，和上面的封隙一樣，由測試把場上這隻頭目當成最終頭目。
+		GameManager.final_boss_spawned = true
 		boss.call("take_damage", 1000000.0, GameManager.player.global_position)
 		if not _check(boss.get("is_dying") == true and str(boss.get("current_animation_name")) == "death" and not GameManager.boss_killed and GameManager.campaign_clears.size() == index, "boss clear or rewards skipped the actual death poses: " + id):
 			return

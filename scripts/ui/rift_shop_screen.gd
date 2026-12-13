@@ -104,6 +104,8 @@ func show_options(options: Array) -> void:
 		button.disabled = _option_disabled(option, GameManager.gold)
 		button.set_meta("shop_option", option)
 		button.add_theme_font_size_override("font_size", 19)
+		if int(option.get("premium_tier", 0)) > 0:
+			_style_premium(button, int(option.get("premium_tier", 0)))
 		# R93.4：卡片在捲動區裡，手指滑動超過 12px 就不算點選（平板原本一滑就買下並關閉商亭）。
 		button.mouse_filter = Control.MOUSE_FILTER_PASS
 		DRAG_GUARD.watch(button)
@@ -114,6 +116,31 @@ func show_options(options: Array) -> void:
 	_apply_responsive_layout()
 	root.visible = true
 	call_deferred("_publish_probe")
+
+
+# R94.3：高階商品卡用金色外框、金色字，一眼分得出比旁邊三張貴、效果也大。內距照原本的卡片，斷行寬度不變。
+func _style_premium(button: Button, tier: int) -> void:
+	button.set_meta("premium_tier", tier)
+	var gold_line := Color("ffd36b") if tier >= 2 else Color("e8b85a")
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var base := button.get_theme_stylebox(state)
+		var style := StyleBoxFlat.new()
+		if base is StyleBoxFlat:
+			style = (base as StyleBoxFlat).duplicate() as StyleBoxFlat
+		elif base != null:
+			style.content_margin_left = base.get_margin(SIDE_LEFT)
+			style.content_margin_right = base.get_margin(SIDE_RIGHT)
+			style.content_margin_top = base.get_margin(SIDE_TOP)
+			style.content_margin_bottom = base.get_margin(SIDE_BOTTOM)
+		if state != "focus":
+			style.bg_color = Color(0.20, 0.13, 0.04, 0.96) if state != "disabled" else Color(0.12, 0.10, 0.07, 0.90)
+		style.border_color = gold_line if state != "disabled" else gold_line.darkened(0.45)
+		style.set_border_width_all(3)
+		style.set_corner_radius_all(8)
+		button.add_theme_stylebox_override(state, style)
+	button.add_theme_color_override("font_color", Color("ffe7a8"))
+	button.add_theme_color_override("font_hover_color", Color("fff2cc"))
+	button.add_theme_color_override("font_disabled_color", Color(0.78, 0.70, 0.52, 0.85))
 
 
 # R48: read-only QA receipt (web review builds only) so the review bot can
@@ -234,7 +261,8 @@ func _apply_responsive_layout() -> void:
 	gold_label.offset_bottom = gold_label.offset_top + (26.0 if compact_landscape else 34.0 if mobile else 24.0)
 	gold_label.add_theme_font_size_override("font_size", (15 if portrait else 17) if mobile else 18)
 
-	var card_columns: int = 2 if portrait else 3
+	# R94.3：多了高階商品（四張）時橫拿排成一列四張，不用捲動；直拿照舊兩欄（兩列剛好）。
+	var card_columns: int = 2 if portrait else (4 if option_buttons.size() >= 4 else 3)
 	card_grid.columns = card_columns
 	if card_scroll != null:
 		var scroll_left: float = 20.0 if mobile else 26.0
@@ -304,6 +332,17 @@ func _apply_responsive_layout() -> void:
 	skip_button.position.y = panel_height - skip_h - (12.0 if compact_landscape else 18.0 if mobile else 24.0)
 	if card_scroll != null and card_scroll.position.y + card_scroll.size.y > skip_button.position.y - 8.0:
 		card_scroll.size.y = maxf(1.0, skip_button.position.y - 8.0 - card_scroll.position.y)
+	# R94.3：直拿時照實際的列距（通用倍率會把列距放大）和最後的捲動區高度再算一次卡片高度，
+	# 兩列卡片（三張或加上高階商品的四張）在矮手機上也整張看得到，不用捲動；不低於 132px。
+	if portrait and card_scroll != null and not option_buttons.is_empty():
+		var rows := int(ceil(float(option_buttons.size()) / float(card_columns)))
+		var gap := float(card_grid.get_theme_constant("v_separation"))
+		var fit_height := floorf((card_scroll.size.y - gap * float(rows - 1)) / float(rows))
+		if fit_height >= 132.0 and fit_height < card_box.y:
+			card_box.y = fit_height
+			for button in option_buttons:
+				button.custom_minimum_size = card_box
+				_show_option_text(button, TEXT_FIT.source_text(button))
 
 
 func _option_disabled(option: Dictionary, current_gold: int) -> bool:
@@ -318,7 +357,8 @@ func _option_text(option: Dictionary, current_gold: int) -> String:
 	var disabled_reason := _disabled_reason(option, current_gold)
 	if disabled_reason != "":
 		suffix = "\n\n%s" % disabled_reason
-	return "%s\n%d 金幣\n\n%s%s" % [
+	return "%s%s\n%d 金幣\n\n%s%s" % [
+		"★ " if int(option.get("premium_tier", 0)) > 0 else "",
 		str(option.get("name", "商品")),
 		cost,
 		str(option.get("description", "")),

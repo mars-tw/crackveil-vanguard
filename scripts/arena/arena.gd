@@ -167,6 +167,8 @@ func _play_entry_fade() -> void:
 	fade_layer.add_child(rect)
 	add_child(fade_layer)
 	var tw := create_tween()
+	# R94.3：第一次開遊戲的提示卡會讓戰鬥暫停，開場的淡入照樣播完（不然畫面停在九成暗）。
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(rect, "modulate:a", 0.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(fade_layer.queue_free)
 
