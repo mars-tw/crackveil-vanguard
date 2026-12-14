@@ -40,6 +40,38 @@ function fixture(ua, w=390, h=844, dpr=3) {
   let desktopCalls=0;
   await start({startGame:async()=>desktopCalls++},desktop.config,()=>{},desktop.state);
   assert.equal(desktopCalls,1);
+  // iOS Safari WebAudio unlocker: tracks created AudioContext, sets audioSession=playback, resumes on touchend.
+  {
+    const audioListeners={};
+    let resumedCount=0,silentStarted=0,mediaPlayed=0;
+    class FakeAC{
+      constructor(){this.state="suspended";this.sampleRate=44100;this.destination={};}
+      resume(){resumedCount++;this.state="running";return Promise.resolve();}
+      createBuffer(){return {};}
+      createBufferSource(){return {connect(){},start(){silentStarted++;}};}
+    }
+    const iosWin={
+      navigator:{userAgent:"iPhone Mobile Safari",audioSession:{type:"ambient"}},
+      innerWidth:390,innerHeight:844,devicePixelRatio:3,
+      AudioContext:FakeAC,
+      performance:{now:()=>1},CustomEvent:class{constructor(t,o){this.detail=o.detail}},
+      requestAnimationFrame:fn=>fn(),addEventListener:(t,fn)=>audioListeners[t]=fn
+    };
+    const iosDoc={
+      getElementById:()=>({width:1,height:1}),dispatchEvent(){},
+      createElement:(tag)=>tag==="audio"?{setAttribute(){},play(){mediaPlayed++;return Promise.resolve();}}:null
+    };
+    prepare(iosDoc,iosWin,{executable:"index",mainPack:"index-test.pck",args:[],canvasResizePolicy:2});
+    const ctx=new iosWin.AudioContext();
+    assert.equal(ctx.state,"suspended");
+    assert.equal(typeof audioListeners.touchend,"function","registers touchend listener for iOS Safari audio unlock");
+    audioListeners.touchend();
+    await Promise.resolve();
+    assert.equal(iosWin.navigator.audioSession.type,"playback","switches iOS audioSession to playback");
+    assert.equal(ctx.state,"running","resumes suspended AudioContext on touchend");
+    assert.ok(resumedCount>=1&&silentStarted>=1&&mediaPlayed>=1,"primes silent buffer and media channel");
+    assert.ok(iosWin.__cvWebAudioEpoch()>=1,"increments audio epoch when transitioning suspended -> running");
+  }
   const failed=fixture("iPhone Mobile");
   await assert.rejects(start({init:async()=>{throw Error("oom")}},failed.config,()=>{},failed.state),/oom/);
   assert.equal(failed.state.phase,"failed");

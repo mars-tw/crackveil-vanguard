@@ -111,6 +111,8 @@ var music_player: AudioStreamPlayer = null
 var music_target_db: float = -80.0
 var current_bgm_key: String = ""
 var bgm_streams: Dictionary = {}
+var _web_audio_epoch: int = 0
+var _web_audio_check_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -134,6 +136,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if unlocked:
+		# iOS Safari often ignores AudioContext.resume() during touchstart; retry on touchend/mouseup.
+		if OS.has_feature("web") and ((event is InputEventScreenTouch and not event.pressed) or (event is InputEventMouseButton and not event.pressed)):
+			_resume_web_audio(false)
 		return
 	if _is_unlock_event(event):
 		# The audio signal hides the start gate during _input, before GUI input.
@@ -208,7 +213,7 @@ func _consume_unlock_tail(event: InputEvent) -> bool:
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		unlock_mouse_button = 0
 		unlock_touch_index = -1
 		unlock_keycode = 0
@@ -216,6 +221,12 @@ func _notification(what: int) -> void:
 		unlock_joy_device = -1
 		unlock_emulation_until = 0
 		unlock_emulated_mouse_pending_touch = false
+	elif what in [NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
+		_apply_bus_settings()
+		if OS.has_feature("web"):
+			_resume_web_audio(false)
+		if music_player != null and not ad_audio_paused and music_enabled and not muted and master_volume > 0.001:
+			music_player.stream_paused = false
 
 
 func _exit_tree() -> void:
@@ -227,7 +238,17 @@ func _exit_tree() -> void:
 	sfx_streams.clear()
 
 
+func _resume_web_audio(force: bool = false) -> void:
+	if not OS.has_feature("web"):
+		return
+	if force:
+		JavaScriptBridge.eval("window.__cvUnlockWebAudio && window.__cvUnlockWebAudio()", true)
+	else:
+		JavaScriptBridge.eval("window.__cvResumeWebAudioIfSuspended && window.__cvResumeWebAudioIfSuspended()", true)
+
+
 func unlock_audio() -> void:
+	_resume_web_audio(true)
 	if unlocked:
 		return
 	unlocked = true
@@ -289,6 +310,10 @@ func set_ad_audio_paused(paused: bool) -> void:
 	ad_audio_paused = paused
 	if music_player != null:
 		music_player.stream_paused = paused
+	if not paused:
+		_apply_bus_settings()
+		if OS.has_feature("web"):
+			_resume_web_audio(false)
 
 
 func set_music_enabled(value: bool) -> void:
@@ -332,17 +357,22 @@ func _get_or_build_bgm_stream(key: String) -> AudioStream:
 	if BIOME_BGM_PATHS.has(key):
 		var path := str(BIOME_BGM_PATHS[key])
 		var loaded: AudioStream = null
-		if FileAccess.file_exists(path):
-			loaded = AudioStreamWAV.load_from_file(path)
-		if loaded == null and ResourceLoader.exists(path):
+		if ResourceLoader.exists(path):
 			loaded = load(path) as AudioStream
+		if loaded == null and FileAccess.file_exists(path):
+			loaded = AudioStreamWAV.load_from_file(path)
 		if loaded is AudioStreamWAV:
 			var wav := loaded as AudioStreamWAV
-			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			wav.loop_begin = 0
-			var bytes_per_frame := 4 if wav.stereo else 2
-			if wav.loop_end <= 0 and wav.data.size() > 0:
-				wav.loop_end = int(wav.data.size() / bytes_per_frame)
+			if wav.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+				wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				wav.loop_begin = 0
+			if wav.loop_end <= 0:
+				var total_frames := int(round(wav.get_length() * float(wav.mix_rate)))
+				if total_frames <= 0 and wav.data.size() > 0:
+					var bytes_per_frame := 4 if wav.stereo else 2
+					total_frames = int(wav.data.size() / bytes_per_frame)
+				if total_frames > 0:
+					wav.loop_end = total_frames
 		if loaded != null:
 			bgm_streams[key] = loaded
 			return loaded
@@ -438,10 +468,20 @@ func _process(delta: float) -> void:
 		want = false
 	if want:
 		var desired_key := bgm_key_for_context(str(GameManager.selected_stage_id), str(GameManager.special_mode)) if in_battle else "bgm_menu"
-		if desired_key != current_bgm_key:
+		var web_resumed := false
+		if OS.has_feature("web"):
+			_web_audio_check_timer += delta
+			if _web_audio_check_timer >= 0.25:
+				_web_audio_check_timer = 0.0
+				var epoch := int(JavaScriptBridge.eval("window.__cvWebAudioEpoch ? window.__cvWebAudioEpoch() : 0", true))
+				if epoch != _web_audio_epoch:
+					_web_audio_epoch = epoch
+					web_resumed = true
+		if desired_key != current_bgm_key or web_resumed:
 			current_bgm_key = desired_key
 			music_player.stream = _get_or_build_bgm_stream(desired_key)
 			music_player.volume_db = -36.0
+			music_player.stop()
 			music_player.play()
 	music_target_db = (BATTLE_MUSIC_DB if in_battle else MENU_MUSIC_DB) if want else -80.0
 	if want and not music_player.playing:
