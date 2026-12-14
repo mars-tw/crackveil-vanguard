@@ -70,7 +70,7 @@ function fixture(ua, w=390, h=844, dpr=3) {
     assert.equal(iosWin.navigator.audioSession.type,"playback","switches iOS audioSession to playback");
     assert.equal(ctx.state,"running","resumes suspended AudioContext on touchend");
     assert.ok(resumedCount>=1&&silentStarted>=1&&mediaPlayed>=1,"primes silent buffer and media channel");
-    assert.ok(iosWin.__cvWebAudioEpoch()>=1,"increments audio epoch when transitioning suspended -> running");
+    assert.ok(iosWin.CrackveilAudio && iosWin.CrackveilAudio.epoch()>=1,"increments audio epoch when transitioning suspended -> running");
   }
   const failed=fixture("iPhone Mobile");
   await assert.rejects(start({init:async()=>{throw Error("oom")}},failed.config,()=>{},failed.state),/oom/);

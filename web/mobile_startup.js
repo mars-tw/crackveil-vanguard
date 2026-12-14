@@ -89,9 +89,11 @@
         }
       }
     }
-    win.__cvUnlockWebAudio = () => unlock(true);
-    win.__cvResumeWebAudioIfSuspended = () => unlock(false);
-    win.__cvWebAudioEpoch = () => runningEpoch;
+    win.CrackveilAudio = {
+      unlock: () => unlock(true),
+      resumeIfSuspended: () => unlock(false),
+      epoch: () => runningEpoch,
+    };
     if (typeof win.addEventListener === "function") {
       const onGesture = () => unlock(false);
       win.addEventListener("touchend", onGesture, { capture: true, passive: true });

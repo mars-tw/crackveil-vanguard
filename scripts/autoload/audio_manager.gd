@@ -242,9 +242,9 @@ func _resume_web_audio(force: bool = false) -> void:
 	if not OS.has_feature("web"):
 		return
 	if force:
-		JavaScriptBridge.eval("window.__cvUnlockWebAudio && window.__cvUnlockWebAudio()", true)
+		JavaScriptBridge.eval("window.CrackveilAudio && window.CrackveilAudio.unlock()", true)
 	else:
-		JavaScriptBridge.eval("window.__cvResumeWebAudioIfSuspended && window.__cvResumeWebAudioIfSuspended()", true)
+		JavaScriptBridge.eval("window.CrackveilAudio && window.CrackveilAudio.resumeIfSuspended()", true)
 
 
 func unlock_audio() -> void:
@@ -473,7 +473,7 @@ func _process(delta: float) -> void:
 			_web_audio_check_timer += delta
 			if _web_audio_check_timer >= 0.25:
 				_web_audio_check_timer = 0.0
-				var epoch := int(JavaScriptBridge.eval("window.__cvWebAudioEpoch ? window.__cvWebAudioEpoch() : 0", true))
+				var epoch := int(JavaScriptBridge.eval("window.CrackveilAudio ? window.CrackveilAudio.epoch() : 0", true))
 				if epoch != _web_audio_epoch:
 					_web_audio_epoch = epoch
 					web_resumed = true
