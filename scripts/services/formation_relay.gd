@@ -801,7 +801,18 @@ func _prune_crossing_marker_link() -> void:
 			return
 
 
+func clear_marker_link_if_hits(screen_rect: Rect2) -> void:
+	if CLARITY.r50_layout or marker_link.size() != 2 or not screen_rect.has_area():
+		return
+	var a: Vector2 = marker_link[0]
+	var b: Vector2 = marker_link[1].move_toward(a, 40.0)
+	if segment_hits_rect(a, b, screen_rect.grow(3.0)):
+		marker_link = PackedVector2Array()
+		queue_redraw()
+
+
 func _ready() -> void:
+	add_to_group("formation_relay")
 	anchor = GameManager.player.global_position + first_seal_offset(MobileTuning.ui_layout_size(get_viewport_rect().size)) if is_instance_valid(GameManager.player) else Vector2.ZERO
 	z_index = CLARITY.ground_z()
 	pressure = preload("res://scripts/services/encounter_pressure.gd").new()
@@ -1696,7 +1707,7 @@ func pointer_label_spot(point: Vector2, label: String, text_size: int = POINTER_
 	var hud := Enemy.hud_areas()
 	# R51: and off the other words on the ground (a verdict, a plate)
 	var words := Enemy.active_label_areas_except(self)
-	var hud_weight := 10.0 if MobileTuning.use_mobile_ui(MobileTuning.ui_layout_size(get_viewport_rect().size)) else 1.0
+	var hud_weight := 10.0
 	var best: Dictionary = options[0]
 	var best_cover := INF
 	for option in options:
@@ -1889,6 +1900,7 @@ func _draw_text_layer() -> void:
 		_draw_pointer_marks()
 	# Drawn last so the next seal's marker never covers the success line.
 	_draw_seal_flash()
+	_prune_crossing_marker_link()
 
 # R52: the count on the seal itself, the same number as the top bar: three
 # pips (the captain and two members, SEAL_NEED), the people on the seal and

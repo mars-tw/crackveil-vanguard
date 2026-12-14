@@ -415,9 +415,20 @@ static func _source_name(item: Node) -> String:
 static func _xf(item: CanvasItem) -> Transform2D:
 	return item.get_viewport().get_canvas_transform() * item.get_global_transform()
 
+static func notify_text_rect(context: Node, screen_rect: Rect2) -> void:
+	if context == null or not context.is_inside_tree() or not screen_rect.has_area():
+		return
+	for relay in context.get_tree().get_nodes_in_group("formation_relay"):
+		if relay != null and is_instance_valid(relay) and relay.has_method("clear_marker_link_if_hits"):
+			relay.clear_marker_link_if_hits(screen_rect)
+
 static func rec_rect(item: CanvasItem, local: Rect2, layer: String) -> void:
-	if recording and item.is_inside_tree():
-		_push(item, layer, {"kind": "rect", "rect": _xf(item) * local})
+	if item.is_inside_tree():
+		var screen_rect: Rect2 = _xf(item) * local
+		if layer in ["text", "plate"]:
+			notify_text_rect(item, screen_rect)
+		if recording:
+			_push(item, layer, {"kind": "rect", "rect": screen_rect})
 
 static func rec_disc(item: CanvasItem, center: Vector2, radius: float, layer: String) -> void:
 	if recording and item.is_inside_tree():
@@ -436,8 +447,12 @@ static func rec_line(item: CanvasItem, points: PackedVector2Array, width: float,
 
 # Screen-space rect of a Control (plates are Labels parented to world nodes).
 static func rec_control(control: Control, owner: CanvasItem, layer: String) -> void:
-	if recording and control.is_visible_in_tree():
-		_push(owner, layer, {"kind": "rect", "rect": control.get_viewport().get_canvas_transform() * control.get_global_transform() * Rect2(Vector2.ZERO, control.size)})
+	if control.is_visible_in_tree():
+		var screen_rect: Rect2 = control.get_viewport().get_canvas_transform() * control.get_global_transform() * Rect2(Vector2.ZERO, control.size)
+		if layer in ["text", "plate"]:
+			notify_text_rect(control, screen_rect)
+		if recording:
+			_push(owner, layer, {"kind": "rect", "rect": screen_rect})
 
 static func recorded_shapes() -> Array:
 	var result: Array = []
