@@ -19,6 +19,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	GameManager.campaign_save_path = "user://r43_campaign.cfg"
+	GameManager.campaign_clears.clear()
 	GameManager.wallet_gold = 0
 	GameManager.tactical_launch = false
 	GameManager.set_process(false)
@@ -162,7 +163,8 @@ func _test_progression() -> void:
 			enemy.take_damage(99999,GameManager.player.global_position)
 	for frame in range(55):
 		await get_tree().process_frame
-	_check(MetaProgress.shards==16+GameManager.echo_shards_awarded_this_run and MetaProgress.get_tactical_medal_count("moon")==3,"Boss death did not claim clear")
+	var first_clear_shards: int = int(CATALOG.STAGES.get_stage("moon").get("first_clear_shards", 0)) if MetaProgress.stage_first_clears_rewarded.has("moon") else 0
+	_check(MetaProgress.shards==16+GameManager.echo_shards_awarded_this_run+first_clear_shards and MetaProgress.get_tactical_medal_count("moon")==3,"Boss death did not claim clear")
 	_check(is_equal_approx(MetaProgress.get_tactical_damage_bonus(),0.01),"mastery bonus absent")
 	_check(GameManager.get_outgoing_damage_multiplier()>1.0,"mastery has no game consumer")
 	var before_recheck: int = MetaProgress.shards
