@@ -769,6 +769,7 @@ const R95_FX_BOOMERANG := "res://assets/art/r95/attack_boomerang.webp"
 const R95_FX_MISSILE := "res://assets/art/r95/attack_homing_missile.webp"
 const R95_FX_GRENADE := "res://assets/art/r95/attack_ember_grenade.webp"
 const R95_FX_ARCANE_BOLT := "res://assets/art/r95/attack_arcane_bolt.webp"
+const R98_FX_SHADOW_TWINBLADE := "res://assets/art/r95/attack_shadow_twinblade.webp"
 
 
 func _draw() -> void:
@@ -948,9 +949,14 @@ func _draw_cel_boomerang() -> void:
 	var arc_r := sz * 0.44
 	_draw_tapered_arc(arc_r, -1.05, 1.35, 3.0, Color(aura_c.r, aura_c.g, aura_c.b, 0.56))
 	_draw_tapered_arc(arc_r, PI - 1.05, 1.35, 3.0, Color(aura_c.r, aura_c.g, aura_c.b, 0.56))
-	var tex := SPRITE_LOADER.get_texture(R95_FX_BOOMERANG)
+	var tex := SPRITE_LOADER.get_texture(R98_FX_SHADOW_TWINBLADE if is_shadow else R95_FX_BOOMERANG)
 	if tex != null:
-		var tint := Color(0.86, 0.68, 1.0, 1.0) if is_shadow else (Color(0.78, 0.99, 1.0, 1.0) if boomerang_returning else Color(1.0, 0.97, 0.88, 1.0))
+		var tint := Color.WHITE
+		if is_shadow:
+			# Dedicated violet art: keep its own colours, brighten slightly on the return leg.
+			tint = Color(1.0, 0.94, 1.0, 1.0) if boomerang_returning else Color.WHITE
+		else:
+			tint = Color(0.78, 0.99, 1.0, 1.0) if boomerang_returning else Color(1.0, 0.97, 0.88, 1.0)
 		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, tint)
 		draw_set_transform(Vector2.ZERO)
 		return

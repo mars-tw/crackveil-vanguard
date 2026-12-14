@@ -60,6 +60,7 @@ func pool_on_release() -> void:
 		trail.visible = false
 		trail.points = PackedVector2Array()
 		trail.gradient = null
+		trail.width_curve = null
 	if trail_art != null:
 		trail_art.visible = false
 		trail_art.texture = null
@@ -291,8 +292,9 @@ func _apply_sprite() -> void:
 	sprite.visible = true
 	sprite.modulate = Color.WHITE
 	var projectile_radius: float = float(stats.get("projectile_radius", 8.0))
-	SPRITE_LOADER.fit_sprite(sprite, texture, projectile_radius * 4.2, float(stats.get("sprite_scale", 1.0)))
-	var trail_path := str(stats.get("trail_sprite_path", ""))
+	var is_r96_saber := sprite_path == R96_FX_ORBIT_BLADE
+	SPRITE_LOADER.fit_sprite(sprite, texture, projectile_radius * (4.8 if is_r96_saber else 4.2), float(stats.get("sprite_scale", 1.0)))
+	var trail_path := "" if is_r96_saber else str(stats.get("trail_sprite_path", ""))
 	if trail_art != null and trail_path != "":
 		var trail_texture := SPRITE_LOADER.get_texture(trail_path)
 		trail_art.visible = trail_texture != null
@@ -303,20 +305,25 @@ func _apply_sprite() -> void:
 			ART_RESOURCES.fit_sprite(trail_art, trail_texture, projectile_radius * 5.8)
 	elif trail_art != null:
 		trail_art.visible = false
-	var color: Color = stats.get("color", Color(0.8, 0.9, 1.0))
+	var color: Color = Color(0.45, 0.92, 1.0) if is_r96_saber else stats.get("color", Color(0.8, 0.9, 1.0))
 	if glow != null:
 		glow.visible = true
-		glow.modulate = Color(color.r, color.g, color.b, 0.34)
-		ART_RESOURCES.fit_sprite(glow, ART_RESOURCES.get_radial_glow(), projectile_radius * 8.8)
+		glow.modulate = Color(color.r, color.g, color.b, 0.28 if is_r96_saber else 0.34)
+		ART_RESOURCES.fit_sprite(glow, ART_RESOURCES.get_radial_glow(), projectile_radius * (7.2 if is_r96_saber else 8.8))
 	if trail != null:
 		trail.visible = true
-		trail.width = clamp(projectile_radius * 0.82, 3.0, 8.0)
+		trail.width = clamp(projectile_radius * (0.72 if is_r96_saber else 0.82), 3.0, 8.0)
 		trail.default_color = Color.WHITE
 		var gradient := Gradient.new()
 		gradient.set_color(0, Color(color.r, color.g, color.b, 0.0))
-		gradient.set_color(1, Color(color.r, color.g, color.b, 0.42))
-		gradient.add_point(0.58, Color(color.r, color.g, color.b, 0.16))
+		gradient.set_color(1, Color(color.r, color.g, color.b, 0.48 if is_r96_saber else 0.42))
+		gradient.add_point(0.58, Color(color.r, color.g, color.b, 0.18))
 		trail.gradient = gradient
+		var t_curve := Curve.new()
+		t_curve.add_point(Vector2(0.0, 0.08))
+		t_curve.add_point(Vector2(0.6, 0.55))
+		t_curve.add_point(Vector2(1.0, 1.0))
+		trail.width_curve = t_curve
 		var length := projectile_radius * 4.0
 		var arc_height := projectile_radius * 0.42
 		trail.points = PackedVector2Array([

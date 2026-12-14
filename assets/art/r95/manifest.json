@@ -1,10 +1,10 @@
 {
   "round": "R95",
-  "purpose": "R95 角色攻擊射出物特效圖（原本 2026-12-11 commit c2244b2 新增 5 張，2026-12-13 commit 5ddca15 更新這 5 張並新增 attack_orbit_blade.webp，共 6 張）。",
+  "purpose": "R95 角色攻擊射出物特效圖（2026-12-11 commit c2244b2 新增 5 張，2026-12-13 commit 5ddca15 更新並新增 attack_orbit_blade.webp，2026-12-14 新增 attack_shadow_twinblade.webp，共 7 張）。",
   "model": "模型不明",
-  "date": "2026-12-11（2026-12-13 更新並新增 attack_orbit_blade.webp）",
-  "provenance_note": "檔案內（WebP VP8X/ALPH/VP8）與 git commit 訊息（c2244b2、5ddca15）均未記錄產生工具或模型名稱，依專案規定照實標註為「模型不明」，未作猜測。",
-  "count": 6,
+  "date": "2026-12-11（2026-12-14 新增追影雙刃）",
+  "provenance_note": "舊有 6 張檔案內與 git commit 訊息未記錄工具名稱，照實標註為「模型不明」；attack_shadow_twinblade.webp 由 Antigravity image-generator 於 2026-12-14 產生並去背。",
+  "count": 7,
   "files": [
     {
       "file": "assets/art/r95/attack_arcane_bolt.webp",
@@ -53,6 +53,14 @@
       "dimensions": [256, 128],
       "mode": "RGBA",
       "sha256": "83d011523c6b28df87958d17c5410184a8ed296f230b6b3db77ab39c4c5497a3"
+    },
+    {
+      "file": "assets/art/r95/attack_shadow_twinblade.webp",
+      "model": "Antigravity image-generator",
+      "date": "2026-12-14",
+      "dimensions": [256, 256],
+      "mode": "RGBA",
+      "sha256": "6f7518e4a2e4b78fbde4943b09760ddf256f07f9508f0235d2230f3831a3c909"
     }
   ]
 }
