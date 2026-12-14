@@ -355,9 +355,10 @@ func _apply_layout() -> void:
 	body_height += maxi(0, lines - 1) * detail_description.get_theme_constant("line_spacing")
 	var heading_height := maxf(detail_title.get_combined_minimum_size().y, detail_status.get_combined_minimum_size().y)
 	var content_height := panel_margins.y + heading_height + detail_boss.get_combined_minimum_size().y + 8.0 + body_height
-	# Preserve the map and footer on short screens. Extra-long records can
-	# scroll inside the existing description, with the practice advice first.
-	detail_height = clampf(ceilf(content_height), detail_height, maxf(detail_height, layout_size.y * 0.4))
+	# Preserve the map and footer on short screens (keep >=108px graph height on compact landscape for 2 non-overlapping node rows).
+	# Extra-long records scroll cleanly inside detail_scroll.
+	var max_detail_h := maxf(detail_height, layout_size.y * (0.28 if compact_landscape else 0.4))
+	detail_height = clampf(ceilf(content_height), detail_height, max_detail_h)
 	detail_panel.size = Vector2(panel_width, detail_height)
 	detail_panel.position = Vector2(m_left, footer.position.y - gap - detail_panel.size.y)
 	graph.position = Vector2(m_left, header.position.y + header_height + gap)
@@ -565,7 +566,7 @@ func _update_selection() -> void:
 			difficulty.text = "難度 %s　可挑戰" % str(stage.get("difficulty", 1))
 			difficulty.add_theme_color_override("font_color", GOLD)
 		else:
-			difficulty.text = "鎖　通關前關解鎖"
+			difficulty.text = "鎖　未解鎖" if compact else "鎖　通關前關解鎖"
 			difficulty.add_theme_color_override("font_color", Color("9aa8ba"))
 		if button_in_chapter(index):
 			route.cleared.append(is_clear)

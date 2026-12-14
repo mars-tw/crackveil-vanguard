@@ -90,6 +90,7 @@ func _open(size: Vector2i, hints: Dictionary, seed_value: int) -> Dictionary:
 	gm.selected_stage_id = "moon"
 	gm.run_mode = "campaign"
 	gm.special_mode = ""
+	gm.wallet_gold = 0
 	gm.pending_starting_formal = false
 	gm.tactical_launch = false
 	gm.forced_run_seed = seed_value
