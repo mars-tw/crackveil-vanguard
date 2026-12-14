@@ -5,9 +5,9 @@ extends NinePatchRect
 # frame is transparent; the overlay ignores input and never changes layout.
 const TITLE_SAFE_LEFT := 46.0
 const FRAMES := {
-	"panel": {"texture": preload("res://assets/ui/r8_vector/panel_frame.svg"), "margin": 48},
-	"card": {"texture": preload("res://assets/ui/r8_vector/card_frame.svg"), "margin": 24},
-	"button": {"texture": preload("res://assets/ui/r8_vector/button_frame.svg"), "margin": 16},
+	"panel": {"texture": preload("res://assets/art/r91/frame_panel_9slice.webp"), "margin": 48},
+	"card": {"texture": preload("res://assets/art/r91/frame_card_9slice.webp"), "margin": 24},
+	"button": {"texture": preload("res://assets/art/r91/frame_button_9slice.webp"), "margin": 16},
 }
 
 @export var kind := "button"

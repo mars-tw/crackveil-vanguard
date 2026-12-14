@@ -4,6 +4,8 @@ const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
 const ART_RESOURCES := preload("res://scripts/services/art_resources.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const VFX_ROOT := "res://assets/vfx/kenney_particle/"
+const R99_BLAST_EMBER := "res://assets/art/r95/vfx_explosion_ember.webp"
+const R99_BLAST_CYAN := "res://assets/art/r95/vfx_explosion_cyan.webp"
 const SMOKE_LIFETIME_MULTIPLIER := 1.42
 
 var stats: Dictionary = {}
@@ -148,11 +150,14 @@ func _ensure_sprite() -> void:
 
 func _apply_sprite() -> void:
 	_ensure_sprite()
-	var suffix := "ember.png" if _uses_ember_palette() else "cyan.png"
-	var texture_path := str(stats.get("explosion_sprite_path", VFX_ROOT + "burst_fire_" + suffix))
-	if texture_path == "" or texture_path.ends_with("fx_explosion.png"):
-		texture_path = VFX_ROOT + "burst_fire_" + suffix
+	var is_ember := _uses_ember_palette()
+	var suffix := "ember.png" if is_ember else "cyan.png"
+	var texture_path := str(stats.get("explosion_sprite_path", ""))
+	if texture_path == "" or texture_path.ends_with("fx_explosion.png") or texture_path.ends_with("burst_fire_ember.png") or texture_path.ends_with("burst_fire_cyan.png"):
+		texture_path = R99_BLAST_EMBER if is_ember else R99_BLAST_CYAN
 	var texture: Texture2D = SPRITE_LOADER.get_texture(texture_path)
+	if texture == null:
+		texture = SPRITE_LOADER.get_texture(VFX_ROOT + "burst_fire_" + suffix)
 	if texture == null:
 		sprite.visible = false
 		return

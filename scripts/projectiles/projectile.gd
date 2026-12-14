@@ -581,16 +581,19 @@ func _apply_sprite() -> void:
 		queue_redraw()
 		return
 	var display_sprite_path := return_sprite_path if boomerang_returning and return_sprite_path != "" else sprite_path
-	if target_group == "enemies" and display_sprite_path == "res://assets/sprites/proj_bullet.png":
-		display_sprite_path = R95_FX_ARCANE_BOLT
+	if display_sprite_path == "res://assets/sprites/proj_bullet.png":
+		display_sprite_path = R99_FX_ENEMY_EMBER if target_group == "heroes" else R95_FX_ARCANE_BOLT
 	var texture: Texture2D = SPRITE_LOADER.get_texture(display_sprite_path)
 	if texture == null:
 		sprite.visible = false
 		return
 	sprite.visible = true
-	sprite.modulate = Color.WHITE if source_weapon_id == "rift_shield_boomerang" else _projectile_display_color()
+	if source_weapon_id == "rift_shield_boomerang" or display_sprite_path == R99_FX_ENEMY_EMBER:
+		sprite.modulate = Color.WHITE
+	else:
+		sprite.modulate = _projectile_display_color()
 	var growth := _visual_growth(0.035, 0.14)
-	var fit_mult := 5.6 if display_sprite_path == R95_FX_ARCANE_BOLT else 4.0
+	var fit_mult := 5.6 if (display_sprite_path == R95_FX_ARCANE_BOLT or display_sprite_path == R99_FX_ENEMY_EMBER) else 4.0
 	SPRITE_LOADER.fit_sprite(sprite, texture, radius * fit_mult * growth, sprite_scale)
 	match source_weapon_id:
 		"riftline_emitter":
@@ -698,20 +701,16 @@ func _configure_projectile_vfx() -> void:
 			# R10: dense fights keep player trails from netting over the squad.
 			alpha *= preload("res://scripts/vfx/lightning_arc.gd").crowd_alpha_for_count(EntityFactory.get_enemy_active_count())
 		trail.default_color = Color(vfx_color.r, vfx_color.g, vfx_color.b, alpha)
-		if not enemy_projectile:
-			var t_grad := Gradient.new()
-			t_grad.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
-			t_grad.set_color(1, Color(1.0, 1.0, 1.0, 1.0))
-			t_grad.add_point(0.55, Color(1.0, 1.0, 1.0, 0.36))
-			trail.gradient = t_grad
-			var t_curve := Curve.new()
-			t_curve.add_point(Vector2(0.0, 0.08))
-			t_curve.add_point(Vector2(0.6, 0.55))
-			t_curve.add_point(Vector2(1.0, 1.0))
-			trail.width_curve = t_curve
-		else:
-			trail.gradient = null
-			trail.width_curve = null
+		var t_grad := Gradient.new()
+		t_grad.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
+		t_grad.set_color(1, Color(1.0, 1.0, 1.0, 1.0))
+		t_grad.add_point(0.55, Color(1.0, 1.0, 1.0, 0.42 if enemy_projectile else 0.36))
+		trail.gradient = t_grad
+		var t_curve := Curve.new()
+		t_curve.add_point(Vector2(0.0, 0.08))
+		t_curve.add_point(Vector2(0.6, 0.58))
+		t_curve.add_point(Vector2(1.0, 1.0))
+		trail.width_curve = t_curve
 		var trail_time := 0.1 if source_weapon_id == "riftline_emitter" else (0.085 if source_weapon_id == "rift_seeker_missiles" else (0.072 if motion_mode == "boomerang" else 0.06))
 		var max_length := 72.0
 		if source_weapon_id == "riftline_emitter":
@@ -770,6 +769,7 @@ const R95_FX_MISSILE := "res://assets/art/r95/attack_homing_missile.webp"
 const R95_FX_GRENADE := "res://assets/art/r95/attack_ember_grenade.webp"
 const R95_FX_ARCANE_BOLT := "res://assets/art/r95/attack_arcane_bolt.webp"
 const R98_FX_SHADOW_TWINBLADE := "res://assets/art/r95/attack_shadow_twinblade.webp"
+const R99_FX_ENEMY_EMBER := "res://assets/art/r95/attack_enemy_ember.webp"
 
 
 func _draw() -> void:

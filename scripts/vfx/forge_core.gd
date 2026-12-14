@@ -720,7 +720,7 @@ func _overload() -> void:
 	EntityFactory.spawn_death_burst(at, HAZARD, 3.0, "burst")
 
 static func shard_stats() -> Dictionary:
-	return {"damage": SHARD_DAMAGE, "range": 520.0, "projectile_speed": 230.0, "projectile_radius": 6.0, "pierce": 0, "color": BRASS, "projectile_sprite_path": "res://assets/sprites/proj_bullet.png", "sprite_scale": 1.0, "source_weapon_id": "forge_shard", "visual_level": 0, "evolved_visual": false, "target_group": "heroes"}
+	return {"damage": SHARD_DAMAGE, "range": 520.0, "projectile_speed": 230.0, "projectile_radius": 6.0, "pierce": 0, "color": BRASS, "projectile_sprite_path": "res://assets/art/r95/attack_enemy_ember.webp", "sprite_scale": 1.0, "source_weapon_id": "forge_shard", "visual_level": 0, "evolved_visual": false, "target_group": "heroes"}
 
 # A gear: teeth around a rim, a hub and spokes, turning with `spin`.
 func _gear(canvas: CanvasItem, center: Vector2, radius: float, tone: Color, alpha: float, spin: float) -> void:

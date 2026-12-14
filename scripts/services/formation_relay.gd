@@ -761,6 +761,44 @@ func _update_label() -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy is Enemy and enemy.special_label_wanted:
 			enemy.reseat_label_off(marker_area)
+	_prune_crossing_marker_link()
+
+
+func _prune_crossing_marker_link() -> void:
+	if CLARITY.r50_layout or marker_link.size() != 2 or not is_inside_tree():
+		return
+	var a: Vector2 = marker_link[0]
+	var b: Vector2 = marker_link[1].move_toward(a, 40.0)
+	var rects: Array[Rect2] = []
+	rects.append_array(CLARITY.name_plate_rects(self))
+	var vp := get_viewport()
+	if vp != null:
+		var canvas := vp.get_canvas_transform()
+		for lance in get_tree().get_nodes_in_group("veil_lances"):
+			if lance is Node2D and (lance as Node2D).is_visible_in_tree():
+				var srect = lance.get("stamp_rect")
+				if srect is Rect2 and (srect as Rect2).has_area():
+					rects.append(canvas * (lance as Node2D).get_global_transform() * (srect as Rect2))
+		var pxf := canvas * get_global_transform()
+		var plbl := str(pointer_marks.get("label", ""))
+		if plbl != "":
+			var pw: float = FONT.get_string_size(plbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var pat: Vector2 = pointer_marks.get("label_at", Vector2.ZERO)
+			var palign := int(pointer_marks.get("align", HORIZONTAL_ALIGNMENT_LEFT))
+			var px := pat.x + 50.0 - pw * 0.5 if palign == HORIZONTAL_ALIGNMENT_CENTER else (pat.x if palign == HORIZONTAL_ALIGNMENT_LEFT else pat.x + 100.0 - pw)
+			rects.append(pxf * Rect2(Vector2(px, pat.y - 15.0), Vector2(pw, 19.0)))
+		if pointer_marks.has("text_box"):
+			var tbox: Rect2 = pointer_marks.get("text_box", Rect2())
+			if tbox.has_area():
+				rects.append(pxf * tbox)
+	if CLARITY.recording:
+		for shape in CLARITY.recorded_shapes():
+			if shape.kind == "rect" and shape.layer in ["text", "plate"]:
+				rects.append(shape.rect as Rect2)
+	for area in rects:
+		if area.has_area() and segment_hits_rect(a, b, area.grow(3.0)):
+			marker_link = PackedVector2Array()
+			return
 
 
 func _ready() -> void:
@@ -1549,6 +1587,7 @@ static func link_points(marker: Rect2, seal: Vector2) -> PackedVector2Array:
 	return PackedVector2Array([near, seal + near.direction_to(seal) * -34.0])
 
 func _draw_marker_link() -> void:
+	_prune_crossing_marker_link()
 	if marker_link.size() != 2 or not is_instance_valid(marker_label) or not marker_label.visible or guides_wait:
 		return
 	var to_local := (get_viewport().get_canvas_transform() * get_global_transform()).affine_inverse()

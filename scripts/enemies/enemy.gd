@@ -1481,7 +1481,7 @@ func _enemy_projectile_stats(damage_multiplier: float = 1.0) -> Dictionary:
 		"projectile_radius": ranged_projectile_radius,
 		"pierce": 0,
 		"color": Color(0.94, 0.42, 1.0) if is_boss else Color(1.0, 0.35, 0.24),
-		"projectile_sprite_path": "res://assets/vfx/kenney_particle/flare_cyan.png" if is_boss else "res://assets/sprites/proj_bullet.png",
+		"projectile_sprite_path": "res://assets/vfx/kenney_particle/flare_cyan.png" if is_boss else "res://assets/art/r95/attack_enemy_ember.webp",
 		"sprite_scale": 1.12 if is_boss else 1.0,
 		"source_weapon_id": "boss_ring" if is_boss else "enemy_shot",
 		"visual_level": 5 if is_boss else 0,

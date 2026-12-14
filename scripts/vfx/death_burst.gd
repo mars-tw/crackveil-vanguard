@@ -528,7 +528,7 @@ func _style_texture_path() -> String:
 		"boss_phase":
 			return VFX_ROOT + "shockwave_" + suffix
 		_:
-			return VFX_ROOT + "burst_fire_" + suffix
+			return "res://assets/art/r95/vfx_explosion_ember.webp" if _uses_ember_palette() else "res://assets/art/r95/vfx_explosion_cyan.webp"
 
 
 func _particle_texture_path() -> String:
