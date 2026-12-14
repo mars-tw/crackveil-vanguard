@@ -45,9 +45,11 @@ func _test() -> void:
 			_check(box.position.x >= -1 and box.position.y >= -1 and box.end.x <= dimensions.x + 1 and box.end.y <= dimensions.y + 1, "%s outside viewport %s: %s" % [key, str(dimensions), str(box)])
 		for node in world.node_buttons:
 			node.pressed.emit()
-			_check(world.selected_id == str(node.get_meta("stage_id")), "node input did not select real stage")
+			var sid := str(node.get_meta("stage_id"))
+			var expected_unlocked: bool = world.CATALOG.is_stage_unlocked(sid, GameManager.campaign_clears)
+			_check(world.selected_id == sid, "node input did not select real stage")
 			_check(world.detail_boss.text.contains(str(world.CATALOG.get_stage(world.selected_id).boss_name)), "selected boss preview stale")
-			_check(not world.start_button.disabled, "formal start unavailable")
+			_check(world.start_button.disabled == (not expected_unlocked), "start button lock state mismatch for %s" % sid)
 		var before_id := world.selected_id
 		world._on_stage_pressed("missing")
 		_check(world.selected_id == before_id, "invalid node changed stage")

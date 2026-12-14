@@ -5,6 +5,7 @@ const BACKGROUND_SCRIPT := preload("res://scripts/arena/arena_background.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const WEB_REACHABILITY_PROBE := preload("res://scripts/services/qa_bridge.gd")
 const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
+const STAGE_CATALOG := preload("res://scripts/services/stage_catalog.gd")
 
 var background: Node2D
 var ui_layer: CanvasLayer
@@ -109,6 +110,8 @@ func _ready() -> void:
 	GameManager.game_running = false
 	GameManager.is_game_over = false
 	GameManager.system_pause_owners.clear()
+	if GameManager.has_method("ensure_unlocked_selected_stage"):
+		GameManager.ensure_unlocked_selected_stage()
 	_build_background()
 	_build_ui()
 	if GameManager.open_preparation_on_menu:
@@ -158,12 +161,18 @@ func _process(delta: float) -> void:
 	_tick_feature_strip(delta)
 	if quick_hub_grid != null and is_instance_valid(quick_hub_grid):
 		var p := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.005)
-		var ad_rem := MetaProgress.remaining_ad_rewards_today() if MetaProgress != null and MetaProgress.has_method("remaining_ad_rewards_today") else 0
+		var gacha_free := MetaProgress.remaining_ad_quota("gacha_limited") if MetaProgress != null and MetaProgress.has_method("remaining_ad_quota") else 0
+		var box_rem := MetaProgress.remaining_supply_boxes_today() if MetaProgress != null and MetaProgress.has_method("remaining_supply_boxes_today") else 0
+		var ms_ready := MetaProgress.ready_ad_milestone_count() if MetaProgress != null and MetaProgress.has_method("ready_ad_milestone_count") else 0
 		var tickets := int(MetaProgress.summon_tickets) if MetaProgress != null else 0
+		var ad_tok := int(MetaProgress.ad_summon_tokens) if MetaProgress != null else 0
 		var qg := quick_hub_grid.get_node_or_null("QuickGachaBtn") as Button
 		if qg != null:
-			if ad_rem > 0:
-				_set_quick_text(qg, "★ 抽卡召喚(%d)" % ad_rem)
+			if gacha_free > 0:
+				_set_quick_text(qg, "★ 抽卡召喚(免%d)" % gacha_free)
+				qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
+			elif ad_tok > 0:
+				_set_quick_text(qg, "★ 抽卡召喚(%d限)" % ad_tok)
 				qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
 			elif tickets > 0:
 				_set_quick_text(qg, "★ 抽卡召喚(%d券)" % tickets)
@@ -173,12 +182,19 @@ func _process(delta: float) -> void:
 				qg.self_modulate = Color.WHITE
 		var qa := quick_hub_grid.get_node_or_null("QuickAdBtn") as Button
 		if qa != null:
-			if ad_rem > 0:
-				_set_quick_text(qa, "★ 補給領獎(剩%d)" % ad_rem)
+			if ms_ready > 0:
+				_set_quick_text(qa, "★ 補給領獎(禮%d)" % ms_ready)
+				qa.self_modulate = Color(1.0 + 0.24 * p, 0.96 + 0.18 * p, 0.76 + 0.14 * p, 1.0)
+			elif box_rem > 0:
+				_set_quick_text(qa, "★ 補給領獎(剩%d)" % box_rem)
 				qa.self_modulate = Color(0.86 + 0.18 * p, 1.0 + 0.22 * p, 0.88 + 0.16 * p, 1.0)
 			else:
 				_set_quick_text(qa, "★ 補給領獎")
 				qa.self_modulate = Color.WHITE
+		var qs := quick_hub_grid.get_node_or_null("QuickStoryBtn") as Button
+		if qs != null and GameManager != null:
+			var clear_n := GameManager.campaign_clears.size()
+			_set_quick_text(qs, "★ 關卡副本(%d/10)" % clear_n)
 	_layout_watch_timer += delta
 	if _layout_watch_timer < 0.15:
 		return
@@ -436,8 +452,8 @@ func _build_ui() -> void:
 	for qentry in [
 		["QuickGachaBtn", "★ 抽卡召喚", "gacha", ""],
 		["QuickAdBtn", "★ 補給領獎", "ads", ""],
-		["QuickStoryBtn", "★ 主線劇情", "dungeon", ""],
-		["QuickTalentBtn", "★ 天賦強化", "village", "totem"],
+		["QuickStoryBtn", "★ 關卡副本", "dungeon", ""],
+		["QuickTalentBtn", "★ 戰力強化", "village", "totem"],
 	]:
 		var qb := _make_menu_button(str(qentry[1]))
 		qb.name = str(qentry[0])
@@ -1254,6 +1270,8 @@ func _start_run(seed_text: String, preparation_confirmed := false) -> void:
 	var qa_stage: String = WEB_REACHABILITY_PROBE.start_stage()
 	if qa_stage != "":
 		GameManager.select_stage(qa_stage)
+	elif GameManager.has_method("ensure_unlocked_selected_stage"):
+		GameManager.ensure_unlocked_selected_stage()
 	var selected_seed := GameManager.seed_from_text(seed_text) if seed_text.strip_edges() != "" else 0
 	GameManager.forced_run_seed = selected_seed
 	get_tree().paused = false
@@ -1574,6 +1592,14 @@ func _apply_responsive_layout() -> void:
 		bottom_pad = maxf(safe_bottom + 8.0, 12.0)
 	var row_members := (2 if short_resume else 1) + (1 if phone_landscape else 0)
 	var start_w := (menu_width - 8.0 * float(row_members - 1)) / float(row_members) if row_members > 1 else menu_width
+	if start_button != null:
+		var sid := GameManager.ensure_unlocked_selected_stage() if GameManager != null and GameManager.has_method("ensure_unlocked_selected_stage") else "moon"
+		var sidx := STAGE_CATALOG.stage_index(sid)
+		var st := STAGE_CATALOG.get_stage(sid)
+		if row_members > 1:
+			start_button.text = "出擊 第%d關" % (sidx + 1)
+		else:
+			start_button.text = "出擊・第%d關 %s" % [sidx + 1, str(st.get("name", "蒼月空庭"))]
 	var prep_row_h := 0.0 if phone_landscape else prep_h + float(button_gap)
 	var menu_block_height := start_h + prep_row_h + quick_rows_h + bottom_h + float(button_gap) * 2.0 + (resume_h + float(button_gap) if has_resume and not short_resume else 0.0)
 	var menu_y := clampf(viewport_size.y - bottom_pad - menu_block_height, logo_label.offset_bottom + 8.0, maxf(logo_label.offset_bottom + 8.0, viewport_size.y - bottom_pad - menu_block_height))

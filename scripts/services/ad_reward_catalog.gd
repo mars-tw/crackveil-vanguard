@@ -1,7 +1,8 @@
 extends RefCounted
 
-const REWARD_MULTIPLIER := 100
-const DAILY_CAP := 10
+const DAILY_SUPPLY_CAP := 3
+const DAILY_CAP := 3
+const DAILY_MILESTONE_MAX := 10
 const ADMOB_PUBLISHER_ID := "pub-7093461193478903"
 const REWARD_ITEM_NAME := "補給"
 const ADMOB_IOS_APP_ID := "ca-app-pub-7093461193478903~9609702526"
@@ -11,61 +12,176 @@ const ADMOB_ANDROID_REWARDED_UNIT := "ca-app-pub-7093461193478903/4223186465"
 const ADMOB_IOS_TEST_REWARDED_UNIT := "ca-app-pub-3940256099942544/1712485313"
 const ADMOB_ANDROID_TEST_REWARDED_UNIT := "ca-app-pub-3940256099942544/5224354917"
 
+# Independent daily quotas per commercial ad channel (no cross-channel cannibalization).
+const CHANNEL_CAPS := {
+	"revive": 5,
+	"level_up_all": 5,
+	"victory_2x": 5,
+	"gacha_limited": 3,
+	"afk_2x": 2,
+	"supply_box": 3,
+	"boss_wheel": 3,
+}
+
+const CHANNEL_ORDER: Array[String] = [
+	"revive",
+	"level_up_all",
+	"victory_2x",
+	"gacha_limited",
+	"afk_2x",
+	"supply_box",
+]
+
+const CHANNEL_LABELS := {
+	"revive": "戰敗復活",
+	"level_up_all": "升級全拿",
+	"victory_2x": "結算雙倍",
+	"gacha_limited": "限定召喚",
+	"afk_2x": "巡邏雙倍",
+	"supply_box": "每日補給箱",
+	"boss_wheel": "首領轉盤",
+}
+
+const LEGACY_OFFER_ALIASES := {
+	"ad_shards_100x": "ad_supply_shards",
+	"ad_tickets_100x": "ad_supply_tickets",
+	"ad_cores_100x": "ad_supply_shards",
+	"ad_mega_bundle_100x": "ad_supply_tickets",
+}
+
+# Scheme A: Commercial dynamic tiered supply boxes scaled by cleared stages.
 const OFFERS: Array[Dictionary] = [
 	{
-		"id": "ad_shards_100x",
-		"name": "百倍殘響狂潮箱 ×100",
-		"badge": "×100 倍爽玩",
-		"shards": 10000,
+		"id": "ad_supply_gold",
+		"name": "戰備金幣補給箱",
+		"badge": "進度成長",
+		"gold": 300,
+		"shards": 0,
 		"tickets": 0,
 		"cores": 0,
-		"season_xp": 150,
+		"season_xp": 60,
 		"color": "ffcf5c",
-		"desc": "觀看 1 次選看激勵廣告，立即獲得 10,000 殘響（相當於一般單局 100 倍！）與 150 賽季 XP。",
+		"desc": "依主線通關進度動態成長！立刻領取強化用戰備金幣＋1 張限定抽券。",
 	},
 	{
-		"id": "ad_tickets_100x",
-		"name": "百倍契約券抽爆包 ×100",
-		"badge": "100 連抽",
-		"shards": 0,
-		"tickets": 100,
-		"cores": 0,
-		"season_xp": 150,
-		"color": "c98bff",
-		"desc": "觀看 1 次選看激勵廣告，立即獲得 100 張裂隙契約券，直接十連抽 10 次保底爽拿多件 SSR 聖物！",
-	},
-	{
-		"id": "ad_cores_100x",
-		"name": "百倍鍛造核心箱 ×100",
-		"badge": "滿階突破",
-		"shards": 0,
+		"id": "ad_supply_shards",
+		"name": "裂隙殘響補給箱",
+		"badge": "戰力強化",
+		"gold": 0,
+		"shards": 200,
 		"tickets": 0,
-		"cores": 100,
-		"season_xp": 150,
+		"cores": 1,
+		"season_xp": 60,
 		"color": "6fd4ff",
-		"desc": "觀看 1 次選看激勵廣告，立即獲得 100 顆鍛造核心，輕鬆衝滿 Lv.5 突破與洗出傳說聖物詞條！",
+		"desc": "依主線通關進度動態成長！補足天賦與突破所需的裂隙殘響與鍛造核心＋1 張限定抽券。",
 	},
 	{
-		"id": "ad_mega_bundle_100x",
-		"name": "全能百倍爽玩大禮包 ×100",
-		"badge": "全能神裝",
-		"shards": 5000,
-		"tickets": 50,
-		"cores": 50,
-		"season_xp": 500,
-		"color": "8ae0b2",
-		"desc": "觀看 1 次選看激勵廣告，一次帶走 5,000 殘響＋50 契約券＋50 鍛造核心＋500 賽季 XP！",
+		"id": "ad_supply_tickets",
+		"name": "召喚契約補給箱",
+		"badge": "每日必領",
+		"gold": 0,
+		"shards": 0,
+		"tickets": 2,
+		"cores": 0,
+		"season_xp": 80,
+		"color": "c98bff",
+		"desc": "依主線通關進度動態成長！穩定補充裂隙契約券與賽季經驗＋1 張限定抽券。",
 	},
 ]
+
+# Daily cumulative ad watch milestones (any ad channel increments today's total).
+const DAILY_MILESTONES: Array[Dictionary] = [
+	{"target": 2, "label": "觀看 2 次", "gold": 300, "shards": 0, "tickets": 2, "cores": 0, "ad_tokens": 0},
+	{"target": 4, "label": "觀看 4 次", "gold": 0, "shards": 400, "tickets": 0, "cores": 3, "ad_tokens": 0},
+	{"target": 6, "label": "觀看 6 次", "gold": 0, "shards": 0, "tickets": 3, "cores": 0, "ad_tokens": 1},
+	{"target": 10, "label": "觀看 10 次", "gold": 0, "shards": 0, "tickets": 5, "cores": 5, "ad_tokens": 2},
+]
+
+
+static func channel_cap(channel: String) -> int:
+	return int(CHANNEL_CAPS.get(channel, DAILY_SUPPLY_CAP))
+
+
+static func channel_label(channel: String) -> String:
+	return str(CHANNEL_LABELS.get(channel, channel))
+
+
+static func progress_multiplier(clears_count: int) -> float:
+	return 1.0 + float(clampi(clears_count, 0, 10)) * 0.25
+
+
+static func resolve_offer_id(offer_id: String) -> String:
+	if LEGACY_OFFER_ALIASES.has(offer_id):
+		return str(LEGACY_OFFER_ALIASES[offer_id])
+	return offer_id
+
 
 static func all_offers() -> Array[Dictionary]:
 	return OFFERS.duplicate(true)
 
+
 static func offer_def(offer_id: String) -> Dictionary:
+	var canonical := resolve_offer_id(offer_id)
 	for item in OFFERS:
-		if str(item.id) == offer_id:
+		if str(item.id) == canonical:
 			return item.duplicate(true)
 	return {}
+
+
+static func dynamic_offer(offer_id: String, clears_count: int) -> Dictionary:
+	var item := offer_def(offer_id)
+	if item.is_empty():
+		return {}
+	var mult := progress_multiplier(clears_count)
+	var base_gold := int(item.get("gold", 0))
+	var base_shards := int(item.get("shards", 0))
+	var base_tickets := int(item.get("tickets", 0))
+	var base_cores := int(item.get("cores", 0))
+	item["gold"] = int(round(float(base_gold) * mult)) if base_gold > 0 else 0
+	item["shards"] = int(round(float(base_shards) * mult)) if base_shards > 0 else 0
+	item["tickets"] = maxi(base_tickets, int(floor(float(base_tickets) * mult))) if base_tickets > 0 else 0
+	item["cores"] = maxi(base_cores, int(floor(float(base_cores) * mult))) if base_cores > 0 else 0
+	item["multiplier"] = mult
+	return item
+
+
+static func offer_reward_summary(offer: Dictionary) -> String:
+	var parts: Array[String] = []
+	if int(offer.get("gold", 0)) > 0:
+		parts.append("金幣 +%d" % int(offer.gold))
+	if int(offer.get("shards", 0)) > 0:
+		parts.append("殘響 +%d" % int(offer.shards))
+	if int(offer.get("tickets", 0)) > 0:
+		parts.append("契約券 +%d" % int(offer.tickets))
+	if int(offer.get("cores", 0)) > 0:
+		parts.append("核心 +%d" % int(offer.cores))
+	if int(offer.get("season_xp", 0)) > 0:
+		parts.append("賽季XP +%d" % int(offer.season_xp))
+	parts.append("限定券 +1")
+	return "・".join(parts)
+
+
+static func milestone_def(target: int) -> Dictionary:
+	for m in DAILY_MILESTONES:
+		if int(m.target) == target:
+			return m.duplicate(true)
+	return {}
+
+
+static func milestone_reward_text(m: Dictionary) -> String:
+	var parts: Array[String] = []
+	if int(m.get("gold", 0)) > 0:
+		parts.append("金幣+%d" % int(m.gold))
+	if int(m.get("shards", 0)) > 0:
+		parts.append("殘響+%d" % int(m.shards))
+	if int(m.get("tickets", 0)) > 0:
+		parts.append("券+%d" % int(m.tickets))
+	if int(m.get("cores", 0)) > 0:
+		parts.append("核心+%d" % int(m.cores))
+	if int(m.get("ad_tokens", 0)) > 0:
+		parts.append("限+%d" % int(m.ad_tokens))
+	return " ".join(parts)
+
 
 static func has_native_ad_sdk() -> bool:
 	if OS.get_name() in ["iOS", "Android"] and DisplayServer.get_name() != "headless":
@@ -76,6 +192,7 @@ static func has_native_ad_sdk() -> bool:
 		var has_js: Variant = JavaScriptBridge.eval("typeof window !== 'undefined' && typeof window.CrackveilRewardedAds === 'object' && typeof window.CrackveilRewardedAds.showRewarded === 'function'", true)
 		return bool(has_js)
 	return false
+
 
 static func is_production_ad_mode() -> bool:
 	return not OS.is_debug_build()
@@ -90,16 +207,18 @@ static func active_rewarded_unit_id(use_test: bool = OS.is_debug_build()) -> Str
 	return ADMOB_IOS_TEST_REWARDED_UNIT if use_test else ADMOB_IOS_REWARDED_UNIT
 
 
-static func offer_button_label(remaining_today: int) -> String:
+static func offer_button_label(remaining_today: int, claimed_this_box: bool = false) -> String:
+	if claimed_this_box:
+		return "✓ 今日已領取"
 	if remaining_today <= 0:
-		return "今日百倍補給已領滿（%d/%d）" % [DAILY_CAP, DAILY_CAP]
+		return "今日補給已領滿（%d/%d）" % [DAILY_SUPPLY_CAP, DAILY_SUPPLY_CAP]
 	if has_native_ad_sdk():
-		return "觀看廣告・領取 ×100 補給（剩 %d/%d 次）" % [remaining_today, DAILY_CAP]
-	return "領取每日百倍體驗補給（剩 %d/%d 次）" % [remaining_today, DAILY_CAP]
+		return "觀看廣告・領取補給（剩 %d/%d）" % [remaining_today, DAILY_SUPPLY_CAP]
+	return "領取每日進度補給（剩 %d/%d）" % [remaining_today, DAILY_SUPPLY_CAP]
 
 
 static func request_rewarded_ad(tree: SceneTree, offer_id: String, on_earned: Callable, on_closed: Callable = Callable()) -> void:
-	# R92: Route iOS & Android directly through Poing AdMob v5.1.0 native RewardedAd SDK
+	# Route iOS & Android directly through Poing AdMob v5.1.0 native RewardedAd SDK.
 	if tree != null and tree.root != null:
 		var admob_svc := tree.root.get_node_or_null("AdMobService")
 		if admob_svc != null and admob_svc.has_method("is_native_mobile_enabled") and bool(admob_svc.call("is_native_mobile_enabled")):
@@ -129,7 +248,7 @@ static func request_rewarded_ad(tree: SceneTree, offer_id: String, on_earned: Ca
 			return
 		if am != null and am.has_method("set_ad_audio_paused"):
 			am.call("set_ad_audio_paused", false)
-	# Mandatory countdown overlay when native AdMob SDK is not attached (no free instant bypass)
+	# Mandatory countdown overlay when native AdMob SDK is not attached (no free instant bypass).
 	if tree != null and tree.root != null:
 		var watch_ov := preload("res://scripts/ui/ad_watch_overlay.gd")
 		watch_ov.present(tree, offer_id, on_earned, on_closed)
@@ -140,6 +259,5 @@ static func request_rewarded_ad(tree: SceneTree, offer_id: String, on_earned: Ca
 
 static func runtime_mode_label() -> String:
 	if has_native_ad_sdk():
-		return "原生激勵廣告已就緒（全選看・零強制彈窗・每日上限 %d 次）" % DAILY_CAP
-	# R93.2：原本寫「原生 AdMob 版改為選看激勵廣告」，是開發說明，玩家看不懂；網頁版改寫實際做法。
-	return "每日百倍體驗補給（每日上限 %d 次・看完倒數即可領取）" % DAILY_CAP
+		return "激勵廣告已就緒・全管道獨立配額・累積觀看再送額外大獎"
+	return "每日進度補給（每日 %d 箱・全管道獨立配額・累積觀看再送好禮）" % DAILY_SUPPLY_CAP

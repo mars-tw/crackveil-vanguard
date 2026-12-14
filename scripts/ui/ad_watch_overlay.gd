@@ -112,7 +112,9 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", Color("ffe38a"))
 	vbox.add_child(title)
 
-	var offer := AD_REWARDS.offer_def(_offer_id)
+	var gm := get_node_or_null("/root/GameManager")
+	var clears_n := (gm.get("campaign_clears") as Array).size() if gm != null and gm.get("campaign_clears") is Array else 0
+	var offer := AD_REWARDS.dynamic_offer(_offer_id, clears_n)
 	var reward_summary := _build_reward_preview(offer)
 	var desc := Label.new()
 	desc.text = reward_summary
@@ -182,16 +184,21 @@ func _ready() -> void:
 
 func _build_reward_preview(offer: Dictionary) -> String:
 	if not offer.is_empty():
-		var parts: Array[String] = []
-		if int(offer.get("shards", 0)) > 0:
-			parts.append("殘響 +%d" % int(offer.shards))
-		if int(offer.get("tickets", 0)) > 0:
-			parts.append("契約券 +%d" % int(offer.tickets))
-		if int(offer.get("cores", 0)) > 0:
-			parts.append("鍛造核心 +%d" % int(offer.cores))
-		var detail := "・".join(parts)
+		var detail := AD_REWARDS.offer_reward_summary(offer)
 		return "【%s】\n%s\n倒數完成後點擊下方綠色按鈕即可入袋！" % [str(offer.get("name", "補給獎勵")), detail]
-	return "倒數完成後點擊下方綠色按鈕即可領取獎勵；提前關閉將無法獲得獎勵。"
+	match _offer_id:
+		"victory_2x_loot":
+			return "【結算雙倍獎勵】\n本局殘響＋金幣雙倍，再加贈 契約券 +1！\n倒數完成後點擊下方綠色按鈕即可入袋！"
+		"defeat_revive":
+			return "【戰場滿血復活】\n隊長立即滿血原地復活並獲得 3 秒無敵清場！\n倒數完成後點擊下方綠色按鈕繼續戰鬥！"
+		"level_up_take_all":
+			return "【升級三招全拿】\n本輪三個強化選項一次全部收入囊中！\n倒數完成後點擊下方綠色按鈕即可生效！"
+		"ad_limited_pull":
+			return "【每日免費限定召喚】\n免費抽取廣告限定頂級神裝池（5 抽必中 SSR+）！\n倒數完成後點擊下方綠色按鈕立即揭曉！"
+		"afk_double":
+			return "【離線巡邏雙倍領取】\n本次掛機巡邏收益全部翻倍（×2）！\n倒數完成後點擊下方綠色按鈕立即入袋！"
+		_:
+			return "倒數完成後點擊下方綠色按鈕即可領取獎勵；提前關閉將無法獲得獎勵。"
 
 func _apply_layout() -> void:
 	if not is_instance_valid(_root_ctrl) or not is_instance_valid(_panel):

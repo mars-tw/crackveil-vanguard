@@ -161,7 +161,8 @@ func _build_ui() -> void:
 func show_options(options: Array) -> void:
 	_last_options = options.duplicate(true)
 	if ad_take_all_button != null:
-		ad_take_all_button.visible = options.size() >= 2 and MetaProgress.remaining_ad_rewards_today() > 0
+		var quota_rem: int = MetaProgress.remaining_ad_quota("level_up_all") if MetaProgress.has_method("remaining_ad_quota") else MetaProgress.remaining_ad_rewards_today()
+		ad_take_all_button.visible = options.size() >= 2 and (not bool(GameManager.get("run_take_all_used"))) and quota_rem > 0
 		ad_take_all_button.disabled = false
 	for child in card_grid.get_children():
 		card_grid.remove_child(child)
@@ -248,7 +249,7 @@ func _on_upgrade_pressed(upgrade: Dictionary) -> void:
 
 
 func _on_ad_take_all_pressed() -> void:
-	if _last_options.is_empty():
+	if _last_options.is_empty() or bool(GameManager.get("run_take_all_used")):
 		return
 	AD_REWARDS.request_rewarded_ad(get_tree(), "level_up_take_all", func(_id: String):
 		_reset_pending_mobile_confirm()

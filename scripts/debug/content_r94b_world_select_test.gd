@@ -157,14 +157,19 @@ func _check_cards(board: Node) -> void:
 						hi = maxf(hi, v)
 				_check(hi - lo > 0.2, "%s thumbnail shows real art (luminance range %.2f)" % [sid, hi - lo])
 			_check(thumb.get_global_rect().size.x >= 60.0 and thumb.get_global_rect().size.y >= 44.0, "%s thumbnail is visible size (%s)" % [sid, str(thumb.get_global_rect().size)])
-		# 標示
+		# Sequential unlock & tags: moon/garden cleared -> ember unlocked+recommended, storm..forge locked
 		var cleared := sid in ["moon", "garden"]
+		var unlocked := sid in ["moon", "garden", "ember"]
 		var recommended := sid == "ember"
 		_check(texts.has("已通關") == cleared, "%s 已通關 tag is %s" % [sid, str(cleared)])
 		_check(texts.has("推薦") == recommended, "%s 推薦 tag is %s" % [sid, str(recommended)])
-		_check(texts.has("無盡已解鎖") == cleared and texts.has("通關後解鎖無盡") == (not cleared), "%s endless tag matches its clear state" % sid)
+		if unlocked:
+			_check(texts.has("無盡已解鎖") == cleared and texts.has("通關後解鎖無盡") == (not cleared), "%s endless tag matches its clear state" % sid)
+		else:
+			_check(texts.has("鎖 通關前關解鎖"), "%s locked stage shows sequential unlock tag" % sid)
 		var go := card.find_child("StartMap_" + sid, true, false) as Button
 		_check(go != null and go.get_global_rect().size.y >= 44.0 - 0.5 and go.get_global_rect().size.x >= 44.0 - 0.5, "%s card has a 44 px launch button" % sid)
+		_check(go != null and go.disabled == (not unlocked), "%s launch button disabled matches lock state" % sid)
 	_check(descriptions.size() == stages.size(), "all %d descriptions differ (%d unique)" % [stages.size(), descriptions.size()])
 	_check(total_height > 0.0 and total_height < 1350.0, "ten cards take less than 1350 px on a 390 px phone (%.0f)" % total_height)
 	var rec := board.find_child("RecommendedStageCard", true, false) as Control

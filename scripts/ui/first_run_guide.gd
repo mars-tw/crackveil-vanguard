@@ -224,6 +224,19 @@ func _finish_coach() -> void:
 func _process(_delta: float) -> void:
 	if coach_step < 0 or coach_root == null:
 		return
+	var result_showing := false
+	var cur_tree := get_tree()
+	if cur_tree != null and cur_tree.root != null:
+		for screen_name in ["StageVictoryScreen", "GameOverScreen"]:
+			var scr := cur_tree.root.find_child(screen_name, true, false)
+			if scr != null:
+				var scr_root: Variant = scr.get("root")
+				if scr_root is Control and (scr_root as Control).visible:
+					result_showing = true
+					break
+	if GameManager.is_game_over or result_showing:
+		_finish_coach()
+		return
 	# R94.3：只有提示卡自己讓戰鬥暫停時照樣顯示；暫停選單、升級卡這類別的畫面打開時先收起來。
 	var holding := coach_holds_pause()
 	var others: bool = bool(GameManager.get("manual_paused")) or GameManager.system_pause_owners.size() > (1 if holding else 0)

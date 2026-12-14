@@ -56,21 +56,22 @@ func _run() -> void:
 	ov.queue_free()
 	await process_frame
 
-	# 4. Verify Ad daily cap (10/day), persistence, and honest non-SDK button label
+	# 4. Verify Scheme A independent Ad daily caps, persistence, and honest non-SDK button label
 	var meta := root.get_node("MetaProgress")
 	var save_path := "user://r72_audit_test_%d.cfg" % Time.get_ticks_usec()
 	meta.debug_use_save_path(save_path, true)
-	_check(AD_REWARDS.DAILY_CAP == 10, "Ad daily cap is 10")
-	_check(meta.remaining_ad_rewards_today() == 10, "Fresh save starts with 10 remaining ad rewards today")
-	_check(not AD_REWARDS.offer_button_label(10).contains("觀看廣告"), "Non-SDK mode does not use misleading '觀看廣告' wording")
-	for i in range(10):
-		var res: Dictionary = meta.claim_ad_reward("ad_shards_100x")
-		_check(bool(res.get("ok", false)), "Ad claim #%d succeeds" % (i + 1))
-	_check(meta.remaining_ad_rewards_today() == 0, "Remaining ad rewards is 0 after 10 claims")
-	var over: Dictionary = meta.claim_ad_reward("ad_shards_100x")
-	_check(not bool(over.get("ok", true)) and str(over.get("reason", "")) == "daily_cap", "11th ad claim blocked by daily_cap")
+	_check(AD_REWARDS.DAILY_SUPPLY_CAP == 3, "Ad daily supply box cap is 3")
+	_check(meta.remaining_ad_rewards_today() == 3, "Fresh save starts with 3 remaining daily supply boxes")
+	_check(not AD_REWARDS.offer_button_label(3).contains("觀看廣告"), "Non-SDK mode does not use misleading '觀看廣告' wording")
+	for oid in ["ad_supply_gold", "ad_supply_shards", "ad_supply_tickets"]:
+		var res: Dictionary = meta.claim_ad_reward(oid)
+		_check(bool(res.get("ok", false)), "Supply box claim %s succeeds" % oid)
+	_check(meta.remaining_ad_rewards_today() == 0, "Remaining supply boxes is 0 after claiming all 3")
+	var dup: Dictionary = meta.claim_ad_reward("ad_supply_shards")
+	_check(not bool(dup.get("ok", true)) and str(dup.get("reason", "")) in ["claimed_today", "daily_cap"], "Re-claiming supply box is blocked")
+	_check(meta.remaining_ad_quota("revive") == 5 and meta.remaining_ad_quota("gacha_limited") == 3, "Independent channels remain intact when supply boxes are exhausted")
 	meta.load_progress()
-	_check(meta.remaining_ad_rewards_today() == 0, "Daily ad cap count persists across save/load")
+	_check(meta.remaining_ad_rewards_today() == 0, "Daily supply box cap persists across save/load")
 	meta.debug_use_save_path("", false)
 	if FileAccess.file_exists(save_path):
 		DirAccess.remove_absolute(save_path)

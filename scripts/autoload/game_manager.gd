@@ -63,6 +63,7 @@ var story_chapter_id: String = ""
 var story_choice_buff: String = ""
 var special_stage_settled: bool = false
 var run_revive_used: bool = false
+var run_take_all_used: bool = false
 const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
 const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
 const WORLD_BOSS_CATALOG := preload("res://scripts/services/world_boss_catalog.gd")
@@ -393,6 +394,28 @@ func select_stage(stage_id: String) -> bool:
 	return true
 
 
+func is_stage_unlocked(stage_id: String) -> bool:
+	return STAGE_CATALOG.is_stage_unlocked(stage_id, campaign_clears)
+
+
+func get_frontier_stage_id() -> String:
+	return STAGE_CATALOG.frontier_stage_id(campaign_clears)
+
+
+func ensure_unlocked_selected_stage() -> String:
+	if not is_stage_unlocked(selected_stage_id):
+		selected_stage_id = get_frontier_stage_id()
+	return selected_stage_id
+
+
+func mark_stage_cleared_from_story(chapter_id: String) -> void:
+	var sid := STAGE_CATALOG.stage_id_for_chapter(chapter_id)
+	if sid == "" or campaign_clears.has(sid):
+		return
+	campaign_clears.append(sid)
+	_save_campaign()
+
+
 var _pending_resume_snapshot: Dictionary = {}
 
 
@@ -402,11 +425,17 @@ func start_selected_stage(mode: String = "campaign") -> bool:
 
 func start_campaign_stage(stage_id: String = "") -> bool:
 	var target := selected_stage_id if stage_id == "" else stage_id
+	if not is_stage_unlocked(target):
+		queue_toast("尚未解鎖：%s" % STAGE_CATALOG.unlock_requirement_text(target))
+		return false
 	return _start_stage(target, "campaign")
 
 
-func _start_stage(stage_id: String, mode: String) -> bool:
+func _start_stage(stage_id: String, mode: String, allow_locked: bool = false) -> bool:
 	if STAGE_CATALOG.get_stage(stage_id).is_empty():
+		return false
+	if mode == "campaign" and not allow_locked and not is_stage_unlocked(stage_id):
+		queue_toast("尚未解鎖：%s" % STAGE_CATALOG.unlock_requirement_text(stage_id))
 		return false
 	# The new Arena enters the tree at the end of this frame. Commit the
 	# selection only after the scene request succeeds, before Arena._ready().
@@ -418,6 +447,7 @@ func _start_stage(stage_id: String, mode: String) -> bool:
 	special_mode = ""
 	special_stage_settled = false
 	run_revive_used = false
+	run_take_all_used = false
 	forced_run_seed = 0
 	prepare_starting_build()
 	run_mode = "endless" if mode == "endless" else "campaign"
@@ -437,7 +467,7 @@ func start_endless_stage(stage_id: String = "") -> bool:
 
 func start_dungeon_run(floor_num: int = 1, keep_blessings: bool = false) -> bool:
 	var fdef := DUNGEON_CATALOG.floor_def(floor_num)
-	var ok := _start_stage(str(fdef.stage_id), "campaign")
+	var ok := _start_stage(str(fdef.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "dungeon"
@@ -459,7 +489,7 @@ func advance_dungeon_floor(blessing_id: String = "") -> bool:
 
 func start_bonus_stage_run() -> bool:
 	var cfg := BONUS_STAGE_CATALOG.config()
-	var ok := _start_stage(str(cfg.stage_id), "campaign")
+	var ok := _start_stage(str(cfg.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "bonus"
@@ -472,7 +502,7 @@ func start_bonus_stage_run() -> bool:
 
 func start_world_boss_run(boss_id: String = "wb_abyss_wyrm") -> bool:
 	var bdef := WORLD_BOSS_CATALOG.boss_def(boss_id)
-	var ok := _start_stage(str(bdef.stage_id), "campaign")
+	var ok := _start_stage(str(bdef.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "world_boss"
@@ -485,7 +515,7 @@ func start_world_boss_run(boss_id: String = "wb_abyss_wyrm") -> bool:
 
 func start_spire_run(floor_num: int = 1) -> bool:
 	var fdef := SPIRE_TOWER_CATALOG.floor_def(floor_num)
-	var ok := _start_stage(str(fdef.stage_id), "campaign")
+	var ok := _start_stage(str(fdef.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "spire"
@@ -502,7 +532,7 @@ func start_pvp_duel_run(opp_id: String = "pvp_even") -> bool:
 	var power := MetaProgress.get_squad_combat_power() if MetaProgress != null and MetaProgress.has_method("get_squad_combat_power") else 1000
 	var rating := int(MetaProgress.pvp_rating) if MetaProgress != null else 1000
 	var opp := PVP_ARENA_CATALOG.opponent_by_id(opp_id, power, rating)
-	var ok := _start_stage(str(opp.stage_id), "campaign")
+	var ok := _start_stage(str(opp.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "pvp"
@@ -516,7 +546,7 @@ func start_pvp_duel_run(opp_id: String = "pvp_even") -> bool:
 
 func start_daily_rift_run(rift_id: String = "") -> bool:
 	var rdef := DAILY_RIFT_CATALOG.today_rift() if rift_id == "" else DAILY_RIFT_CATALOG.rift_by_id(rift_id)
-	var ok := _start_stage(str(rdef.stage_id), "campaign")
+	var ok := _start_stage(str(rdef.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "daily_rift"
@@ -530,7 +560,7 @@ func start_daily_rift_run(rift_id: String = "") -> bool:
 
 func start_special_trial_run(trial_id: String = "trial_dunes") -> bool:
 	var tdef := SPECIAL_TRIAL_CATALOG.trial_by_id(trial_id)
-	var ok := _start_stage(str(tdef.stage_id), "campaign")
+	var ok := _start_stage(str(tdef.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "special_trial"
@@ -544,7 +574,7 @@ func start_special_trial_run(trial_id: String = "trial_dunes") -> bool:
 
 func start_elemental_stage_run(elem_id: String = "elem_light") -> bool:
 	var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elem_id)
-	var ok := _start_stage(str(edef.stage_id), "campaign")
+	var ok := _start_stage(str(edef.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "elemental"
@@ -558,7 +588,7 @@ func start_elemental_stage_run(elem_id: String = "elem_light") -> bool:
 
 func start_boss_rush_run(tier_id: String = "rush_tier1") -> bool:
 	var tdef := BOSS_RUSH_CATALOG.tier_by_id(tier_id)
-	var ok := _start_stage(str(tdef.stage_id), "campaign")
+	var ok := _start_stage(str(tdef.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "boss_rush"
@@ -572,7 +602,7 @@ func start_boss_rush_run(tier_id: String = "rush_tier1") -> bool:
 
 func start_story_chapter_run(chapter_id: String = "ch1_moon_alert", choice_buff: String = "dmg") -> bool:
 	var ch := STORY_CAMPAIGN_CATALOG.chapter_by_id(chapter_id)
-	var ok := _start_stage(str(ch.stage_id), "campaign")
+	var ok := _start_stage(str(ch.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "story"
@@ -589,13 +619,13 @@ func start_story_chapter_run(chapter_id: String = "ch1_moon_alert", choice_buff:
 func revive_leader_in_place() -> bool:
 	if run_revive_used:
 		return false
-	# R93：以前用 "player" 群組找隊長，但隊長其實在 "players" 群組（hero.gd），永遠找不到：
-	# 次數照扣、player 留在 null，回到戰場 HP 0/0、隊長不見、搖桿無效。改從小隊取隊長，
-	# 找不到就不復活也不扣廣告次數。
+	# R93: require live captain target before consuming revive quota.
 	var leader := _revive_target()
 	if leader == null or not leader.has_method("revive_in_place"):
 		return false
-	if MetaProgress != null and MetaProgress.has_method("consume_ad_quota"):
+	if MetaProgress != null and MetaProgress.has_method("consume_ad_channel"):
+		MetaProgress.consume_ad_channel("revive")
+	elif MetaProgress != null and MetaProgress.has_method("consume_ad_quota"):
 		MetaProgress.consume_ad_quota()
 	run_revive_used = true
 	is_game_over = false
@@ -626,10 +656,13 @@ func _revive_target() -> Node:
 
 
 func apply_all_level_up_options(options: Array) -> void:
-	if not waiting_for_upgrade or is_game_over:
+	if not waiting_for_upgrade or is_game_over or run_take_all_used:
 		return
-	if MetaProgress != null and MetaProgress.has_method("consume_ad_quota"):
+	if MetaProgress != null and MetaProgress.has_method("consume_ad_channel"):
+		MetaProgress.consume_ad_channel("level_up_all")
+	elif MetaProgress != null and MetaProgress.has_method("consume_ad_quota"):
 		MetaProgress.consume_ad_quota()
+	run_take_all_used = true
 	var valid_opts: Array[Dictionary] = []
 	for opt in options:
 		if opt is Dictionary:
@@ -844,6 +877,7 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	is_game_over = false
 	# 每一局都從這裡開始（主選單、整備出擊、地圖關卡都會走到），廣告復活次數要在這裡歸零。
 	run_revive_used = false
+	run_take_all_used = false
 	waiting_for_upgrade = false
 	waiting_for_shop = false
 	waiting_for_contract = false
@@ -3348,9 +3382,16 @@ func try_complete_campaign_victory() -> void:
 	stage_victory_pending = true
 	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
 		MetaProgress.clear_run_snapshot()
-	if not campaign_clears.has(selected_stage_id):
+	var is_first_clear := not campaign_clears.has(selected_stage_id)
+	if is_first_clear:
 		campaign_clears.append(selected_stage_id)
 		_save_campaign()
+	var first_clear_reward: Dictionary = {}
+	if is_first_clear and MetaProgress != null and MetaProgress.has_method("grant_stage_first_clear_reward"):
+		first_clear_reward = MetaProgress.grant_stage_first_clear_reward(selected_stage_id)
+	var next_stage_id := STAGE_CATALOG.get_next_stage_id(selected_stage_id)
+	var next_stage_name := str(STAGE_CATALOG.get_stage(next_stage_id).get("name", "")) if next_stage_id != "" else ""
+	var cur_stage_def := STAGE_CATALOG.get_stage(selected_stage_id)
 	if elapsed_time >= next_shop_time:
 		next_shop_time = elapsed_time + SHOP_POST_VICTORY_GRACE
 	_request_system_pause("stage_victory")
@@ -3369,9 +3410,13 @@ func try_complete_campaign_victory() -> void:
 		"boss_killed": true,
 		"contract_name": active_contract_name,
 		"stage_id": selected_stage_id,
-		"stage_name": str(STAGE_CATALOG.get_stage(selected_stage_id).get("name", "")),
-		"boss_name": str(STAGE_CATALOG.get_stage(selected_stage_id).get("boss_name", "")),
-		"next_stage_id": STAGE_CATALOG.get_next_stage_id(selected_stage_id)
+		"stage_name": str(cur_stage_def.get("name", "")),
+		"boss_name": str(cur_stage_def.get("boss_name", "")),
+		"next_stage_id": next_stage_id,
+		"next_stage_name": next_stage_name,
+		"first_clear": is_first_clear,
+		"first_clear_reward": first_clear_reward,
+		"unlocked_feature_label": str(cur_stage_def.get("unlock_feature_label", "")) if is_first_clear else ""
 	}
 	summary["settlement_reason"]="victory"
 	# R94：結算畫面顯示過關方式（r4_result_screen 由 C 線接）。

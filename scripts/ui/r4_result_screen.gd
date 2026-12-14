@@ -234,6 +234,10 @@ func _button(id: String,text: String) -> Button:
 	return button
 
 func show_summary(summary: Dictionary) -> void:
+	if is_inside_tree() and get_tree() != null and get_tree().root != null:
+		var fg := get_tree().root.find_child("FirstRunGuide", true, false)
+		if fg != null and fg.has_method("coach_active") and bool(fg.call("coach_active")) and fg.has_method("_finish_coach"):
+			fg.call("_finish_coach")
 	displayed_summary=summary.duplicate(true)
 	rows=summary.get("contribution_rows",[]).duplicate(true)
 	# Legacy callers may construct a summary themselves. The live ledger remains
@@ -268,11 +272,13 @@ func show_summary(summary: Dictionary) -> void:
 	_doubled_loot_claimed = false
 	if ad_promo_button != null:
 		if victory:
-			ad_promo_button.visible = MetaProgress.remaining_ad_rewards_today() > 0
+			var v2x_rem: int = MetaProgress.remaining_ad_quota("victory_2x") if MetaProgress.has_method("remaining_ad_quota") else MetaProgress.remaining_ad_rewards_today()
+			ad_promo_button.visible = v2x_rem > 0
 			ad_promo_button.disabled = false
-			ad_promo_button.text = "★ 本局殘響 2 倍領取！"
+			ad_promo_button.text = "★ 獎勵雙倍＋契約券+1！"
 		else:
-			ad_promo_button.visible = (not endless_end) and (not GameManager.run_revive_used) and MetaProgress.remaining_ad_rewards_today() > 0
+			var rev_rem: int = MetaProgress.remaining_ad_quota("revive") if MetaProgress.has_method("remaining_ad_quota") else MetaProgress.remaining_ad_rewards_today()
+			ad_promo_button.visible = (not endless_end) and (not GameManager.run_revive_used) and rev_rem > 0
 			ad_promo_button.disabled = false
 			ad_promo_button.text = "★ 滿血原地復活（無敵3秒）"
 	root.show()
@@ -308,18 +314,25 @@ func _on_ad_promo_pressed() -> void:
 		AD_REWARDS.request_rewarded_ad(get_tree(), "victory_2x_loot", func(_id: String):
 			if _doubled_loot_claimed:
 				return
-			if MetaProgress.has_method("consume_ad_quota"):
+			if MetaProgress.has_method("consume_ad_channel"):
+				MetaProgress.consume_ad_channel("victory_2x")
+			elif MetaProgress.has_method("consume_ad_quota"):
 				MetaProgress.consume_ad_quota()
 			_doubled_loot_claimed = true
-			var bonus := maxi(50, int(displayed_summary.get("echo_shards_earned", 50)))
-			MetaProgress.shards += bonus
-			MetaProgress.lifetime_shards += bonus
+			var bonus_shards := maxi(50, int(displayed_summary.get("echo_shards_earned", 50)))
+			var bonus_gold := maxi(50, int(displayed_summary.get("gold", 0)))
+			MetaProgress.shards += bonus_shards
+			MetaProgress.lifetime_shards += bonus_shards
+			MetaProgress.summon_tickets += 1
 			MetaProgress.save_progress()
+			if GameManager != null:
+				GameManager.wallet_gold = maxi(0, int(GameManager.wallet_gold) + bonus_gold)
+				GameManager.gold = maxi(int(GameManager.gold), int(GameManager.wallet_gold))
+				if GameManager.has_method("save_campaign_progress"):
+					GameManager.save_campaign_progress()
 			MetaProgress.progress_changed.emit()
 			ad_promo_button.disabled = true
-			ad_promo_button.text = "✓ 已領取 2 倍殘響 +%d！" % bonus
-			# R93.2：結算上的「現有」殘響是結算當下的快照，領完沒更新；換成領取後的最新進度再重排
-			# （R93：文字變長，重新量字級，320 寬也不超出按鈕）。
+			ad_promo_button.text = "✓ 已領 殘響+%d 金幣+%d 券+1" % [bonus_shards, bonus_gold]
 			displayed_summary["echo_progress"] = MetaProgress.get_progress_summary()
 			_refresh())
 	else:
@@ -512,6 +525,22 @@ func _refresh() -> void:
 		var bonus_gold := int(displayed_summary.get("seal_bonus_gold", 0))
 		if bonus_gold > 0:
 			summary_label.text += "\n封隙金幣 +%d" % bonus_gold
+		if bool(displayed_summary.get("first_clear", false)):
+			var fcr: Dictionary = displayed_summary.get("first_clear_reward", {})
+			var fc_parts: Array[String] = []
+			if int(fcr.get("gold", 0)) > 0: fc_parts.append("金幣+%d" % int(fcr.gold))
+			if int(fcr.get("shards", 0)) > 0: fc_parts.append("殘響+%d" % int(fcr.shards))
+			if int(fcr.get("tickets", 0)) > 0: fc_parts.append("券+%d" % int(fcr.tickets))
+			if int(fcr.get("cores", 0)) > 0: fc_parts.append("核心+%d" % int(fcr.cores))
+			if not fc_parts.is_empty():
+				summary_label.text += "\n★ 首通賞：%s" % "・".join(fc_parts)
+			var unlock_parts: Array[String] = []
+			var nxt_st := str(displayed_summary.get("next_stage_name", ""))
+			var feat_lbl := str(displayed_summary.get("unlocked_feature_label", ""))
+			if nxt_st != "": unlock_parts.append("新關卡「%s」" % nxt_st)
+			if feat_lbl != "": unlock_parts.append(feat_lbl)
+			if not unlock_parts.is_empty():
+				summary_label.text += "\n★ 解鎖：%s" % "＋".join(unlock_parts)
 	var rotation: Dictionary = displayed_summary.get("endless_rotation", {})
 	if not rotation.is_empty():
 		# R51: the endless result names the wave reached and splits the kills.
@@ -525,6 +554,10 @@ func _refresh() -> void:
 	elif not victory:
 		var advice:=_defeat_advice(displayed_summary.get("seal_state",{}))
 		if advice!="":summary_label.text+="\n"+advice
+		if MetaProgress != null and (int(MetaProgress.summon_tickets) > 0 or (MetaProgress.has_method("remaining_ad_quota") and MetaProgress.remaining_ad_quota("gacha_limited") > 0)):
+			summary_label.text += "\n建議：可前往抽卡召喚提升戰力再戰"
+		else:
+			summary_label.text += "\n建議：可用金幣強化隊伍再挑戰"
 	gain_label.text=_measured_gain(node,build.get("benefits",{}))
 	var read_line := formation_read_line(displayed_summary.get("seal_state",{})) if rotation.is_empty() else campaign_segment_line(displayed_summary.get("seal_state",{}))
 	if read_line != "":gain_label.text += "\n" + read_line

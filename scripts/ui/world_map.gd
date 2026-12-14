@@ -530,35 +530,61 @@ func _update_selection() -> void:
 	if detail_title == null:
 		return
 	var cleared: Array = GameManager.get("campaign_clears")
+	var frontier_id := CATALOG.frontier_stage_id(cleared)
 	var clear_count := 0
 	var selected_index := -1
 	route.cleared.clear()
 	for index in range(node_buttons.size()):
 		var stage: Dictionary = stages[index]
-		var is_clear := cleared.has(str(stage.get("id", "")))
-		var chosen := str(stage.get("id", "")) == selected_id
+		var sid := str(stage.get("id", ""))
+		var is_clear := cleared.has(sid)
+		var unlocked := CATALOG.is_stage_unlocked(sid, cleared)
+		var is_frontier := sid == frontier_id
+		var chosen := sid == selected_id
 		if is_clear:
 			clear_count += 1
 		if chosen and button_in_chapter(index):
 			selected_index = index % CHAPTER_SIZE
 		var accent: Color = stage.get("color", GOLD)
 		var button := node_buttons[index]
-		button.add_theme_stylebox_override("normal", _panel_style(Color(0.025, 0.045, 0.085, 0.87 if chosen else 0.69), GOLD if chosen else Color(accent, 0.70), 3 if chosen else 1))
-		button.add_theme_stylebox_override("hover", _panel_style(Color(0.05, 0.08, 0.15, 0.92), accent.lightened(0.25), 2))
+		var card_fill := Color(0.025, 0.045, 0.085, 0.87 if chosen else (0.72 if unlocked else 0.45))
+		var card_border := GOLD if chosen else (Color("ffcf5c") if is_frontier else (Color(accent, 0.72) if unlocked else Color(0.32, 0.38, 0.46, 0.65)))
+		button.add_theme_stylebox_override("normal", _panel_style(card_fill, card_border, 3 if chosen else (2 if is_frontier else 1)))
+		button.add_theme_stylebox_override("hover", _panel_style(Color(0.05, 0.08, 0.15, 0.92), accent.lightened(0.25) if unlocked else Color(0.55, 0.62, 0.72), 2))
 		button.add_theme_stylebox_override("pressed", _panel_style(Color(0.10, 0.13, 0.20, 0.98), GOLD, 3))
 		button.add_theme_stylebox_override("focus", _panel_style(Color(0, 0, 0, 0), Color("fff0ba"), 3))
+		button.modulate = Color.WHITE if unlocked else Color(0.76, 0.80, 0.86, 0.90)
 		var difficulty := button.get_node("Difficulty") as Label
-		difficulty.text = "難度 %s%s" % [str(stage.get("difficulty", 1)), "　通關" if is_clear else ""]
+		if is_clear:
+			difficulty.text = "難度 %s　已通關" % str(stage.get("difficulty", 1))
+			difficulty.add_theme_color_override("font_color", Color("8ae0b2"))
+		elif is_frontier:
+			difficulty.text = "難度 %s　推薦" % str(stage.get("difficulty", 1))
+			difficulty.add_theme_color_override("font_color", Color("ffcf5c"))
+		elif unlocked:
+			difficulty.text = "難度 %s　可挑戰" % str(stage.get("difficulty", 1))
+			difficulty.add_theme_color_override("font_color", GOLD)
+		else:
+			difficulty.text = "鎖　通關前關解鎖"
+			difficulty.add_theme_color_override("font_color", Color("9aa8ba"))
 		if button_in_chapter(index):
 			route.cleared.append(is_clear)
 	progress.text = "已通關 %d／%d" % [clear_count, stages.size()]
 	var selected := CATALOG.get_stage(selected_id)
+	var selected_unlocked := CATALOG.is_stage_unlocked(selected_id, cleared)
 	detail_title.text = str(selected.get("name", "選擇戰場"))
-	detail_status.text = "已通關" if cleared.has(selected_id) else "可挑戰"
+	detail_status.text = "已通關" if cleared.has(selected_id) else ("推薦出擊" if selected_id == frontier_id else ("可挑戰" if selected_unlocked else "未解鎖"))
 	endless_button.disabled = not cleared.has(selected_id) or starting
 	endless_button.text = ("無盡" if layout_size.x < 360 else "無盡遠征") if cleared.has(selected_id) else "未解鎖"
 	detail_boss.text = "守關者：%s  ·  難度 %s" % [str(selected.get("boss_name", "")), str(selected.get("difficulty", 1))]
 	detail_description.text = str(selected.get("description", "選擇一個節點，準備出擊。"))
+	if not cleared.has(selected_id):
+		var fc_text := CATALOG.first_clear_summary_text(selected_id)
+		var unlock_feat := str(selected.get("unlock_feature_label", ""))
+		if fc_text != "":
+			detail_description.text += "\n首通賞：%s" % fc_text
+		if unlock_feat != "":
+			detail_description.text += "\n通關解鎖：%s" % unlock_feat
 	if cleared.has(selected_id):
 		var best: Dictionary = GameManager.endless_best.get(selected_id, {})
 		var practice := GameManager.ENDLESS_ROTATION.practice_text(GameManager.endless_last_practice.get(selected_id))
@@ -570,9 +596,12 @@ func _update_selection() -> void:
 			# R51: endless_best keeps the endless part of the kills; the result
 			# screen labels the same number 無盡段.
 			detail_description.text += "\n無盡最高 %d 波／%d 擊殺（無盡段）" % [int(best.get("wave", 0)), int(best.get("kills", 0))]
+	elif not selected_unlocked:
+		detail_description.text += "\n解鎖條件：%s" % CATALOG.unlock_requirement_text(selected_id)
 	else:
-		detail_description.text += "\n擊敗此關守關者，解鎖對應無盡地圖。"
-	start_button.disabled = selected.is_empty() or starting
+		detail_description.text += "\n擊敗此關守關者，解鎖下一關與無盡地圖。"
+	start_button.disabled = selected.is_empty() or starting or not selected_unlocked
+	start_button.text = ("出擊" if layout_size.x < 360 else "關卡出擊") if selected_unlocked else ("未解鎖" if layout_size.x < 360 else "通關前關解鎖")
 	route.selected = selected_index
 	route.queue_redraw()
 	# R51: the open chapter is lit, not drawn as a disabled (locked) button.
@@ -661,7 +690,13 @@ func get_debug_state() -> Dictionary:
 	for button in node_buttons:
 		var stage_id := str(button.get_meta("stage_id", ""))
 		var entry := _control_state(button)
-		entry.merge({"id": stage_id, "selected": stage_id == selected_id, "cleared": cleared.has(stage_id), "disabled": button.disabled})
+		entry.merge({
+			"id": stage_id,
+			"selected": stage_id == selected_id,
+			"cleared": cleared.has(stage_id),
+			"unlocked": CATALOG.is_stage_unlocked(stage_id, cleared),
+			"disabled": button.disabled,
+		})
 		nodes.append(entry)
 	var chapters: Array[Dictionary] = []
 	for button in chapter_buttons:

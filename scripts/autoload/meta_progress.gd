@@ -56,6 +56,7 @@ const VILLAGE_STORY := preload("res://scripts/services/village_story_link_catalo
 const ELITE_BOUNTY := preload("res://scripts/services/elite_bounty_catalog.gd")
 const GOLD_UPGRADES := preload("res://scripts/services/gold_upgrade_catalog.gd")
 const LOGIN_GIFT := preload("res://scripts/services/login_gift_catalog.gd")
+const STAGES := preload("res://scripts/services/stage_catalog.gd")
 
 const TRACKS: Array[Dictionary] = [
 	{
@@ -146,6 +147,11 @@ var ad_rewards_claimed: int = 0
 var ad_rewards_by_id: Dictionary = {}
 var ad_rewards_today_date: String = ""
 var ad_rewards_today_count: int = 0
+var ad_channel_today_counts: Dictionary = {}
+var ad_supply_today_ids: Array[String] = []
+var ad_watch_today_total: int = 0
+var ad_milestones_claimed_today: Array[int] = []
+var stage_first_clears_rewarded: Array[String] = []
 var ad_summon_tokens: int = 0
 var ad_limited_pity_ssr: int = 0
 var elemental_clears: Dictionary = {}
@@ -449,6 +455,27 @@ func load_progress() -> void:
 	persistent_hero_level = maxi(1, int(config.get_value("r90", "persistent_hero_level", 1)))
 	persistent_hero_xp = maxi(0, int(config.get_value("r90", "persistent_hero_xp", 0)))
 	persistent_hero_xp_required = maxi(24, int(config.get_value("r90", "persistent_hero_xp_required", 24)))
+	var saved_ch: Variant = config.get_value("r100", "ad_channel_today_counts", {})
+	ad_channel_today_counts.clear()
+	if saved_ch is Dictionary:
+		for ck in saved_ch.keys():
+			ad_channel_today_counts[str(ck)] = maxi(0, int(saved_ch[ck]))
+	ad_supply_today_ids.clear()
+	for sid_v in config.get_value("r100", "ad_supply_today_ids", []):
+		var sid_s := str(sid_v)
+		if sid_s != "" and not ad_supply_today_ids.has(sid_s):
+			ad_supply_today_ids.append(sid_s)
+	ad_watch_today_total = maxi(0, int(config.get_value("r100", "ad_watch_today_total", 0)))
+	ad_milestones_claimed_today.clear()
+	for ms_v in config.get_value("r100", "ad_milestones_claimed_today", []):
+		var ms_i := int(ms_v)
+		if ms_i > 0 and not ad_milestones_claimed_today.has(ms_i):
+			ad_milestones_claimed_today.append(ms_i)
+	stage_first_clears_rewarded.clear()
+	for fc_v in config.get_value("r100", "stage_first_clears_rewarded", []):
+		var fc_s := str(fc_v)
+		if fc_s != "" and not stage_first_clears_rewarded.has(fc_s):
+			stage_first_clears_rewarded.append(fc_s)
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -637,6 +664,11 @@ func save_progress() -> bool:
 	config.set_value("r90", "persistent_hero_level", persistent_hero_level)
 	config.set_value("r90", "persistent_hero_xp", persistent_hero_xp)
 	config.set_value("r90", "persistent_hero_xp_required", persistent_hero_xp_required)
+	config.set_value("r100", "ad_channel_today_counts", ad_channel_today_counts)
+	config.set_value("r100", "ad_supply_today_ids", ad_supply_today_ids)
+	config.set_value("r100", "ad_watch_today_total", ad_watch_today_total)
+	config.set_value("r100", "ad_milestones_claimed_today", ad_milestones_claimed_today)
+	config.set_value("r100", "stage_first_clears_rewarded", stage_first_clears_rewarded)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -1101,6 +1133,11 @@ func _reset_runtime_defaults() -> void:
 	ad_rewards_by_id.clear()
 	ad_rewards_today_date = ""
 	ad_rewards_today_count = 0
+	ad_channel_today_counts.clear()
+	ad_supply_today_ids.clear()
+	ad_watch_today_total = 0
+	ad_milestones_claimed_today.clear()
+	stage_first_clears_rewarded.clear()
 	ad_summon_tokens = 0
 	ad_limited_pity_ssr = 0
 	elemental_clears.clear()
@@ -1517,7 +1554,7 @@ func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, gr
 		return out
 	_sync_ad_daily_window()
 	if grant_via_ad:
-		if ad_rewards_today_count >= AD_REWARDS.DAILY_CAP:
+		if remaining_ad_quota("gacha_limited") < count:
 			out["reason"] = "daily_cap"
 			return out
 	else:
@@ -1532,6 +1569,8 @@ func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, gr
 		"shards": shards, "lifetime_shards": lifetime_shards,
 		"ad_summon_tokens": ad_summon_tokens, "ad_limited_pity_ssr": ad_limited_pity_ssr,
 		"ad_rewards_claimed": ad_rewards_claimed, "ad_rewards_today_count": ad_rewards_today_count,
+		"ad_channel_today_counts": ad_channel_today_counts.duplicate(true),
+		"ad_watch_today_total": ad_watch_today_total,
 		"gacha_total_pulls": gacha_total_pulls,
 		"relic_levels": relic_levels.duplicate(true), "relic_equipped": relic_equipped.duplicate(),
 		"gacha_followers_equipped": gacha_followers_equipped.duplicate(),
@@ -1539,8 +1578,9 @@ func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, gr
 		"gacha_gear_equipped": gacha_gear_equipped.duplicate(),
 	}
 	if grant_via_ad:
-		ad_rewards_claimed += 1
-		ad_rewards_today_count += 1
+		ad_rewards_claimed += count
+		ad_channel_today_counts["gacha_limited"] = int(ad_channel_today_counts.get("gacha_limited", 0)) + count
+		ad_watch_today_total += count
 	else:
 		ad_summon_tokens -= count
 	var results: Array[Dictionary] = []
@@ -1597,7 +1637,8 @@ func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, gr
 	out["results"] = results
 	out["refund_shards"] = refund
 	out["ad_tokens_left"] = ad_summon_tokens
-	out["remaining_today"] = remaining_ad_rewards_today()
+	out["remaining_today"] = remaining_ad_quota("gacha_limited")
+	out["ad_watch_today_total"] = ad_watch_today_total
 	return out
 
 
@@ -1856,7 +1897,7 @@ func claim_afk_patrol(double_via_ad: bool = false) -> Dictionary:
 	var xp := int(prev.season_xp) * mult
 	if sr <= 0:
 		return {"ok": false, "reason": "no_time"}
-	if double_via_ad and not consume_ad_quota():
+	if double_via_ad and not consume_ad_channel("afk_2x"):
 		return {"ok": false, "reason": "daily_cap"}
 	afk_last_claim_unix = int(Time.get_unix_time_from_system())
 	shards += sr
@@ -1872,7 +1913,7 @@ func claim_afk_patrol(double_via_ad: bool = false) -> Dictionary:
 func spin_boss_wheel(rng: RandomNumberGenerator = null, grant_via_ad: bool = false) -> Dictionary:
 	if not grant_via_ad and boss_wheel_keys < 1:
 		return {"ok": false, "reason": "no_keys"}
-	if grant_via_ad and not consume_ad_quota():
+	if grant_via_ad and not consume_ad_channel("boss_wheel"):
 		return {"ok": false, "reason": "daily_cap"}
 	var gen := rng
 	if gen == null:
@@ -2040,6 +2081,13 @@ func record_story_chapter_clear(chapter_id: String, kills: int = 0) -> Dictionar
 	var at := int(ch.get("ad_tokens", 0)) if first_clear else 0
 	if first_clear:
 		story_chapters_cleared.append(cid)
+	var linked_stage := STAGES.stage_id_for_chapter(cid)
+	if linked_stage != "":
+		if first_clear and not stage_first_clears_rewarded.has(linked_stage):
+			stage_first_clears_rewarded.append(linked_stage)
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and gm.has_method("mark_stage_cleared_from_story"):
+			gm.mark_stage_cleared_from_story(cid)
 	shards += sr
 	lifetime_shards += sr
 	summon_tickets += tr
@@ -2667,35 +2715,180 @@ func _sync_ad_daily_window() -> void:
 	if ad_rewards_today_date == "" or today > ad_rewards_today_date:
 		ad_rewards_today_date = today
 		ad_rewards_today_count = 0
+		ad_channel_today_counts.clear()
+		ad_supply_today_ids.clear()
+		ad_watch_today_total = 0
+		ad_milestones_claimed_today.clear()
+
+
+func _campaign_clear_count() -> int:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.get("campaign_clears") is Array:
+		return (gm.get("campaign_clears") as Array).size()
+	return 0
+
+
+func ad_channel_used_today(channel: String) -> int:
+	_sync_ad_daily_window()
+	return int(ad_channel_today_counts.get(channel, 0))
+
+
+func remaining_ad_quota(channel: String) -> int:
+	_sync_ad_daily_window()
+	return maxi(0, AD_REWARDS.channel_cap(channel) - int(ad_channel_today_counts.get(channel, 0)))
+
+
+func remaining_supply_boxes_today() -> int:
+	return remaining_ad_quota("supply_box")
+
+
+func is_supply_box_claimed_today(offer_id: String) -> bool:
+	_sync_ad_daily_window()
+	return ad_supply_today_ids.has(AD_REWARDS.resolve_offer_id(offer_id))
+
+
+func consume_ad_channel(channel: String) -> bool:
+	_sync_ad_daily_window()
+	if remaining_ad_quota(channel) <= 0:
+		return false
+	ad_channel_today_counts[channel] = int(ad_channel_today_counts.get(channel, 0)) + 1
+	ad_watch_today_total += 1
+	ad_rewards_claimed += 1
+	if channel == "supply_box":
+		ad_rewards_today_count += 1
+	save_progress()
+	progress_changed.emit()
+	return true
 
 
 func remaining_ad_rewards_today() -> int:
 	_sync_ad_daily_window()
-	return maxi(0, AD_REWARDS.DAILY_CAP - ad_rewards_today_count)
+	return remaining_ad_quota("supply_box")
 
 
 func consume_ad_quota() -> bool:
+	return consume_ad_channel("supply_box")
+
+
+func can_claim_daily_ad_milestone(target: int) -> bool:
 	_sync_ad_daily_window()
-	if ad_rewards_today_count >= AD_REWARDS.DAILY_CAP:
+	if ad_milestones_claimed_today.has(target):
 		return false
-	ad_rewards_today_count += 1
-	ad_rewards_claimed += 1
-	return true
+	if AD_REWARDS.milestone_def(target).is_empty():
+		return false
+	return ad_watch_today_total >= target
+
+
+func ready_ad_milestone_count() -> int:
+	_sync_ad_daily_window()
+	var n := 0
+	for m in AD_REWARDS.DAILY_MILESTONES:
+		if can_claim_daily_ad_milestone(int(m.target)):
+			n += 1
+	return n
+
+
+func _grant_wallet_gold(amount: int) -> void:
+	if amount <= 0:
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		gm.wallet_gold = maxi(0, int(gm.wallet_gold) + amount)
+		gm.gold = maxi(int(gm.gold), int(gm.wallet_gold))
+		if gm.has_method("save_campaign_progress"):
+			gm.save_campaign_progress()
+
+
+func claim_daily_ad_milestone(target: int) -> Dictionary:
+	if not can_claim_daily_ad_milestone(target):
+		return {"ok": false}
+	var m := AD_REWARDS.milestone_def(target)
+	var gd := int(m.get("gold", 0))
+	var sr := int(m.get("shards", 0))
+	var tr := int(m.get("tickets", 0))
+	var cr := int(m.get("cores", 0))
+	var at := int(m.get("ad_tokens", 0))
+	ad_milestones_claimed_today.append(target)
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	ad_summon_tokens += at
+	if not save_progress():
+		ad_milestones_claimed_today.erase(target)
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		ad_summon_tokens -= at
+		return {"ok": false}
+	_grant_wallet_gold(gd)
+	progress_changed.emit()
+	return {"ok": true, "target": target, "gold": gd, "shards": sr, "tickets": tr, "cores": cr, "ad_tokens": at}
+
+
+func grant_stage_first_clear_reward(stage_id: String) -> Dictionary:
+	var st := STAGES.get_stage(stage_id)
+	if st.is_empty() or stage_first_clears_rewarded.has(stage_id):
+		return {"ok": false, "already_claimed": stage_first_clears_rewarded.has(stage_id)}
+	var gd := int(st.get("first_clear_gold", 0))
+	var sr := int(st.get("first_clear_shards", 0))
+	var tr := int(st.get("first_clear_tickets", 0))
+	var cr := int(st.get("first_clear_cores", 0))
+	var at := int(st.get("first_clear_ad_tokens", 0))
+	var cid := str(st.get("chapter_id", ""))
+	var added_chapter := false
+	stage_first_clears_rewarded.append(stage_id)
+	if cid != "" and not story_chapters_cleared.has(cid):
+		story_chapters_cleared.append(cid)
+		added_chapter = true
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	forge_cores += cr
+	ad_summon_tokens += at
+	if not save_progress():
+		stage_first_clears_rewarded.erase(stage_id)
+		if added_chapter:
+			story_chapters_cleared.erase(cid)
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		forge_cores -= cr
+		ad_summon_tokens -= at
+		return {"ok": false}
+	_grant_wallet_gold(gd)
+	progress_changed.emit()
+	return {
+		"ok": true,
+		"stage_id": stage_id,
+		"gold": gd,
+		"shards": sr,
+		"tickets": tr,
+		"cores": cr,
+		"ad_tokens": at,
+		"chapter_id": cid,
+		"unlock_feature_label": str(st.get("unlock_feature_label", "")),
+	}
 
 
 func claim_ad_reward(offer_id: String) -> Dictionary:
-	var offer := AD_REWARDS.offer_def(offer_id)
+	var offer := AD_REWARDS.dynamic_offer(offer_id, _campaign_clear_count())
 	if offer.is_empty():
 		return {"ok": false}
 	_sync_ad_daily_window()
-	if ad_rewards_today_count >= AD_REWARDS.DAILY_CAP:
-		return {"ok": false, "reason": "daily_cap", "remaining_today": 0}
 	var oid := str(offer.id)
-	var sr := int(offer.shards)
-	var tr := int(offer.tickets)
-	var cr := int(offer.cores)
-	var xp := int(offer.season_xp)
+	if ad_supply_today_ids.has(oid):
+		return {"ok": false, "reason": "claimed_today", "remaining_today": remaining_ad_quota("supply_box")}
+	if remaining_ad_quota("supply_box") <= 0:
+		return {"ok": false, "reason": "daily_cap", "remaining_today": 0}
+	var gd := int(offer.get("gold", 0))
+	var sr := int(offer.get("shards", 0))
+	var tr := int(offer.get("tickets", 0))
+	var cr := int(offer.get("cores", 0))
+	var xp := int(offer.get("season_xp", 0))
 	var prev_count := int(ad_rewards_by_id.get(oid, 0))
+	var prev_box_today := int(ad_channel_today_counts.get("supply_box", 0))
 	shards += sr
 	lifetime_shards += sr
 	summon_tickets += tr
@@ -2703,6 +2896,9 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 	season_xp += xp
 	ad_rewards_claimed += 1
 	ad_rewards_today_count += 1
+	ad_channel_today_counts["supply_box"] = prev_box_today + 1
+	ad_supply_today_ids.append(oid)
+	ad_watch_today_total += 1
 	ad_summon_tokens += 1
 	ad_rewards_by_id[oid] = prev_count + 1
 	if not save_progress():
@@ -2713,20 +2909,27 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 		season_xp -= xp
 		ad_rewards_claimed -= 1
 		ad_rewards_today_count -= 1
+		ad_channel_today_counts["supply_box"] = prev_box_today
+		ad_supply_today_ids.erase(oid)
+		ad_watch_today_total -= 1
 		ad_summon_tokens -= 1
 		ad_rewards_by_id[oid] = prev_count
 		return {"ok": false}
+	_grant_wallet_gold(gd)
 	progress_changed.emit()
 	return {
 		"ok": true,
 		"id": oid,
 		"name": str(offer.name),
+		"gold": gd,
 		"shards": sr,
 		"tickets": tr,
 		"cores": cr,
 		"season_xp": xp,
+		"multiplier": float(offer.get("multiplier", 1.0)),
 		"claimed_count": prev_count + 1,
-		"remaining_today": remaining_ad_rewards_today(),
+		"remaining_today": remaining_ad_quota("supply_box"),
+		"ad_watch_today_total": ad_watch_today_total,
 	}
 
 
@@ -3277,10 +3480,10 @@ func claim_guild_raid_stage(stage_id: String) -> Dictionary:
 	return out
 
 
-func auto_equip_best_loadout() -> Dictionary:
-	var rank_map := {"SSR": 4, "SR": 3, "R": 2, "N": 1}
+func has_better_loadout_upgrade() -> bool:
+	var rank_map := {"SSS": 5, "SSR": 4, "SR": 3, "R": 2, "N": 1}
 	var buckets := {"follower": [], "skill": [], "gear": [], "relic": []}
-	for item in GACHA.all_200_codex_items():
+	for item in GACHA.all_338_codex_items():
 		var iid := str(item.id)
 		var lv := int(relic_levels.get(iid, 0))
 		if lv <= 0:
@@ -3288,7 +3491,38 @@ func auto_equip_best_loadout() -> Dictionary:
 		var cat := str(item.get("category", "relic"))
 		if not buckets.has(cat):
 			continue
-		var score := int(rank_map.get(str(item.rarity), 1)) * 100 + lv * 10
+		var ex_bonus := 50 if bool(item.get("ad_exclusive", false)) else 0
+		var score := int(rank_map.get(str(item.rarity), 1)) * 100 + ex_bonus + lv * 10
+		buckets[cat].append({"id": iid, "score": score})
+	for cat in buckets.keys():
+		var arr: Array = buckets[cat]
+		arr.sort_custom(func(a, b): return int(a.score) > int(b.score))
+		var target := _equip_array_for_category(cat)
+		var cap := GACHA.max_equipped_for(cat)
+		var best_ids: Array[String] = []
+		for idx in range(mini(cap, arr.size())):
+			best_ids.append(str(arr[idx].id))
+		if best_ids.size() != target.size():
+			return true
+		for bid in best_ids:
+			if not target.has(bid):
+				return true
+	return false
+
+
+func auto_equip_best_loadout() -> Dictionary:
+	var rank_map := {"SSS": 5, "SSR": 4, "SR": 3, "R": 2, "N": 1}
+	var buckets := {"follower": [], "skill": [], "gear": [], "relic": []}
+	for item in GACHA.all_338_codex_items():
+		var iid := str(item.id)
+		var lv := int(relic_levels.get(iid, 0))
+		if lv <= 0:
+			continue
+		var cat := str(item.get("category", "relic"))
+		if not buckets.has(cat):
+			continue
+		var ex_bonus := 50 if bool(item.get("ad_exclusive", false)) else 0
+		var score := int(rank_map.get(str(item.rarity), 1)) * 100 + ex_bonus + lv * 10
 		buckets[cat].append({"id": iid, "score": score})
 	for cat in buckets.keys():
 		var arr: Array = buckets[cat]
@@ -3356,6 +3590,7 @@ func get_village_badges() -> Dictionary:
 		var rid := str(rw.id)
 		if not leaderboard_rewards_claimed.has(rid) and my_rank <= int(rw.max_rank):
 			h_cnt += 1
+	h_cnt += ready_ad_milestone_count()
 
 	var p_cnt := 1 if daily_rift_cleared_ids.is_empty() else 0
 	for ch in STORY_CAMPAIGN.all_chapters():
@@ -3414,6 +3649,10 @@ func claim_all_ready_rewards() -> Dictionary:
 	for eb in ELITE_BOUNTY.all_bounties():
 		if is_elite_bounty_ready(str(eb.id)):
 			_claim_all_add(out, "elite", str(eb.id), str(eb.title), claim_elite_bounty(str(eb.id)))
+	for m in AD_REWARDS.DAILY_MILESTONES:
+		var mt := int(m.target)
+		if can_claim_daily_ad_milestone(mt):
+			_claim_all_add(out, "ad_milestone", "ad_ms_%d" % mt, "每日廣告累積 %d 次" % mt, claim_daily_ad_milestone(mt))
 	out["ok"] = int(out.claimed) > 0
 	return out
 

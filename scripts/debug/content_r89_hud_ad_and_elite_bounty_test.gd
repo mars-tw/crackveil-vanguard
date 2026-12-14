@@ -29,16 +29,16 @@ func _run() -> void:
 	var abtn := hud.find_child("HudAdButton", true, false) as Button
 	var gbtn := hud.find_child("HudGachaButton", true, false) as Button
 	_check(abtn != null and gbtn != null, "HUD creates both HudAdButton and HudGachaButton in top menu")
-	meta.ad_rewards_today_count = 0
+	meta.ad_channel_today_counts["supply_box"] = 0
 	hud._update_hud_gacha_glow(0.3)
-	_check(abtn.text == "★補給" and abtn.self_modulate != Color.WHITE, "HudAdButton glows with emerald star when ad charges remain")
+	_check(abtn.text == "★補給" and abtn.self_modulate != Color.WHITE, "HudAdButton glows with emerald star when supply boxes remain")
 	abtn.pressed.emit()
 	await process_frame
 	_check(hud.pause_village_board != null and hud.pause_village_board.active_tab == "ads", "Clicking HudAdButton jumps directly to ads supply tab")
 	paused = false
-	meta.ad_rewards_today_count = 10
+	meta.ad_channel_today_counts["supply_box"] = 3
 	hud._update_hud_gacha_glow(0.3)
-	_check(abtn.text == "補給" and abtn.self_modulate == Color.WHITE, "HudAdButton stops glowing when 0 ad charges remain")
+	_check(abtn.text == "補給" and abtn.self_modulate == Color.WHITE, "HudAdButton stops glowing when 0 supply boxes and 0 milestones remain")
 	hud.queue_free()
 
 	# 2. Elite Bounties track perfect dodges & combo streak, claim grants rewards & survives save/load

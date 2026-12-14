@@ -1298,29 +1298,34 @@ func _refresh_menu_dot(has_reward: bool) -> void:
 func _update_hud_gacha_glow(delta: float) -> void:
 	if hud_gacha_button == null or not is_instance_valid(hud_gacha_button):
 		return
-	var ad_rem := MetaProgress.remaining_ad_rewards_today() if MetaProgress != null and MetaProgress.has_method("remaining_ad_rewards_today") else 0
-	# R93.3：手機橫拿捷徑收進「選單」時，補給或抽卡有可領的東西就在「選單」鍵右上角亮小紅點。
-	_refresh_menu_dot(ad_rem > 0)
-	if ad_rem > 0:
+	var gacha_rem := MetaProgress.remaining_ad_quota("gacha_limited") if MetaProgress != null and MetaProgress.has_method("remaining_ad_quota") else 0
+	var box_rem := MetaProgress.remaining_supply_boxes_today() if MetaProgress != null and MetaProgress.has_method("remaining_supply_boxes_today") else 0
+	var ms_ready := MetaProgress.ready_ad_milestone_count() if MetaProgress != null and MetaProgress.has_method("ready_ad_milestone_count") else 0
+	var ad_has_reward := box_rem > 0 or ms_ready > 0
+	# R93.3: When shortcuts collapse into Menu in phone landscape, show dot if either gacha or ad has rewards.
+	_refresh_menu_dot(gacha_rem > 0 or ad_has_reward)
+	if gacha_rem > 0 or ad_has_reward:
 		_gacha_glow_time += delta
-		var pulse := 0.5 + 0.5 * sin(_gacha_glow_time * 5.0)
+	var pulse := 0.5 + 0.5 * sin(_gacha_glow_time * 5.0)
+	if gacha_rem > 0:
 		hud_gacha_button.text = "★抽卡"
 		if _gacha_glow_style != null:
 			_gacha_glow_style.border_color = Color("ffcf5c").lerp(Color("fff6b8"), pulse)
 			hud_gacha_button.add_theme_stylebox_override("normal", _gacha_glow_style)
 		hud_gacha_button.self_modulate = Color(1.0 + 0.22 * pulse, 0.96 + 0.16 * pulse, 0.78 + 0.14 * pulse, 1.0)
-		if hud_ad_button != null and is_instance_valid(hud_ad_button):
-			hud_ad_button.text = "★補給"
-			if _ad_glow_style != null:
-				_ad_glow_style.border_color = Color("7cf2b4").lerp(Color("d8ffea"), pulse)
-				hud_ad_button.add_theme_stylebox_override("normal", _ad_glow_style)
-			hud_ad_button.self_modulate = Color(0.88 + 0.20 * pulse, 1.0 + 0.22 * pulse, 0.92 + 0.16 * pulse, 1.0)
 	else:
 		hud_gacha_button.text = "抽卡"
 		if _gacha_normal_style != null:
 			hud_gacha_button.add_theme_stylebox_override("normal", _gacha_normal_style)
 		hud_gacha_button.self_modulate = Color.WHITE
-		if hud_ad_button != null and is_instance_valid(hud_ad_button):
+	if hud_ad_button != null and is_instance_valid(hud_ad_button):
+		if ad_has_reward:
+			hud_ad_button.text = "★補給"
+			if _ad_glow_style != null:
+				_ad_glow_style.border_color = Color("7cf2b4").lerp(Color("d8ffea"), pulse)
+				hud_ad_button.add_theme_stylebox_override("normal", _ad_glow_style)
+			hud_ad_button.self_modulate = Color(0.88 + 0.20 * pulse, 1.0 + 0.22 * pulse, 0.92 + 0.16 * pulse, 1.0)
+		else:
 			hud_ad_button.text = "補給"
 			if _ad_normal_style != null:
 				hud_ad_button.add_theme_stylebox_override("normal", _ad_normal_style)

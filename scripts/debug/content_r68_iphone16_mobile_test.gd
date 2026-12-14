@@ -62,9 +62,9 @@ func _run() -> void:
 
 	menu.realm_board.set_tab("honor")
 	await process_frame
-	_check(menu.realm_board.honor_sub == "ads", "Honor & Supply defaults directly to 100x Ad Supply at top")
-	var ad_btn := menu.realm_board.find_child("AdBtn_ad_shards_100x", true, false) as Button
-	_check(ad_btn != null and ad_btn.mouse_filter == Control.MOUSE_FILTER_PASS and ad_btn.custom_minimum_size.y >= 44.0, "100x Ad button is immediately visible and touch-ready")
+	_check(menu.realm_board.honor_sub == "ads", "Honor & Supply defaults directly to Ad Supply Center at top")
+	var ad_btn := menu.realm_board.find_child("AdBtn_ad_supply_shards", true, false) as Button
+	_check(ad_btn != null and ad_btn.mouse_filter == Control.MOUSE_FILTER_PASS and ad_btn.custom_minimum_size.y >= 44.0, "Dynamic Supply Ad button is immediately visible and touch-ready")
 	var shards_before := int(meta.shards)
 	ad_btn.pressed.emit()
 	await process_frame

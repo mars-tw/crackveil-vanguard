@@ -86,16 +86,27 @@ func _run() -> void:
 	var blocked_cel: Dictionary = meta.pull_gacha(1, rng, "celestial")
 	_check(not bool(blocked_cel.ok) and str(blocked_cel.get("reason", "")) == "tickets_only", "Gold/Shards cannot pull Celestial special pool without tickets")
 
-	# 4. Verify Ad-Exclusive Limited Banner grants top-tier items via Ad or Ad Tokens (5-pull pity)
-	var ad_claim: Dictionary = meta.claim_ad_reward("ad_shards_100x")
+	# 4. Verify Ad-Exclusive Limited Banner grants top-tier items via independent 3/day Ad quota or Ad Tokens (5-pull pity)
+	var ad_claim: Dictionary = meta.claim_ad_reward("ad_supply_shards")
 	_check(bool(ad_claim.ok) and meta.ad_summon_tokens == 1, "Claiming ad supply also grants +1 ad_summon_token")
 	var tok_pull: Dictionary = meta.pull_ad_limited_gacha(1, rng, false)
 	_check(bool(tok_pull.ok) and meta.ad_summon_tokens == 0, "Ad token pull consumes token and succeeds")
 	var got_ad_ex := false
-	for _i in range(5):
+	for _i in range(3):
 		var ap: Dictionary = meta.pull_ad_limited_gacha(1, rng, true)
-		_check(bool(ap.ok), "Direct ad-watch limited pull succeeds")
+		_check(bool(ap.ok), "Direct ad-watch limited pull succeeds within 3/day independent quota")
 		for it in ap.results:
+			if bool(it.get("ad_exclusive", false)):
+				got_ad_ex = true
+	var over_lim: Dictionary = meta.pull_ad_limited_gacha(1, rng, true)
+	_check(not bool(over_lim.ok) and str(over_lim.get("reason", "")) == "daily_cap", "4th free ad limited pull blocked by independent 3/day cap")
+	# Use 2 more ad tokens (from other supply boxes) to guarantee hitting 5-pull pity
+	meta.claim_ad_reward("ad_supply_gold")
+	meta.claim_ad_reward("ad_supply_tickets")
+	for _j in range(2):
+		var tp: Dictionary = meta.pull_ad_limited_gacha(1, rng, false)
+		_check(bool(tp.ok), "Token limited pull succeeds")
+		for it in tp.results:
 			if bool(it.get("ad_exclusive", false)):
 				got_ad_ex = true
 	_check(got_ad_ex, "5-pull pity on Ad-Exclusive Limited Banner guarantees at least one Ad-Exclusive top-tier item")

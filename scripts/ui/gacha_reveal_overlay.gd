@@ -23,6 +23,7 @@ var _headline_parts: Array[String] = []
 var _portal_ring: PanelContainer
 var _cards_grid: GridContainer
 var _cards_scroll: ScrollContainer
+var _auto_equip_btn: Button
 var _action_btn: Button
 var _card_nodes: Array[Control] = []
 ## R94B：抽到寵物（小廢物寵物、限定神寵）時，卡片出現前先播一段寵物揭曉：光柱、放射光、粒子、
@@ -248,6 +249,23 @@ func _ready() -> void:
 		_cards_grid.add_child(card)
 		_card_nodes.append(card)
 
+	_auto_equip_btn = Button.new()
+	_auto_equip_btn.name = "AutoEquipRevealBtn"
+	_auto_equip_btn.text = "★ 一鍵換上最強配裝"
+	_auto_equip_btn.custom_minimum_size = Vector2(0.0, 46.0)
+	_auto_equip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_auto_equip_btn.add_theme_font_size_override("font_size", 16)
+	var eq_style := StyleBoxFlat.new()
+	eq_style.bg_color = Color(0.18, 0.14, 0.04, 0.96)
+	eq_style.border_color = Color("ffd97d")
+	eq_style.set_border_width_all(2)
+	eq_style.set_corner_radius_all(8)
+	_auto_equip_btn.add_theme_stylebox_override("normal", eq_style)
+	_auto_equip_btn.add_theme_color_override("font_color", Color("fff2c4"))
+	_auto_equip_btn.visible = false
+	_auto_equip_btn.pressed.connect(_on_auto_equip_pressed)
+	_vbox.add_child(_auto_equip_btn)
+
 	_action_btn = Button.new()
 	_action_btn.name = "RevealActionBtn"
 	_action_btn.text = "跳過動畫"
@@ -362,8 +380,26 @@ func _finish_reveal() -> void:
 			node.scale = Vector2.ONE
 	if is_instance_valid(_action_btn):
 		_action_btn.text = "收下全部（關閉）"
+	if is_instance_valid(_auto_equip_btn) and not _options.has("headline"):
+		var mp := get_node_or_null("/root/MetaProgress")
+		if mp != null and mp.has_method("has_better_loadout_upgrade") and bool(mp.has_better_loadout_upgrade()):
+			_auto_equip_btn.visible = true
 	# R93.2：卡片區出現後重排一次，整欄維持在畫面內，卡片多出來的部分在卡片區裡捲動。
 	call_deferred("_apply_layout")
+
+
+func _on_auto_equip_pressed() -> void:
+	var mp := get_node_or_null("/root/MetaProgress")
+	if mp == null or not mp.has_method("auto_equip_best_loadout"):
+		return
+	var before_pwr: int = int(mp.get_squad_combat_power()) if mp.has_method("get_squad_combat_power") else 0
+	mp.auto_equip_best_loadout()
+	var after_pwr: int = int(mp.get_squad_combat_power()) if mp.has_method("get_squad_combat_power") else before_pwr
+	var gain := maxi(0, after_pwr - before_pwr)
+	if is_instance_valid(_auto_equip_btn):
+		_auto_equip_btn.disabled = true
+		_auto_equip_btn.text = "✓ 已換上最強配裝（戰力 +%d）" % gain if gain > 0 else "✓ 已換上最強配裝"
+	_play_sfx("gacha_sr", -4.0)
 
 func _on_action_pressed() -> void:
 	if not _revealed_all:
