@@ -45,6 +45,12 @@ func _run() -> void:
 		hud._on_pause_button_pressed()
 		await get_tree().process_frame
 		var kills_before: int = GameManager.kills
+		# R95：撤退改兩段確認，第一次只亮起確認文字，不會離開戰場；第二次才回主選單。
+		hud._on_pause_menu_pressed()
+		for frame in range(5):
+			await get_tree().process_frame
+		if not hud.retreat_confirm_armed or (get_tree().current_scene != null and get_tree().current_scene.name == "MainMenu"):
+			failures.append("first retreat press left without confirmation")
 		hud._on_pause_menu_pressed()
 		for frame in range(5):
 			await get_tree().process_frame
