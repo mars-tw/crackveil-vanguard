@@ -230,8 +230,9 @@ func _test_enemy_critical_and_impact(arena: Node) -> bool:
 	var old_rng_state: int = loot_rng.state
 	var observed_crits := 0
 	var start_crits: int = GameManager.critical_hits
+	var bonus_crit := float(MetaProgress.get_relic_bonuses().get("crit", 0.0)) if MetaProgress != null and MetaProgress.has_method("get_relic_bonuses") else 0.0
 	for hit in range(1, 65):
-		var expected: Dictionary = CRITICAL.resolve(20.0, GameManager.current_run_seed, int(enemy.get("spawn_token")), hit)
+		var expected: Dictionary = CRITICAL.resolve(20.0, GameManager.current_run_seed, int(enemy.get("spawn_token")), hit, bonus_crit)
 		var hp_before := float(enemy.get("hp"))
 		var actual := float(enemy.call("take_damage", 20.0, leader.global_position))
 		if not _check(is_equal_approx(actual, float(expected.damage)) and is_equal_approx(hp_before - float(enemy.get("hp")), actual) and bool(enemy.get("last_hit_critical")) == bool(expected.critical), "real enemy damage/returned amount/crit marker disagreed with resolver"):
@@ -253,7 +254,7 @@ func _test_enemy_critical_and_impact(arena: Node) -> bool:
 		return false
 	var pulse_amount := 72.0 * GameManager.get_outgoing_damage_multiplier(leader)
 	# Prepare the next actual hit to be critical, without bypassing take_damage.
-	while not bool(CRITICAL.resolve(pulse_amount, GameManager.current_run_seed, int(enemy.get("spawn_token")), int(enemy.get("damage_hit_index")) + 1).critical):
+	while not bool(CRITICAL.resolve(pulse_amount, GameManager.current_run_seed, int(enemy.get("spawn_token")), int(enemy.get("damage_hit_index")) + 1, bonus_crit).critical):
 		enemy.call("take_damage", 8.0, leader.global_position)
 	var target_hp := float(enemy.get("hp"))
 	observed_visual = leader.get("visual") as Node

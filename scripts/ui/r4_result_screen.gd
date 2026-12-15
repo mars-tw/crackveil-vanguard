@@ -196,10 +196,7 @@ func _ready() -> void:
 		elif victory and is_special:
 			call_deferred("_go_to_menu_route", "realm", "portal", "dungeon")
 		elif victory:
-			if str(displayed_summary.get("next_stage_id", "")) != "":
-				GameManager.start_next_stage()
-			else:
-				call_deferred("_go_to_menu_route", "realm", "portal", "maps")
+			GameManager.start_next_stage()
 		elif endless_end:
 			_on_world_map_pressed()
 		else:
