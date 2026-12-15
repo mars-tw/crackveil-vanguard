@@ -184,18 +184,27 @@ func _ready() -> void:
 		card_art.append(art)
 	_button("previous","上一頁").pressed.connect(func():page=clampi(page-1,0,_page_count()-1);_refresh())
 	_button("next","下一頁").pressed.connect(func():page=clampi(page+1,0,_page_count()-1);_refresh())
-	copy_seed_button=_button("copy","下一關" if victory else "複製種子")
+	copy_seed_button=_button("copy","下一關" if victory else "戰力整備")
 	copy_seed_button.pressed.connect(func():
+		var is_special := str(displayed_summary.get("special_mode", "")) != "" or GameManager.special_mode != ""
 		var nxt_story := str(displayed_summary.get("next_story_chapter_id", ""))
 		if victory and nxt_story != "":
 			var story_cat := preload("res://scripts/services/story_campaign_catalog.gd")
 			var story_ov := preload("res://scripts/ui/story_dialogue_overlay.gd")
 			story_ov.present(get_tree(), story_cat.chapter_by_id(nxt_story), func(cid: String, buff: String):
 				GameManager.start_story_chapter_run(cid, buff))
-		elif victory:GameManager.start_next_stage()
-		elif endless_end:_on_world_map_pressed()
-		else:GameManager.copy_current_run_seed_to_clipboard())
-	main_menu_button=_button("menu","下局整備")
+		elif victory and is_special:
+			call_deferred("_go_to_menu_route", "realm", "portal", "dungeon")
+		elif victory:
+			if str(displayed_summary.get("next_stage_id", "")) != "":
+				GameManager.start_next_stage()
+			else:
+				call_deferred("_go_to_menu_route", "realm", "portal", "maps")
+		elif endless_end:
+			_on_world_map_pressed()
+		else:
+			call_deferred("_go_to_menu_route", "realm", "village", "totem"))
+	main_menu_button=_button("menu","回主選單")
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
 	var primary:=_button("primary","繼續無盡" if victory else "再來一局")
 	primary.pressed.connect(_on_primary_pressed)
@@ -265,9 +274,10 @@ func show_summary(summary: Dictionary) -> void:
 	if endless_end:title_label.add_theme_color_override("font_color",ENDLESS_TITLE)
 	else:title_label.remove_theme_color_override("font_color")
 	state_rim.queue_redraw()
-	controls.primary.text="繼續無盡" if victory else "免費整備" if GameManager.active_starting_formal and MetaProgress.starting_vouchers>0 else "重試保存" if not GameManager.pending_starting_settlements.is_empty() else "再來一局"
-	copy_seed_button.text=("下一章劇情" if str(summary.get("next_story_chapter_id",""))!="" else ("下一關" if str(summary.get("next_stage_id",""))!="" else "世界地圖")) if victory else "回世界地圖" if endless_end else "複製種子"
-	main_menu_button.text="下局整備" if GameManager.active_starting_formal else "世界地圖" if victory else "回主選單"
+	var is_special := str(summary.get("special_mode", "")) != "" or GameManager.special_mode != ""
+	controls.primary.text=("再戰一場" if is_special else "繼續無盡") if victory else ("重試保存" if not GameManager.pending_starting_settlements.is_empty() else "再來一局")
+	copy_seed_button.text=("下一章劇情" if str(summary.get("next_story_chapter_id",""))!="" else ("回冒險地圖" if is_special else ("下一關" if str(summary.get("next_stage_id",""))!="" else "冒險地圖"))) if victory else ("回世界地圖" if endless_end else "戰力整備")
+	main_menu_button.text="回主選單"
 	_refresh()
 	_doubled_loot_claimed = false
 	if ad_promo_button != null:
@@ -320,7 +330,7 @@ func _on_ad_promo_pressed() -> void:
 				MetaProgress.consume_ad_quota()
 			_doubled_loot_claimed = true
 			var bonus_shards := maxi(50, int(displayed_summary.get("echo_shards_earned", 50)))
-			var bonus_gold := maxi(50, int(displayed_summary.get("gold", 0)))
+			var bonus_gold := maxi(50, int(displayed_summary.get("gold_earned", 0)))
 			MetaProgress.shards += bonus_shards
 			MetaProgress.lifetime_shards += bonus_shards
 			MetaProgress.summon_tickets += 1
@@ -525,6 +535,17 @@ func _refresh() -> void:
 		var bonus_gold := int(displayed_summary.get("seal_bonus_gold", 0))
 		if bonus_gold > 0:
 			summary_label.text += "\n封隙金幣 +%d" % bonus_gold
+		var sr_info: Dictionary = displayed_summary.get("special_reward", {})
+		if not sr_info.is_empty():
+			var sr_parts: Array[String] = []
+			if int(sr_info.get("gold", 0)) > 0: sr_parts.append("金幣+%d" % int(sr_info.gold))
+			if int(sr_info.get("shards", 0)) > 0: sr_parts.append("殘響+%d" % int(sr_info.shards))
+			if int(sr_info.get("tickets", 0)) > 0: sr_parts.append("券+%d" % int(sr_info.tickets))
+			if int(sr_info.get("cores", 0)) > 0: sr_parts.append("核心+%d" % int(sr_info.cores))
+			if int(sr_info.get("wheel_keys", 0)) > 0: sr_parts.append("鑰匙+%d" % int(sr_info.wheel_keys))
+			if str(sr_info.get("drop_name", "")) != "": sr_parts.append("掉落「%s」" % str(sr_info.drop_name))
+			if not sr_parts.is_empty():
+				summary_label.text += "\n★ 副本獎勵：%s" % "・".join(sr_parts)
 		if bool(displayed_summary.get("first_clear", false)):
 			var fcr: Dictionary = displayed_summary.get("first_clear_reward", {})
 			var fc_parts: Array[String] = []
@@ -1340,14 +1361,17 @@ func _publish() -> void:
 func _process(_delta: float) -> void:
 	if is_instance_valid(root) and root.visible:_publish()
 
+func _go_to_menu_route(panel_id: String, tab_id: String, sub_id: String) -> void:
+	if not is_inside_tree():
+		return
+	root.hide()
+	GameManager.return_to_main_menu_route(panel_id, tab_id, sub_id)
+
 func _on_main_menu_pressed() -> void:
 	root.hide()
-	if GameManager.active_starting_formal:GameManager.open_preparation_on_menu=true
-	if victory and GameManager.active_starting_formal:
-		GameManager.game_running=false
-		get_tree().paused=false
-		get_tree().change_scene_to_file("res://scenes/ui/MainMenu.tscn")
-	else:main_menu_requested.emit()
+	if GameManager.active_starting_formal and not GameManager.pending_starting_settlements.is_empty():
+		GameManager.open_preparation_on_menu=true
+	main_menu_requested.emit()
 
 func _on_world_map_pressed() -> void:
 	root.hide()
@@ -1392,8 +1416,13 @@ static func endless_title(summary: Dictionary) -> String:
 
 func _on_primary_pressed() -> void:
 	root.hide()
-	if victory:continue_requested.emit()
-	else:restart_requested.emit()
+	var is_special := str(displayed_summary.get("special_mode", "")) != "" or GameManager.special_mode != ""
+	if victory and is_special:
+		GameManager.restart_current_run_mode()
+	elif victory:
+		continue_requested.emit()
+	else:
+		restart_requested.emit()
 
 func hide_screen() -> void:
 	root.hide()

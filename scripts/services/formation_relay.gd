@@ -330,10 +330,18 @@ func marker_text() -> String:
 
 # R52: real seconds still to stand for the held formation (the seal only fills
 # between attacks, so this is standing time, not wall time).
+func _seal_meta_speed_mult() -> float:
+	var m := 1.0
+	if MetaProgress != null and MetaProgress.has_method("get_seal_speed_multiplier"):
+		m *= maxf(1.0, float(MetaProgress.get_seal_speed_multiplier()))
+	if GameManager != null and str(GameManager.get("story_choice_buff")) == "hp":
+		m *= 1.20
+	return clampf(m, 1.0, 1.60)
+
 func seal_seconds_left() -> int:
 	var held: String = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
 	var kind: String = pressure.kind if is_instance_valid(pressure) else "front"
-	var rate: float = GameManager.STARTING_BUILD.seal_rate(GameManager.active_starting_node, kind, held)
+	var rate: float = GameManager.STARTING_BUILD.seal_rate(GameManager.active_starting_node, kind, held) * _seal_meta_speed_mult()
 	return ceili(maxf(0.0, HOLD_SECONDS - hold) / rate) if rate > 0.0 else 0
 
 func seal_counting() -> bool:
@@ -1031,7 +1039,7 @@ func advance(delta: float) -> void:
 		if pressure.clock > pressure.warning_seconds + pressure.ACTIVE + 1.1:
 			hold = 0
 		return
-	var gained: float=maxf(0.0, delta) * GameManager.STARTING_BUILD.seal_rate(GameManager.active_starting_node, pressure.kind, squad.get_formation_id())
+	var gained: float=maxf(0.0, delta) * GameManager.STARTING_BUILD.seal_rate(GameManager.active_starting_node, pressure.kind, squad.get_formation_id()) * _seal_meta_speed_mult()
 	hold += gained
 	# R33: each member's own seconds on the seal, for the result's key contributions.
 	for member in last_settled_members:

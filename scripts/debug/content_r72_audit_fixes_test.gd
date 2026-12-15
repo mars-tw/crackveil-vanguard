@@ -76,7 +76,7 @@ func _run() -> void:
 	if FileAccess.file_exists(save_path):
 		DirAccess.remove_absolute(save_path)
 
-	# 5. Verify HUD phone pause/village vertical spacing >= 14px
+	# 5. Verify v2.0 Decision A1 purified HUD hides mid-battle lobby buttons & keeps Pause >= 44px
 	MOBILE_TUNING.set_device_hints_override_for_tests({"mobile_os": true, "native_form_factor": "phone", "ua_phone": true, "has_touch": true})
 	var hud_scene: PackedScene = load("res://scenes/ui/HUD.tscn")
 	var hud := hud_scene.instantiate()
@@ -85,8 +85,8 @@ func _run() -> void:
 	await process_frame
 	hud._apply_responsive_layout()
 	await process_frame
-	var gap: float = float(hud.hud_village_button.position.y) - float(hud.pause_button.position.y + hud.pause_button.size.y)
-	_check(gap >= 13.5, "HUD pause-to-village vertical gap >= 14px on iPhone 16 (got %.1f)" % gap)
+	_check(not hud.hud_village_button.visible and not hud.hud_gacha_button.visible and not hud.hud_ad_button.visible, "Purified battle HUD hides mid-combat lobby buttons (Decision A1)")
+	_check(hud.pause_button.visible and hud.pause_button.size.y >= 44.0, "HUD pause button stays visible and >= 44px on iPhone 16")
 	hud.queue_free()
 	MOBILE_TUNING.set_device_hints_override_for_tests({})
 

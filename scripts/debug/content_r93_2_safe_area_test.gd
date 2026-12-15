@@ -240,12 +240,10 @@ func _check_breaks(control: Control, text: String, font: Font, font_size: int, w
 		flags |= TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 	para.break_flags = flags
 	var lines := para.get_line_count()
-	var compact := text.replace(" ", "").replace("
-", "")
+	var compact := text.replace(" ", "").replace("\n", "")
 	if control is Button and compact.length() <= 6:
 		# 字本身分好幾行（例如成就徽章「□」＋名稱）不算
-		var designed := text.count("
-") + 1
+		var designed := text.count("\n") + 1
 		_check(lines <= designed, "%s: %s short button text stays on its own lines (%d / %d)" % [label, _name(control), lines, designed])
 	var token := TOKEN
 	var single_lines := 0

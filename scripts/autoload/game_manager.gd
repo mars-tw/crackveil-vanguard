@@ -18,6 +18,7 @@ signal boss_intro_requested(boss_name: String)
 signal boss_phase_transition_requested
 signal captain_ability_hit_flash_requested
 signal captain_hurt_requested(from_direction: Vector2, hp_ratio: float)
+signal dungeon_floor_blessing_requested(floor_cleared: int, options: Array, reward: Dictionary)
 
 const SHOP_FIRST_TIME := 75.0
 const SHOP_SECOND_TIME := 150.0
@@ -308,6 +309,11 @@ var expedition_seeded := false
 var starting_step_timer := 0.0
 var starting_benefits: Dictionary = {}
 var open_preparation_on_menu := false
+var open_menu_route_on_return: Dictionary = {}
+var boss_rush_target_bosses: int = 3
+var boss_rush_defeated: int = 0
+var world_boss_defeated_count: int = 0
+var dungeon_floor_blessing_pending: bool = false
 var pending_starting_settlements: Dictionary = {}
 var current_run_seed: int = 0
 var current_run_theme_id: String = ""
@@ -472,6 +478,7 @@ func start_dungeon_run(floor_num: int = 1, keep_blessings: bool = false) -> bool
 		return false
 	special_mode = "dungeon"
 	dungeon_floor = int(fdef.floor)
+	dungeon_floor_blessing_pending = false
 	if not keep_blessings:
 		dungeon_blessings.clear()
 	special_stage_settled = false
@@ -507,6 +514,7 @@ func start_world_boss_run(boss_id: String = "wb_abyss_wyrm") -> bool:
 		return false
 	special_mode = "world_boss"
 	world_boss_id = str(bdef.id)
+	world_boss_defeated_count = 0
 	dungeon_blessings.clear()
 	special_stage_settled = false
 	queue_toast("世界王討伐開始：%s（限時 %d 秒）" % [str(bdef.name), int(WORLD_BOSS_CATALOG.TIME_LIMIT)])
@@ -593,10 +601,32 @@ func start_boss_rush_run(tier_id: String = "rush_tier1") -> bool:
 		return false
 	special_mode = "boss_rush"
 	boss_rush_id = str(tdef.id)
+	var tier_num := int(tdef.get("tier", 1))
+	boss_rush_target_bosses = 3 if tier_num <= 1 else (5 if tier_num == 2 else 7)
+	boss_rush_defeated = 0
 	dungeon_blessings.clear()
 	world_boss_id = ""
 	special_stage_settled = false
-	queue_toast("首領車輪戰：%s（目標 %d 擊殺）" % [str(tdef.name), int(tdef.target_kills)])
+	queue_toast("首領連戰：%s（連斬 %d 王・必掉鑰匙）" % [str(tdef.name), boss_rush_target_bosses])
+	return true
+
+
+func start_contract_trial_run(trial_id: String = "trial_dunes") -> bool:
+	var ok := start_special_trial_run(trial_id)
+	if ok:
+		tactical_launch = true
+	return ok
+
+
+func start_campaign_with_story_choice(stage_id: String, choice_buff: String = "") -> bool:
+	var ok := _start_stage(stage_id, "campaign", false)
+	if not ok:
+		return false
+	story_choice_buff = choice_buff
+	if choice_buff == "dmg":
+		queue_toast("戰術抉擇生效：全隊傷害 +15%")
+	elif choice_buff == "hp":
+		queue_toast("戰術抉擇生效：最大生命 +25%・封隙 +20%")
 	return true
 
 
@@ -693,9 +723,19 @@ func get_special_mode_damage_multiplier() -> float:
 	if special_mode == "elemental":
 		var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
 		return float(edef.get("player_dmg_mult", 1.2))
-	if special_mode == "story" and story_choice_buff == "dmg":
+	if story_choice_buff == "dmg":
 		return 1.15
 	return 1.0
+
+
+func get_special_mode_hp_multiplier() -> float:
+	var mult := 1.0
+	if special_mode == "dungeon":
+		var bl := DUNGEON_CATALOG.aggregate_blessings(dungeon_blessings)
+		mult *= 1.0 + float(bl.get("max_hp", 0.0))
+	if story_choice_buff == "hp":
+		mult *= 1.25
+	return mult
 
 
 func get_special_mode_enemy_hp_multiplier() -> float:
@@ -750,31 +790,38 @@ func get_special_mode_enemy_damage_multiplier() -> float:
 		"special_trial":
 			var tdef := SPECIAL_TRIAL_CATALOG.trial_by_id(special_trial_id)
 			return float(tdef.get("enemy_dmg_mult", 1.20))
+		"boss_rush":
+			var brdef := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
+			return float(brdef.get("enemy_dmg_mult", 1.25))
 		_:
 			return 1.0
 
 
 func get_special_mode_banner_text() -> String:
 	if special_mode == "dungeon":
+		if dungeon_floor >= DUNGEON_CATALOG.MAX_FLOOR:
+			return "深淵地宮 %d/%d 層・擊破守關頭目" % [dungeon_floor, DUNGEON_CATALOG.MAX_FLOOR]
 		var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
 		var rem := maxi(0, int(fdef.target_kills) - kills)
-		return "地宮 %d/%d 層・剩 %d 擊殺" % [dungeon_floor, DUNGEON_CATALOG.MAX_FLOOR, rem]
+		return "深淵地宮 %d/%d 層・剩 %d 擊殺" % [dungeon_floor, DUNGEON_CATALOG.MAX_FLOOR, rem]
 	if special_mode == "bonus":
 		var cfg := BONUS_STAGE_CATALOG.config()
 		var left := maxf(0.0, float(cfg.time_limit) - elapsed_time)
-		return "星輝金庫・剩 %.0f 秒・擊殺 %d" % [left, kills]
+		return "星輝金庫・剩 %.0f 秒・金幣 +%d" % [left, gold_earned]
 	if special_mode == "world_boss":
 		var bdef := WORLD_BOSS_CATALOG.boss_def(world_boss_id)
 		var left := maxf(0.0, WORLD_BOSS_CATALOG.TIME_LIMIT - elapsed_time)
-		var score := kills * 10 + elites_killed * 45
+		var score := kills * 10 + elites_killed * 45 + world_boss_defeated_count * 250
 		return "世界王 %s・剩 %.0f 秒・評分 %d" % [str(bdef.name), left, score]
 	if special_mode == "spire":
 		var fdef := SPIRE_TOWER_CATALOG.floor_def(spire_floor)
+		if bool(fdef.get("is_milestone", false)):
+			return "高塔 %d/%d 層・擊破守門王" % [spire_floor, SPIRE_TOWER_CATALOG.MAX_FLOOR]
 		var rem := maxi(0, int(fdef.target_kills) - kills)
 		return "高塔 %d/%d 層・剩 %d 擊殺" % [spire_floor, SPIRE_TOWER_CATALOG.MAX_FLOOR, rem]
 	if special_mode == "pvp":
 		var left := maxf(0.0, PVP_ARENA_CATALOG.DUEL_TIME_LIMIT - elapsed_time)
-		return "PvP 對決・剩 %.0f 秒・擊殺 %d" % [left, kills]
+		return "PvP 對決試煉・剩 %.0f 秒・擊殺 %d" % [left, kills]
 	if special_mode == "daily_rift":
 		var rdef := DAILY_RIFT_CATALOG.rift_by_id(daily_rift_id)
 		var left := maxf(0.0, DAILY_RIFT_CATALOG.DURATION_SEC - elapsed_time)
@@ -792,9 +839,7 @@ func get_special_mode_banner_text() -> String:
 		var rem := maxi(0, int(edef.target_kills) - kills)
 		return "%s・剩 %d 擊殺" % [str(edef.name), rem]
 	if special_mode == "boss_rush":
-		var bdef := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
-		var rem := maxi(0, int(bdef.target_kills) - kills)
-		return "%s・剩 %d 擊殺" % [str(bdef.name), rem]
+		return "首領連戰・已斬 %d/%d 王" % [boss_rush_defeated, boss_rush_target_bosses]
 	return ""
 
 
@@ -843,6 +888,46 @@ func start_next_stage() -> void:
 		return_to_world_map()
 		return
 	_start_stage(next_id, "campaign")
+
+
+func return_to_main_menu_route(panel: String = "", tab: String = "", sub: String = "") -> void:
+	_pending_resume_snapshot.clear()
+	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
+		MetaProgress.clear_run_snapshot()
+	open_menu_route_on_return = {"panel": panel, "tab": tab, "sub": sub} if panel != "" else {}
+	game_running = false
+	stage_victory_pending = false
+	manual_paused = false
+	system_pause_owners.clear()
+	clear_time_scale_owners()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/ui/MainMenu.tscn")
+
+
+func restart_current_run_mode() -> bool:
+	match special_mode:
+		"dungeon":
+			return start_dungeon_run(1, false)
+		"bonus":
+			return start_bonus_stage_run()
+		"spire":
+			return start_spire_run(spire_floor)
+		"world_boss":
+			return start_world_boss_run(world_boss_id)
+		"pvp":
+			return start_pvp_duel_run(pvp_opponent_id)
+		"daily_rift":
+			return start_daily_rift_run(daily_rift_id)
+		"special_trial":
+			return start_special_trial_run(special_trial_id)
+		"elemental":
+			return start_elemental_stage_run(elemental_stage_id)
+		"boss_rush":
+			return start_boss_rush_run(boss_rush_id)
+		"story":
+			return start_story_chapter_run(story_chapter_id, story_choice_buff)
+		_:
+			return _start_stage(selected_stage_id, run_mode, true)
 
 
 func return_to_world_map() -> void:
@@ -1086,7 +1171,7 @@ func _tick_special_mode() -> void:
 		return
 	if special_mode == "spire":
 		var fdef := SPIRE_TOWER_CATALOG.floor_def(spire_floor)
-		if kills >= int(fdef.target_kills):
+		if not bool(fdef.get("is_milestone", false)) and kills >= int(fdef.target_kills):
 			_complete_special_mode_victory()
 		return
 	if special_mode == "pvp":
@@ -1113,35 +1198,22 @@ func _tick_special_mode() -> void:
 			_complete_special_mode_victory()
 		return
 	if special_mode == "boss_rush":
-		var bdef := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
-		if kills >= int(bdef.target_kills):
+		if boss_rush_defeated >= boss_rush_target_bosses:
 			_complete_special_mode_victory()
 		return
 	if special_mode == "dungeon":
+		if dungeon_floor_blessing_pending:
+			return
 		var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
-		if kills >= int(fdef.target_kills):
-			if dungeon_floor < DUNGEON_CATALOG.MAX_FLOOR:
-				var reward := MetaProgress.record_dungeon_floor_clear(dungeon_floor, dungeon_blessings) if MetaProgress != null and MetaProgress.has_method("record_dungeon_floor_clear") else {}
-				var rng := RandomNumberGenerator.new()
-				rng.seed = int(current_run_seed) + dungeon_floor * 7919
-				var picks := DUNGEON_CATALOG.pick_blessings(dungeon_blessings, rng, 1)
-				var b_note := ""
-				if not picks.is_empty():
-					dungeon_blessings.append(str(picks[0].id))
-					b_note = "・賜福：%s" % str(picks[0].name)
-				dungeon_floor += 1
-				var next_fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
-				if is_instance_valid(squad_manager) and squad_manager.has_method("heal_all"):
-					squad_manager.heal_all(25)
-				show_toast("通關第 %d 層（+%d 殘響%s）→ 進入 %s！" % [
-					dungeon_floor - 1,
-					int(reward.get("shards", 0)),
-					b_note,
-					str(next_fdef.name),
-				], "verdict", true)
-				emit_stats()
-			else:
-				_complete_special_mode_victory()
+		if dungeon_floor < DUNGEON_CATALOG.MAX_FLOOR and kills >= int(fdef.target_kills):
+			dungeon_floor_blessing_pending = true
+			var reward := MetaProgress.record_dungeon_floor_clear(dungeon_floor, dungeon_blessings) if MetaProgress != null and MetaProgress.has_method("record_dungeon_floor_clear") else {}
+			var rng := RandomNumberGenerator.new()
+			rng.seed = int(current_run_seed) + dungeon_floor * 7919
+			var picks := DUNGEON_CATALOG.pick_blessings(dungeon_blessings, rng, 3)
+			_request_system_pause("dungeon_blessing")
+			dungeon_floor_blessing_requested.emit(dungeon_floor, picks, reward)
+			emit_stats()
 
 
 func _complete_special_mode_victory() -> void:
@@ -1158,18 +1230,17 @@ func _complete_special_mode_victory() -> void:
 		MetaProgress.clear_run_snapshot()
 	_request_system_pause("stage_victory")
 	emit_stats()
-	var mode_title := "裂隙地宮全通關" if special_mode == "dungeon" else ("世界王討伐結算" if special_mode == "world_boss" else ("裂隙高塔第 %d 層通關" % spire_floor if special_mode == "spire" else "星輝金庫滿載而歸"))
+	var mode_title := "裂隙地宮" if special_mode == "dungeon" else ("世界王討伐" if special_mode == "world_boss" else ("裂隙高塔第 %d 層" % spire_floor if special_mode == "spire" else "星輝金庫"))
 	var next_story_id := ""
 	if special_mode == "story":
 		var sch := STORY_CAMPAIGN_CATALOG.chapter_by_id(story_chapter_id)
-		mode_title = "主線通關：%s" % str(sch.name)
+		mode_title = str(sch.name)
 		next_story_id = STORY_CAMPAIGN_CATALOG.next_chapter_id(story_chapter_id)
 	elif special_mode == "elemental":
 		var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
-		mode_title = "屬性試煉通關：%s" % str(edef.name)
+		mode_title = str(edef.name)
 	elif special_mode == "boss_rush":
-		var bdef := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
-		mode_title = "首領連戰通關：%s" % str(bdef.name)
+		mode_title = "首領連戰"
 	var summary := {
 		"elapsed_time": elapsed_time,
 		"kills": kills,
@@ -1186,6 +1257,7 @@ func _complete_special_mode_victory() -> void:
 		"stage_id": selected_stage_id,
 		"stage_name": mode_title,
 		"boss_name": mode_title,
+		"special_mode": special_mode,
 		"next_stage_id": "",
 		"story_chapter_id": story_chapter_id if special_mode == "story" else "",
 		"next_story_chapter_id": next_story_id,
@@ -2305,6 +2377,7 @@ func get_outgoing_damage_multiplier(source: Node = null) -> float:
 		var cb := MetaProgress.get_active_campfire_buff_def()
 		if not cb.is_empty():
 			multiplier *= float(cb.get("dmg_mult", 1.0))
+	multiplier *= get_special_mode_damage_multiplier()
 	return multiplier
 
 func get_combo_fever_tier() -> int:
@@ -2761,7 +2834,7 @@ func _apply_gacha_loadout_to_run() -> void:
 func _apply_meta_progress_to_members(members: Array) -> void:
 	if not MetaProgress.has_method("get_max_hp_multiplier"):
 		return
-	var hp_multiplier: float = float(MetaProgress.get_max_hp_multiplier())
+	var hp_multiplier: float = float(MetaProgress.get_max_hp_multiplier()) * get_special_mode_hp_multiplier()
 	var pickup_bonus: float = float(MetaProgress.get_pickup_radius_bonus()) if MetaProgress.has_method("get_pickup_radius_bonus") else 0.0
 	for member in members:
 		if member == null or not is_instance_valid(member):
@@ -2797,8 +2870,11 @@ func _as_float(value: Variant, fallback: float = 0.0) -> float:
 func _summary_with_echo(summary: Dictionary) -> Dictionary:
 	var enriched := summary.duplicate(true)
 	if active_starting_formal:
-		enriched["campaign_clear"] = stage_victory_pending and is_instance_valid(tactical_director) and tactical_director.relay.completed
+		enriched["campaign_clear"] = stage_victory_pending and (final_boss_killed or (is_instance_valid(tactical_director) and tactical_director.relay.completed))
 		enriched["starting_progress_status"]=_record_starting_settlement(starting_run_id,enriched)
+	var run_total_dmg := int(round(captain_damage_total + member_damage_total))
+	if run_total_dmg > 0 and MetaProgress != null and MetaProgress.has_method("record_real_combat_raid_damage"):
+		MetaProgress.record_real_combat_raid_damage(run_total_dmg)
 	if is_instance_valid(loot_director):
 		enriched.merge(loot_director.get_stats(), true)
 	var total_eligible: int = 0
@@ -2886,10 +2962,24 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 			var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
 			if kills >= int(fdef.target_kills) or stage_victory_pending:
 				enriched["special_reward"] = MetaProgress.record_dungeon_floor_clear(dungeon_floor, dungeon_blessings)
+				if dungeon_floor >= DUNGEON_CATALOG.MAX_FLOOR:
+					if MetaProgress.has_method("grant_spire_board_credit"):
+						MetaProgress.grant_spire_board_credit(1)
+					if MetaProgress.has_method("grant_boss_wheel_key"):
+						MetaProgress.grant_boss_wheel_key(1)
+						enriched["special_reward"]["wheel_keys"] = 1
 		elif special_mode == "bonus":
-			enriched["special_reward"] = MetaProgress.record_bonus_stage_clear(kills)
+			var bonus_res: Dictionary = MetaProgress.record_bonus_stage_clear(kills)
+			var bonus_gold := 150 + maxi(0, kills) * 4
+			wallet_gold = maxi(0, wallet_gold + bonus_gold)
+			gold = maxi(gold, wallet_gold)
+			_save_campaign()
+			bonus_res["gold"] = bonus_gold
+			enriched["special_reward"] = bonus_res
 		elif special_mode == "world_boss":
-			enriched["special_reward"] = MetaProgress.record_world_boss_clear(world_boss_id, kills, elites_killed)
+			enriched["special_reward"] = MetaProgress.record_world_boss_clear(world_boss_id, kills + world_boss_defeated_count * 25, elites_killed + world_boss_defeated_count * 2)
+			if world_boss_defeated_count > 0:
+				enriched["special_reward"]["wheel_keys"] = world_boss_defeated_count
 		elif special_mode == "spire":
 			var sf := SPIRE_TOWER_CATALOG.floor_def(spire_floor)
 			if kills >= int(sf.target_kills) or stage_victory_pending:
@@ -2908,8 +2998,10 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 				enriched["special_reward"] = MetaProgress.record_elemental_stage_clear(elemental_stage_id, kills)
 		elif special_mode == "boss_rush":
 			var brdef := BOSS_RUSH_CATALOG.tier_by_id(boss_rush_id)
-			if kills >= int(brdef.target_kills) or stage_victory_pending:
-				enriched["special_reward"] = MetaProgress.record_boss_rush_clear(boss_rush_id, kills)
+			if boss_rush_defeated >= boss_rush_target_bosses or kills >= int(brdef.target_kills) or stage_victory_pending:
+				var br_res: Dictionary = MetaProgress.record_boss_rush_clear(boss_rush_id, kills)
+				br_res["wheel_keys"] = maxi(1, boss_rush_defeated)
+				enriched["special_reward"] = br_res
 		elif special_mode == "story":
 			var sch := STORY_CAMPAIGN_CATALOG.chapter_by_id(story_chapter_id)
 			if kills >= int(sch.target_kills) or stage_victory_pending:
@@ -3332,7 +3424,8 @@ func record_boss_phase_two() -> void:
 
 
 func record_boss_kill() -> void:
-	if boss_killed:
+	var multi_boss_mode := special_mode in ["boss_rush", "world_boss"] or run_mode == "endless"
+	if boss_killed and not multi_boss_mode:
 		return
 	boss_killed = true
 	if is_instance_valid(tactical_director):
@@ -3349,6 +3442,30 @@ func record_boss_kill() -> void:
 		AchievementProgress.record_boss_kill()
 	if AchievementProgress != null and AchievementProgress.has_method("record_survival_time"):
 		AchievementProgress.record_survival_time(elapsed_time)
+	if special_mode == "boss_rush":
+		boss_rush_defeated += 1
+		if MetaProgress != null and MetaProgress.has_method("grant_boss_wheel_key"):
+			MetaProgress.grant_boss_wheel_key(1)
+		if is_instance_valid(squad_manager) and squad_manager.has_method("heal_all"):
+			squad_manager.heal_all(20)
+		show_toast("首領連斬 %d/%d！鑰匙 +1" % [boss_rush_defeated, boss_rush_target_bosses], "verdict", true)
+		emit_stats()
+		if boss_rush_defeated >= boss_rush_target_bosses:
+			_complete_special_mode_victory()
+		return
+	if special_mode == "world_boss":
+		world_boss_defeated_count += 1
+		if MetaProgress != null and MetaProgress.has_method("grant_boss_wheel_key"):
+			MetaProgress.grant_boss_wheel_key(1)
+		show_toast("世界王討伐擊破！鑰匙 +1（狂暴再臨）", "verdict", true)
+		emit_stats()
+		return
+	if special_mode == "dungeon" and dungeon_floor >= DUNGEON_CATALOG.MAX_FLOOR:
+		_complete_special_mode_victory()
+		return
+	if special_mode == "spire" and (spire_floor % 5) == 0:
+		_complete_special_mode_victory()
+		return
 	if run_mode == "endless":
 		show_toast("無盡守關者擊破！傳說裝備已回收，繼續迎戰下一波。")
 		emit_stats()
@@ -3389,6 +3506,11 @@ func try_complete_campaign_victory() -> void:
 	var first_clear_reward: Dictionary = {}
 	if is_first_clear and MetaProgress != null and MetaProgress.has_method("grant_stage_first_clear_reward"):
 		first_clear_reward = MetaProgress.grant_stage_first_clear_reward(selected_stage_id)
+	if MetaProgress != null:
+		if MetaProgress.has_method("grant_boss_wheel_key"):
+			MetaProgress.grant_boss_wheel_key(1)
+		if MetaProgress.has_method("grant_spire_board_credit"):
+			MetaProgress.grant_spire_board_credit(1)
 	var next_stage_id := STAGE_CATALOG.get_next_stage_id(selected_stage_id)
 	var next_stage_name := str(STAGE_CATALOG.get_stage(next_stage_id).get("name", "")) if next_stage_id != "" else ""
 	var cur_stage_def := STAGE_CATALOG.get_stage(selected_stage_id)

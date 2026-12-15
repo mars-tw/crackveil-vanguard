@@ -465,7 +465,7 @@ func _endless_titles() -> void:
 	campaign.erase("starting_mode")
 	screen.show_summary(campaign)
 	await _settle(2)
-	check(screen.title_label.text == "任務失敗" and screen.copy_seed_button.text == "複製種子", "a campaign defeat keeps 任務失敗 and 複製種子 (%s/%s)" % [screen.title_label.text, screen.copy_seed_button.text])
+	check(screen.title_label.text == "任務失敗" and screen.copy_seed_button.text == "戰力整備", "a campaign defeat keeps 任務失敗 and 戰力整備 (%s/%s)" % [screen.title_label.text, screen.copy_seed_button.text])
 	var rim_again: Color = (screen.panel.get_theme_stylebox("panel") as StyleBoxFlat).border_color
 	check(rim_again.is_equal_approx(Color("f8a3a1")), "a campaign defeat keeps its red frame")
 	(opened[0] as Node).queue_free()

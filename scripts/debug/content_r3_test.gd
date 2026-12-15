@@ -396,14 +396,12 @@ func _restart_choice_test() -> void:
 		check(MetaProgress.starting_settlements.size()==number+1,"real restart path defeat not counted")
 		if number==3:
 			var screen: Node=arena.get_node("GameOverScreen")
-			check(screen.restart_button.text=="免費整備" and screen.displayed_summary.starting_build_text.contains("免費選擇 1 次"),"fourth result hides second choice")
-			screen.restart_button.pressed.emit()
+			check(screen.restart_button.text=="再來一局" and screen.displayed_summary.starting_build_text.contains("免費選擇 1 次"),"fourth result keeps 再來一局 and notes second free choice")
+			screen.main_menu_button.pressed.emit()
 			for frame in range(7): await get_tree().process_frame
 			var menu: Node=get_tree().current_scene
-			var prep: Node=menu.get_node_or_null("BuildPreparation") if menu!=null else null
-			check(prep!=null and prep.root.visible and MetaProgress.starting_vouchers==1 and not GameManager.game_running,"restart skipped fifth-run free preparation")
-			check(menu.meta_button.text.contains("免費整備"),"menu free-choice entry is invisible")
-			prep.controls.close.pressed.emit()
+			check(menu!=null and MetaProgress.starting_vouchers==1 and not GameManager.game_running,"returning to menu preserves fifth-run free voucher")
+			check(menu.meta_button.text.contains("免費整備"),"menu free-choice entry is visible")
 			menu._show_panel("settings")
 			for frame in range(3): await get_tree().process_frame
 			menu.side_scroll.scroll_vertical=200
@@ -411,6 +409,9 @@ func _restart_choice_test() -> void:
 			for frame in range(3): await get_tree().process_frame
 			check(menu.side_scroll.scroll_vertical==0,"switching settings to echoes retained hidden preparation entry")
 			menu._open_build_preparation()
+			for frame in range(3): await get_tree().process_frame
+			var prep: Node=menu.get_node_or_null("BuildPreparation") if menu!=null else null
+			check(prep!=null and prep.root.visible,"opening preparation from menu shows BuildPreparation")
 			prep.controls.launch.pressed.emit()
 			for frame in range(7): await get_tree().process_frame
 			arena=GameManager.arena

@@ -55,10 +55,12 @@ func _run() -> void:
 	_check(bool(asc_res.ok) and int(asc_res.rank) == 1 and int(asc_res.tickets) == 5, "Ascension Lv.1 succeeded & granted tickets")
 	_check(meta.get_damage_multiplier() >= dmg_before and meta.get_damage_multiplier() <= 5.5, "Ascension boosts damage within 5.5x soft-cap")
 
-	# 4. Guild Co-op Raid + Badges + One-Click Claim All
-	for _s in range(5):
-		meta.strike_guild_raid()
-	_check(int(meta.guild_raid_damage) >= 3000, "Guild raid strikes cross Stage 1 threshold (%d)" % int(meta.guild_raid_damage))
+	# 4. Guild Co-op Raid (v2.0 Decision A3: 1/day assist cap + real combat damage) + Badges + One-Click Claim All
+	var s1: Dictionary = meta.strike_guild_raid()
+	var s2: Dictionary = meta.strike_guild_raid()
+	_check(bool(s1.ok) and not bool(s2.ok), "Guild raid daily assist caps at 1/day (no infinite click-farm)")
+	meta.record_real_combat_raid_damage(12000)
+	_check(int(meta.guild_raid_damage) >= 3000, "Real combat raid damage + daily assist cross Stage 1 threshold (%d)" % int(meta.guild_raid_damage))
 	var badges_before: Dictionary = meta.get_village_badges()
 	_check(int(badges_before.total_claimable) >= 2, "Village smart badges detect ready rewards (%d)" % int(badges_before.total_claimable))
 	var ca_res: Dictionary = meta.claim_all_ready_rewards()
@@ -67,7 +69,7 @@ func _run() -> void:
 	# 5. Persistence round-trip
 	meta.load_progress()
 	_check(int(meta.ascension_rank) == 1, "Ascension rank persists")
-	_check(int(meta.guild_raid_strikes) == 5 and meta.guild_raid_claimed.has("guild_stage_1"), "Guild raid state persists")
+	_check(int(meta.guild_raid_strikes) == 2 and meta.guild_raid_claimed.has("guild_stage_1"), "Guild raid state persists")
 
 	# 6. UI smoke across mobile/desktop viewports
 	var menu_scene: PackedScene = load("res://scenes/ui/MainMenu.tscn")

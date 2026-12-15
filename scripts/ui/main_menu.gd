@@ -117,6 +117,10 @@ func _ready() -> void:
 	if GameManager.open_preparation_on_menu:
 		GameManager.open_preparation_on_menu=false
 		call_deferred("_open_build_preparation")
+	elif GameManager.get("open_menu_route_on_return") is Dictionary and not (GameManager.open_menu_route_on_return as Dictionary).is_empty():
+		var route: Dictionary = (GameManager.open_menu_route_on_return as Dictionary).duplicate(true)
+		GameManager.open_menu_route_on_return = {}
+		call_deferred("_open_return_route", route)
 	if not get_viewport().size_changed.is_connected(_on_viewport_size_changed):
 		get_viewport().size_changed.connect(_on_viewport_size_changed)
 	_install_web_viewport_hooks()
@@ -194,7 +198,11 @@ func _process(delta: float) -> void:
 		var qs := quick_hub_grid.get_node_or_null("QuickStoryBtn") as Button
 		if qs != null and GameManager != null:
 			var clear_n := GameManager.campaign_clears.size()
-			_set_quick_text(qs, "★ 關卡副本(%d/10)" % clear_n)
+			_set_quick_text(qs, "★ 冒險地圖(%d/10)" % clear_n)
+	if realm_button != null and is_instance_valid(realm_button) and MetaProgress != null and MetaProgress.has_method("get_village_badges"):
+		var vb: Dictionary = MetaProgress.get_village_badges()
+		var v_ready := int(vb.get("village", 0))
+		_set_quick_text(realm_button, ("前哨村莊(%d)" % v_ready) if v_ready > 0 else "前哨村莊")
 	_layout_watch_timer += delta
 	if _layout_watch_timer < 0.15:
 		return
@@ -452,8 +460,8 @@ func _build_ui() -> void:
 	for qentry in [
 		["QuickGachaBtn", "★ 抽卡召喚", "gacha", ""],
 		["QuickAdBtn", "★ 補給領獎", "ads", ""],
-		["QuickStoryBtn", "★ 關卡副本", "dungeon", ""],
-		["QuickTalentBtn", "★ 戰力強化", "village", "totem"],
+		["QuickStoryBtn", "★ 冒險地圖", "portal", "maps"],
+		["QuickTalentBtn", "★ 戰力整備", "village", "totem"],
 	]:
 		var qb := _make_menu_button(str(qentry[1]))
 		qb.name = str(qentry[0])
@@ -477,15 +485,8 @@ func _build_ui() -> void:
 	realm_button = _make_menu_button("前哨村莊")
 	realm_button.name = "RealmHubButton"
 	realm_button.clip_text = true
-	realm_button.pressed.connect(_show_panel.bind("realm"))
+	realm_button.pressed.connect(_open_sidescroll_village)
 	bottom_row.add_child(realm_button)
-
-	var walk_village_btn := _make_menu_button("逛村莊")
-	walk_village_btn.name = "WalkVillageBtn"
-	walk_village_btn.clip_text = true
-	walk_village_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	walk_village_btn.pressed.connect(_open_sidescroll_village)
-	bottom_row.add_child(walk_village_btn)
 
 	settings_button = _make_menu_button("設定")
 	settings_button.clip_text = true
@@ -911,10 +912,20 @@ func _open_sidescroll_village() -> void:
 	ov_script.present(get_tree(), _on_sidescroll_village_feature)
 
 
+func _open_return_route(route: Dictionary) -> void:
+	var panel := str(route.get("panel", ""))
+	if panel == "realm":
+		_open_realm_shortcut(str(route.get("tab", "village")), str(route.get("sub", "")))
+	elif panel != "":
+		_show_panel(panel)
+
+
 func _on_sidescroll_village_feature(target_id: String) -> void:
 	match target_id:
+		"quick_list":
+			_open_realm_shortcut("village", "quests")
 		"story":
-			_open_realm_shortcut("dungeon")
+			_open_realm_shortcut("portal", "maps")
 		"gacha":
 			_open_realm_shortcut("gacha")
 		"talent":
@@ -927,12 +938,20 @@ func _on_sidescroll_village_feature(target_id: String) -> void:
 			_show_panel("realm")
 
 
-func _open_realm_shortcut(tab_id: String, village_sub_id: String = "") -> void:
+func _open_realm_shortcut(tab_id: String, sub_id: String = "") -> void:
 	_show_panel("realm")
 	if realm_board != null and is_instance_valid(realm_board) and realm_board.has_method("set_tab"):
 		realm_board.set_tab(tab_id)
-		if village_sub_id != "":
-			realm_board.village_sub = village_sub_id
+		if sub_id != "":
+			match realm_board.active_tab:
+				"village":
+					realm_board.village_sub = sub_id
+				"portal":
+					realm_board.portal_sub = sub_id
+				"altar", "gacha":
+					realm_board.altar_sub = sub_id
+				"honor", "ads":
+					realm_board.honor_sub = sub_id
 			realm_board.refresh()
 
 
@@ -1173,6 +1192,76 @@ func _build_settings_panel() -> void:
 		if not syncing_settings and PlayerSettings != null and PlayerSettings.has_method("set_haptics_enabled"):
 			PlayerSettings.set_haptics_enabled(value))
 	side_content.add_child(haptics_check)
+
+	# Unified settings parity with Pause Menu (music, sfx, joystick size, guide, reset progress).
+	# Stacked vertically below ui_scale_slider to preserve narrow-phone width and R14 first-screen layout.
+	var music_chk := CheckBox.new()
+	music_chk.name = "MenuMusicCheck"
+	music_chk.text = "背景音樂"
+	music_chk.add_theme_font_size_override("font_size", 14)
+	music_chk.button_pressed = AudioManager.music_enabled if AudioManager != null else true
+	music_chk.toggled.connect(func(v: bool):
+		if not syncing_settings and AudioManager != null and AudioManager.has_method("set_music_enabled"):
+			AudioManager.set_music_enabled(v))
+	side_content.add_child(music_chk)
+
+	var sfx_chk := CheckBox.new()
+	sfx_chk.name = "MenuSfxCheck"
+	sfx_chk.text = "戰鬥音效"
+	sfx_chk.add_theme_font_size_override("font_size", 14)
+	sfx_chk.button_pressed = AudioManager.sfx_enabled if AudioManager != null else true
+	sfx_chk.toggled.connect(func(v: bool):
+		if not syncing_settings and AudioManager != null and AudioManager.has_method("set_sfx_enabled"):
+			AudioManager.set_sfx_enabled(v))
+	side_content.add_child(sfx_chk)
+
+	var joy_lbl := Label.new()
+	joy_lbl.text = "搖桿大小"
+	side_content.add_child(joy_lbl)
+	var joy_slider := HSlider.new()
+	joy_slider.name = "MenuJoystickSizeSlider"
+	joy_slider.min_value = 0.0
+	joy_slider.max_value = 2.0
+	joy_slider.step = 1.0
+	joy_slider.tick_count = 3
+	joy_slider.ticks_on_borders = true
+	joy_slider.custom_minimum_size = Vector2(0.0, 44.0)
+	joy_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	joy_slider.value = float(PlayerSettings.get("joystick_size_index")) if PlayerSettings != null else 1.0
+	joy_slider.value_changed.connect(func(v: float):
+		if not syncing_settings and PlayerSettings != null and PlayerSettings.has_method("set_joystick_size_index"):
+			PlayerSettings.set_joystick_size_index(int(round(v))))
+	side_content.add_child(joy_slider)
+
+	var guide_open_btn := _make_menu_button("玩法說明")
+	guide_open_btn.name = "SettingsGuideBtn"
+	guide_open_btn.clip_text = true
+	guide_open_btn.custom_minimum_size = Vector2(0.0, 44.0)
+	guide_open_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guide_open_btn.pressed.connect(_show_panel.bind("guide"))
+	side_content.add_child(guide_open_btn)
+
+	var reset_btn := _make_menu_button("重置殘響")
+	reset_btn.name = "SettingsResetMetaBtn"
+	reset_btn.clip_text = true
+	reset_btn.custom_minimum_size = Vector2(0.0, 44.0)
+	reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	reset_btn.set_meta("confirm_pending", false)
+	reset_btn.pressed.connect(func():
+		if not bool(reset_btn.get_meta("confirm_pending", false)):
+			reset_btn.set_meta("confirm_pending", true)
+			reset_btn.text = "再按一次確認重置"
+		else:
+			reset_btn.set_meta("confirm_pending", false)
+			reset_btn.text = "重置殘響"
+			MetaProgress.reset_progress()
+			preload("res://scripts/services/first_run_flags.gd").reset()
+			GameManager.campaign_clears.clear()
+			GameManager.selected_stage_id = "moon"
+			if GameManager.has_method("save_campaign_progress"):
+				GameManager.save_campaign_progress())
+	side_content.add_child(reset_btn)
+
 	_sync_privacy_options_button(false)
 	_sync_audio_controls()
 	_sync_settings_controls()
@@ -1258,12 +1347,8 @@ func _on_seed_start_pressed() -> void:
 	_start_run(seed_input.text if seed_input != null else "")
 
 
-func _start_run(seed_text: String, preparation_confirmed := false) -> void:
-	var before_vouchers: int=MetaProgress.starting_vouchers
+func _start_run(seed_text: String, _preparation_confirmed := false) -> void:
 	GameManager.retry_starting_settlements()
-	if not preparation_confirmed and (MetaProgress.starting_vouchers>before_vouchers or (MetaProgress.starting_second_granted and MetaProgress.starting_vouchers>0)):
-		_open_build_preparation()
-		return
 	GameManager.prepare_starting_build()
 	GameManager.run_mode = "campaign"
 	# R33: the review bot may open a later stage directly (web QA builds only).
@@ -1315,7 +1400,7 @@ func _has_blocking_top_overlay() -> bool:
 	var tree := get_tree()
 	if tree == null or tree.root == null:
 		return false
-	for ov_name in ["AdWatchOverlay", "GachaRevealOverlay", "VillageSideScrollOverlay", "StoryDialogueOverlay"]:
+	for ov_name in ["AdWatchOverlay", "AdMobLoadingOverlay", "DungeonBlessingOverlay", "GachaRevealOverlay", "VillageSideScrollOverlay", "StoryDialogueOverlay"]:
 		if tree.root.get_node_or_null(ov_name) != null:
 			return true
 	return false
@@ -1727,11 +1812,13 @@ func _apply_responsive_layout() -> void:
 		# R29 P0-1：以版面寬決定欄數——窄版面（<700px，含手機直向）一律單欄流式。
 		settings_toggle_grid.columns = 1 if viewport_size.x < 700.0 else 2
 	if volume_row != null and is_instance_valid(volume_row):
-		volume_row.visible = not (mobile and not portrait)
+		volume_row.visible = true
+		if side_content != null and volume_row.get_parent() == side_content:
+			side_content.move_child(volume_row, -1 if (mobile and not portrait) else 0)
 	if volume_label != null:
-		volume_label.visible = not (mobile and not portrait)
+		volume_label.visible = true
 	if volume_slider != null:
-		volume_slider.visible = not (mobile and not portrait)
+		volume_slider.visible = true
 	if achievements_grid != null and is_instance_valid(achievements_grid):
 		var grid_width: float = max(240.0, side_content.custom_minimum_size.x if side_content != null else panel_width - 56.0)
 		var columns: int = 4 if grid_width >= 430.0 else 3 if grid_width >= 310.0 else 2

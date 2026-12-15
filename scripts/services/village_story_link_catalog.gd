@@ -80,6 +80,46 @@ const STORY_SIDE_QUESTS: Array[Dictionary] = [
 		"tickets": 6,
 		"cores": 6,
 	},
+	{
+		"id": "sq_ch4_storm_beacon",
+		"npc_id": "npc_oracle",
+		"req_chapter": "ch4_storm_tower",
+		"title": "主線支線：雷雲星紋共鳴",
+		"desc": "通關主線第四章後，與祭司解讀雷暴高塔殘留星紋。",
+		"shards": 650,
+		"tickets": 4,
+		"cores": 4,
+	},
+	{
+		"id": "sq_ch6_veil_seal",
+		"npc_id": "npc_chief",
+		"req_chapter": "ch6_final_dawn",
+		"title": "主線支線：遠征新境啟程",
+		"desc": "通關第六章帷幕王庭後，向村長報備遠征新境路線。",
+		"shards": 900,
+		"tickets": 5,
+		"cores": 5,
+	},
+	{
+		"id": "sq_ch8_tide_relic",
+		"npc_id": "npc_merchant",
+		"req_chapter": "ch8_tide_ruin",
+		"title": "主線支線：珊潮遺都補給",
+		"desc": "通關第八章珊潮遺都後，將深潮秘寶交給補給商整備。",
+		"shards": 1100,
+		"tickets": 6,
+		"cores": 6,
+	},
+	{
+		"id": "sq_ch10_forge_crown",
+		"npc_id": "npc_blacksmith",
+		"req_chapter": "ch10_forge_heart",
+		"title": "主線支線：時輪神裝鑄造",
+		"desc": "通關終章時輪工坊後，與鐵匠完成全關卡制霸紀念鍛造。",
+		"shards": 1500,
+		"tickets": 10,
+		"cores": 8,
+	},
 ]
 
 static func current_reconstruction_tier(cleared_chapters: Array) -> Dictionary:
@@ -106,11 +146,20 @@ static func is_campfire_buff_unlocked(bid: String, cleared_chapters: Array) -> b
 	var req := str(b.get("req_chapter", ""))
 	return req == "" or cleared_chapters.has(req)
 
-static func side_quest_for_npc(npc_id: String) -> Dictionary:
+static func side_quest_for_npc(npc_id: String, claimed: Array = [], cleared: Array = []) -> Dictionary:
+	var fallback: Dictionary = {}
 	for sq in STORY_SIDE_QUESTS:
 		if str(sq.npc_id) == npc_id:
+			if fallback.is_empty():
+				fallback = sq.duplicate(true)
+			var sqid := str(sq.id)
+			var req := str(sq.get("req_chapter", ""))
+			if not claimed.has(sqid) and (req == "" or cleared.has(req)):
+				return sq.duplicate(true)
+	for sq in STORY_SIDE_QUESTS:
+		if str(sq.npc_id) == npc_id and not claimed.has(str(sq.id)):
 			return sq.duplicate(true)
-	return {}
+	return fallback
 
 static func side_quest_by_id(sqid: String) -> Dictionary:
 	for sq in STORY_SIDE_QUESTS:

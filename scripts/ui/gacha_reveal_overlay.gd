@@ -588,6 +588,12 @@ func _set_ray_spin(value: float) -> void:
 		_pet_rays.queue_redraw()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_on_action_pressed()
+
+
 ## 有逐格動畫的寵物照它自己的待機格數與速度換格（真格，不是整張圖晃動）。
 func _advance_pet_frames(delta: float) -> void:
 	if _pet_frames == null or not is_instance_valid(_pet_portrait) or not is_instance_valid(_pet_stage) or not _pet_stage.visible:

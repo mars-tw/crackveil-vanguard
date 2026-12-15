@@ -6,7 +6,7 @@ const BOSSES: Array[Dictionary] = [
 	{
 		"id": "wb_abyss_wyrm",
 		"name": "深淵蝕龍・卡爾薩斯",
-		"stage_id": "void",
+		"stage_id": "veil",
 		"tier": 1,
 		"desc": "限時 90 秒討伐戰：高壓裂隙龍群圍攻，依擊殺評級（C/B/A/S）發放殘響、契約券與鍛造核心。",
 		"base_shards": 95,

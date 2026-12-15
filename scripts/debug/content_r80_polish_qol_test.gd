@@ -22,7 +22,8 @@ func _run() -> void:
 
 	# 1. Story next_chapter_id helper & banner text
 	_check(STORY.next_chapter_id("ch1_moon_alert") == "ch2_bloom_mist", "Chapter 1 next_chapter_id resolves to ch2_bloom_mist")
-	_check(STORY.next_chapter_id("ch6_final_dawn") == "", "Final Chapter 6 has empty next_chapter_id")
+	_check(STORY.next_chapter_id("ch6_final_dawn") == "ch7_dunes_tomb", "Chapter 6 chains into Act 2 Chapter 7 (ch7_dunes_tomb)")
+	_check(STORY.next_chapter_id("ch10_forge_heart") == "", "Final Chapter 10 has empty next_chapter_id")
 
 	# 2. Story Dialogue Skip button jumps straight to choices
 	var ov: CanvasLayer = STORY_OVERLAY.present(self, STORY.chapter_by_id("ch1_moon_alert"), Callable())

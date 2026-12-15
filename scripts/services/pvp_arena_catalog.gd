@@ -56,7 +56,7 @@ static func match_opponents(player_power: int, player_rating: int) -> Array[Dict
 			"power": maxi(700, int(round(float(player_power) * 1.24))),
 			"rating": player_rating + 140,
 			"target_kills": 110,
-			"stage_id": "void",
+			"stage_id": "veil",
 			"win_rating": 52,
 			"win_shards": 420,
 			"win_tickets": 3,

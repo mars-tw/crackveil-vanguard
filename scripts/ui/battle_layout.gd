@@ -42,7 +42,7 @@ static func _regions_in(view: Vector2, phone: bool, top: float) -> Dictionary:
 			"mission": Rect2(100, top + 68, view.x - 110, 56),
 			"combo": Rect2(10, top + 132, minf(260, view.x - 100), 56),
 			"notice": Rect2(10, top + 190, view.x - 100, 72),
-			"minimap": Rect2(view.x - 80, top + 132, 68, 88)
+			"minimap": Rect2(view.x - 80, top + 140, 68, 88)
 		}
 	var status_width := 202.0 if view.x < 1000 else 250.0
 	var mission_x := status_width + 110.0

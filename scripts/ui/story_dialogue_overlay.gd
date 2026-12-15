@@ -215,6 +215,12 @@ func _on_next_pressed() -> void:
 	_line_index += 1
 	_render_line()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		queue_free()
+
+
 func _show_choices() -> void:
 	_next_btn.visible = false
 	if _skip_btn != null:

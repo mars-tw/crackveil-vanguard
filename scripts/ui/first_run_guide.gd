@@ -105,6 +105,16 @@ func coach_holds_pause() -> bool:
 	return coach_pausing and GameManager.system_pause_owners.has(COACH_PAUSE_OWNER)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if coach_root != null and coach_root.visible:
+			get_viewport().set_input_as_handled()
+			_finish_coach()
+		elif root != null and root.visible:
+			get_viewport().set_input_as_handled()
+			_dismiss_guide()
+
+
 func _exit_tree() -> void:
 	_release_coach_pause()
 

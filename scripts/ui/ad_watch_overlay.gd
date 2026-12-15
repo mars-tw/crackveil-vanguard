@@ -197,6 +197,8 @@ func _build_reward_preview(offer: Dictionary) -> String:
 			return "【每日免費限定召喚】\n免費抽取廣告限定頂級神裝池（5 抽必中 SSR+）！\n倒數完成後點擊下方綠色按鈕立即揭曉！"
 		"afk_double":
 			return "【離線巡邏雙倍領取】\n本次掛機巡邏收益全部翻倍（×2）！\n倒數完成後點擊下方綠色按鈕立即入袋！"
+		"boss_wheel_free_spin":
+			return "【首領幸運轉盤免費轉】\n免消耗鑰匙轉動一次首領轉盤，必得殘響、核心或契約券！\n倒數完成後點擊下方綠色按鈕立即揭曉！"
 		_:
 			return "倒數完成後點擊下方綠色按鈕即可領取獎勵；提前關閉將無法獲得獎勵。"
 

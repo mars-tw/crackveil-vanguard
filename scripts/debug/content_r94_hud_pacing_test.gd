@@ -316,10 +316,10 @@ func _landscape_menu() -> void:
 		await _frames(3)
 		var items: Array[Control] = []
 		var journal: Button = hud.battle_journal.button if is_instance_valid(hud.battle_journal) else null
-		for button in [journal, hud.hud_village_button, hud.hud_ad_button, hud.hud_gacha_button]:
-			if button != null and (button as Control).is_visible_in_tree():
-				items.append(button)
-		check(items.size() >= 3, "landscape %dx%d: the menu opens (%d buttons)" % [size.x, size.y, items.size()])
+		if journal != null and journal.is_visible_in_tree():
+			items.append(journal)
+		check(items.size() >= 1, "landscape %dx%d: the menu opens battle journal (%d buttons)" % [size.x, size.y, items.size()])
+		check(not hud.hud_village_button.is_visible_in_tree() and not hud.hud_gacha_button.is_visible_in_tree() and not hud.hud_ad_button.is_visible_in_tree(), "landscape %dx%d: purified HUD hides lobby shortcuts in combat" % [size.x, size.y])
 		var view := Rect2(Vector2.ZERO, Vector2(size))
 		var middle := Rect2(Vector2(size.x * 0.28, size.y * 0.22), Vector2(size.x * 0.40, size.y * 0.56))
 		var others: Array[Rect2] = []

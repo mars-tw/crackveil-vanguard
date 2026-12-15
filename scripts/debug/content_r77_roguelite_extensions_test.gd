@@ -48,10 +48,14 @@ func _run() -> void:
 	var rr: Dictionary = meta.reroll_wave_shop(false, rng)
 	_check(bool(rr.ok) and (rr.shelf as Array).has("shop_berserk_band"), "Locked shop item persists across reroll")
 
-	# 5. Slay the Spire 10-Floor Branching Board
+	# 5. Slay the Spire 10-Floor Branching Board (v2.0 Decision A3: requires real-run credits)
+	meta.spire_board_credits = 0
+	var blocked_adv: Dictionary = meta.advance_spire_board("left")
+	_check(not bool(blocked_adv.ok) and str(blocked_adv.get("reason", "")) != "", "Spire Board blocks zero-cost clicking without real-run credits")
+	meta.grant_spire_board_credit(10)
 	for _step in range(10):
 		var adv: Dictionary = meta.advance_spire_board("left" if _step < 9 else "boss")
-		_check(bool(adv.ok), "Spire Board floor %d advance succeeds" % (_step + 1))
+		_check(bool(adv.ok), "Spire Board floor %d advance succeeds with real-run credit" % (_step + 1))
 	_check(meta.spire_board_clears == 1 and meta.spire_board_floor == 1, "Clearing Floor 10 boss increments spire_board_clears and resets to Floor 1")
 
 	# 6. Async PvP Ghost Code export & parse round-trip

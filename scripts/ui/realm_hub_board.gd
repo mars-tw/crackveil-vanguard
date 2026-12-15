@@ -604,7 +604,7 @@ func _build_village_station(vprog: Dictionary) -> void:
 	v_sub.name = "VillageSubTabs"
 	v_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v_sub.add_theme_constant_override("separation", 6)
-	for entry in [["quests", "任務"], ["totem", "天賦"], ["expedition", "遠征"], ["rogue", "玩法"]]:
+	for entry in [["quests", "任務"], ["totem", "天賦"], ["expedition", "遠征"], ["rogue", "掛機轉盤"]]:
 		var sk := str(entry[0])
 		var sb := _tab_button(str(entry[1]), village_sub == sk)
 		sb.name = "VillageSub_" + sk
@@ -631,7 +631,19 @@ func _build_village_station(vprog: Dictionary) -> void:
 		var go_btn := _button("一鍵前往下一步", 40.0)
 		go_btn.name = "VillageNextStep"
 		go_btn.pressed.connect(func():
-			active_tab = str(obj.station)
+			var st_tab := str(obj.get("station", "portal"))
+			var st_sub := str(obj.get("sub", ""))
+			active_tab = st_tab
+			if st_sub != "":
+				match st_tab:
+					"village":
+						village_sub = st_sub
+					"portal":
+						portal_sub = st_sub
+					"altar":
+						altar_sub = st_sub
+					"honor":
+						honor_sub = st_sub
 			refresh())
 		gbox.add_child(go_btn)
 		# R94B：等級進度條移到按鈕下面，「一鍵前往下一步」往上提（橫拿也在第一屏）。
@@ -798,17 +810,21 @@ func _build_village_station(vprog: Dictionary) -> void:
 		gb.add_theme_constant_override("separation", 5)
 		god_card.add_child(gb)
 		var cur_gb := GOD_BLESSING.blessing_by_id(MetaProgress.active_god_blessing_id)
-		gb.add_child(_text("★ 雙門神明祝福抉擇（目前生效：%s）" % (str(cur_gb.name) if not cur_gb.is_empty() else "尚未選擇"), 13, Color("ffe38a")))
+		var god_rem := maxi(0, 1 - int(MetaProgress.daily_god_door_count))
+		gb.add_child(_text("★ 雙門神明祝福抉擇（目前生效：%s｜今日免費剩 %d 次）" % [str(cur_gb.name) if not cur_gb.is_empty() else "尚未選擇", god_rem], 13, Color("ffe38a")))
 		var door_row := HBoxContainer.new()
 		door_row.add_theme_constant_override("separation", 6)
 		for door in MetaProgress.get_god_door_choices():
 			var did := str(door.id)
 			var dbtn := _button("%s\n%s" % [str(door.name), str(door.desc)], 52.0)
 			dbtn.name = "GodDoor_" + did
+			dbtn.disabled = god_rem <= 0
 			dbtn.pressed.connect(func():
 				var r := MetaProgress.choose_god_door(did)
 				if bool(r.get("ok", false)):
 					last_action_note = "獲得神明祝福：【%s】！" % str(r.name)
+				elif str(r.get("reason", "")) != "":
+					last_action_note = str(r.reason)
 				refresh())
 			door_row.add_child(dbtn)
 		gb.add_child(door_row)
@@ -861,20 +877,24 @@ func _build_village_station(vprog: Dictionary) -> void:
 		var sbb := VBoxContainer.new()
 		sbb.add_theme_constant_override("separation", 5)
 		sb_card.add_child(sbb)
-		sbb.add_child(_text("★ 10 層分支遠征棋盤（第 %d／%d 層｜累計祝福 +%d%%｜通關 %d 次）" % [
-			MetaProgress.spire_board_floor, SPIRE_BOARD.MAX_FLOOR,
+		var sb_credits := int(MetaProgress.spire_board_credits)
+		sbb.add_child(_text("★ 10 層分支遠征棋盤（第 %d／%d 層｜推進令 %d｜累計 +%d%%｜通關 %d 次）" % [
+			MetaProgress.spire_board_floor, SPIRE_BOARD.MAX_FLOOR, sb_credits,
 			roundi(MetaProgress.spire_board_buff * 100.0), MetaProgress.spire_board_clears
 		], 13, Color("ffe38a")))
 		var br_row := HBoxContainer.new()
 		br_row.add_theme_constant_override("separation", 6)
 		for ch in SPIRE_BOARD.floor_choices(MetaProgress.spire_board_floor):
 			var br_key := str(ch.branch)
-			var ch_btn := _button("%s（殘響+%d・券+%d）" % [str(ch.label), int(ch.shards), int(ch.tickets)], 42.0)
+			var ch_btn := _button("%s（殘響+%d・券+%d）" % [str(ch.label), int(ch.shards), int(ch.tickets)] if sb_credits > 0 else "通關主線或地城取得推進令", 42.0)
 			ch_btn.name = "SpireBoardBtn_" + br_key
+			ch_btn.disabled = sb_credits <= 0
 			ch_btn.pressed.connect(func():
 				var r := MetaProgress.advance_spire_board(br_key)
 				if bool(r.get("ok", false)):
 					last_action_note = "棋盤推進：%s（殘響 +%d・券 +%d）" % [str(r.label), int(r.shards), int(r.tickets)]
+				elif str(r.get("reason", "")) != "":
+					last_action_note = str(r.reason)
 				refresh())
 			br_row.add_child(ch_btn)
 		sbb.add_child(br_row)
@@ -1000,13 +1020,80 @@ func _build_village_station(vprog: Dictionary) -> void:
 				refresh())
 			tlbox.add_child(b)
 		add_child(title_card)
+
+		# Resurrected Era-A Echo Upgrades (shards tracks) + Relic Sets UI + Hero Skins Wardrobe
+		var echo_card := _card(Color("8ae0b2"))
+		echo_card.name = "EchoUpgradesCard"
+		var ecbox := VBoxContainer.new()
+		ecbox.add_theme_constant_override("separation", 4)
+		echo_card.add_child(ecbox)
+		ecbox.add_child(_text("★ 殘響基礎強化（永久隊伍屬性）", 13, Color("ffe38a")))
+		for trk in MetaProgress.get_track_definitions():
+			var tk_id := str(trk.get("id", ""))
+			var tk_lv := MetaProgress.get_upgrade_level(tk_id)
+			var tk_max := int(trk.get("max_level", 1))
+			var tk_cost := MetaProgress.get_upgrade_cost(tk_id)
+			var tk_lbl := "%s Lv.%d/%d｜%s" % [str(trk.get("name", tk_id)), tk_lv, tk_max, "已滿級" if tk_lv >= tk_max else ("強化 %d 殘響" % tk_cost)]
+			var eub := _button(tk_lbl, 38.0)
+			eub.name = "EchoUp_" + tk_id
+			eub.disabled = tk_lv >= tk_max or MetaProgress.shards < tk_cost
+			eub.pressed.connect(func():
+				if MetaProgress.buy_upgrade(tk_id):
+					last_action_note = "殘響基礎強化：【%s】Lv.%d！" % [str(trk.get("name", "")), MetaProgress.get_upgrade_level(tk_id)]
+				refresh())
+			ecbox.add_child(eub)
+		add_child(echo_card)
+
+		var set_card := _card(Color("6fd4ff"))
+		set_card.name = "RelicSetsCard"
+		var stbox := VBoxContainer.new()
+		stbox.add_theme_constant_override("separation", 4)
+		set_card.add_child(stbox)
+		var active_sets := MetaProgress.get_active_relic_sets()
+		stbox.add_child(_text("★ 遺物套裝共鳴（已啟動 %d 組）" % active_sets.size(), 13, Color("ffe38a")))
+		for rs in RELIC_SETS.SETS:
+			var need_ids: Array = rs.get("members", [])
+			var eq_cnt := 0
+			for nid in need_ids:
+				if MetaProgress.relic_equipped.has(str(nid)):
+					eq_cnt += 1
+			var is_on := eq_cnt >= 2
+			var desc_txt := str(rs.get("desc3", "")) if eq_cnt >= 3 else str(rs.get("desc2", ""))
+			stbox.add_child(_text("%s 【%s】(%d/3)｜%s" % ["✓" if is_on else "・", str(rs.get("name", "")), eq_cnt, desc_txt], 12, Color("8ae0b2") if is_on else Color("b9d3e3")))
+		add_child(set_card)
+
+		var skin_card := _card(Color("ffcf5c"))
+		skin_card.name = "HeroSkinsCard"
+		var skbox := VBoxContainer.new()
+		skbox.add_theme_constant_override("separation", 4)
+		skin_card.add_child(skbox)
+		var cur_sk := MetaProgress.get_equipped_skin()
+		skbox.add_child(_text("★ 先鋒外觀塗裝（目前：%s｜實戰即時顯示光環）" % str(cur_sk.get("name", "原初藍焰")), 13, Color("ffe38a")))
+		for sk in SKINS.all_skins():
+			var skid := str(sk.id)
+			var owned: bool = MetaProgress.skins_owned.has(skid)
+			var eq: bool = str(MetaProgress.skin_equipped) == skid
+			var cost := int(sk.cost_shards)
+			var sk_lbl := "【%s】%s｜%s" % [str(sk.name), "已穿戴" if eq else ("穿戴" if owned else ("解鎖 %d 殘響" % cost)), str(sk.desc)]
+			var skb := _button(sk_lbl, 40.0)
+			skb.name = "SkinBtn_" + skid
+			skb.disabled = eq or (not owned and MetaProgress.shards < cost)
+			skb.pressed.connect(func():
+				var res := MetaProgress.unlock_or_equip_skin(skid)
+				if bool(res.get("ok", false)):
+					var act := str(res.get("action", "equipped"))
+					last_action_note = ("解鎖並穿戴外觀：【%s】" if act == "unlocked" else "已換上外觀：【%s】") % str(sk.name)
+				refresh())
+			skbox.add_child(skb)
+		add_child(skin_card)
 		return
 
 	if village_sub == "expedition":
-		# Abyss Expedition Squad Dispatch
+		# Abyss Expedition Squad Dispatch (Daily limited — no infinite click-farm)
 		var exp_power := ABYSS_EXPEDITION.compute_squad_power(MetaProgress)
 		var vlv := int(vprog.level)
-		add_child(_text("深淵遠征隊・派遣隨從賺抽卡資源（目前遠征戰力 %d｜已完成 %d 次）" % [exp_power, int(MetaProgress.expedition_clears)], 14, Color("5ec8ff")))
+		var exp_rem := maxi(0, 2 - int(MetaProgress.daily_abyss_dispatch_count))
+		add_child(_text("深淵遠征隊・每日派遣剩 %d／2 次（遠征戰力 %d｜累計 %d 次）" % [exp_rem, exp_power, int(MetaProgress.expedition_clears)], 14, Color("5ec8ff")))
 		for route in ABYSS_EXPEDITION.all_routes():
 			var rid := str(route.id)
 			var req_lv := int(route.req_level)
@@ -1019,13 +1106,15 @@ func _build_village_station(vprog: Dictionary) -> void:
 			ecard.add_child(ebox)
 			ebox.add_child(_text("%s（Lv.%d｜倍率 %.1f×｜殘響 +%d・券 +%d・核心 +%d）" % [str(route.name), req_lv, mult, int(round(float(route.shards) * mult)), int(route.tickets), int(route.reforge_cores)], 13, Color("ffe38a") if unlocked else Color("9cb6c9")))
 			ebox.add_child(_text(str(route.desc), 12, Color("b9d3e3")))
-			var ebtn := _button("立即派遣遠征（已完成 %d 次）" % int(MetaProgress.expedition_clears_by_id.get(rid, 0)) if unlocked else "冒險等級 Lv.%d 解鎖" % req_lv, 42.0)
+			var ebtn := _button(("派遣遠征（今日剩 %d 次）" % exp_rem if exp_rem > 0 else "今日派遣已滿") if unlocked else "冒險等級 Lv.%d 解鎖" % req_lv, 42.0)
 			ebtn.name = "Dispatch_" + rid
-			ebtn.disabled = not unlocked
+			ebtn.disabled = (not unlocked) or exp_rem <= 0
 			ebtn.pressed.connect(func():
 				var res := MetaProgress.dispatch_abyss_expedition(rid)
 				if bool(res.get("ok", false)):
 					last_action_note = "遠征凱旋（%.1f×）：殘響 +%d・券 +%d・核心 +%d" % [float(res.mult), int(res.shards), int(res.tickets), int(res.cores)]
+				elif str(res.get("reason", "")) != "":
+					last_action_note = str(res.reason)
 				refresh())
 			ebox.add_child(ebtn)
 			add_child(ecard)
@@ -1043,8 +1132,10 @@ func _build_village_station(vprog: Dictionary) -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	header.add_child(_text("村莊刷寶懸賞・第 %d 輪" % MetaProgress.bounty_cycle, 14, Color("9fe3ff")))
-	var refresh_btn := _button("刷新懸賞", 38.0)
+	var b_ref_rem := maxi(0, 1 - int(MetaProgress.daily_bounty_refresh_count))
+	var refresh_btn := _button("刷新懸賞" if b_ref_rem > 0 else "今日已刷新", 38.0)
 	refresh_btn.name = "RefreshBounties"
+	refresh_btn.disabled = b_ref_rem <= 0
 	refresh_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	refresh_btn.custom_minimum_size = Vector2(96.0, 38.0)
 	refresh_btn.pressed.connect(func():
@@ -1069,6 +1160,38 @@ func _build_village_station(vprog: Dictionary) -> void:
 			refresh())
 		box.add_child(claim)
 		add_child(card)
+
+	# Unified Era-A Archive inside Village Quests (Achievements + Tactical Medals + Biome Mastery + Village Side Quests)
+	var arch_card := _card(Color("ffcf5c"))
+	arch_card.name = "MasteryArchiveCard"
+	var arch_box := VBoxContainer.new()
+	arch_box.add_theme_constant_override("separation", 4)
+	arch_card.add_child(arch_box)
+	var medal_cnt := MetaProgress.get_tactical_medal_count() if MetaProgress.has_method("get_tactical_medal_count") else 0
+	var medal_pct := roundi((MetaProgress.get_tactical_damage_bonus() if MetaProgress.has_method("get_tactical_damage_bonus") else 0.0) * 100.0)
+	var exp_done := MetaProgress.expedition_claimed.size()
+	var ach_done := 0
+	var ach_total := 10
+	if AchievementProgress != null and AchievementProgress.has_method("get_all_definitions"):
+		var defs: Array = AchievementProgress.get_all_definitions()
+		ach_total = defs.size()
+		for d in defs:
+			if AchievementProgress.is_unlocked(str(d.get("id", ""))):
+				ach_done += 1
+	arch_box.add_child(_text("★ 戰術收藏・區域精通・成就總覽", 14, Color("ffe38a")))
+	arch_box.add_child(_text("戰術獎章：%d／30（永久傷害 +%d%%）｜區域精通：%d／22｜成就：%d／%d" % [medal_cnt, medal_pct, exp_done, ach_done, ach_total], 12, Color("d8eaf5")))
+	var npc_ready_cnt := 0
+	var sq_ready_cnt := 0
+	for sq in preload("res://scripts/services/village_story_link_catalog.gd").STORY_SIDE_QUESTS:
+		if MetaProgress.has_method("is_story_side_quest_ready") and MetaProgress.is_story_side_quest_ready(str(sq.id)):
+			sq_ready_cnt += 1
+	for npc in preload("res://scripts/services/village_npc_catalog.gd").all_npcs():
+		var nqid := str((npc.get("quest", {}) as Dictionary).get("id", ""))
+		if nqid != "" and MetaProgress.has_method("is_village_npc_quest_ready") and MetaProgress.is_village_npc_quest_ready(nqid):
+			npc_ready_cnt += 1
+	if npc_ready_cnt + sq_ready_cnt > 0:
+		arch_box.add_child(_text("村莊 NPC 與劇情支線待領：%d 項（可直接按上方「一鍵全領」或逛村莊對話領取）" % (npc_ready_cnt + sq_ready_cnt), 12, Color("8ae0b2")))
+	add_child(arch_card)
 
 func _locked_mode_card(card_name: String, title: String, mode_id: String, desc: String) -> PanelContainer:
 	var card := _card(Color("3f566b"))
@@ -1123,7 +1246,7 @@ func _build_portal_station(vlv: int) -> void:
 				s_img.visible = not _short_view()
 				s_img.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				stbox.add_child(s_img)
-		stbox.add_child(_text("★ 主線劇情戰役（已通關 %d／%d 章｜與主線關卡 1–6 同步解鎖）" % [MetaProgress.story_chapters_cleared.size(), STORY_CAMPAIGN.CHAPTERS.size()], 14, Color("ffe38a")))
+		stbox.add_child(_text("★ 主線劇情戰役（已通關 %d／%d 章｜與主線關卡 1–10 同步解鎖）" % [MetaProgress.story_chapters_cleared.size(), STORY_CAMPAIGN.CHAPTERS.size()], 14, Color("ffe38a")))
 		var st_bar := ProgressBar.new()
 		st_bar.name = "StoryProgressBar"
 		st_bar.min_value = 0.0
@@ -1228,11 +1351,23 @@ func _build_portal_station(vlv: int) -> void:
 				var drop_txt := "專屬掉落：%s（Lv.%d/%d）" % [str(ddef.get("name", "")), dlv, SPECIAL_DROP.MAX_LEVEL] if not ddef.is_empty() else ""
 				tbox.add_child(_text("%s（Lv.%d｜%s｜殘響 +%d・券 +%d）" % [str(tdef.name), req_lv, drop_txt, int(tdef.shards), int(tdef.tickets)], 13, Color("ffe38a") if t_ok else Color("9cb6c9")))
 				tbox.add_child(_text(str(tdef.desc), 12, Color("b9d3e3")))
+				var trow := HBoxContainer.new()
+				trow.add_theme_constant_override("separation", 6)
 				var tbtn := _button("挑戰 %s" % str(tdef.name) if t_ok else "冒險 Lv.%d 解鎖" % req_lv, 38.0)
 				tbtn.name = "Launch_" + tid
 				tbtn.disabled = not t_ok
 				tbtn.pressed.connect(func(): special_trial_launch_requested.emit(tid))
-				tbox.add_child(tbtn)
+				trow.add_child(tbtn)
+				if t_ok:
+					var cbtn := _button("契約高難", 38.0)
+					cbtn.name = "ContractTrial_" + tid
+					cbtn.custom_minimum_size.x = 96.0
+					cbtn.size_flags_horizontal = Control.SIZE_SHRINK_END
+					cbtn.pressed.connect(func():
+						if GameManager != null and GameManager.has_method("start_contract_trial_run"):
+							GameManager.start_contract_trial_run(tid))
+					trow.add_child(cbtn)
+				tbox.add_child(trow)
 				add_child(tcard)
 		else:
 			add_child(_locked_mode_card("LockedMode_special_trial", "四大秘境試煉（專屬秘寶掉落）", "special_trial", "挑戰專屬秘境掉落抽卡池拿不到的永久被動秘寶。"))
@@ -1277,7 +1412,7 @@ func _build_portal_station(vlv: int) -> void:
 		return
 
 	if portal_sub in ["tower", "boss"]:
-		var tower_ok := STAGE_CATALOG.is_mode_unlocked("tower", clears, MetaProgress.spire_best_floor > 0 or MetaProgress.world_boss_clears > 0 or VILLAGE.is_portal_unlocked("tower", vlv))
+		var tower_ok := STAGE_CATALOG.is_mode_unlocked("tower", clears, MetaProgress.spire_best_floor > 0 or MetaProgress.world_boss_clears > 0)
 		var next_floor := clampi(MetaProgress.spire_best_floor + 1, 1, SPIRE.MAX_FLOOR)
 		var fdef := SPIRE.floor_def(next_floor)
 		add_child(_banner("banner_tower", "emblem_tower", "無盡裂隙高塔（%d／%d 層）＆ 世界王討伐" % [MetaProgress.spire_best_floor, SPIRE.MAX_FLOOR], "%s，掉落大量鍛造核心！" % STAGE_CATALOG.mode_unlock_text("tower"), Color("5ec8ff")))
@@ -1310,7 +1445,11 @@ func _build_portal_station(vlv: int) -> void:
 		return
 
 	# portal_sub == "pvp"
-	_build_pvp_cards()
+	var pvp_ok := STAGE_CATALOG.is_mode_unlocked("pvp", clears, MetaProgress.pvp_wins > 0 or MetaProgress.pvp_losses > 0)
+	if not pvp_ok:
+		add_child(_locked_mode_card("LockedMode_pvp", "先鋒極限對決 PvP", "pvp", "60 秒實戰競速對決與戰力積分排行。"))
+	else:
+		_build_pvp_cards()
 
 func _build_altar_station() -> void:
 	# R91: Clean 2-pill switcher inside Altar: 抽卡召喚 (default! pull buttons right at top!) | 突破・裝備
@@ -1318,7 +1457,7 @@ func _build_altar_station() -> void:
 	a_sub.name = "AltarSubTabs"
 	a_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	a_sub.add_theme_constant_override("separation", 6)
-	for entry in [["pull", "★ 抽卡召喚"], ["upgrade", "突破・圖鑑裝備"]]:
+	for entry in [["pull", "★ 抽卡召喚"], ["upgrade", "突破・338全圖鑑"]]:
 		var ak := str(entry[0])
 		var ab := _tab_button(str(entry[1]), altar_sub == ak)
 		ab.name = "AltarSub_" + ak
@@ -1329,7 +1468,6 @@ func _build_altar_station() -> void:
 	add_child(a_sub)
 
 	if altar_sub == "upgrade":
-		_add_newbie_pack_card()
 		# Hero Breakthrough compact card
 		var bt_card := _card(Color("ffcf5c"))
 		var bbox := VBoxContainer.new()
@@ -1567,8 +1705,6 @@ func _build_altar_station() -> void:
 	ad_lim_box.add_child(ad_pull_row)
 	add_child(ad_banner_card)
 
-	# R94B：新手禮包與卡池說明橫幅排在主抽卡區下面，抽卡鈕在第一屏。
-	_add_newbie_pack_card()
 	add_child(_banner(
 		"banner_gacha",
 		"emblem_gacha",
@@ -1835,19 +1971,22 @@ func _build_honor_station() -> void:
 		add_child(scard)
 		return
 
-	# honor_sub == "rank": Guild Co-op Raid + PvP + Leaderboard
+	# honor_sub == "rank": Vanguard Co-op Raid (Real Combat Damage) + Leaderboard & Rank Rewards
 	var gcard := _card(Color("ffcf5c"))
 	gcard.name = "GuildRaidCard"
 	var gbox := VBoxContainer.new()
 	gbox.add_theme_constant_override("separation", 5)
 	gcard.add_child(gbox)
-	gbox.add_child(_text("公會協作討伐（累計總傷害 %d｜已出擊 %d 次）" % [MetaProgress.guild_raid_damage, MetaProgress.guild_raid_strikes], 14, Color("ffe38a")))
-	var strike_btn := _button("公會支援出擊（預計傷害 %d｜殘響 +140）" % GUILD_RAID.strike_damage(MetaProgress), 42.0)
+	var assist_rem := maxi(0, 1 - int(MetaProgress.daily_guild_strike_count))
+	gbox.add_child(_text("先鋒討伐里程碑（實戰累計總傷害 %d｜出擊 %d 次）" % [MetaProgress.guild_raid_damage, MetaProgress.guild_raid_strikes], 14, Color("ffe38a")))
+	gbox.add_child(_text("每場真實戰鬥傷害皆自動累計總傷；每日另享 1 次免費助戰。", 12, Color("b9d3e3")))
+	var strike_btn := _button(("每日免費助戰（傷害 +%d｜殘響 +140）" % GUILD_RAID.strike_damage(MetaProgress)) if assist_rem > 0 else "今日助戰已領（實戰持續累積傷害）", 42.0)
 	strike_btn.name = "GuildRaidStrike"
+	strike_btn.disabled = assist_rem <= 0
 	strike_btn.pressed.connect(func():
 		var res := MetaProgress.strike_guild_raid()
 		if bool(res.get("ok", false)):
-			last_action_note = "公會支援命中！造成 %d 傷害・殘響 +%d" % [int(res.damage), int(res.shards)]
+			last_action_note = "公會助戰命中！造成 %d 傷害・殘響 +%d" % [int(res.damage), int(res.shards)]
 		refresh())
 	gbox.add_child(strike_btn)
 	var gs_row := HBoxContainer.new()
@@ -1868,7 +2007,6 @@ func _build_honor_station() -> void:
 	gbox.add_child(gs_row)
 	add_child(gcard)
 
-	_build_pvp_cards()
 	var lb_card := _card(Color("6fd4ff"))
 	var lbox := VBoxContainer.new()
 	lbox.add_theme_constant_override("separation", 5)
@@ -1887,12 +2025,30 @@ func _build_honor_station() -> void:
 	for item in (board.entries as Array).slice(0, 8):
 		var is_p := bool(item.is_player)
 		lbox.add_child(_text("#%d　%s%s　—　%d" % [int(item.rank), str(item.name), "（你）" if is_p else "", int(item.score)], 12, Color("ffcf5c") if is_p else Color("d8eaf5")))
+	var total_rank := int(MetaProgress.get_leaderboard_data("total").player_rank)
+	var rw_row := HBoxContainer.new()
+	rw_row.add_theme_constant_override("separation", 4)
+	for rw in LEADERBOARD.RANK_REWARDS:
+		var rid := str(rw.id)
+		var claimed := MetaProgress.leaderboard_rewards_claimed.has(rid)
+		var ready := (not claimed) and total_rank <= int(rw.max_rank)
+		var rbtn := _button("已領" if claimed else ("前%d領%d券" % [int(rw.max_rank), int(rw.tickets)]), 38.0)
+		rbtn.name = "RankReward_" + rid
+		rbtn.disabled = not ready
+		rbtn.pressed.connect(func():
+			var res := MetaProgress.claim_leaderboard_reward(rid)
+			if bool(res.get("ok", false)):
+				last_action_note = "排行獎勵入袋：殘響 +%d・券 +%d" % [int(res.shards), int(res.tickets)]
+			refresh())
+		rw_row.add_child(rbtn)
+	lbox.add_child(rw_row)
 	add_child(lb_card)
 
 func _build_pvp_cards() -> void:
 	var power := MetaProgress.get_squad_combat_power()
 	var tier := PVP_ARENA.tier_for_rating(MetaProgress.pvp_rating)
-	add_child(_banner("banner_world_boss", "emblem_boss", "先鋒 PvP・%s（積分 %d｜戰力 %d）" % [str(tier.name), MetaProgress.pvp_rating, power], "勝 %d／敗 %d｜可即時對決或 60 秒實戰競速" % [MetaProgress.pvp_wins, MetaProgress.pvp_losses], Color(str(tier.color))))
+	var inst_rem := maxi(0, 3 - int(MetaProgress.daily_pvp_instant_count))
+	add_child(_banner("banner_world_boss", "emblem_boss", "先鋒 PvP・%s（積分 %d｜戰力 %d）" % [str(tier.name), MetaProgress.pvp_rating, power], "勝 %d／敗 %d｜即時對決今日剩 %d/3・60 秒實戰不限次" % [MetaProgress.pvp_wins, MetaProgress.pvp_losses, inst_rem], Color(str(tier.color))))
 	for opp in PVP_ARENA.match_opponents(power, MetaProgress.pvp_rating):
 		var oid := str(opp.id)
 		var card := _card(Color("ff8a65"))
@@ -1902,10 +2058,14 @@ func _build_pvp_cards() -> void:
 		box.add_child(_text("[%s] %s（戰力 %d｜目標 %d 擊殺）" % [str(opp.tag), str(opp.name), int(opp.power), int(opp.target_kills)], 13, Color("ffe38a")))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
-		var instant_btn := _button("即時對決", 36.0)
+		var instant_btn := _button(("即時對決(%d/3)" % inst_rem) if inst_rem > 0 else "今日已滿", 36.0)
+		instant_btn.disabled = inst_rem <= 0
 		instant_btn.pressed.connect(func():
 			var res := MetaProgress.run_pvp_instant_duel(oid)
-			last_action_note = "PvP %s！積分 %+d・殘響 +%d" % ["勝出" if bool(res.won) else "惜敗", int(res.rating_delta), int(res.shards)]
+			if bool(res.get("ok", false)):
+				last_action_note = "PvP %s！積分 %+d・殘響 +%d" % ["勝出" if bool(res.won) else "惜敗", int(res.rating_delta), int(res.shards)]
+			elif str(res.get("reason", "")) != "":
+				last_action_note = str(res.reason)
 			refresh())
 		var live_btn := _button("60秒實戰", 36.0)
 		live_btn.pressed.connect(func(): pvp_launch_requested.emit(oid))
@@ -2159,32 +2319,73 @@ func _build_stage_select() -> void:
 		if clears.has(str(st.get("id", ""))):
 			cleared_count += 1
 	var recommended_id := str(stage_status("", clears, stages).recommended_id)
-	add_child(_text("主線地圖・已通關 %d／%d（依序通關解鎖新關卡與玩法）" % [cleared_count, stages.size()], 14, Color("ffe38a")))
+	if not _short_view():
+		add_child(_text("主線地圖・已通關 %d／%d（依序通關解鎖新關卡與玩法）" % [cleared_count, stages.size()], 14, Color("ffe38a")))
 	if recommended_id != "":
 		var rec := STAGE_CATALOG.get_stage(recommended_id)
 		var rec_card := _card(Color("ffcf5c"))
 		rec_card.name = "RecommendedStageCard"
+		var short_v := _short_view()
 		var rbox := VBoxContainer.new()
-		rbox.add_theme_constant_override("separation", 6)
+		rbox.add_theme_constant_override("separation", 3 if short_v else 6)
 		rec_card.add_child(rbox)
 		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 10)
-		head.add_child(_stage_thumb(rec, STAGE_THUMB_SIZE * (1.25 if _tier_name != "desktop" else 1.0)))
+		head.add_theme_constant_override("separation", 8 if short_v else 10)
+		head.add_child(_stage_thumb(rec, STAGE_THUMB_SIZE * (0.72 if short_v else (1.25 if _tier_name != "desktop" else 1.0))))
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 2)
+		col.add_theme_constant_override("separation", 1 if short_v else 2)
 		col.add_child(_text("推薦出擊：第 %d 關 %s" % [int(rec.get("difficulty", 1)), str(rec.get("name", ""))], 15, Color("ffe38a")))
 		col.add_child(_text("守關：%s｜首通賞：%s" % [str(rec.get("boss_name", "")), STAGE_CATALOG.first_clear_summary_text(recommended_id)], 12, Color("d8eaf5")))
 		var rec_unlock := str(rec.get("unlock_feature_label", ""))
-		if rec_unlock != "":
+		if rec_unlock != "" and not short_v:
 			col.add_child(_text("通關解鎖：%s" % rec_unlock, 12, Color("8ae0b2")))
 		head.add_child(col)
 		rbox.add_child(head)
-		var go := _button("出擊「%s」" % str(rec.get("name", "")), 46.0)
+		var rec_btn_row := HBoxContainer.new()
+		rec_btn_row.add_theme_constant_override("separation", 6)
+		var rec_btn_h := 44.0 if short_v else 46.0
+		var go := _button("出擊「%s」" % str(rec.get("name", "")), rec_btn_h)
 		go.name = "RecommendedStartBtn"
 		go.pressed.connect(func(): stage_launch_requested.emit(recommended_id))
-		rbox.add_child(go)
+		rec_btn_row.add_child(go)
+		var rec_ch := STORY_CAMPAIGN.chapter_for_stage(recommended_id)
+		if not rec_ch.is_empty():
+			var story_go := _button("劇情對話出擊", rec_btn_h)
+			story_go.name = "RecommendedStoryBtn"
+			story_go.pressed.connect(func():
+				STORY_OVERLAY.present(get_tree(), rec_ch, func(_cid: String, buff: String):
+					if GameManager != null and GameManager.has_method("start_campaign_with_story_choice"):
+						GameManager.start_campaign_with_story_choice(recommended_id, buff)))
+			rec_btn_row.add_child(story_go)
+		rbox.add_child(rec_btn_row)
 		add_child(rec_card)
+	if cleared_count > 0:
+		var end_card := _card(Color("6fd4ff"))
+		end_card.name = "EndlessQuickCard"
+		var ebox := VBoxContainer.new()
+		ebox.add_theme_constant_override("separation", 5)
+		end_card.add_child(ebox)
+		ebox.add_child(_text("★ 無盡遠征直達（已解鎖 %d 張地圖｜每 3 波輪換 9 大地形機制）" % cleared_count, 13, Color("ffe38a")))
+		var erow := GridContainer.new()
+		erow.columns = 2 if _tier_name == "phone" else 3
+		erow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		erow.add_theme_constant_override("h_separation", 6)
+		erow.add_theme_constant_override("v_separation", 6)
+		for st in stages:
+			var esid := str(st.get("id", ""))
+			if clears.has(esid):
+				var eb := _button("無盡・%s" % str(st.get("name", esid)), 44.0)
+				eb.name = "EndlessMap_" + esid
+				eb.autowrap_mode = TextServer.AUTOWRAP_OFF
+				eb.clip_text = true
+				eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				eb.pressed.connect(func():
+					if GameManager != null and GameManager.has_method("start_endless_stage"):
+						GameManager.start_endless_stage(esid))
+				erow.add_child(eb)
+		ebox.add_child(erow)
+		add_child(end_card)
 	var list := VBoxContainer.new()
 	list.name = "StageSelectList"
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL

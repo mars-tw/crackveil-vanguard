@@ -356,20 +356,9 @@ func _check_gacha_card() -> void:
 	_check(board != null, "gacha page opens")
 	if board != null:
 		_check(board.find_child("ClaimNewbie100Pack", true, false) == null, "gacha page: no one-tap 100-pull button any more")
-		var card := board.find_child("LoginGiftCard", true, false)
-		_check(card != null, "gacha page: the login gift card takes its place")
-		var claim := board.find_child("LoginGiftCardClaimBtn", true, false) as Button
-		_check(claim != null and claim.text.contains("20"), "gacha page: the card offers day 1 (20 tickets)")
-		var before: int = meta.summon_tickets
-		if claim != null:
-			claim.pressed.emit()
-			await _frames(4)
-		_check(meta.summon_tickets == before + 20 and root.get_node_or_null("GachaRevealOverlay") != null, "gacha page: claiming from the card gives day 1 and plays the reveal")
-		await _close_reveal()
-		meta.login_gift_days = 7
-		board.call("refresh")
-		await _frames(3)
-		_check(board.find_child("LoginGiftCard", true, false) == null, "gacha page: the card is gone after 7 days")
+		_check(board.find_child("LoginGiftCard", true, false) == null, "gacha page: no duplicate LoginGiftCard (single source of truth in MainMenu LoginGiftBtn)")
+		var pull1 := board.find_child("GachaPull1", true, false) as Button
+		_check(pull1 != null and pull1.is_visible_in_tree(), "gacha page: clean GachaPull1 stays on top without duplicate cards")
 	MOBILE_TUNING.set_device_hints_override_for_tests()
 	MOBILE_TUNING.set_safe_area_override_for_tests()
 	menu.queue_free()

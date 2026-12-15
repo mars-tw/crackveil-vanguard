@@ -48,6 +48,7 @@ func _ready() -> void:
 	var stage_victory_callable := Callable(self, "_on_stage_victory_requested")
 	var contract_callable := Callable(contract_screen, "show_options")
 	var guide_replay_callable := Callable(self, "_on_guide_replay_requested")
+	var dungeon_blessing_callable := Callable(self, "_on_dungeon_floor_blessing_requested")
 	if not GameManager.level_up_requested.is_connected(level_up_callable):
 		GameManager.level_up_requested.connect(level_up_callable)
 	if not GameManager.game_over_requested.is_connected(game_over_callable):
@@ -60,6 +61,8 @@ func _ready() -> void:
 		GameManager.contract_requested.connect(contract_callable)
 	if GameManager.has_signal("guide_replay_requested") and not GameManager.guide_replay_requested.is_connected(guide_replay_callable):
 		GameManager.guide_replay_requested.connect(guide_replay_callable)
+	if GameManager.has_signal("dungeon_floor_blessing_requested") and not GameManager.dungeon_floor_blessing_requested.is_connected(dungeon_blessing_callable):
+		GameManager.dungeon_floor_blessing_requested.connect(dungeon_blessing_callable)
 
 	if level_up_screen.has_signal("upgrade_selected"):
 		level_up_screen.upgrade_selected.connect(Callable(GameManager, "apply_upgrade"))
@@ -75,7 +78,7 @@ func _ready() -> void:
 	if stage_victory_screen.has_signal("continue_requested"):
 		stage_victory_screen.continue_requested.connect(Callable(GameManager, "continue_after_stage_victory"))
 	if stage_victory_screen.has_signal("main_menu_requested"):
-		stage_victory_screen.main_menu_requested.connect(Callable(GameManager, "return_to_world_map"))
+		stage_victory_screen.main_menu_requested.connect(_on_main_menu_requested)
 	if contract_screen.has_signal("contract_selected"):
 		contract_screen.contract_selected.connect(Callable(GameManager, "apply_contract"))
 	if contract_screen.has_signal("seed_restart_requested"):
@@ -220,9 +223,12 @@ func _update_leader_light() -> void:
 
 func _on_restart_requested() -> void:
 	if not is_inside_tree(): return
-	if GameManager.active_starting_formal and (MetaProgress.starting_vouchers>0 or not GameManager.pending_starting_settlements.is_empty()):
+	if GameManager.active_starting_formal and not GameManager.pending_starting_settlements.is_empty():
 		GameManager.open_preparation_on_menu=true
 		_on_main_menu_requested()
+		return
+	if GameManager.special_mode != "":
+		GameManager.restart_current_run_mode()
 		return
 	if GameManager.active_starting_formal: GameManager.prepare_starting_build()
 	get_tree().paused = false
@@ -254,6 +260,18 @@ func _on_game_over_requested(summary: Dictionary) -> void:
 func _on_stage_victory_requested(summary: Dictionary) -> void:
 	_hide_modal_screens([stage_victory_screen])
 	stage_victory_screen.show_summary(summary)
+
+
+func _on_dungeon_floor_blessing_requested(floor_cleared: int, options: Array, reward: Dictionary) -> void:
+	var ov_script := preload("res://scripts/ui/dungeon_blessing_overlay.gd")
+	ov_script.present(get_tree(), floor_cleared, options, reward, func(blessing_id: String):
+		if GameManager.has_method("_release_system_pause"):
+			GameManager._release_system_pause("dungeon_blessing")
+		GameManager.advance_dungeon_floor(blessing_id)
+	, func():
+		if GameManager.has_method("_release_system_pause"):
+			GameManager._release_system_pause("dungeon_blessing")
+		GameManager.return_to_main_menu_route("realm", "portal", "dungeon"))
 
 
 func _attach_first_run_guide() -> void:

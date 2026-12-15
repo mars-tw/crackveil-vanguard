@@ -1,7 +1,7 @@
 extends RefCounted
 
 const MAX_FLOOR := 30
-const STAGE_CYCLE: Array[String] = ["moon", "ember", "void"]
+const STAGE_CYCLE: Array[String] = ["moon", "ember", "veil"]
 
 static func floor_def(floor_num: int) -> Dictionary:
 	var f := clampi(floor_num, 1, MAX_FLOOR)

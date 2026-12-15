@@ -1162,9 +1162,9 @@ func _build_pause_settings_page() -> void:
 	pause_tool_row = tool_row
 
 	pause_seed_button = Button.new()
-	pause_seed_button.text = "複製種子"
+	pause_seed_button.text = "本局情報"
 	pause_seed_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pause_seed_button.pressed.connect(_on_copy_seed_pressed)
+	pause_seed_button.pressed.connect(func(): _show_pause_tab("run"))
 	tool_row.add_child(pause_seed_button)
 
 	pause_guide_button = Button.new()
@@ -1236,39 +1236,19 @@ func _build_pause_village_page() -> void:
 	var board := preload("res://scripts/ui/realm_hub_board.gd").new()
 	board.name = "InGameVillageHub"
 	pause_village_board = board
-	board.stage_launch_requested.connect(func(sid: String):
-		GameManager.set_manual_pause(false)
-		GameManager.start_campaign_stage(sid))
-	board.dungeon_launch_requested.connect(func(floor_num: int):
-		GameManager.set_manual_pause(false)
-		GameManager.start_dungeon_run(floor_num))
-	board.bonus_launch_requested.connect(func():
-		GameManager.set_manual_pause(false)
-		GameManager.start_bonus_stage_run())
-	board.world_boss_launch_requested.connect(func(bid: String):
-		GameManager.set_manual_pause(false)
-		GameManager.start_world_boss_run(bid))
-	board.spire_launch_requested.connect(func(fnum: int):
-		GameManager.set_manual_pause(false)
-		GameManager.start_spire_run(fnum))
-	board.pvp_launch_requested.connect(func(oid: String):
-		GameManager.set_manual_pause(false)
-		GameManager.start_pvp_duel_run(oid))
-	board.daily_rift_launch_requested.connect(func(drid: String):
-		GameManager.set_manual_pause(false)
-		GameManager.start_daily_rift_run(drid))
-	board.special_trial_launch_requested.connect(func(tid: String):
-		GameManager.set_manual_pause(false)
-		GameManager.start_special_trial_run(tid))
-	board.elemental_stage_launch_requested.connect(func(eid: String):
-		GameManager.set_manual_pause(false)
-		GameManager.start_elemental_stage_run(eid))
-	board.boss_rush_launch_requested.connect(func(brid: String):
-		GameManager.set_manual_pause(false)
-		GameManager.start_boss_rush_run(brid))
-	board.story_chapter_launch_requested.connect(func(chid: String, buff: String):
-		GameManager.set_manual_pause(false)
-		GameManager.start_story_chapter_run(chid, buff))
+	var guard_mid_run := func(_arg1 = null, _arg2 = null):
+		GameManager.show_toast("請先結束或撤退本局再切換關卡")
+	board.stage_launch_requested.connect(guard_mid_run)
+	board.dungeon_launch_requested.connect(guard_mid_run)
+	board.bonus_launch_requested.connect(guard_mid_run)
+	board.world_boss_launch_requested.connect(guard_mid_run)
+	board.spire_launch_requested.connect(guard_mid_run)
+	board.pvp_launch_requested.connect(guard_mid_run)
+	board.daily_rift_launch_requested.connect(guard_mid_run)
+	board.special_trial_launch_requested.connect(guard_mid_run)
+	board.elemental_stage_launch_requested.connect(guard_mid_run)
+	board.boss_rush_launch_requested.connect(guard_mid_run)
+	board.story_chapter_launch_requested.connect(guard_mid_run)
 	# R93.4：暫停框重排時的通用觸控放大不套到村莊看板上。原本每次切進村莊頁，看板的字級和按鈕高度
 	# 都被放大（資訊列變兩行、站別分頁被縮到最小還放不下），要再點一次分頁讓看板重建才正常。
 	board.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES, true)
@@ -1889,9 +1869,9 @@ func _apply_responsive_layout() -> void:
 	if pause_settings_page != null:
 		pause_settings_page.add_theme_constant_override("separation", 4 if compact_pause_landscape else 10)
 	if pause_volume_label != null:
-		pause_volume_label.visible = not compact_pause_landscape
+		pause_volume_label.visible = true
 	if pause_volume_slider != null:
-		pause_volume_slider.visible = not compact_pause_landscape
+		pause_volume_slider.visible = true
 	if pause_force_joystick_check != null:
 		pause_force_joystick_check.visible = show_touch_controls and not compact_pause_landscape
 	if pause_high_contrast_check != null:
@@ -1901,10 +1881,27 @@ func _apply_responsive_layout() -> void:
 	if pause_ui_scale_slider != null:
 		pause_ui_scale_slider.visible = true
 	if pause_joystick_size_label != null:
-		pause_joystick_size_label.visible = show_touch_controls and not compact_pause_landscape
+		pause_joystick_size_label.visible = show_touch_controls
 	if pause_joystick_size_slider != null:
-		pause_joystick_size_slider.visible = show_touch_controls and not compact_pause_landscape
+		pause_joystick_size_slider.visible = show_touch_controls
+	if compact_pause_landscape and pause_settings_page != null:
+		if pause_settings_toggle_grid != null:
+			pause_settings_toggle_grid.add_theme_constant_override("h_separation", 8)
+			pause_settings_toggle_grid.add_theme_constant_override("v_separation", 4)
+	elif pause_settings_toggle_grid != null:
+		pause_settings_toggle_grid.add_theme_constant_override("h_separation", 12)
+		pause_settings_toggle_grid.add_theme_constant_override("v_separation", 8)
 	_settle_pause_layout(mobile, portrait)
+	if pause_settings_page != null:
+		if compact_pause_landscape:
+			for move_ctrl in [pause_volume_label, pause_volume_slider, pause_joystick_size_label, pause_joystick_size_slider]:
+				if move_ctrl != null and move_ctrl.get_parent() == pause_settings_page:
+					pause_settings_page.move_child(move_ctrl, -1)
+		else:
+			if pause_volume_label != null and pause_volume_label.get_parent() == pause_settings_page:
+				pause_settings_page.move_child(pause_volume_label, 0)
+			if pause_volume_slider != null and pause_volume_slider.get_parent() == pause_settings_page:
+				pause_settings_page.move_child(pause_volume_slider, 1)
 	_layout_quick_controls(viewport_size, mobile, portrait, margin, safe_top, touch_height, pause_width, show_touch_controls)
 	_layout_equipment_panel()
 	if toast_label != null:
@@ -2138,14 +2135,15 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 		battle_journal.collapsed = shortcuts_collapsed and not shortcut_menu_open
 	if shortcut_menu_button != null:
 		shortcut_menu_button.visible = shortcuts_collapsed and GameManager.game_running and not hidden_by_pause()
+	# Decision A1: Purify live combat HUD — remove mid-battle lobby jumps (Village/Gacha/Ad) to prevent run-aborting mistaps.
+	for lobby_btn in [hud_village_button, hud_ad_button, hud_gacha_button]:
+		if lobby_btn != null:
+			(lobby_btn as Button).visible = false
 	if shortcuts_collapsed:
-		# 手機橫拿：四顆收進「選單」鍵；打開時在選單鍵上方往上排（位置在 _refresh_active_ability_button 排）。
-		var all_buttons: Array[Button] = buttons.duplicate()
+		var all_buttons: Array[Button] = []
 		if journal_button != null:
-			all_buttons.push_front(journal_button)
-		# R94：展開的選單排在右側（小地圖下方、右下按鈕上方），不再蓋在戰場中間（截圖橫 027）；
-		# 一欄放不下就排兩欄。點戰場任何地方就收起來（_input）。
-		var spots := side_menu_spots(view, width, all_buttons.size())
+			all_buttons.append(journal_button)
+		var spots := side_menu_spots(view, width, maxi(1, all_buttons.size()))
 		var spot_index := 0
 		for button in all_buttons:
 			button.custom_minimum_size = Vector2(width, 44)
@@ -2157,7 +2155,6 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 				battle_journal.placement = Rect2(button.position, button.size)
 			if not button.has_meta("r93_2_closes_menu"):
 				button.set_meta("r93_2_closes_menu", true)
-				# 選了其中一項就把選單收起來
 				button.pressed.connect(func():
 					if shortcut_menu_open:
 						shortcut_menu_open = false
@@ -2165,23 +2162,11 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 		_update_hud_gacha_glow(0.0)
 		return
 	shortcut_menu_open = false
-	# R93.2：戰報鈕和捷徑都排在小地圖下方的右側直排（跟小地圖右緣對齊），讓開安全區，也不再寫死 170。
 	var journal_width := 68.0 if portrait else 104.0
 	var journal := Rect2(minimap.end.x - journal_width, minimap.end.y + 8.0, journal_width, 44.0)
 	if is_instance_valid(battle_journal):
 		battle_journal.placement = journal
 		battle_journal._layout()
-	var floor_y := MOBILE_TUNING.ability_button_position(view).y - 54.0 - 8.0
-	if not portrait and not phone:
-		# 平板橫拿：旋斬在右下，陣形鍵在左側；捷徑排到旋斬上方為止。
-		floor_y = MOBILE_TUNING.ability_button_position(view).y - 8.0
-	var y := journal.end.y + 6.0
-	for button in buttons:
-		button.custom_minimum_size = Vector2(width, 44)
-		button.size = Vector2(width, 44)
-		button.position = Vector2(journal.end.x - width, y)
-		button.visible = GameManager.game_running and y + 44.0 <= floor_y and not (pause_overlay != null and pause_overlay.visible)
-		y += 50.0
 	_update_hud_gacha_glow(0.0)
 
 
@@ -2246,9 +2231,9 @@ func _apply_phone_battle_layout(view: Vector2, phone: bool) -> void:
 	_apply_active_ability_glass_style(phone)
 	_layout_battle_shortcuts(view)
 	phone_equipment_button.visible = phone and GameManager.game_running
-	pause_auto_button.visible = phone
+	pause_auto_button.visible = true
 	if not phone:
-		summon_button.text = "技能／寵物召喚"
+		summon_button.text = "局內星紋召喚"
 		summon_button.remove_theme_stylebox_override("normal")
 		return
 	var insets := MOBILE_TUNING.safe_insets(view)
@@ -2296,7 +2281,7 @@ func _apply_phone_battle_layout(view: Vector2, phone: bool) -> void:
 			button.add_theme_stylebox_override(state,panel)
 	pause_auto_button.custom_minimum_size = Vector2(0,44)
 	pause_auto_button.add_theme_font_size_override("font_size",14)
-	summon_button.text = "召喚"
+	summon_button.text = "星紋"
 	toast_panel.offset_left = -110
 	toast_panel.offset_right = 110
 	toast_panel.offset_top = top + (196 if portrait else 138)
@@ -2535,10 +2520,22 @@ func _compact_pause_controls(mobile: bool) -> void:
 		# R93.2：最小寬度不超過暫停內容寬度，窄畫面不會把內容撐出框外。
 		var slider_width := minf(240.0, pause_content.custom_minimum_size.x) if pause_content != null and pause_content.custom_minimum_size.x > 0.0 else 240.0
 		pause_ui_scale_slider.custom_minimum_size = Vector2(slider_width, 44.0 if compact_landscape else 46.0 if mobile else 44.0)
+	if pause_volume_label != null:
+		pause_volume_label.add_theme_font_size_override("font_size", int(round(float(14 if compact_landscape else 18 if mobile else 15) * ui_multiplier)))
+	if pause_volume_slider != null:
+		var vslider_w := minf(240.0, pause_content.custom_minimum_size.x) if pause_content != null and pause_content.custom_minimum_size.x > 0.0 else 240.0
+		pause_volume_slider.custom_minimum_size = Vector2(vslider_w, 44.0 if compact_landscape else 46.0 if mobile else 44.0)
+	if pause_joystick_size_label != null:
+		pause_joystick_size_label.add_theme_font_size_override("font_size", int(round(float(14 if compact_landscape else 18 if mobile else 15) * ui_multiplier)))
+	if pause_joystick_size_slider != null:
+		var jslider_w := minf(240.0, pause_content.custom_minimum_size.x) if pause_content != null and pause_content.custom_minimum_size.x > 0.0 else 240.0
+		pause_joystick_size_slider.custom_minimum_size = Vector2(jslider_w, 44.0 if compact_landscape else 46.0 if mobile else 44.0)
 	if pause_seed_button != null:
-		pause_seed_button.add_theme_font_size_override("font_size", int(round(float(19 if mobile else 15) * ui_multiplier)))
+		pause_seed_button.add_theme_font_size_override("font_size", int(round(float(15 if compact_landscape else (19 if mobile else 15)) * ui_multiplier)))
+		pause_seed_button.custom_minimum_size.y = 44.0
 	if pause_guide_button != null:
-		pause_guide_button.add_theme_font_size_override("font_size", int(round(float(19 if mobile else 15) * ui_multiplier)))
+		pause_guide_button.add_theme_font_size_override("font_size", int(round(float(15 if compact_landscape else (19 if mobile else 15)) * ui_multiplier)))
+		pause_guide_button.custom_minimum_size.y = 44.0
 	# R93：R68 加的「村莊」分頁沒進這份清單，字級被通用放大到 30px 以上，整排分頁變高變寬，
 	# 直向時第四顆超出畫面、橫向時蓋住設定清單頂端。四顆分頁一律同字級、同高度。
 	for control in [pause_settings_tab_button, pause_achievements_tab_button, pause_run_tab_button, pause_village_tab_button]:
@@ -2773,7 +2770,7 @@ func _apply_accessibility_palette() -> void:
 func _make_achievement_badge(row: Dictionary) -> Button:
 	var unlocked := bool(row.get("unlocked", false))
 	var button := Button.new()
-	button.text = "%s\n%s" % ["✓" if unlocked else "□", str(row.get("name", ""))]
+	button.text = "%s\n%s" % ["✓" if unlocked else "鎖", str(row.get("name", ""))]
 	button.tooltip_text = str(row.get("description", ""))
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size = Vector2(98.0, 62.0)

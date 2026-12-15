@@ -32,7 +32,7 @@ const SWORDSMAN_FACE := Rect2(0.535, 0.30, 0.145, 0.23)
 const PANELS := [
 	{"label": "村莊", "button": "RealmHubButton", "primary": ["VillageNextStep"]},
 	{"label": "抽卡", "button": "QuickGachaBtn", "primary": ["GachaPull1", "GachaPull10"]},
-	{"label": "主線", "button": "QuickStoryBtn", "primary": ["StoryContinueBtn"]},
+	{"label": "冒險地圖", "button": "QuickStoryBtn", "primary": ["RecommendedStartBtn"]},
 	{"label": "天賦", "button": "QuickTalentBtn", "primary": ["UpgradeAllTalentsBtn"]},
 ]
 
@@ -187,6 +187,16 @@ func _open_panel(menu: Node, button_name: String) -> void:
 	if button != null:
 		button.pressed.emit()
 	await _frames(6)
+	# Decision A2: RealmHubButton opens the Living Side-Scroll Village first; 1-tap VillageQuickListBtn switches to RealmHubBoard.
+	if button_name == "RealmHubButton":
+		var live_v := root.get_node_or_null("VillageSideScrollOverlay")
+		_check(live_v != null, "RealmHubButton opens Living Side-Scroll Village (Decision A2)")
+		if live_v != null:
+			var qbtn := live_v.find_child("VillageQuickListBtn", true, false) as Button
+			_check(qbtn != null, "Living Village exposes VillageQuickListBtn")
+			if qbtn != null:
+				qbtn.pressed.emit()
+				await _frames(6)
 
 
 func _close_panel(menu: Node) -> void:

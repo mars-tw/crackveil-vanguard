@@ -138,13 +138,12 @@ func _check_battle(device: Dictionary) -> void:
 	var rotated := Vector2(view.size)
 	var collapsed := not bool(device.tablet) and rotated.x > rotated.y
 	if collapsed:
-		# 手機橫拿時捷徑收進「選單」鍵：選單鍵要回來，打開後四顆都在
+		# v2.0 Decision A1: purified battle HUD hides mid-combat lobby buttons; phone landscape keeps 選單 + 暫停 + 戰報.
 		_check(hud.shortcut_menu_button.is_visible_in_tree(), "%s: after rotating while paused, the 選單 button is back" % name)
 		hud.shortcut_menu_button.pressed.emit()
 		await _frames(3)
-	for pair in [["village", hud.hud_village_button], ["gacha", hud.hud_gacha_button], ["supply", hud.hud_ad_button], ["pause", hud.pause_button]]:
-		var button: Button = pair[1]
-		_check(button != null and button.is_visible_in_tree(), "%s: after rotating while paused, the %s shortcut is back" % [name, pair[0]])
+	_check(hud.pause_button != null and hud.pause_button.is_visible_in_tree(), "%s: after rotating while paused, the pause shortcut is back" % name)
+	_check(not hud.hud_village_button.is_visible_in_tree() and not hud.hud_gacha_button.is_visible_in_tree() and not hud.hud_ad_button.is_visible_in_tree(), "%s: purified battle HUD keeps lobby buttons hidden in combat (Decision A1)" % name)
 	if collapsed:
 		hud.shortcut_menu_button.pressed.emit()
 		await _frames(3)

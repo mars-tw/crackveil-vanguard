@@ -232,6 +232,11 @@ func _free_view(view: SubViewport) -> void:
 	_close_ad_overlays()
 	paused = false
 	gm.game_running = false
+	gm.open_menu_route_on_return.clear()
+	if current_scene != null and is_instance_valid(current_scene):
+		var cs := current_scene
+		current_scene = null
+		cs.queue_free()
 	view.queue_free()
 
 

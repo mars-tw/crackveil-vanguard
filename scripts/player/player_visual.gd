@@ -37,6 +37,7 @@ var silhouette_material: ShaderMaterial = null
 var marker_refresh_timer: float = 0.0
 var pending_heavy_hurt: bool = false
 var _equip_profile: Dictionary = {}
+var _skin_profile: Dictionary = {}
 var _equip_clock: float = 0.0
 var _blade_flash_timer: float = 0.0
 var _blade_flash_dir: Vector2 = Vector2.RIGHT
@@ -55,10 +56,27 @@ func _ready() -> void:
 func refresh_equipment_visuals() -> void:
 	var mp := get_node_or_null("/root/MetaProgress")
 	_equip_profile = EQUIP_VISUAL.resolve_from_meta(mp)
-	if aura != null and get_parent() != null and get_parent().get("is_leader") == true:
+	_skin_profile = mp.get_equipped_skin() if (mp != null and mp.has_method("get_equipped_skin")) else {}
+	var is_leader_node: bool = get_parent() != null and bool(get_parent().get("is_leader"))
+	var skin_id := str(_skin_profile.get("id", "skin_default"))
+	if is_leader_node and skin_id != "skin_default":
+		var tint_col := Color(str(_skin_profile.get("tint", "ffffff")))
+		if animated_sprite != null:
+			animated_sprite.self_modulate = tint_col
+		if sprite != null:
+			sprite.self_modulate = tint_col
+	elif is_leader_node:
+		if animated_sprite != null:
+			animated_sprite.self_modulate = Color.WHITE
+		if sprite != null:
+			sprite.self_modulate = Color.WHITE
+	if aura != null and is_leader_node:
 		if bool(_equip_profile.get("has_guard", false)) or bool(_equip_profile.get("has_core", false)):
 			var col: Color = _equip_profile.get("guard_color", _equip_profile.get("core_color", body_color))
 			aura.modulate = Color(col.r, col.g, col.b, 0.34)
+		elif skin_id != "skin_default":
+			var scol := Color(str(_skin_profile.get("aura", "4fd8ff")))
+			aura.modulate = Color(scol.r, scol.g, scol.b, 0.32)
 	queue_redraw()
 
 
@@ -93,6 +111,10 @@ func _draw() -> void:
 	var feet := Vector2(0.0, body_radius * 0.82)
 	if leader:
 		_draw_leader_equipment_rig(feet)
+		var skin_id := str(_skin_profile.get("id", "skin_default"))
+		if skin_id != "skin_default":
+			var scol := Color(str(_skin_profile.get("aura", "4fd8ff")))
+			draw_arc(feet, body_radius * 1.15, 0.0, TAU, 28, Color(scol.r, scol.g, scol.b, 0.55), 2.0, true)
 		draw_arc(feet, body_radius * 0.95, 0.1, TAU - 0.1, 24, marker, 1.6, true)
 		var arrow := facing_direction.normalized()
 		var tip := feet + arrow * (body_radius + 6.0)

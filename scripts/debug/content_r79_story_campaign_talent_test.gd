@@ -16,7 +16,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	_check(STORY.all_chapters().size() == 6, "6 Main Story chapters configured")
+	_check(STORY.all_chapters().size() == 10, "10 unified Main Story chapters configured (Ch.1-Ch.10)")
 	_check(TALENT.all_talents().size() == 9, "9 Vanguard Talent Tree nodes configured across 3 branches")
 
 	var meta := root.get_node("MetaProgress")

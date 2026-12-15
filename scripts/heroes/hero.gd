@@ -560,7 +560,16 @@ func _movement_multiplier() -> float:
 	var formation_speed := 1.0
 	if squad_manager != null and is_instance_valid(squad_manager) and squad_manager.has_method("get_formation_speed_multiplier"):
 		formation_speed = float(squad_manager.get_formation_speed_multiplier())
-	return (1.0 - clamp(movement_slow_strength, 0.0, 0.65)) * formation_speed
+	var meta_speed := 1.0
+	if MetaProgress != null and MetaProgress.has_method("get_move_speed_multiplier"):
+		meta_speed = clampf(float(MetaProgress.get_move_speed_multiplier()), 1.0, 1.35)
+	var mode_speed := 1.0
+	if GameManager != null:
+		if GameManager.special_mode == "bonus":
+			mode_speed = 1.20
+		elif GameManager.special_mode == "daily_rift" and GameManager.daily_rift_id == "rift_gale":
+			mode_speed = 1.25
+	return (1.0 - clamp(movement_slow_strength, 0.0, 0.65)) * formation_speed * meta_speed * mode_speed
 
 
 func get_facing_direction() -> Vector2:

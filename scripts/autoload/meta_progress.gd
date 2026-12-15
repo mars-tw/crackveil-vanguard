@@ -152,6 +152,12 @@ var ad_supply_today_ids: Array[String] = []
 var ad_watch_today_total: int = 0
 var ad_milestones_claimed_today: Array[int] = []
 var stage_first_clears_rewarded: Array[String] = []
+var daily_pvp_instant_count: int = 0
+var daily_abyss_dispatch_count: int = 0
+var daily_guild_strike_count: int = 0
+var daily_god_door_count: int = 0
+var daily_bounty_refresh_count: int = 0
+var spire_board_credits: int = 2
 var ad_summon_tokens: int = 0
 var ad_limited_pity_ssr: int = 0
 var elemental_clears: Dictionary = {}
@@ -476,6 +482,12 @@ func load_progress() -> void:
 		var fc_s := str(fc_v)
 		if fc_s != "" and not stage_first_clears_rewarded.has(fc_s):
 			stage_first_clears_rewarded.append(fc_s)
+	daily_pvp_instant_count = maxi(0, int(config.get_value("r100", "daily_pvp_instant_count", 0)))
+	daily_abyss_dispatch_count = maxi(0, int(config.get_value("r100", "daily_abyss_dispatch_count", 0)))
+	daily_guild_strike_count = maxi(0, int(config.get_value("r100", "daily_guild_strike_count", 0)))
+	daily_god_door_count = maxi(0, int(config.get_value("r100", "daily_god_door_count", 0)))
+	daily_bounty_refresh_count = maxi(0, int(config.get_value("r100", "daily_bounty_refresh_count", 0)))
+	spire_board_credits = maxi(0, int(config.get_value("r100", "spire_board_credits", 2)))
 	_sync_ad_daily_window()
 	gacha_followers_equipped.clear()
 	for fid in config.get_value("r60", "gacha_followers_equipped", []):
@@ -669,6 +681,12 @@ func save_progress() -> bool:
 	config.set_value("r100", "ad_watch_today_total", ad_watch_today_total)
 	config.set_value("r100", "ad_milestones_claimed_today", ad_milestones_claimed_today)
 	config.set_value("r100", "stage_first_clears_rewarded", stage_first_clears_rewarded)
+	config.set_value("r100", "daily_pvp_instant_count", daily_pvp_instant_count)
+	config.set_value("r100", "daily_abyss_dispatch_count", daily_abyss_dispatch_count)
+	config.set_value("r100", "daily_guild_strike_count", daily_guild_strike_count)
+	config.set_value("r100", "daily_god_door_count", daily_god_door_count)
+	config.set_value("r100", "daily_bounty_refresh_count", daily_bounty_refresh_count)
+	config.set_value("r100", "spire_board_credits", spire_board_credits)
 	config.set_value("r60", "gacha_followers_equipped", gacha_followers_equipped)
 	config.set_value("r60", "gacha_skills_equipped", gacha_skills_equipped)
 	config.set_value("r60", "gacha_gear_equipped", gacha_gear_equipped)
@@ -719,6 +737,10 @@ func award_run(summary: Dictionary) -> int:
 	var amount := calculate_run_shards(summary)
 	if amount <= 0:
 		return 0
+	var cb := get_active_campfire_buff_def()
+	var camp_shard := float(cb.get("shard_mult", 1.0)) if not cb.is_empty() else 1.0
+	if camp_shard > 1.0:
+		amount = int(round(float(amount) * camp_shard))
 	shards += amount
 	lifetime_shards += amount
 	if not save_progress():
@@ -902,9 +924,11 @@ func get_relic_bonuses() -> Dictionary:
 		if total.has(k):
 			total[k] = float(total[k]) + float(gold_b[k])
 	var recon := VILLAGE_STORY.current_reconstruction_tier(story_chapters_cleared)
-	for rk in ["damage", "max_hp", "crit_chance"]:
+	for rk in ["damage", "max_hp"]:
 		if total.has(rk):
 			total[rk] = float(total[rk]) + float(recon.get(rk, 0.0))
+	if float(recon.get("crit_chance", 0.0)) > 0.0 and total.has("crit"):
+		total["crit"] = float(total["crit"]) + float(recon.get("crit_chance", 0.0))
 	return total
 
 
@@ -925,7 +949,9 @@ func get_seal_speed_multiplier() -> float:
 
 
 func get_shard_bonus_multiplier() -> float:
-	return 1.0 + float(get_relic_bonuses().get("shard_bonus", 0.0))
+	var cb := get_active_campfire_buff_def()
+	var camp_mult := float(cb.get("shard_mult", 1.0)) if not cb.is_empty() else 1.0
+	return (1.0 + float(get_relic_bonuses().get("shard_bonus", 0.0))) * maxf(1.0, camp_mult)
 
 
 func award_tactical_medal(stage_id: String, medal_id: String) -> int:
@@ -1138,6 +1164,12 @@ func _reset_runtime_defaults() -> void:
 	ad_watch_today_total = 0
 	ad_milestones_claimed_today.clear()
 	stage_first_clears_rewarded.clear()
+	daily_pvp_instant_count = 0
+	daily_abyss_dispatch_count = 0
+	daily_guild_strike_count = 0
+	daily_god_door_count = 0
+	daily_bounty_refresh_count = 0
+	spire_board_credits = 2
 	ad_summon_tokens = 0
 	ad_limited_pity_ssr = 0
 	elemental_clears.clear()
@@ -1464,6 +1496,7 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 	for _i in range(count):
 		var is_abyss := pool_filter == "abyss"
 		var is_celestial := pool_filter == "celestial"
+		var pull_by_shards := (_i >= tickets_used) and shards_used > 0
 		var rarity := ""
 		if is_celestial:
 			if gen.randi_range(1, 100) <= ELEMENTAL_SSS.SSS_RATE_IN_SPECIAL_POOL:
@@ -1475,19 +1508,22 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 				rarity = "SSS"
 			else:
 				rarity = ABYSS_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
-		elif paid_by_shards:
+		elif pull_by_shards:
 			rarity = GACHA.roll_shard_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
 		else:
 			rarity = GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
 		if rarity == "SSS" or rarity == "SSR":
-			gacha_pity_ssr = 0
-			gacha_pity_sr = 0
+			if not pull_by_shards:
+				gacha_pity_ssr = 0
+				gacha_pity_sr = 0
 		elif rarity == "SR":
-			gacha_pity_sr = 0
-			gacha_pity_ssr += 1
+			if not pull_by_shards:
+				gacha_pity_sr = 0
+				gacha_pity_ssr += 1
 		else:
-			gacha_pity_sr += 1
-			gacha_pity_ssr += 1
+			if not pull_by_shards:
+				gacha_pity_sr += 1
+				gacha_pity_ssr += 1
 		var effective_filter := "relic" if (pool_filter == "all" and gacha_total_pulls == 0) else pool_filter
 		gacha_total_pulls += 1
 		var raw_pool: Array[Dictionary] = []
@@ -1955,14 +1991,19 @@ func get_god_door_choices() -> Array[Dictionary]:
 	return GOD_BLESSING.pick_two_doors(god_door_seed)
 
 
-func choose_god_door(blessing_id: String) -> Dictionary:
+func choose_god_door(blessing_id: String, from_dungeon: bool = false) -> Dictionary:
+	_sync_ad_daily_window()
 	var bdef := GOD_BLESSING.blessing_by_id(blessing_id)
 	if bdef.is_empty():
 		return {"ok": false}
+	if not from_dungeon and daily_god_door_count >= 1:
+		return {"ok": false, "reason": "今日神門祝福已領，請進入深淵地城取得更多賜福"}
 	active_god_blessing_id = blessing_id
 	god_door_seed += 1
-	var sr := int(bdef.get("instant_shards", 0))
-	var cr := int(bdef.get("instant_cores", 0))
+	if not from_dungeon:
+		daily_god_door_count += 1
+	var sr := int(bdef.get("instant_shards", 0)) if from_dungeon else 0
+	var cr := int(bdef.get("instant_cores", 0)) if from_dungeon else 0
 	shards += sr
 	lifetime_shards += sr
 	forge_cores += cr
@@ -2011,7 +2052,25 @@ func reroll_wave_shop(free_via_ad: bool = false, rng: RandomNumberGenerator = nu
 
 
 # --- R77 (#5): Slay the Spire 10-Floor Branching Board ---
+func grant_spire_board_credit(count: int = 1) -> void:
+	if count <= 0:
+		return
+	spire_board_credits = mini(30, spire_board_credits + count)
+	save_progress()
+	progress_changed.emit()
+
+
+func grant_boss_wheel_key(count: int = 1) -> void:
+	if count <= 0:
+		return
+	boss_wheel_keys = mini(99, boss_wheel_keys + count)
+	save_progress()
+	progress_changed.emit()
+
+
 func advance_spire_board(branch: String) -> Dictionary:
+	if spire_board_credits <= 0:
+		return {"ok": false, "reason": "需通關主線或深淵地城獲得推進令"}
 	var choices := SPIRE_BOARD.floor_choices(spire_board_floor)
 	var picked: Dictionary = {}
 	for c in choices:
@@ -2024,6 +2083,7 @@ func advance_spire_board(branch: String) -> Dictionary:
 	var tr := int(picked.tickets)
 	var cr := int(picked.cores)
 	var bf := float(picked.buff)
+	spire_board_credits -= 1
 	shards += sr
 	lifetime_shards += sr
 	summon_tickets += tr
@@ -2047,6 +2107,7 @@ func advance_spire_board(branch: String) -> Dictionary:
 		"cores": cr,
 		"next_floor": spire_board_floor,
 		"cleared_boss": cleared_boss,
+		"credits_left": spire_board_credits,
 	}
 
 
@@ -2083,8 +2144,6 @@ func record_story_chapter_clear(chapter_id: String, kills: int = 0) -> Dictionar
 		story_chapters_cleared.append(cid)
 	var linked_stage := STAGES.stage_id_for_chapter(cid)
 	if linked_stage != "":
-		if first_clear and not stage_first_clears_rewarded.has(linked_stage):
-			stage_first_clears_rewarded.append(linked_stage)
 		var gm := get_node_or_null("/root/GameManager")
 		if gm != null and gm.has_method("mark_stage_cleared_from_story"):
 			gm.mark_stage_cleared_from_story(cid)
@@ -2379,12 +2438,20 @@ func toggle_equip_relic(relic_id: String) -> bool:
 	if int(relic_levels.get(relic_id, 0)) <= 0:
 		return false
 	var cat := GACHA.category_of(relic_id)
+	if cat == "trash" or cat == "pet_junk":
+		return false
 	var target := _equip_array_for_category(cat)
 	var max_slots := GACHA.max_equipped_for(cat)
 	var before := target.duplicate()
 	if target.has(relic_id):
 		target.erase(relic_id)
 	else:
+		if cat == "gear":
+			var new_slot := str(GACHA.relic(relic_id).get("slot", ""))
+			if new_slot != "":
+				for existing_id in target.duplicate():
+					if str(GACHA.relic(str(existing_id)).get("slot", "")) == new_slot:
+						target.erase(existing_id)
 		if target.size() >= max_slots:
 			target.remove_at(0)
 		target.append(relic_id)
@@ -2456,7 +2523,12 @@ func claim_bounty(bounty_id: String) -> Dictionary:
 	return {"ok": true, "shards": sr, "tickets": tr}
 
 
-func refresh_bounties() -> bool:
+func refresh_bounties(via_ad: bool = false) -> bool:
+	_sync_ad_daily_window()
+	if not via_ad and daily_bounty_refresh_count >= 1:
+		return false
+	if not via_ad:
+		daily_bounty_refresh_count += 1
 	bounty_cycle += 1
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
@@ -2719,6 +2791,11 @@ func _sync_ad_daily_window() -> void:
 		ad_supply_today_ids.clear()
 		ad_watch_today_total = 0
 		ad_milestones_claimed_today.clear()
+		daily_pvp_instant_count = 0
+		daily_abyss_dispatch_count = 0
+		daily_guild_strike_count = 0
+		daily_god_door_count = 0
+		daily_bounty_refresh_count = 0
 
 
 func _campaign_clear_count() -> int:
@@ -3220,9 +3297,15 @@ func claim_leaderboard_reward(reward_id: String) -> Dictionary:
 
 
 func run_pvp_instant_duel(opp_id: String, rng: RandomNumberGenerator = null) -> Dictionary:
+	_sync_ad_daily_window()
+	if daily_pvp_instant_count >= 3:
+		return {"ok": false, "won": false, "reason": "今日對決次數已滿（請改打實戰試煉）"}
 	var power := get_squad_combat_power()
 	var opp := PVP_ARENA.opponent_by_id(opp_id, power, pvp_rating)
 	var res := PVP_ARENA.resolve_instant_duel(power, opp, rng)
+	daily_pvp_instant_count += 1
+	res["ok"] = true
+	res["remaining_today"] = maxi(0, 3 - daily_pvp_instant_count)
 	var won := bool(res.won)
 	var delta := int(res.rating_delta)
 	var sr := int(res.shards)
@@ -3304,7 +3387,7 @@ func claim_codex_milestone(milestone_id: String) -> Dictionary:
 	if mdef.is_empty() or codex_milestones_claimed.has(milestone_id):
 		return out
 	var ult := get_ultimate_codex_summary()
-	if int(ult.owned) < int(mdef.target):
+	if int(ult.get("milestone_owned", ult.owned)) < int(mdef.target):
 		return out
 	var sr := int(mdef.shards)
 	var tr := int(mdef.tickets)
@@ -3326,7 +3409,11 @@ func claim_codex_milestone(milestone_id: String) -> Dictionary:
 
 
 func dispatch_abyss_expedition(route_id: String) -> Dictionary:
+	_sync_ad_daily_window()
 	var out := {"ok": false, "shards": 0, "tickets": 0, "cores": 0, "mult": 1.0, "reason": ""}
+	if daily_abyss_dispatch_count >= 2:
+		out["reason"] = "今日派遣次數已用完（每日 2 次）"
+		return out
 	var rdef := ABYSS_EXPEDITION.route_by_id(route_id)
 	if rdef.is_empty():
 		out["reason"] = "無效路線"
@@ -3340,6 +3427,7 @@ func dispatch_abyss_expedition(route_id: String) -> Dictionary:
 	var sr := int(round(float(rdef.shards) * mult))
 	var tr := int(rdef.tickets)
 	var cr := int(rdef.reforge_cores)
+	daily_abyss_dispatch_count += 1
 	expedition_clears += 1
 	expedition_clears_by_id[route_id] = int(expedition_clears_by_id.get(route_id, 0)) + 1
 	shards += sr
@@ -3348,6 +3436,7 @@ func dispatch_abyss_expedition(route_id: String) -> Dictionary:
 	forge_cores += cr
 	season_xp += 45
 	if not save_progress():
+		daily_abyss_dispatch_count = maxi(0, daily_abyss_dispatch_count - 1)
 		expedition_clears -= 1
 		expedition_clears_by_id[route_id] = maxi(0, int(expedition_clears_by_id.get(route_id, 1)) - 1)
 		shards -= sr
@@ -3363,6 +3452,7 @@ func dispatch_abyss_expedition(route_id: String) -> Dictionary:
 	out["tickets"] = tr
 	out["cores"] = cr
 	out["mult"] = mult
+	out["remaining_today"] = maxi(0, 2 - daily_abyss_dispatch_count)
 	return out
 
 
@@ -3396,12 +3486,16 @@ func get_celestial_collection_summary() -> Dictionary:
 
 
 func get_ultimate_codex_summary() -> Dictionary:
-	var all_items := GACHA.all_200_codex_items()
+	var all_items := GACHA.all_338_codex_items()
 	var owned := 0
+	var milestone_owned := 0
 	for item in all_items:
-		if int(relic_levels.get(str(item.id), 0)) > 0:
+		var iid := str(item.id)
+		if int(relic_levels.get(iid, 0)) > 0:
 			owned += 1
-	return {"owned": owned, "total": all_items.size()}
+			if str(item.get("sub_category", "")) != "pet_junk" and str(item.get("category", "")) != "pet_junk":
+				milestone_owned += 1
+	return {"owned": owned, "milestone_owned": milestone_owned, "total": all_items.size()}
 
 
 func can_ascend() -> bool:
@@ -3439,9 +3533,24 @@ func perform_ascension() -> Dictionary:
 	return out
 
 
+func record_real_combat_raid_damage(raw_damage: int) -> int:
+	if raw_damage <= 0:
+		return 0
+	var contribution := clampi(int(round(float(raw_damage) * 0.25)), 150, 4500)
+	guild_raid_damage += contribution
+	guild_raid_strikes += 1
+	save_progress()
+	progress_changed.emit()
+	return contribution
+
+
 func strike_guild_raid() -> Dictionary:
+	_sync_ad_daily_window()
+	if daily_guild_strike_count >= 1:
+		return {"ok": false, "damage": 0, "total_damage": guild_raid_damage, "shards": 0, "reason": "今日助戰已領，請透過實戰累積討伐傷害"}
 	var dmg := GUILD_RAID.strike_damage(self)
 	var sr := 140
+	daily_guild_strike_count += 1
 	guild_raid_damage += dmg
 	guild_raid_strikes += 1
 	shards += sr
@@ -3493,15 +3602,23 @@ func has_better_loadout_upgrade() -> bool:
 			continue
 		var ex_bonus := 50 if bool(item.get("ad_exclusive", false)) else 0
 		var score := int(rank_map.get(str(item.rarity), 1)) * 100 + ex_bonus + lv * 10
-		buckets[cat].append({"id": iid, "score": score})
+		buckets[cat].append({"id": iid, "score": score, "slot": str(item.get("slot", ""))})
 	for cat in buckets.keys():
 		var arr: Array = buckets[cat]
 		arr.sort_custom(func(a, b): return int(a.score) > int(b.score))
 		var target := _equip_array_for_category(cat)
 		var cap := GACHA.max_equipped_for(cat)
 		var best_ids: Array[String] = []
-		for idx in range(mini(cap, arr.size())):
-			best_ids.append(str(arr[idx].id))
+		var used_slots: Array[String] = []
+		for row in arr:
+			if best_ids.size() >= cap:
+				break
+			var sl := str(row.get("slot", ""))
+			if cat == "gear" and sl != "":
+				if used_slots.has(sl):
+					continue
+				used_slots.append(sl)
+			best_ids.append(str(row.id))
 		if best_ids.size() != target.size():
 			return true
 		for bid in best_ids:
@@ -3523,15 +3640,23 @@ func auto_equip_best_loadout() -> Dictionary:
 			continue
 		var ex_bonus := 50 if bool(item.get("ad_exclusive", false)) else 0
 		var score := int(rank_map.get(str(item.rarity), 1)) * 100 + ex_bonus + lv * 10
-		buckets[cat].append({"id": iid, "score": score})
+		buckets[cat].append({"id": iid, "score": score, "slot": str(item.get("slot", ""))})
 	for cat in buckets.keys():
 		var arr: Array = buckets[cat]
 		arr.sort_custom(func(a, b): return int(a.score) > int(b.score))
 		var target := _equip_array_for_category(cat)
 		target.clear()
 		var cap := GACHA.max_equipped_for(cat)
-		for idx in range(mini(cap, arr.size())):
-			target.append(str(arr[idx].id))
+		var used_slots: Array[String] = []
+		for row in arr:
+			if target.size() >= cap:
+				break
+			var sl := str(row.get("slot", ""))
+			if cat == "gear" and sl != "":
+				if used_slots.has(sl):
+					continue
+				used_slots.append(sl)
+			target.append(str(row.id))
 	save_progress()
 	progress_changed.emit()
 	return {
@@ -3569,7 +3694,7 @@ func get_village_badges() -> Dictionary:
 	all_ms.append_array(CELESTIAL_GACHA.extra_codex_milestones())
 	for m in all_ms:
 		var mid := str(m.id)
-		if not codex_milestones_claimed.has(mid) and int(ult.owned) >= int(m.target):
+		if not codex_milestones_claimed.has(mid) and int(ult.get("milestone_owned", ult.owned)) >= int(m.target):
 			a_cnt += 1
 	if can_breakthrough():
 		a_cnt += 1

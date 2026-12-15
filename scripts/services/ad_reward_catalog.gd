@@ -30,6 +30,7 @@ const CHANNEL_ORDER: Array[String] = [
 	"gacha_limited",
 	"afk_2x",
 	"supply_box",
+	"boss_wheel",
 ]
 
 const CHANNEL_LABELS := {

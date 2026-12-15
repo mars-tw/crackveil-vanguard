@@ -120,17 +120,26 @@ func _ready() -> void:
 	_wallet_panel.add_child(_wallet_lbl)
 	_root_ctrl.add_child(_wallet_panel)
 
+	var quick_list_btn := Button.new()
+	quick_list_btn.name = "VillageQuickListBtn"
+	quick_list_btn.text = "快速清單"
+	quick_list_btn.custom_minimum_size = Vector2(82.0, TOP_BUTTON_H)
+	quick_list_btn.pressed.connect(func():
+		queue_free()
+		feature_requested.emit("quick_list"))
+	_top_buttons.add_child(quick_list_btn)
+
 	var campfire_btn := Button.new()
 	campfire_btn.name = "VillageCampfireBtn"
 	campfire_btn.text = "營火祝福"
-	campfire_btn.custom_minimum_size = Vector2(96.0, TOP_BUTTON_H)
+	campfire_btn.custom_minimum_size = Vector2(84.0, TOP_BUTTON_H)
 	campfire_btn.pressed.connect(_open_campfire_panel)
 	_top_buttons.add_child(campfire_btn)
 
 	_exit_btn = Button.new()
 	_exit_btn.name = "VillageExitBtn"
 	_exit_btn.text = "返回"
-	_exit_btn.custom_minimum_size = Vector2(88.0, TOP_BUTTON_H)
+	_exit_btn.custom_minimum_size = Vector2(70.0, TOP_BUTTON_H)
 	_exit_btn.pressed.connect(queue_free)
 	_top_buttons.add_child(_exit_btn)
 
@@ -390,7 +399,7 @@ func _refresh_wallet() -> void:
 		var tier := VILLAGE_STORY.current_reconstruction_tier(mp.story_chapters_cleared)
 		var cb: Dictionary = mp.get_active_campfire_buff_def() if mp.has_method("get_active_campfire_buff_def") else {}
 		var buff_txt := "｜祝福:%s" % str(cb.get("name", "")) if not cb.is_empty() else ""
-		_wallet_lbl.text = "Lv.%d %s（主線 %d/6）｜殘響 %d｜券 %d%s" % [int(tier.level), str(tier.name), mp.story_chapters_cleared.size(), int(mp.shards), int(mp.summon_tickets), buff_txt]
+		_wallet_lbl.text = "Lv.%d %s（主線 %d/10）｜殘響 %d｜券 %d%s" % [int(tier.level), str(tier.name), mp.story_chapters_cleared.size(), int(mp.shards), int(mp.summon_tickets), buff_txt]
 		# R93：直向時資源列在第二行，字數變了高度也會變，重新排一次頂部。
 		_apply_layout()
 
@@ -482,7 +491,8 @@ func _on_world_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	anim_time += delta
 	var dir := 0.0
-	if not _dlg_panel.visible:
+	var modal_open := _dlg_panel.visible or (_campfire_panel != null and _campfire_panel.visible)
+	if not modal_open:
 		if move_left_held or Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 			dir -= 1.0
 			target_walk_x = -1.0
@@ -558,8 +568,9 @@ func open_npc_dialogue(npc_id: String) -> void:
 	_dlg_claim_btn.visible = not claimed
 	_dlg_claim_btn.disabled = not ready
 	_dlg_claim_btn.text = "✓ 完成任務・領取獎勵" if ready else "任務進行中（達成後可領）"
-	# R87: Story-Linked Side Quest per NPC
-	var sq := VILLAGE_STORY.side_quest_for_npc(active_npc_id)
+	# R87: Story-Linked Side Quest per NPC (supports multiple chapters per NPC)
+	var sq_claimed_arr: Array = mp.story_side_quests_claimed if mp != null else []
+	var sq := VILLAGE_STORY.side_quest_for_npc(active_npc_id, sq_claimed_arr, cleared_ch)
 	if is_instance_valid(_dlg_side_quest_btn):
 		if sq.is_empty():
 			_dlg_side_quest_btn.visible = false
@@ -578,10 +589,12 @@ func open_npc_dialogue(npc_id: String) -> void:
 
 
 func _on_claim_story_side_quest() -> void:
-	var sq := VILLAGE_STORY.side_quest_for_npc(active_npc_id)
+	var mp := get_node_or_null("/root/MetaProgress")
+	var sq_claimed_arr: Array = mp.story_side_quests_claimed if mp != null else []
+	var cleared_ch: Array = mp.story_chapters_cleared if mp != null else []
+	var sq := VILLAGE_STORY.side_quest_for_npc(active_npc_id, sq_claimed_arr, cleared_ch)
 	if sq.is_empty():
 		return
-	var mp := get_node_or_null("/root/MetaProgress")
 	if mp != null and mp.has_method("claim_story_side_quest"):
 		mp.claim_story_side_quest(str(sq.id))
 	open_npc_dialogue(active_npc_id)
@@ -617,6 +630,29 @@ func _draw_world() -> void:
 	_world_canvas.draw_rect(Rect2(Vector2(0.0, sz.y - 108.0), Vector2(sz.x, 108.0)), Color(0.03, 0.05, 0.10, 0.72))
 
 	var mp := get_node_or_null("/root/MetaProgress")
+	var cleared_ch: Array = mp.story_chapters_cleared if mp != null else []
+	var recon := VILLAGE_STORY.current_reconstruction_tier(cleared_ch)
+	var recon_lv := int(recon.get("level", 1))
+	# Living Village Reconstruction ambiance & strolling allied heroes
+	if recon_lv >= 2:
+		var lantern_glow := 0.14 + float(recon_lv - 2) * 0.06 + sin(anim_time * 3.0) * 0.03
+		for lx in [340.0, 740.0, 1140.0, 1540.0]:
+			var sx: float = float(lx) - camera_x
+			if sx > -120.0 and sx < sz.x + 120.0:
+				_world_canvas.draw_circle(Vector2(sx, ground_y - 96.0), 48.0, Color(1.0, 0.78, 0.36, lantern_glow))
+	var ally_pool: Array[String] = ["hero_blade_dancer", "hero_rail_lancer", "hero_prism_mage", "hero_frost_warden"]
+	var ally_count := clampi(1 + cleared_ch.size() / 2, 1, ally_pool.size())
+	for ai in range(ally_count):
+		var home_x := 460.0 + float(ai) * 340.0
+		var patrol_x := home_x + sin(anim_time * (0.45 + float(ai) * 0.12) + float(ai) * 1.7) * 58.0
+		var ax := patrol_x - camera_x
+		if ax < -100.0 or ax > sz.x + 100.0:
+			continue
+		_world_canvas.draw_circle(Vector2(ax, ground_y + 1.0), 16.0, Color(0.0, 0.0, 0.0, 0.35))
+		var atex := _get_anim_frame(ally_pool[ai], &"walk", anim_time * 0.8 + float(ai))
+		if atex != null:
+			_world_canvas.draw_texture_rect(atex, Rect2(Vector2(ax - 36.0, ground_y - 72.0 + 8.0), Vector2(72.0, 72.0)), false)
+
 	# 2. Interactive Painted Animated NPCs (TrueAnimationLibrary frame-by-frame sprites!)
 	for npc in NPC_CATALOG.all_npcs():
 		var nx := float(npc.x) - camera_x
@@ -636,15 +672,22 @@ func _draw_world() -> void:
 			var sprite_w := 92.0
 			var sprite_h := 92.0
 			_world_canvas.draw_texture_rect(ntex, Rect2(Vector2(nx - sprite_w * 0.5, ground_y - sprite_h + 10.0), Vector2(sprite_w, sprite_h)), false)
-		# Floating Quest Marker (! if ready, ? if in-progress)
+		# Floating Quest Marker (! if base OR story side-quest ready, ? if base in-progress)
 		var q: Dictionary = npc.get("quest", {})
 		var qid := str(q.get("id", ""))
 		var claimed: bool = mp != null and mp.village_npc_quests_claimed.has(qid)
 		var ready: bool = mp != null and mp.has_method("is_village_npc_quest_ready") and bool(mp.is_village_npc_quest_ready(qid))
-		if not claimed:
+		var sq_ready := false
+		if mp != null and mp.has_method("is_story_side_quest_ready"):
+			for sq_item in VILLAGE_STORY.STORY_SIDE_QUESTS:
+				if str(sq_item.npc_id) == nid and bool(mp.is_story_side_quest_ready(str(sq_item.id))):
+					sq_ready = true
+					break
+		if (not claimed) or sq_ready:
+			var any_ready := ready or sq_ready
 			var bob := sin(anim_time * 4.5) * 4.0
-			var badge_col := Color("ffcf5c") if ready else Color("6fd4ff")
-			var mark := "!" if ready else "?"
+			var badge_col := Color("ffcf5c") if any_ready else Color("6fd4ff")
+			var mark := "!" if any_ready else "?"
 			_world_canvas.draw_circle(Vector2(nx, ground_y - 98.0 + bob), 13.0, badge_col)
 			_world_canvas.draw_string(FONT, Vector2(nx - 4.0, ground_y - 93.0 + bob), mark, HORIZONTAL_ALIGNMENT_CENTER, -1, 15, Color(0.05, 0.08, 0.14))
 		# Readable Nameplate pill

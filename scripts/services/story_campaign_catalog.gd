@@ -25,8 +25,8 @@ const CHAPTERS: Array[Dictionary] = [
 	{
 		"id": "ch2_bloom_mist",
 		"index": 2,
-		"name": "第二章・花海迷霧",
-		"stage_id": "bloom",
+		"name": "第二章・翠晶花園",
+		"stage_id": "garden",
 		"target_kills": 35,
 		"enemy_hp_mult": 1.18,
 		"shards": 400,
@@ -34,17 +34,17 @@ const CHAPTERS: Array[Dictionary] = [
 		"cores": 3,
 		"ad_tokens": 0,
 		"lines": [
-			{"speaker": "裂隙牧者", "text": "昔日寧靜的花海已被暗影迷霧籠罩，敵軍正源源不絕集結。"},
-			{"speaker": "先鋒隊長", "text": "淨化這片花海，找出操控裂隙的真正幕後黑手！"},
+			{"speaker": "裂隙牧者", "text": "昔日寧靜的花園已被暗影迷霧籠罩，荊棘狼群正源源不絕集結。"},
+			{"speaker": "先鋒隊長", "text": "散開站位閃過纏藤，淨化這片花園並追查幕後黑手！"},
 		],
 		"choice_a": {"label": "劍氣破霧（本局傷害 +15%）", "buff": "dmg"},
-		"choice_b": {"label": "聖光護陣（本局生命 +25%）", "buff": "hp"},
+		"choice_b": {"label": "聖光護陣（生命 +25%・封隙 +20%）", "buff": "hp"},
 	},
 	{
 		"id": "ch3_forge_oath",
 		"index": 3,
-		"name": "第三章・熔岩誓約",
-		"stage_id": "forge",
+		"name": "第三章・緋星熔庭",
+		"stage_id": "ember",
 		"target_kills": 45,
 		"enemy_hp_mult": 1.35,
 		"shards": 550,
@@ -56,7 +56,7 @@ const CHAPTERS: Array[Dictionary] = [
 			{"speaker": "先鋒隊長", "text": "衝破烈焰敵潮，守住先鋒的鋼鐵誓約！"},
 		],
 		"choice_a": {"label": "烈焰斬擊（本局傷害 +15%）", "buff": "dmg"},
-		"choice_b": {"label": "重甲推進（本局生命 +25%）", "buff": "hp"},
+		"choice_b": {"label": "重甲推進（生命 +25%・封隙 +20%）", "buff": "hp"},
 	},
 	{
 		"id": "ch4_storm_tower",
@@ -97,8 +97,8 @@ const CHAPTERS: Array[Dictionary] = [
 	{
 		"id": "ch6_final_dawn",
 		"index": 6,
-		"name": "第六章・破曉決戰",
-		"stage_id": "moon",
+		"name": "第六章・帷幕王庭",
+		"stage_id": "veil",
 		"target_kills": 80,
 		"enemy_hp_mult": 2.0,
 		"shards": 1500,
@@ -106,13 +106,91 @@ const CHAPTERS: Array[Dictionary] = [
 		"cores": 10,
 		"ad_tokens": 2,
 		"lines": [
-			{"speaker": "先鋒隊長", "text": "終極裂隙已全面展開，這是守護世界最後的決戰！"},
-			{"speaker": "回聲歌者", "text": "全隊戰力已達巔峰，讓我們一起迎來真正的破曉！"},
+			{"speaker": "先鋒隊長", "text": "帷幕王庭就在眼前，擊倒帷幕君主就能打開遠征新境！"},
+			{"speaker": "回聲歌者", "text": "小心暗槍鎖定隊員，全隊戰力已就緒，迎來真正的破曉！"},
 		],
 		"choice_a": {"label": "終極猛攻（本局傷害 +15%）", "buff": "dmg"},
-		"choice_b": {"label": "不滅聖盾（本局生命 +25%）", "buff": "hp"},
+		"choice_b": {"label": "不滅聖盾（生命 +25%・封隙 +20%）", "buff": "hp"},
+	},
+	{
+		"id": "ch7_dunes_tomb",
+		"index": 7,
+		"name": "第七章・曜砂王陵",
+		"stage_id": "dunes",
+		"target_kills": 85,
+		"enemy_hp_mult": 2.2,
+		"shards": 900,
+		"tickets": 6,
+		"cores": 5,
+		"ad_tokens": 0,
+		"lines": [
+			{"speaker": "星穹狙擊手", "text": "跨過帷幕後是曜砂王陵，甲蟲與砂影伏兵正從四周逼近！"},
+			{"speaker": "先鋒隊長", "text": "依序踩亮王陵雙印，正面擊破曜砂巨甲！"},
+		],
+		"choice_a": {"label": "破甲突襲（本局傷害 +15%）", "buff": "dmg"},
+		"choice_b": {"label": "砂幕護陣（生命 +25%・封隙 +20%）", "buff": "hp"},
+	},
+	{
+		"id": "ch8_tide_ruin",
+		"index": 8,
+		"name": "第八章・珊潮遺都",
+		"stage_id": "tide",
+		"target_kills": 90,
+		"enemy_hp_mult": 2.4,
+		"shards": 1100,
+		"tickets": 8,
+		"cores": 6,
+		"ad_tokens": 0,
+		"lines": [
+			{"speaker": "回聲歌者", "text": "深潮歌后與珊瑚巨衛佔領了遺都，潮紋海浪會考驗我們的陣形！"},
+			{"speaker": "先鋒隊長", "text": "看清潮紋即時換陣，突破珊潮遺都的封鎖！"},
+		],
+		"choice_a": {"label": "破浪強攻（本局傷害 +15%）", "buff": "dmg"},
+		"choice_b": {"label": "潮盾守護（生命 +25%・封隙 +20%）", "buff": "hp"},
+	},
+	{
+		"id": "ch9_bloom_forest",
+		"index": 9,
+		"name": "第九章・月華靈森",
+		"stage_id": "bloom",
+		"target_kills": 95,
+		"enemy_hp_mult": 2.6,
+		"shards": 1300,
+		"tickets": 8,
+		"cores": 7,
+		"ad_tokens": 0,
+		"lines": [
+			{"speaker": "裂隙牧者", "text": "月華靈森的花蕾會不斷為群怪療傷，萬花靈主就在深處。"},
+			{"speaker": "先鋒隊長", "text": "抓準時機以旋斬切斷花蕾，別讓敵軍恢復戰力！"},
+		],
+		"choice_a": {"label": "月刃斬花（本局傷害 +15%）", "buff": "dmg"},
+		"choice_b": {"label": "靈森結界（生命 +25%・封隙 +20%）", "buff": "hp"},
+	},
+	{
+		"id": "ch10_forge_heart",
+		"index": 10,
+		"name": "第十章・時輪工坊",
+		"stage_id": "forge",
+		"target_kills": 100,
+		"enemy_hp_mult": 2.9,
+		"shards": 2000,
+		"tickets": 15,
+		"cores": 10,
+		"ad_tokens": 3,
+		"lines": [
+			{"speaker": "燼脈爆破手", "text": "終於來到終章時輪工坊！時輪收割者正驅動齒核機關封鎖時間。"},
+			{"speaker": "先鋒隊長", "text": "把齒核送進遠座扭轉戰局，迎接全關卡制霸的最終勝利！"},
+		],
+		"choice_a": {"label": "終章猛攻（本局傷害 +15%）", "buff": "dmg"},
+		"choice_b": {"label": "時輪聖盾（生命 +25%・封隙 +20%）", "buff": "hp"},
 	},
 ]
+
+static func chapter_for_stage(stage_id: String) -> Dictionary:
+	for c in CHAPTERS:
+		if str(c.stage_id) == stage_id:
+			return c.duplicate(true)
+	return {}
 
 static func all_chapters() -> Array[Dictionary]:
 	return CHAPTERS.duplicate(true)

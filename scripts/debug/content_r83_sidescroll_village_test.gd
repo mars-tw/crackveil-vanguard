@@ -54,16 +54,22 @@ func _run() -> void:
 	await process_frame
 	_check(str(routed.target) == "story", "Chief NPC feature button routes to story campaign")
 
-	# 4. MainMenu exposes WalkVillageBtn & RealmHubBoard exposes EnterSideScrollVillageBtn
+	# 4. MainMenu exposes unified single RealmHubButton (Decision A2) opening VillageSideScrollOverlay + VillageQuickListBtn
 	var menu_scene: PackedScene = load("res://scenes/ui/MainMenu.tscn")
 	var menu := menu_scene.instantiate()
 	root.add_child(menu)
 	await process_frame
-	var walk_btn := menu.find_child("WalkVillageBtn", true, false) as Button
-	_check(walk_btn != null and walk_btn.visible, "MainMenu displays visible WalkVillageBtn")
-	menu._show_panel("realm")
+	var hub_btn := menu.find_child("RealmHubButton", true, false) as Button
+	_check(hub_btn != null and hub_btn.visible, "MainMenu displays unified single RealmHubButton")
+	_check(menu.find_child("WalkVillageBtn", true, false) == null, "Duplicate WalkVillageBtn removed (Decision A2)")
+	hub_btn.pressed.emit()
 	await process_frame
-	_check(menu.realm_board.find_child("EnterSideScrollVillageBtn", true, false) != null, "RealmHubBoard displays EnterSideScrollVillageBtn")
+	var live_v := root.get_node_or_null("VillageSideScrollOverlay")
+	_check(live_v != null and live_v.find_child("VillageQuickListBtn", true, false) != null, "RealmHubButton opens Living Side-Scroll Village with VillageQuickListBtn")
+	if live_v != null:
+		(live_v.find_child("VillageQuickListBtn", true, false) as Button).pressed.emit()
+		await process_frame
+	_check(menu.side_panel.visible and menu.realm_board != null and menu.realm_board.find_child("EnterSideScrollVillageBtn", true, false) != null, "VillageQuickListBtn switches 1-tap into RealmHubBoard with EnterSideScrollVillageBtn")
 	menu.queue_free()
 
 	meta.debug_use_save_path("", false)
