@@ -4,6 +4,7 @@ const ARENA := preload("res://scenes/arena/Arena.tscn")
 const MOBILE := preload("res://scripts/services/mobile_tuning.gd")
 const CATALOG := preload("res://scripts/services/tactical_catalog.gd")
 const SPECIAL := preload("res://scripts/services/special_elite_catalog.gd")
+const STORY := preload("res://scripts/services/story_campaign_catalog.gd")
 var failures: Array[String] = []
 var checks := 0
 var viewport: SubViewport
@@ -164,7 +165,9 @@ func _test_progression() -> void:
 	for frame in range(55):
 		await get_tree().process_frame
 	var first_clear_shards: int = int(CATALOG.STAGES.get_stage("moon").get("first_clear_shards", 0)) if MetaProgress.stage_first_clears_rewarded.has("moon") else 0
-	_check(MetaProgress.shards==16+GameManager.echo_shards_awarded_this_run+first_clear_shards and MetaProgress.get_tactical_medal_count("moon")==3,"Boss death did not claim clear")
+	# R95 合併路線：主線首通同時發給連結劇情章獎勵，碎片期望值要把劇情那份也算進來。
+	var story_first_shards: int = int(STORY.chapter_by_id("ch1_moon_alert").get("shards", 0)) if MetaProgress.story_chapter_rewards_claimed.has("ch1_moon_alert") else 0
+	_check(MetaProgress.shards==16+GameManager.echo_shards_awarded_this_run+first_clear_shards+story_first_shards and MetaProgress.get_tactical_medal_count("moon")==3,"Boss death did not claim clear")
 	_check(is_equal_approx(MetaProgress.get_tactical_damage_bonus(),0.01),"mastery bonus absent")
 	_check(GameManager.get_outgoing_damage_multiplier()>1.0,"mastery has no game consumer")
 	var before_recheck: int = MetaProgress.shards
