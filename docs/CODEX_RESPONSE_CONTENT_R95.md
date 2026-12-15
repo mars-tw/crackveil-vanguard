@@ -1,6 +1,6 @@
 # R95 交付報告：零孤兒路線補缺
 
-版本：1.2.0-content-r95（project.godot / export_presets / README / 快取版號同步，version code 19→20）
+版本：1.2.0-content-r95（project.godot / export_presets / README / 快取版號 / native/build-config.json / finalize_r25_web_export.py 同步，version code 19→20；新測試補 .uid 配對檔）
 
 ## 變更摘要
 - meta_progress.gd：新增 story_chapter_rewards_claimed（存檔 r79 新鍵，舊存檔遷移不追溯重發）；主線首通同時發劇情獎、劇情通關同時發主線首通獎；一鍵全領與村莊徽章納入 NPC 任務＋劇情支線；契約試煉結算支援契約倍率。
