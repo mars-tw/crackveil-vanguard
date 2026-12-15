@@ -202,7 +202,7 @@ func _ready() -> void:
 				GameManager.start_story_chapter_run(cid, buff))
 		elif victory and is_special:
 			var mode := str(displayed_summary.get("special_mode", GameManager.special_mode))
-			var sub := {"dungeon": "dungeon", "bonus": "bonus", "boss_rush": "boss", "world_boss": "boss", "spire": "tower", "pvp": "pvp"}.get(mode, "dungeon")
+			var sub: String = str({"dungeon": "dungeon", "bonus": "bonus", "boss_rush": "boss", "world_boss": "boss", "spire": "tower", "pvp": "pvp"}.get(mode, "dungeon"))
 			call_deferred("_go_to_menu_route", "realm", "portal", sub)
 		elif victory:
 			GameManager.start_next_stage()
