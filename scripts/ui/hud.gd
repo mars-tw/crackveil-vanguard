@@ -3123,6 +3123,10 @@ func _refresh_active_ability_button() -> void:
 		# A horizontal row clears both the actual joystick heat zone and the
 		# minimum 56px touch height enforced by the general mobile UI pass.
 		var auto_x := layout.x - 148.0 if layout.y > layout.x else 156.0
+		if not touch:
+			# Desktop: the auto button now shows in battle, so it sits right of the
+			# wide summon button instead of on top of it.
+			auto_x = summon_button.position.x + summon_button.size.x + 8.0
 		auto_button.position = Vector2(auto_x, row_y)
 		auto_button.size = Vector2(136.0, button_height)
 		phone_equipment_button.visible = phone and GameManager.game_running and not hidden
