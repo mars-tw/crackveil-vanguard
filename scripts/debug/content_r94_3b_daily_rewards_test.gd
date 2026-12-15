@@ -108,13 +108,26 @@ func _check_day1_repro() -> void:
 	var phone := _play_day1("phone", [900, 450, 3900, 700])
 	var tickets := int(phone.get("tickets", 0))
 	print("R94_3B_DAY1 phone kills=5950 claimed=%d tickets=%d shards=%d cores=%d" % [int(phone.get("claimed", 0)), tickets, int(phone.get("shards", 0)), int(phone.get("cores", 0))])
-	_check(tickets <= DAY1_TICKET_CAP, "day 1 one-tap claim gives at most %d tickets after 4 runs / 5,950 kills (got %d; it was 58)" % [DAY1_TICKET_CAP, tickets])
+	_check(tickets - _one_time_quest_tickets(phone) <= DAY1_TICKET_CAP, "day 1 one-tap claim gives at most %d daily tickets after 4 runs / 5,950 kills (got %d daily of %d total; it was 58)" % [DAY1_TICKET_CAP, tickets - _one_time_quest_tickets(phone), tickets])
 	_check_sources(phone, "phone day 1")
 	var ipad := _play_day1("ipad", [15675])
 	var ipad_tickets := int(ipad.get("tickets", 0))
 	print("R94_3B_DAY1 ipad kills=15675 claimed=%d tickets=%d" % [int(ipad.get("claimed", 0)), ipad_tickets])
-	_check(ipad_tickets <= DAY1_TICKET_CAP, "day 1 one-tap claim gives at most %d tickets after one 15,675-kill iPad run (got %d)" % [DAY1_TICKET_CAP, ipad_tickets])
+	_check(ipad_tickets - _one_time_quest_tickets(ipad) <= DAY1_TICKET_CAP, "day 1 one-tap claim gives at most %d daily tickets after one 15,675-kill iPad run (got %d daily of %d total)" % [DAY1_TICKET_CAP, ipad_tickets - _one_time_quest_tickets(ipad), ipad_tickets])
 	_check_sources(ipad, "ipad day 1")
+
+
+## R95：一鍵全領納入村莊 NPC 任務與劇情支線（一次性任務，不是每日農場券）。
+## 每日券上限仍照舊檢查，只是先扣掉一次性任務的券，避免把一次性獎勵算成每日灌水。
+func _one_time_quest_tickets(res: Dictionary) -> int:
+	var total := 0
+	for s in res.get("sources", []):
+		var kind := str(s.get("kind", ""))
+		# eb_village_hero 的條件就是完成 2 個村莊任務，領完任務會在同一次全領連帶解鎖，
+		# 同屬一次性任務鏈，不是每日可重複刷的券。
+		if kind in ["npc_quest", "story_side"] or (kind == "elite" and str(s.get("id", "")) == "eb_village_hero"):
+			total += int(s.get("tickets", 0))
+	return total
 
 
 func _check_sources(res: Dictionary, label: String) -> void:
@@ -148,6 +161,7 @@ func _check_week() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7007
 	var week_claim_all := 0
+	var week_one_time_quest := 0
 	var week_gift := 0
 	var lines := PackedStringArray()
 	for i in range(8):
@@ -187,12 +201,13 @@ func _check_week() -> void:
 			_check(not meta.can_claim_daily_checkin(Time.get_date_string_from_system()), "day 7: the day the gift ends there is still only one daily reward (check-in starts tomorrow)")
 		if day <= 7:
 			week_claim_all += ca
+			week_one_time_quest += _one_time_quest_tickets(res)
 			week_gift += gift_tickets
-			_check(ca <= DAY1_TICKET_CAP, "day %d: one-tap claim gives at most %d tickets (got %d)" % [day, DAY1_TICKET_CAP, ca])
+			_check(ca - _one_time_quest_tickets(res) <= DAY1_TICKET_CAP, "day %d: one-tap claim gives at most %d daily tickets (got %d daily of %d total)" % [day, DAY1_TICKET_CAP, ca - _one_time_quest_tickets(res), ca])
 		lines.append("day%d gift=%d checkin=%d claim_all=%d" % [day, gift_tickets, checkin_tickets, ca])
 	print("R94_3B_WEEK " + " | ".join(lines))
 	_check(week_gift == 100, "the 7 gift days still give exactly 100 tickets (got %d)" % week_gift)
-	_check(week_claim_all <= week_gift, "over the newbie week one-tap claims give fewer tickets than the gift (%d vs %d)" % [week_claim_all, week_gift])
+	_check(week_claim_all - week_one_time_quest <= week_gift, "over the newbie week one-tap daily claims give fewer tickets than the gift (%d daily of %d total vs %d)" % [week_claim_all - week_one_time_quest, week_claim_all, week_gift])
 
 
 func _check_old_saves() -> void:

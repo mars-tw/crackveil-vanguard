@@ -47,7 +47,7 @@ func _run() -> void:
 
 	# 4. Dungeon blessing_stride feeds seal speed; dungeon tiers use crit key.
 	gm.special_mode = "dungeon"
-	gm.dungeon_blessings = ["blessing_stride"]
+	gm.dungeon_blessings.assign(["blessing_stride"])
 	_check(absf(float(gm.get_dungeon_seal_speed_multiplier()) - 1.25) < 0.001, "stride blessing seal +25%")
 	gm.special_mode = ""
 	var tier4 := VILLAGE_STORY.current_reconstruction_tier(["ch1_moon_alert", "ch2_bloom_mist", "ch3_forge_oath", "ch4_storm_tower", "ch5_frost_light"])
