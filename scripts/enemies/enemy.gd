@@ -2043,7 +2043,7 @@ func _finalize_death() -> void:
 		"boss_death" if is_boss else ("elite_death" if is_elite else "burst")
 	)
 
-	var magnetic_reclaim := GameManager.has_method("has_magnetic_reclaim") and GameManager.has_magnetic_reclaim()
+	var magnetic_reclaim := (GameManager.has_method("has_magnetic_reclaim") and GameManager.has_magnetic_reclaim()) or (GameManager.has_method("has_bonus_gold_magnet") and GameManager.has_bonus_gold_magnet())
 	var gold_drop := GameManager.get_gold_drop_amount(gold_value) if gold_value > 0 and GameManager.has_method("get_gold_drop_amount") else gold_value
 	if not is_elite and not is_boss and not magnetic_reclaim:
 		var coin_position := global_position + Vector2(randf_range(-10.0, 10.0), randf_range(-10.0, 10.0))
@@ -2061,6 +2061,11 @@ func _finalize_death() -> void:
 		_spawn_death_children()
 	if magnetic_reclaim:
 		EntityFactory.call_deferred("magnetize_xp_near", global_position, 155.0)
+	if special_skill == "treasure" and GameManager.has_method("trigger_bonus_gold_magnet"):
+		# Bonus stage: treasure kill triggers 5s full-field gold magnet rain.
+		GameManager.trigger_bonus_gold_magnet(5.0)
+		EntityFactory.call_deferred("spawn_gold_coin_burst", global_position, gold_drop, 12, 1.8)
+		EntityFactory.call_deferred("magnetize_xp_near", global_position, 2000.0)
 	if is_elite or is_boss:
 		var shake := 9.0 if is_boss else 5.6
 		if GameManager.has_method("request_combat_impact"):

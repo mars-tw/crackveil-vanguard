@@ -3,10 +3,10 @@ extends RefCounted
 # R87: Story-Linked Outpost Village — Reconstruction Tiers, Dynamic NPC Story Dialogue, Campfire Buffs & Story Side-Quests.
 
 const RECONSTRUCTION_TIERS: Array[Dictionary] = [
-	{"level": 1, "min_chapters": 0, "name": "戒備前哨", "damage": 0.0, "max_hp": 0.0, "crit_chance": 0.0, "desc": "蒼月裂隙初現，先鋒小隊正集結守衛村莊。"},
-	{"level": 2, "min_chapters": 1, "name": "淨化營地", "damage": 0.0, "max_hp": 0.05, "crit_chance": 0.0, "desc": "擊退初波魔潮，村莊點起溫暖營火（全隊生命 +5%）。"},
-	{"level": 3, "min_chapters": 3, "name": "鍛爐要塞", "damage": 0.08, "max_hp": 0.05, "crit_chance": 0.0, "desc": "奪回古代熔岩鍛爐，軍備全面升級（全隊傷害 +8%・生命 +5%）。"},
-	{"level": 4, "min_chapters": 5, "name": "破曉聖城", "damage": 0.12, "max_hp": 0.08, "crit_chance": 0.05, "desc": "光暗共鳴守護全境，迎向最終破曉（傷害 +12%・生命 +8%・暴擊 +5%）。"},
+	{"level": 1, "min_chapters": 0, "name": "戒備前哨", "damage": 0.0, "max_hp": 0.0, "crit": 0.0, "desc": "蒼月裂隙初現，先鋒小隊正集結守衛村莊。"},
+	{"level": 2, "min_chapters": 1, "name": "淨化營地", "damage": 0.0, "max_hp": 0.05, "crit": 0.0, "desc": "擊退初波魔潮，村莊點起溫暖營火（全隊生命 +5%）。"},
+	{"level": 3, "min_chapters": 3, "name": "鍛爐要塞", "damage": 0.08, "max_hp": 0.05, "crit": 0.0, "desc": "奪回古代熔岩鍛爐，軍備全面升級（全隊傷害 +8%・生命 +5%）。"},
+	{"level": 4, "min_chapters": 5, "name": "破曉聖城", "damage": 0.12, "max_hp": 0.08, "crit": 0.05, "desc": "光暗共鳴守護全境，迎向最終破曉（傷害 +12%・生命 +8%・暴擊 +5%）。"},
 ]
 
 const CAMPFIRE_BUFFS: Array[Dictionary] = [

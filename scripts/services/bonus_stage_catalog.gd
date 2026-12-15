@@ -7,7 +7,7 @@ const TICKET_REWARD := 1
 const KILL_SHARD_STEP := 25
 const KILL_SHARD_BONUS := 10
 const MAX_KILL_BONUS := 120
-const MOVE_SPEED_BONUS := 0.15
+const MOVE_SPEED_BONUS := 0.20
 
 static func config() -> Dictionary:
 	return {
@@ -16,7 +16,7 @@ static func config() -> Dictionary:
 		"time_limit": TIME_LIMIT,
 		"base_shards": BASE_SHARD_REWARD,
 		"ticket_reward": TICKET_REWARD,
-		"desc": "60 秒限時高掉寶秘境，全隊移速 +15%，大量金幣與殘響掉落，通關必得 1 張裂隙契約券。",
+		"desc": "60 秒限時高掉寶秘境，全隊移速 +20%，大量金幣與殘響掉落，通關必得 1 張裂隙契約券。",
 	}
 
 static func calculate_shards(kills: int, shard_bonus_mult: float = 1.0) -> int:

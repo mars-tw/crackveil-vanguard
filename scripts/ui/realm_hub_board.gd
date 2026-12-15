@@ -1554,7 +1554,7 @@ func _build_altar_station() -> void:
 		for m in all_ms_u:
 			var mid := str(m.id)
 			var claimed := MetaProgress.codex_milestones_claimed.has(mid)
-			var ready := (not claimed) and int(ult_sum_u.owned) >= int(m.target)
+			var ready := (not claimed) and int(ult_sum_u.get("milestone_owned", ult_sum_u.owned)) >= int(m.target)
 			var mbtn := _button("%d張✓" % int(m.target) if claimed else ("%d張領%d券" % [int(m.target), int(m.tickets)]), 34.0)
 			mbtn.name = "Codex_" + mid
 			mbtn.disabled = not ready

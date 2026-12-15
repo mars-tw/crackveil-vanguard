@@ -336,7 +336,9 @@ func _seal_meta_speed_mult() -> float:
 		m *= maxf(1.0, float(MetaProgress.get_seal_speed_multiplier()))
 	if GameManager != null and str(GameManager.get("story_choice_buff")) == "hp":
 		m *= 1.20
-	return clampf(m, 1.0, 1.60)
+	if GameManager != null and GameManager.has_method("get_dungeon_seal_speed_multiplier"):
+		m *= maxf(1.0, float(GameManager.get_dungeon_seal_speed_multiplier()))
+	return clampf(m, 1.0, 1.85)
 
 func seal_seconds_left() -> int:
 	var held: String = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""

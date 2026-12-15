@@ -178,6 +178,7 @@ var spire_board_floor: int = 1
 var spire_board_buff: float = 0.0
 var spire_board_clears: int = 0
 var story_chapters_cleared: Array[String] = []
+var story_chapter_rewards_claimed: Array[String] = []
 var talent_levels: Dictionary = {}
 var village_npc_talked: Array[String] = []
 var village_npc_quests_claimed: Array[String] = []
@@ -429,6 +430,14 @@ func load_progress() -> void:
 		var sc_s := str(sc_v)
 		if sc_s != "" and not story_chapters_cleared.has(sc_s):
 			story_chapters_cleared.append(sc_s)
+	story_chapter_rewards_claimed.clear()
+	for sr_v in config.get_value("r79", "story_chapter_rewards_claimed", []):
+		var sr_s := str(sr_v)
+		if sr_s != "" and not story_chapter_rewards_claimed.has(sr_s):
+			story_chapter_rewards_claimed.append(sr_s)
+	if story_chapter_rewards_claimed.is_empty():
+		# Old saves: chapters already cleared keep their claimed state (no retroactive double grant).
+		story_chapter_rewards_claimed.assign(story_chapters_cleared)
 	var saved_tal: Variant = config.get_value("r79", "talent_levels", {})
 	if saved_tal is Dictionary:
 		talent_levels = saved_tal.duplicate(true)
@@ -664,6 +673,7 @@ func save_progress() -> bool:
 	config.set_value("r77", "spire_board_buff", spire_board_buff)
 	config.set_value("r77", "spire_board_clears", spire_board_clears)
 	config.set_value("r79", "story_chapters_cleared", story_chapters_cleared)
+	config.set_value("r79", "story_chapter_rewards_claimed", story_chapter_rewards_claimed)
 	config.set_value("r79", "talent_levels", talent_levels)
 	config.set_value("r83", "village_npc_talked", village_npc_talked)
 	config.set_value("r83", "village_npc_quests_claimed", village_npc_quests_claimed)
@@ -927,8 +937,8 @@ func get_relic_bonuses() -> Dictionary:
 	for rk in ["damage", "max_hp"]:
 		if total.has(rk):
 			total[rk] = float(total[rk]) + float(recon.get(rk, 0.0))
-	if float(recon.get("crit_chance", 0.0)) > 0.0 and total.has("crit"):
-		total["crit"] = float(total["crit"]) + float(recon.get("crit_chance", 0.0))
+	if float(recon.get("crit", 0.0)) > 0.0 and total.has("crit"):
+		total["crit"] = float(total["crit"]) + float(recon.get("crit", 0.0))
 	return total
 
 
@@ -1191,6 +1201,7 @@ func _reset_runtime_defaults() -> void:
 	spire_board_buff = 0.0
 	spire_board_clears = 0
 	story_chapters_cleared.clear()
+	story_chapter_rewards_claimed.clear()
 	talent_levels.clear()
 	village_npc_talked.clear()
 	village_npc_quests_claimed.clear()
@@ -2135,18 +2146,23 @@ func parse_pvp_ghost_code(code: String) -> Dictionary:
 func record_story_chapter_clear(chapter_id: String, kills: int = 0) -> Dictionary:
 	var ch := STORY_CAMPAIGN.chapter_by_id(chapter_id)
 	var cid := str(ch.id)
-	var first_clear := not story_chapters_cleared.has(cid)
+	var first_clear := not story_chapter_rewards_claimed.has(cid)
 	var sr := int(ch.shards) if first_clear else int(ch.shards / 3)
 	var tr := int(ch.tickets) if first_clear else 1
 	var cr := int(ch.cores) if first_clear else 1
 	var at := int(ch.get("ad_tokens", 0)) if first_clear else 0
 	if first_clear:
+		story_chapter_rewards_claimed.append(cid)
+	if not story_chapters_cleared.has(cid):
 		story_chapters_cleared.append(cid)
 	var linked_stage := STAGES.stage_id_for_chapter(cid)
+	var stage_reward: Dictionary = {}
 	if linked_stage != "":
 		var gm := get_node_or_null("/root/GameManager")
 		if gm != null and gm.has_method("mark_stage_cleared_from_story"):
 			gm.mark_stage_cleared_from_story(cid)
+		# Story clear also grants the linked stage first-clear reward (merged route, no reward eating).
+		stage_reward = grant_stage_first_clear_reward(linked_stage)
 	shards += sr
 	lifetime_shards += sr
 	summon_tickets += tr
@@ -2164,6 +2180,7 @@ func record_story_chapter_clear(chapter_id: String, kills: int = 0) -> Dictionar
 		"tickets": tr,
 		"cores": cr,
 		"ad_tokens": at,
+		"stage_reward": stage_reward,
 	}
 
 
@@ -2915,10 +2932,29 @@ func grant_stage_first_clear_reward(stage_id: String) -> Dictionary:
 	var at := int(st.get("first_clear_ad_tokens", 0))
 	var cid := str(st.get("chapter_id", ""))
 	var added_chapter := false
+	var story_sr := 0
+	var story_tr := 0
+	var story_cr := 0
+	var story_at := 0
 	stage_first_clears_rewarded.append(stage_id)
 	if cid != "" and not story_chapters_cleared.has(cid):
 		story_chapters_cleared.append(cid)
 		added_chapter = true
+	var story_granted := false
+	if cid != "" and not story_chapter_rewards_claimed.has(cid):
+		# Campaign first clear also grants the linked story chapter reward (merged route, no reward eating).
+		var ch := STORY_CAMPAIGN.chapter_by_id(cid)
+		if not ch.is_empty():
+			story_sr = int(ch.shards)
+			story_tr = int(ch.tickets)
+			story_cr = int(ch.cores)
+			story_at = int(ch.get("ad_tokens", 0))
+			story_chapter_rewards_claimed.append(cid)
+			story_granted = true
+	sr += story_sr
+	tr += story_tr
+	cr += story_cr
+	at += story_at
 	shards += sr
 	lifetime_shards += sr
 	summon_tickets += tr
@@ -2926,6 +2962,8 @@ func grant_stage_first_clear_reward(stage_id: String) -> Dictionary:
 	ad_summon_tokens += at
 	if not save_progress():
 		stage_first_clears_rewarded.erase(stage_id)
+		if story_granted:
+			story_chapter_rewards_claimed.erase(cid)
 		if added_chapter:
 			story_chapters_cleared.erase(cid)
 		shards -= sr
@@ -2945,6 +2983,8 @@ func grant_stage_first_clear_reward(stage_id: String) -> Dictionary:
 		"cores": cr,
 		"ad_tokens": at,
 		"chapter_id": cid,
+		"story_shards": story_sr,
+		"story_tickets": story_tr,
 		"unlock_feature_label": str(st.get("unlock_feature_label", "")),
 	}
 
@@ -3679,6 +3719,13 @@ func get_village_badges() -> Dictionary:
 	for b in get_bounty_rows():
 		if bool(b.claimable):
 			v_cnt += 1
+	for n in VILLAGE_NPC.all_npcs():
+		var nq: Dictionary = n.get("quest", {})
+		if is_village_npc_quest_ready(str(nq.get("id", ""))):
+			v_cnt += 1
+	for sq in VILLAGE_STORY.STORY_SIDE_QUESTS:
+		if is_story_side_quest_ready(str(sq.get("id", ""))):
+			v_cnt += 1
 	var afk_prev := get_afk_patrol_preview()
 	if int(afk_prev.get("shards", 0)) > 0:
 		v_cnt += 1
@@ -3757,6 +3804,15 @@ func claim_all_ready_rewards() -> Dictionary:
 	for b in get_bounty_rows():
 		if bool(b.claimable):
 			_claim_all_add(out, "bounty", str(b.id), "懸賞：" + str(b.name), claim_bounty(str(b.id)))
+	for n in VILLAGE_NPC.all_npcs():
+		var nq: Dictionary = n.get("quest", {})
+		var nqid := str(nq.get("id", ""))
+		if nqid != "" and is_village_npc_quest_ready(nqid):
+			_claim_all_add(out, "npc_quest", nqid, str(nq.get("name", nqid)), claim_village_npc_quest(nqid))
+	for sq in VILLAGE_STORY.STORY_SIDE_QUESTS:
+		var sqid := str(sq.get("id", ""))
+		if sqid != "" and is_story_side_quest_ready(sqid):
+			_claim_all_add(out, "story_side", sqid, str(sq.get("title", sqid)), claim_story_side_quest(sqid))
 	var all_ms := ABYSS_GACHA.all_codex_milestones()
 	all_ms.append_array(CELESTIAL_GACHA.extra_codex_milestones())
 	for m in all_ms:
@@ -3811,12 +3867,12 @@ func _grant_special_drop_raw(source_id: String, levels_add: int = 1) -> Dictiona
 	}
 
 
-func record_special_trial_clear(trial_id: String, kills_count: int) -> Dictionary:
+func record_special_trial_clear(trial_id: String, kills_count: int, contract_mult: float = 1.0) -> Dictionary:
 	var tdef := SPECIAL_TRIAL.trial_by_id(trial_id)
 	var tid := str(tdef.id)
 	var prev_clears := int(special_trial_clears.get(tid, 0))
 	var first_clear := prev_clears == 0
-	var mult := 1.4 if first_clear else 1.0
+	var mult := (1.4 if first_clear else 1.0) * maxf(1.0, contract_mult)
 	var sr := int(round(float(tdef.shards) * mult)) + maxi(0, kills_count) * 2
 	var tr := int(tdef.tickets) + (2 if first_clear else 0)
 	var cr := int(tdef.cores)
@@ -3834,6 +3890,7 @@ func record_special_trial_clear(trial_id: String, kills_count: int) -> Dictionar
 		"trial_id": tid,
 		"trial_name": str(tdef.name),
 		"first_clear": first_clear,
+		"contract_mult": maxf(1.0, contract_mult),
 		"shards": sr,
 		"tickets": tr,
 		"cores": cr,

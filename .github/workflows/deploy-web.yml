@@ -322,6 +322,7 @@ jobs:
           CV_QA_PROFILE=content_r94a2_resume_hp "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94a2_resume_hp_test.gd
           CV_QA_PROFILE=content_r94c_gold_upgrades "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94c_gold_upgrades_test.gd
           CV_QA_PROFILE=content_r94c_login_gift "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94c_login_gift_test.gd
+          CV_QA_PROFILE=content_r95_anti_orphan "${GODOT_BIN}" --headless --fixed-fps 60 --audio-driver Dummy --path . --script res://scripts/debug/content_r95_anti_orphan_test.gd
           CV_QA_PROFILE=content_r94_merge "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_merge_test.gd
           CV_QA_PROFILE=content_r94_1_auto_seal "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_1_auto_seal_test.gd
           CV_QA_PROFILE=content_r94_1_formation_guide "${GODOT_BIN}" --headless --fixed-fps 60 --path . --script res://scripts/debug/content_r94_1_formation_guide_test.gd

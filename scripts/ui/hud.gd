@@ -145,6 +145,7 @@ var pause_achievement_dialog: AcceptDialog
 var pause_resume_button: Button
 var pause_menu_button: Button
 var retreat_pending := false
+var retreat_confirm_armed := false
 var virtual_joystick: Control
 var pause_active_tab: String = "settings"
 var force_touch_controls_visible: bool = false
@@ -189,6 +190,7 @@ var last_xp_required_value: int = 1
 var equipment_panel: Control = null
 var ability_layout_signature: Array = []
 var ability_layout_updates: int = 0
+var phone_equipment_open := false
 
 
 func attach_equipment_panel(director: Node) -> void:
@@ -215,7 +217,7 @@ func _layout_equipment_panel() -> void:
 		return
 	var viewport_size := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
 	var mobile := MOBILE_TUNING.use_mobile_ui(viewport_size)
-	equipment_panel.set_battle_hidden(mobile)
+	equipment_panel.set_battle_hidden(mobile and not phone_equipment_open)
 	var portrait := viewport_size.y > viewport_size.x
 	# R93.2：平板的三格裝備欄加寬，「武裝核心 · 空」才放得下（原本 410 寬每格只剩約 60px 寫字）。
 	var tablet := MOBILE_TUNING.use_tablet_ui(viewport_size)
@@ -1424,11 +1426,6 @@ func _build_pause_overlay_legacy_unused() -> void:
 	pause_joystick_size_slider.custom_minimum_size = Vector2(240.0, 28.0)
 	pause_joystick_size_slider.value_changed.connect(_on_joystick_size_slider_changed)
 	pause_content.add_child(pause_joystick_size_slider)
-
-	pause_seed_button = Button.new()
-	pause_seed_button.text = "複製本局種子"
-	pause_seed_button.pressed.connect(_on_copy_seed_pressed)
-	pause_content.add_child(pause_seed_button)
 
 	pause_guide_button = Button.new()
 	pause_guide_button.text = "重看教學"
@@ -2994,11 +2991,22 @@ func _on_pause_button_pressed() -> void:
 
 
 func _on_resume_button_pressed() -> void:
+	phone_equipment_open = false
+	_layout_equipment_panel()
+	retreat_confirm_armed = false
+	if pause_menu_button != null:
+		pause_menu_button.text = "撤退"
 	GameManager.set_manual_pause(false)
 
 
 func _on_pause_menu_pressed() -> void:
 	if retreat_pending:
+		return
+	if not retreat_confirm_armed:
+		# Retreat needs a second explicit press so a mis-tap never discards the run.
+		retreat_confirm_armed = true
+		if pause_menu_button != null:
+			pause_menu_button.text = "再按一次確認撤退"
 		return
 	retreat_pending = true
 	pause_menu_button.disabled = true
@@ -3100,7 +3108,7 @@ func _refresh_active_ability_button() -> void:
 	if summon_button != null and update_layout:
 		summon_button.visible = GameManager.game_running and not hidden
 		summon_button.add_theme_font_size_override("font_size", 14)
-		auto_button.visible = touch and GameManager.game_running and not phone
+		auto_button.visible = GameManager.game_running and not hidden and (not phone or not touch)
 		auto_button.add_theme_font_size_override("font_size", 14)
 		auto_button.text = "自動戰鬥：開" if GameManager.auto_battle_enabled else "自動戰鬥：關"
 		var button_height := maxf(56.0, MOBILE_TUNING.touch_target(layout)) if touch else 40.0
@@ -3778,6 +3786,13 @@ func _refresh_formation_button(phone: bool) -> void:
 
 func _open_phone_equipment() -> void:
 	_reset_touch_input()
+	# Phone: float the compact equipment bar over the pause instead of a text-only page.
+	phone_equipment_open = true
+	if is_instance_valid(equipment_panel):
+		equipment_panel.set_battle_hidden(false)
+		equipment_panel.set_compact(true)
+		root.move_child(equipment_panel, root.get_child_count() - 1)
+		_layout_equipment_panel()
 	GameManager.set_manual_pause(true)
 	_show_pause_tab("run")
 
@@ -4236,10 +4251,6 @@ func _joystick_size_label_legacy_unused(index: int) -> String:
 			return "大"
 		_:
 			return "中"
-
-
-func _on_copy_seed_pressed() -> void:
-	GameManager.copy_current_run_seed_to_clipboard()
 
 
 func _on_rewatch_guide_pressed() -> void:

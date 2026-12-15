@@ -104,6 +104,13 @@ const PORTRAIT_GOLD_SPACING:=8
 # R93: the portrait ad row (2x echoes / revive) under the footer: a 44 px button plus 6 px air.
 const AD_ROW_H:=50.0
 
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and root != null and root.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		# Result popup: Esc returns to the main menu (same as the on-screen button).
+		main_menu_requested.emit()
+		get_viewport().set_input_as_handled()
+
+
 func _ready() -> void:
 	process_mode=PROCESS_MODE_ALWAYS
 	layer=25 if victory else 30
@@ -194,7 +201,9 @@ func _ready() -> void:
 			story_ov.present(get_tree(), story_cat.chapter_by_id(nxt_story), func(cid: String, buff: String):
 				GameManager.start_story_chapter_run(cid, buff))
 		elif victory and is_special:
-			call_deferred("_go_to_menu_route", "realm", "portal", "dungeon")
+			var mode := str(displayed_summary.get("special_mode", GameManager.special_mode))
+			var sub := {"dungeon": "dungeon", "bonus": "bonus", "boss_rush": "boss", "world_boss": "boss", "spire": "tower", "pvp": "pvp"}.get(mode, "dungeon")
+			call_deferred("_go_to_menu_route", "realm", "portal", sub)
 		elif victory:
 			GameManager.start_next_stage()
 		elif endless_end:

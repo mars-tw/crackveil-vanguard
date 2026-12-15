@@ -5,6 +5,7 @@ const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const HAPTICS := preload("res://scripts/services/haptics.gd")
 const COMBAT_FEEDBACK := preload("res://scripts/vfx/combat_feedback.gd")
 const DAMAGE_NUMBER_METRICS := preload("res://scripts/vfx/damage_number.gd")
+const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
 
 const LEADER_CAMERA_ZOOM := Vector2(1.28, 1.28)
 const LEADER_THREAT_CAMERA_ZOOM := Vector2(1.12, 1.12)
@@ -566,7 +567,7 @@ func _movement_multiplier() -> float:
 	var mode_speed := 1.0
 	if GameManager != null:
 		if GameManager.special_mode == "bonus":
-			mode_speed = 1.20
+			mode_speed = 1.0 + BONUS_STAGE_CATALOG.MOVE_SPEED_BONUS
 		elif GameManager.special_mode == "daily_rift" and GameManager.daily_rift_id == "rift_gale":
 			mode_speed = 1.25
 	return (1.0 - clamp(movement_slow_strength, 0.0, 0.65)) * formation_speed * meta_speed * mode_speed

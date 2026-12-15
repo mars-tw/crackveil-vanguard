@@ -439,6 +439,8 @@ func start_campaign_stage(stage_id: String = "") -> bool:
 
 func _start_stage(stage_id: String, mode: String, allow_locked: bool = false) -> bool:
 	if STAGE_CATALOG.get_stage(stage_id).is_empty():
+		queue_toast("無法出擊：關卡資料不存在（%s）" % stage_id)
+		push_warning("Cannot start unknown stage: %s" % stage_id)
 		return false
 	if mode == "campaign" and not allow_locked and not is_stage_unlocked(stage_id):
 		queue_toast("尚未解鎖：%s" % STAGE_CATALOG.unlock_requirement_text(stage_id))
@@ -726,6 +728,13 @@ func get_special_mode_damage_multiplier() -> float:
 	if story_choice_buff == "dmg":
 		return 1.15
 	return 1.0
+
+
+func get_dungeon_seal_speed_multiplier() -> float:
+	if special_mode != "dungeon":
+		return 1.0
+	var bl := DUNGEON_CATALOG.aggregate_blessings(dungeon_blessings)
+	return 1.0 + float(bl.get("seal_speed", 0.0))
 
 
 func get_special_mode_hp_multiplier() -> float:
@@ -1205,7 +1214,11 @@ func _tick_special_mode() -> void:
 		if dungeon_floor_blessing_pending:
 			return
 		var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
-		if dungeon_floor < DUNGEON_CATALOG.MAX_FLOOR and kills >= int(fdef.target_kills):
+		var floor_cleared := kills >= int(fdef.target_kills) or elapsed_time >= float(fdef.time_limit)
+		if dungeon_floor >= DUNGEON_CATALOG.MAX_FLOOR and floor_cleared:
+			_complete_special_mode_victory()
+			return
+		if dungeon_floor < DUNGEON_CATALOG.MAX_FLOOR and floor_cleared:
 			dungeon_floor_blessing_pending = true
 			var reward := MetaProgress.record_dungeon_floor_clear(dungeon_floor, dungeon_blessings) if MetaProgress != null and MetaProgress.has_method("record_dungeon_floor_clear") else {}
 			var rng := RandomNumberGenerator.new()
@@ -2222,6 +2235,17 @@ func _apply_premium_shop_item(option: Dictionary) -> bool:
 	return false
 
 
+var bonus_magnet_until_elapsed: float = -1.0
+
+
+func trigger_bonus_gold_magnet(duration: float = 5.0) -> void:
+	bonus_magnet_until_elapsed = elapsed_time + maxf(0.5, duration)
+
+
+func has_bonus_gold_magnet() -> bool:
+	return special_mode == "bonus" and bonus_magnet_until_elapsed >= 0.0 and elapsed_time <= bonus_magnet_until_elapsed
+
+
 func enable_magnetic_reclaim() -> void:
 	magnetic_reclaim_enabled = true
 
@@ -2612,6 +2636,25 @@ func _build_contract_choices() -> Array:
 	return _pick_weighted_choices(CONTRACT_POOL.duplicate(true), count)
 
 
+func get_active_contract_reward_multiplier() -> float:
+	# Contract trial: harder contracts pay more at settlement.
+	match active_contract_id:
+		"contract_blood_tax":
+			return 1.15
+		"contract_golden_famine":
+			return 1.15
+		"contract_quiet_veil":
+			return 1.20
+		"contract_elite_beacon":
+			return 1.25
+		"contract_glass_magnet":
+			return 1.20
+		"contract_single_thread":
+			return 1.15
+		_:
+			return 1.0
+
+
 func _contract_definition(contract_id: String) -> Dictionary:
 	for definition in CONTRACT_POOL:
 		if str(definition.get("id", "")) == contract_id:
@@ -2991,7 +3034,7 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 		elif special_mode == "special_trial":
 			var tdef := SPECIAL_TRIAL_CATALOG.trial_by_id(special_trial_id)
 			if kills >= int(tdef.target_kills) or stage_victory_pending:
-				enriched["special_reward"] = MetaProgress.record_special_trial_clear(special_trial_id, kills)
+				enriched["special_reward"] = MetaProgress.record_special_trial_clear(special_trial_id, kills, get_active_contract_reward_multiplier() if tactical_launch else 1.0)
 		elif special_mode == "elemental":
 			var edef := ELEMENTAL_STAGE_CATALOG.stage_by_id(elemental_stage_id)
 			if kills >= int(edef.target_kills) or stage_victory_pending:

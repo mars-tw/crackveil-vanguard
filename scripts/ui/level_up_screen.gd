@@ -261,6 +261,12 @@ func _on_ad_take_all_pressed() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if root == null or not root.visible or not event is InputEventKey or not event.pressed or event.echo:
 		return
+	if event.keycode == KEY_ESCAPE:
+		# Mandatory choice popup: Esc confirms the first card (same as pressing 1), never leaves the run paused.
+		if not option_buttons.is_empty():
+			_on_upgrade_pressed(option_buttons[0].get_meta("upgrade_option", {}))
+			get_viewport().set_input_as_handled()
+		return
 	var index := int(event.keycode) - KEY_1
 	if index >= 0 and index < option_buttons.size():
 		_on_upgrade_pressed(option_buttons[index].get_meta("upgrade_option", {}))
