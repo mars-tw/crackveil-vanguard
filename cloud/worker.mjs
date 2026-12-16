@@ -91,7 +91,7 @@ async function vault(env,pilot,path,verb,body){
 async function route(req,env) {
   const path=new URL(req.url).pathname
   const verb=req.method
-  if(path==='/health' && verb==='GET')return json({game:'crackveil-vanguard',protocol:2,version:'R99'})
+  if(path==='/health' && verb==='GET')return json({game:'crackveil-vanguard',protocol:2,version:'R100'})
   const ip=req.headers.get('cf-connecting-ip')||'local'
   if(env.GATE && !(await env.GATE.limit({key:ip})).success)return fail('slow_down',429)
   if(path.startsWith('/play/') && verb==='GET' && req.headers.get('Upgrade')?.toLowerCase()==='websocket'){
@@ -217,6 +217,20 @@ export class BattleRoom {
   connected(id){
     return this.ctx.getWebSockets(id).some(s=>s.readyState===1)
   }
+  // Tickets that never became sockets must not block the whole lobby.
+  // Never evict a combatant from a match that has already started.
+  pruneLobby(at){
+    const r=this.r
+    if(!r||r.battle)return
+    r.missing??={}
+    r.players=r.players.filter(id=>{
+      if(this.connected(id)){delete r.missing[id];return true}
+      const deadline=r.tickets[id]?.until??r.missing[id]
+      if(!deadline || deadline>at)return true
+      delete r.tickets[id];delete r.missing[id]
+      return false
+    })
+  }
   async fetch(req){
     return this.locked(async()=>{
       if(this.r && this.r.expire<=now())await this.closeRoom()
@@ -226,6 +240,7 @@ export class BattleRoom {
         if(!create && !this.r)return fail('no_room',404)
         if(create)this.r={name,mode,battleId:hex(16),players:[],tickets:{},expire:now()+180000}
         const r=this.r
+        this.pruneLobby(now())
         if(!r.players.includes(id)){
           if(r.battle || r.players.length>=MODES[r.mode])return fail('full',409)
           r.players.push(id)
@@ -245,6 +260,7 @@ export class BattleRoom {
       const [client,server]=Object.values(new WebSocketPair())
       this.ctx.acceptWebSocket(server,[id])
       server.serializeAttachment({id})
+      if(r.missing)delete r.missing[id]
       this.startClock()
       await this.save()
       this.push()
@@ -365,6 +381,21 @@ export class BattleRoom {
     await this.store.deleteAlarm()
     await this.store.deleteAll()
   }
-  webSocketClose(ws,code,reason){try{ws.close(code===1000?1000:4000,'closed')}catch{};this.push()}
+  async webSocketClose(ws,code){
+    const id=ws.deserializeAttachment()?.id
+    try{ws.close(code===1000?1000:4000,'closed')}catch{}
+    const r=this.r
+    if(!r||!r.players.includes(id)||this.connected(id))return
+    if(!r.battle){
+      r.missing??={}
+      r.missing[id]=now()+30000
+      await this.save()
+    }else if(!r.battle.result){
+      const p=r.battle.seats.find(a=>a.id===id)
+      if(p){p.ax=p.ay=0;p.until=p.engagedUntil=0}
+      await this.save()
+    }
+    this.push()
+  }
   webSocketError(ws){try{ws.close(4000,'lost')}catch{};this.push()}
 }

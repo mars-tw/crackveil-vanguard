@@ -94,7 +94,9 @@ async function enter(room){
   r=next
   flash();paint()
  }
- ws.onclose=()=>{if(nonce===serial&&!r?.result)show('lost','<p>房間連線中斷。若房間仍在，可以重連。</p>'+button('reconnect','重連 '+txt(link),'primary'))}
+ ws.onclose=e=>{if(nonce!==serial||r?.result)return
+  if(e.code===4001){show('lost','<p>另一台裝置接手了這場戰鬥。</p>');return}
+  show('lost','<p>房間連線中斷。若房間仍在，可以重連。</p>'+button('reconnect','重連 '+txt(link),'primary'))}
 }
 function paint(){
  if(!r)return
@@ -102,7 +104,7 @@ function paint(){
  const img=duel?'tower':raid?'world_boss':'dungeon'
  if(!r.active){
   const ready=p.length>=2&&p.every(s=>s.online)
-  show('room',banner(img,title[r.mode],duel?'走位避開投射物，進入近距離用震波。':'一起打怪、閃開紅圈。一人倒下後撐過 5 秒，隊友就能復活。',raid?'2–4 人':'2 人')+
+  show('room',banner(img,title[r.mode],duel?'走位避開投射物，進入近距離用震波。':'一起打怪、閃開紅圈。隊友倒下時，守在綠圈內能把復活時間從 5 秒縮到 2.5 秒。',raid?'2–4 人':'2 人')+
     '<div class="panel line"><strong class="code">'+txt(link)+'</strong>'+button('copy','複製房號')+'</div>'+
     p.map((s,i)=>'<div class="stat"><span>'+(i?'隊員':'房主')+' · '+txt(s.id)+(i===own?'（你）':'')+'</span><strong>'+(s.online?'就緒':'連線中')+'</strong></div>').join('')+
     (own===0 && ready?button('start','開始戰鬥','primary'):'<p>等待'+(own===0?'朋友輸入房號':'房主開始戰鬥')+'…</p>')+
@@ -134,8 +136,12 @@ function startArena(){
   let seq=r.actors.find(a=>a[0]===me.id)?.[12]||0,stick=null,drag=[0,0],last=0,fx={},anim=0,stamp=performance.now()
   let dash=false,burst=false,latest
   const keyMap=new Set(['KeyA','KeyD','KeyS','KeyW','Space','ShiftLeft','ShiftRight','ArrowLeft','ArrowUp','ArrowRight','ArrowDown'])
-  function press(type){if(type==='dash')dash=true;else burst=true}
-  function release(){keys.clear();stick=null;drag=[0,0];dash=burst=false;pad.className=''}
+  function press(type){
+    if(type==='dash')dash=true;else burst=true
+    sendInput(performance.now())
+  }
+  function releaseStick(){stick=null;drag=[0,0];pad.className=''}
+  function release(){keys.clear();releaseStick();dash=burst=false}
   function down(e){
    if(stick || e.currentTarget===canvas && e.clientX-canvas.getBoundingClientRect().left>canvas.clientWidth*.72)return
    e.preventDefault()
@@ -152,7 +158,7 @@ function startArena(){
   for(const el of [pad,canvas]){
    el.onpointerdown=down
    el.onpointermove=move
-   el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>{if(stick?.id===e.pointerId)release()}
+   el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>{if(stick?.id===e.pointerId)releaseStick()}
   }
   for(const k of ['burst','dash']){
     $('#'+k).onpointerdown=e=>{e.preventDefault();press(k)}
@@ -161,13 +167,19 @@ function startArena(){
   addEventListener('keydown',e=>{if(!keyMap.has(e.code))return;e.preventDefault();keys.add(e.code);if(!e.repeat&&e.code==='Space')press('burst');if(!e.repeat&&e.code.startsWith('Shift'))press('dash')},{signal})
   addEventListener('keyup',e=>keys.delete(e.code),{signal})
   addEventListener('blur',release,{signal})
-  const cycle=setInterval(()=>{
-   if(ws?.readyState!==1||!r?.active||r.result)return
+  let previousInput=[0,0]
+  function sendInput(time){
+   if(ws?.readyState!==1||!r?.active||r.result||ws.bufferedAmount>4096)return
    const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
    const y=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
-   ws.send(JSON.stringify({op:'input',seq:++seq,x:x||drag[0],y:y||drag[1],dash,burst}))
+   const dx=x||drag[0],dy=y||drag[1]
+   const due=dash||burst||Math.hypot(dx-previousInput[0],dy-previousInput[1])>0.17?40:(dx||dy?85:235)
+   if(time-last<due)return
+   ws.send(JSON.stringify({op:'input',seq:++seq,x:dx,y:dy,dash,burst}))
+   previousInput=[dx,dy];last=time
    dash=burst=false
-  },88)
+  }
+  const cycle=setInterval(()=>sendInput(performance.now()),40)
   function ring(x,y,rad,col,w=2,fill=false){
     ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2)
     if(fill){ctx.fillStyle=col;ctx.fill()}else{ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()}
@@ -175,6 +187,7 @@ function startArena(){
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
   function draw(time){
     if(!r||r.result||!canvas.isConnected)return
+    sendInput(time)
     const dt=Math.min(0.1,(time-stamp)/1000);stamp=time
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2)
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
@@ -214,6 +227,12 @@ function startArena(){
       ctx.save();ctx.translate(x,y)
       ring(0,0,side*.22,'#0008',1,true)
       if(a[5]<4)ring(0,0,19,color,3)
+      if(a[13]>0){
+        ring(0,0,92,'#42ffce22',1,true);ring(0,0,92,'#65ffe5',2)
+        ctx.textAlign='center';ctx.font='bold 16px sans-serif'
+        ctx.fillStyle='#00101c';ctx.fillRect(-37,22,74,24)
+        ctx.fillStyle='#7effdf';ctx.fillText('復甦 '+Math.ceil(a[13]/1000)+' 秒',0,40)
+      }
       if(a[8])ring(0,0,25,'#83eaff',3)
       ctx.scale(a[6],1)
       if(sprite.naturalWidth)ctx.drawImage(sprite,(n%16)*128,Math.floor(n/16)*128,128,128,-side/2,-side*.76,side,side)
@@ -232,7 +251,8 @@ function startArena(){
       $('#clock').textContent=Math.ceil(r.left/1000)+' 秒'
       $('#dash').textContent=self[9]?(self[9]/1000).toFixed(1):'衝刺'
       $('#burst').textContent=self[10]?(self[10]/1000).toFixed(1):'震波'
-      $('#cue').textContent=self[13]?'復甦 '+Math.ceil(self[13]/1000):'傷害 '+self[11]
+      const down=r.actors.find(a=>a[5]<4&&a[13]>0&&a!==self)
+      $('#cue').textContent=self[13]?'復甦 '+Math.ceil(self[13]/1000):down?(Math.hypot(self[1]-down[1],self[2]-down[2])<=92?'救援中':'靠近救援'):'傷害 '+self[11]
     }
     anim=requestAnimationFrame(draw)
   }

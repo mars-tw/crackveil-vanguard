@@ -61,22 +61,36 @@ func _run() -> void:
 	paused = false
 	_check(root.get_node_or_null("GachaRevealOverlay") == null, "GachaRevealOverlay closes cleanly without hanging")
 
-	# 4. MainMenu exposes 1-Tap Quick-Access shortcuts for Gacha, Story, Talents, Ads & BottomRow
+	# Select only the active layout. Mobile keeps optional ads in More.
 	var menu_scene: PackedScene = load("res://scenes/ui/MainMenu.tscn")
 	var menu := menu_scene.instantiate()
 	root.add_child(menu)
 	await process_frame
-	var q_gacha := menu.find_child("QuickGachaBtn", true, false) as Button
-	var q_story := menu.find_child("QuickStoryBtn", true, false) as Button
-	var q_talent := menu.find_child("QuickTalentBtn", true, false) as Button
-	var q_ad := menu.find_child("QuickAdBtn", true, false) as Button
-	_check(q_gacha != null and q_gacha.visible and q_story != null and q_story.visible, "MainMenu displays visible 1-tap Gacha & Story buttons")
-	_check(q_talent != null and q_talent.visible and q_ad != null and q_ad.visible, "MainMenu displays visible 1-tap Talent & Ad Supply buttons")
-	_check(menu.bottom_row.visible and menu.settings_button.visible, "MainMenu keeps Outpost Village & Settings buttons visible")
+	var q_gacha:Button
+	if menu.mobile_home.visible:
+		var actions=menu.mobile_home.buttons
+		q_gacha=actions.gacha
+		_check(q_gacha.is_visible_in_tree() and actions.map.is_visible_in_tree(),"Phone dock opens Gacha and Map")
+		actions.more.pressed.emit()
+		await process_frame
+		var q_ad=menu.side_content.find_child("QuickAdBtn",true,false)
+		var q_talent=menu.side_content.find_child("QuickTalentBtn",true,false)
+		_check(q_ad!=null and q_talent!=null and q_ad.is_visible_in_tree() and q_talent.is_visible_in_tree(),"More contains optional ads and talents")
+		menu.side_close_button.pressed.emit()
+		await process_frame
+		_check(actions.online.is_visible_in_tree() and actions.settings.is_visible_in_tree() and actions.village.is_visible_in_tree(),"Phone home links")
+	else:
+		menu.other_modes.pressed.emit()
+		await process_frame
+		var group:GridContainer=menu.quick_hub_grid
+		q_gacha=group.get_node("QuickGachaBtn")
+		_check(q_gacha.is_visible_in_tree() and group.get_node("QuickStoryBtn").is_visible_in_tree(),"Desktop map and summon")
+		_check(group.get_node("QuickAdBtn").is_visible_in_tree() and group.get_node("QuickTalentBtn").is_visible_in_tree(),"Desktop supply and talents")
+		_check(menu.settings_button.is_visible_in_tree() and menu.realm_button.is_visible_in_tree(),"Desktop village and settings")
 	q_gacha.pressed.emit()
 	await process_frame
 	_check(menu.realm_board != null and menu.realm_board.active_tab == "gacha", "1-tap QuickGachaBtn opens Gacha directly")
-	_check(menu.realm_board.find_child("VillageStations", true, false) != null and menu.realm_board.find_child("VillageQuickBar", true, false) != null, "RealmHubBoard displays streamlined 2-row station + quick-action bar")
+	_check(menu.realm_board != null and menu.realm_board.find_child("VillageStations", true, false) != null and menu.realm_board.find_child("VillageQuickBar", true, false) != null, "RealmHubBoard displays streamlined 2-row station + quick-action bar")
 	menu.queue_free()
 
 	meta.debug_use_save_path("", false)

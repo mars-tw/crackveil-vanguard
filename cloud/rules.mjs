@@ -6,6 +6,9 @@ export function period(timestamp){
   d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7)
   return {day,week:d.toISOString().slice(0,10)}
 }
+const RESCUE_RANGE=92
+// The cast belongs to the accepted command, even during auto-fire windup.
+const BURST_DELAY=180, BURST_COOLDOWN=5000
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const nearest=(actor,list)=>list.reduce((best,p)=>p.hp>0&&p!==actor&&(!best||distance(actor,p)<distance(actor,best))?p:best,null)
@@ -18,7 +21,7 @@ export function createBattle(mode,ids,seed){
   const b={mode,seed,t:0,limit:mode==='duel'?90000:mode==='raid'?120000:150000,
     wave:0,nextWave:0,result:'',mobs:[],shots:[],zones:[],counter:0,events:[],
     seats:ids.map((id,i)=>({...entity(id,mode==='duel'?(i?590:130):200+i*90,mode==='duel'?240:330,120,i),
-      seq:0,until:0,ax:0,ay:0,dash:0,burst:0,dashEnd:0,damage:0,kills:0,active:0,respawn:0}))}
+      seq:0,until:0,engagedUntil:0,ax:0,ay:0,dash:0,burst:0,dashEnd:0,damage:0,kills:0,active:0,respawn:0}))}
   if(mode!=='duel')wave(b)
   return b
 }
@@ -46,12 +49,17 @@ export function input(b,id,msg){
   p.seq=msg.seq
   const scale=Math.max(1,Math.hypot(msg.x,msg.y))
   p.ax=msg.x/scale;p.ay=msg.y/scale;p.until=b.t+450
-  if(msg.dash===true&&b.t>=p.dash){
+  const dash=msg.dash===true&&b.t>=p.dash
+  const burst=msg.burst===true&&b.t>=p.burst
+  // A neutral heartbeat cannot keep earning activity once the player stops.
+  if(dash||burst||Math.hypot(p.ax,p.ay)>=0.05)p.engagedUntil=b.t+1000
+  if(dash){
     const [x,y]=Math.hypot(p.ax,p.ay)>0.05?unit(p.ax,p.ay):[p.face,0]
     p.dashX=x;p.dashY=y;p.dashEnd=b.t+180;p.inv=b.t+280;p.dash=b.t+2600
   }
-  if(msg.burst===true&&b.t>=p.burst&&!p.fire){
-    p.burst=b.t+5000;p.fire=b.t+180;p.surge=true;p.swing=b.t+500;p.next=b.t+500
+  if(burst){
+    // Manual input takes priority. Replace the windup, never spawn both attacks.
+    p.burst=b.t+BURST_COOLDOWN;p.fire=b.t+BURST_DELAY;p.surge=true;p.swing=b.t+500;p.next=b.t+500
   }
   return true
 }
@@ -67,26 +75,30 @@ function hit(b,src,p,n){
   p.hp-=amount;p.hurt=b.t+170
   if(src&&src.kind<4)src.damage+=amount
   if(!p.hp){
-    p.dead=b.t;p.fire=0;p.dx=p.dy=0
+    p.dead=b.t;p.fire=0;p.surge=false;p.dx=p.dy=0;p.until=p.engagedUntil=0
     if(src&&src.kind<4)src.kills++
     if(p.kind<4&&b.mode!=='duel'){p.respawn=b.t+5000;p.ax=p.ay=0}
   }
 }
-function advancePlayer(b,p,foes){
+function advancePlayer(b,p,foes,pulses){
   if(!p.hp){
+    // A teammate who stays nearby halves the remaining wait. Helpers do not stack.
+    if(p.respawn&&b.mode!=='duel'&&b.seats.some(q=>q.hp>0&&distance(q,p)<=RESCUE_RANGE)){
+      p.respawn=Math.max(b.t,p.respawn-STEP)
+    }
     if(p.respawn&&b.t>=p.respawn){
       p.hp=80;p.respawn=p.dead=0;p.inv=b.t+1500;p.x=300+p.kind*40;p.y=380;p.next=b.t+500
     }
     return
   }
-  if(p.until>=b.t && (p.ax || p.ay || p.dash || p.burst))p.active+=STEP
-  else p.ax=p.ay=0
+  if(p.engagedUntil>=b.t)p.active+=STEP
+  if(p.until<b.t)p.ax=p.ay=0
   if(p.dashEnd>b.t)move(p,p.dashX,p.dashY,520)
   else move(p,p.ax,p.ay,148)
   const target=nearest(p,foes)
   if(p.fire&&b.t>=p.fire){
     if(p.surge){
-      for(const f of foes)if(f!==p&&distance(p,f)<=128)hit(b,p,f,b.mode==='duel'?24:37)
+      pulses.push(p)
       b.events.push([p.x,p.y,128,b.t+350,'burst'])
       p.surge=false
     }else{
@@ -132,7 +144,12 @@ export function tick(b){
   b.events=b.events.filter(e=>e[3]>b.t)
   b.mobs=b.mobs.filter(m=>m.hp||b.t-m.dead<750)
   if(b.nextWave&&b.t>=b.nextWave)wave(b)
-  for(const p of b.seats)advancePlayer(b,p,duel?b.seats:b.mobs)
+  // Resolve all casts after movement so a simultaneous KO cannot favor the host.
+  const pulses=[]
+  for(const p of b.seats)advancePlayer(b,p,duel?b.seats:b.mobs,pulses)
+  for(const p of pulses)for(const f of duel?b.seats:b.mobs){
+    if(f!==p&&distance(p,f)<=128)hit(b,p,f,duel?24:37)
+  }
   for(const m of b.mobs)advanceMob(b,m)
   b.shots=b.shots.filter(s=>{
     s.x+=s.dx*STEP/1000;s.y+=s.dy*STEP/1000

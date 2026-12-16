@@ -114,7 +114,7 @@ try{
        const enemy=game.actors.filter(q=>q[3]>0&&q[0]!==actor[0]&&(mode==='duel'||q[5]>=10)).sort((a,b)=>range(a)-range(b))[0]
        if(!enemy)continue
        const dist=range(enemy)||1
-       const drive=orbit?Math.max(-1,Math.min(1,(dist-145)/45)):dist>85?1:dist<55?-0.45:0.02
+       const drive=orbit?Math.max(-1,Math.min(1,(dist-145)/45)):dist>85?1:dist<55?-0.45:0.13
        const side=orbit?0.81:0,dx=(enemy[1]-actor[1])/dist,dy=(enemy[2]-actor[2])/dist
        const cap=Math.max(1,Math.hypot(drive,side))
        players[i].send({op:'input',seq:turn,x:(dx*drive-dy*side)/cap,y:(dy*drive+dx*side)/cap,burst:dist<114 && !(mode==='duel'&&i===1)})

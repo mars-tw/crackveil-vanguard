@@ -1,12 +1,15 @@
-# 裂隙先鋒即時連線服務 R99
+# 裂隙先鋒即時連線服務 R100
 
 iOS 1.2.3 的「真人連線」和[網頁戰場](https://crackveil-live.digimkt.workers.dev/)使用同一個 Worker。App 內由 Godot 繪製角色和操控介面，網頁只提供戰場。完整存檔在 App 內管理。
 
 ## 房間與戰鬥
 
-- GET /health 回傳版本 R99、協定 2。HTTPS 沿用 /v1/enroll、/v1/me、/v1/progress、/v1/guild/{create,join,leave,rotate}、/v1/board/{duo,duel,raid,guild} 和 /v1/rooms/{create,join}。
-- 房號可分享給隊友。入房票只能使用一次，30 秒失效。WebSocket /play/{code} 協商 rift-v1 和單次票。兩人可打三波怪或即時對戰，世界王支援 2 到 4 人。隊員斷線後以同一身分重新加入原房。
+- GET /health 回傳版本 R100、協定 2。HTTPS 沿用 /v1/enroll、/v1/me、/v1/progress、/v1/guild/{create,join,leave,rotate}、/v1/board/{duo,duel,raid,guild} 和 /v1/rooms/{create,join}。
+- 房號可分享給隊友。入房票只能使用一次，30 秒失效。WebSocket /play/{code} 協商 rift-v1 和單次票。兩人可打三波怪或即時對戰，世界王支援 2 到 4 人。準備中斷線或未完成握手的席位保留 30 秒，逾時後有新玩家加入時可接手。開戰後鎖定原成員。Build 27 在短暫斷線後自動重試，超過三次顯示手動重連。
 - BattleRoom 每 50 毫秒計算移動、技能冷卻、敵人、命中和結算，每秒約推送 10 次狀態。裝置只上傳方向、技能和序號。失聯 450 毫秒停止走位。單機裝備、抽卡與廣告收益不影響對戰。D1 以戰鬥和玩家的組合鍵防止重複計分。週榜及世界王日期採台灣時間。
+
+- 手動震波優先於尚未發出的普攻。所有玩家移動後再統一判定震波，雙方同時擊倒會判平手。合作倒地倒數 5 秒，隊友在 92 單位內時倒數加倍，最快 2.5 秒。多人同時救援不疊加。中立心跳不會延長操作時間。
+- 以 `node --test cloud/arena.test.mjs` 驗證起手時間、技能冷卻、同時命中、閒置計分、救援與逾期座位。
 
 ## 跨裝置存檔
 

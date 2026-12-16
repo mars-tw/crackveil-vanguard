@@ -136,8 +136,23 @@ func _layouts() -> void:
 				field._drag(2,Vector2(116,80))
 				field._press(3,field.dash_area)
 				verify(field.direction.x>0.8 and field.dash_tap,"move and dash")
+				field._press(4,field.pulse_area)
+				field._release_stick()
+				verify(field.direction==Vector2.ZERO and field.dash_tap and field.pulse_tap,"right-hand skills survive stick release")
 				field.stop_moving()
-				verify(field.direction==Vector2.ZERO and not field.dash_tap,"release")
+				verify(field.direction==Vector2.ZERO and not field.dash_tap and not field.pulse_tap,"pause cancels pending skills")
+				var ally:Array=lobby.service.match_state.actors[1]
+				ally[3]=0
+				ally[13]=4200
+				field.take_frame(lobby.service.match_state)
+				verify(field.assist_hint=="救援中","inside rescue ring")
+				ally[1]=450
+				field.take_frame(lobby.service.match_state)
+				verify(field.assist_hint=="靠近隊友救援","offscreen ally needs assistance")
+				ally[3]=120
+				ally[13]=0
+				field.take_frame(lobby.service.match_state)
+				verify(field.assist_hint=="","hint clears on recovery")
 			for button in lobby.base.find_children("*","Button",true,false):
 				if not button.is_visible_in_tree():
 					continue
