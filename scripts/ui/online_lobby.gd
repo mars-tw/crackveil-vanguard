@@ -3,8 +3,7 @@ extends CanvasLayer
 const Session := preload("res://scripts/services/online_session.gd")
 const Mobile := preload("res://scripts/services/mobile_tuning.gd")
 const MODES := {"duo":"雙人遠征","duel":"真人對戰","raid":"世界王團戰","guild":"公會戰績"}
-const SIGNS := ["星火","潮盾","雷印"]
-const TINT := [Color("fc9466"),Color("64e3e2"),Color("dab0ff")]
+const TEAL := Color("7ce9df")
 const GOLD := Color("ffdc87")
 const INK := Color("eff6ff")
 const MUTED := Color("b4cfe0")
@@ -19,7 +18,8 @@ var title: Label
 var back: Button
 var scr: ScrollContainer
 var footer: HBoxContainer
-var stage_timer: Label
+var field: Control
+var revision_reviewed: int
 var compact := false
 var narrow := false
 var repaint := false
@@ -30,6 +30,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(service)
 	service.changed.connect(_refresh)
+	CloudSync.changed.connect(_cloud_changed)
+	CloudSync.paired.connect(_paired)
 	service.received.connect(_receive)
 	base = ColorRect.new()
 	base.color = Color("08162c")
@@ -71,9 +73,15 @@ func _layout() -> void:
 	frame.size = size-frame.position-Vector2(maxf(pad,inset.right+8),inset.bottom+10)
 	compact = frame.size.y < 455
 	narrow = frame.size.x < 440
-	_refresh()
+	if is_instance_valid(field):
+		_draw_match()
+	else:
+		_refresh()
 
 func _refresh() -> void:
+	if page=="room" and is_instance_valid(field) and service.peer and service.match_state.get("active",false) and service.match_state.get("result","")=="":
+		_render_frame()
+		return
 	if not repaint and is_inside_tree():
 		repaint = true
 		call_deferred("_paint")
@@ -167,7 +175,7 @@ func _receive(kind: String, _data: Dictionary) -> void:
 		_open("rank")
 
 func _back() -> void:
-	if service.busy:
+	if service.busy or CloudSync.busy:
 		return
 	if page=="entry" or page=="home":
 		service.detach(true)
@@ -179,7 +187,9 @@ func _back() -> void:
 			service.detach(true)
 		_open("home")
 		service.api("me",{},"GET")
-	elif page=="erase":
+	elif page=="pair":
+		_open("entry")
+	elif page in ["erase","upload","download","unlink","revoke"]:
 		_open("profile")
 	else:
 		_open("home")
@@ -189,26 +199,23 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_back()
 
-func _process(_delta: float) -> void:
-	if is_instance_valid(stage_timer):
-		var seconds := ceili(maxf(0.0,service.local_deadline-Time.get_ticks_msec())/1000.0)
-		var value := "選好後同時揭曉　%d 秒" % seconds if service.ready_for_turn() else "已鎖定，等待結算　%d 秒" % seconds
-		if stage_timer.text!=value:
-			stage_timer.text=value
-
 func _paint() -> void:
 	repaint=false
-	stage_timer=null
+	if is_instance_valid(field):
+		field.queue_free()
+		field=null
+	scr.show()
+	footer.show()
 	for parent in [col,footer]:
 		for child in parent.get_children():
 			parent.remove_child(child)
 			child.queue_free()
-	back.disabled=service.busy
+	back.disabled=service.busy or CloudSync.busy
 	back.text="回首頁" if page in ["home","entry"] else "返回"
-	title.text = {"entry":"裂隙連線","home":"連線大廳","guild":"公會","rank":"本週排行榜","profile":"我的戰績","erase":"刪除線上資料","join":"加入房間","create":"建立房間","room":"連線戰鬥"}.get(page,"連線大廳")
+	title.text = {"entry":"裂隙連線","home":"連線大廳","guild":"公會","rank":"本週排行榜","profile":"存檔與戰績","erase":"刪除線上資料","join":"加入房間","create":"建立房間","room":"連線戰鬥"}.get(page,"連線大廳")
 	if service.error!="":
 		_label(col,service.error,15,Color("ffa88e"))
-	if service.busy or service.connecting:
+	if service.busy or service.connecting or (CloudSync.busy and page in ["profile","pair"]):
 		_label(col,"連線中…",18,MUTED)
 		return
 	if message!="":
@@ -217,9 +224,12 @@ func _paint() -> void:
 		"entry":
 			_banner("duo")
 			_label(col,"只和你邀請的人組隊",21,GOLD)
-			_label(col,"加入後，Cloudflare 保存隨機代號、公會和戰績。週榜顯示代號和分數。單機進度只在你按下上傳後才會傳送。")
-			_label(col,"這台裝置會保存登入金鑰。刪除 App 可能無法找回代號。可從「我的戰績」刪除線上資料。戰績保留 30 天，90 天未連線會移除帳號。",15,MUTED)
+			_label(col,"加入後，Cloudflare 保存隨機代號、公會和戰績。週榜顯示代號和分數。啟用同步後，單機完整存檔會加密上傳。")
+			_label(col,"這台裝置會保存登入金鑰。刪除 App 可能無法找回代號。可從「存檔與戰績」刪除線上資料。戰績保留 30 天，90 天未連線會移除帳號。",15,MUTED)
+			_button(col,"資料與隱私",func(): OS.shell_open("https://crackveil-live.digimkt.workers.dev/privacy.html"))
 			var enrolled := service.token != ""
+			if not enrolled:
+				_button(col,"新裝置　輸入配對碼",_open.bind("pair"))
 			_button(footer,"用這台裝置連線" if enrolled else "建立匿名代號並連線",func():
 				if enrolled:
 					service.api("me",{},"GET")
@@ -232,7 +242,7 @@ func _paint() -> void:
 			for mode in ["duo","duel","raid"]:
 				var kind := str(mode)
 				_button(col,MODES[kind]+("　2–4 人" if kind=="raid" else "　2 人"),func(): service.api("rooms/create",{"mode":kind}),kind=="duo")
-			_label(col,"遠征守住三波。對戰同時出招，先歸零的一方落敗。世界王全服共用血量，每一隊都能貢獻傷害。",16,MUTED)
+			_label(col,"兩人一起移動擊退三波怪物，或即時對戰。世界王結算會累計全服傷害。",16,MUTED)
 		"join":
 			_code("rooms/join")
 		"room":
@@ -242,9 +252,13 @@ func _paint() -> void:
 		"rank":
 			_board()
 		"profile":
+			title.text="存檔與戰績"
 			_profile()
+		"pair","upload","download","revoke","unlink":
+			title.text="跨裝置存檔"
+			_sync_view()
 		"erase":
-			_label(col,"確定刪除線上代號、個人摘要、公會資格與戰績？無法復原。單機存檔會保留。")
+			_label(col,"確定刪除線上代號、雲端存檔、公會資格與戰績？無法復原。單機存檔會保留。")
 			_button(footer,"保留",_back)
 			_button(footer,"確認刪除",func(): service.api("me",{},"DELETE"))
 
@@ -263,8 +277,8 @@ func _home() -> void:
 	_button(choices,"輸入房號",_open.bind("join"))
 	_button(choices,"公會",_open.bind("guild"))
 	_button(choices,"排行榜",_rank.bind("duo"))
-	_button(col,"我的戰績　·　"+str(p.id),_open.bind("profile"))
-	_label(col,"用房號邀請朋友。所有人使用同一組招式，單機卡片、升級和廣告不影響連線戰力。",15,MUTED)
+	_button(col,"存檔與戰績　·　"+str(p.id),_open_profile)
+	_label(col,"用房號邀請朋友。所有人使用同一套操作，單機卡片、升級和廣告不影響連線戰力。",15,MUTED)
 
 func _code(path: String) -> void:
 	_label(col,"輸入公會邀請碼" if path.begins_with("guild") else "請房主提供 8 碼房號",18)
@@ -325,17 +339,97 @@ func _board() -> void:
 
 func _profile() -> void:
 	var p=service.profile
-	_label(col,"代號　"+str(p.id),19,GOLD)
-	for row in p.scores:
+	if not p.has("id"):
+		_button(col,"重連",service.reconnect_identity)
+		return
+	_label(col,"代號　"+str(p.id),18,GOLD)
+	for row in p.get("scores",[]):
 		_label(col,"%s　%d 場　%d 勝　%d 分" % [MODES[row.mode],int(row.games),int(row.wins),int(row.points)])
-	if p.scores.is_empty():
-		_label(col,"這週還沒結算任何對局。")
-	if p.progress is Dictionary:
-		var s: Dictionary=p.progress
-		_label(col,"私人摘要　通關 %d／10　抽卡 %d 次　收藏 %d 張" % [int(s.clears),int(s.draws),int(s.discoveries)],16,GOLD)
-	_label(col,"上傳通關數、星燈進度、抽卡次數、收藏數和擊敗數。摘要不參與排名，也不會覆寫單機存檔。",15,MUTED)
-	_button(col,"更新私人摘要",service.sync_progress)
-	_button(col,"刪除線上資料",_open.bind("erase"))
+	_label(col,"跨裝置存檔",20,TEAL)
+	_label(col,"保存主線、戰役檢查點、角色、抽卡、裝備、寵物、成就及設定。單人進度不計入線上排名。",15,MUTED)
+	if CloudSync.note!="":
+		_label(col,CloudSync.note,16,GOLD)
+	if CloudSync.busy:
+		return
+	var rev:=CloudSync.revision
+	var paired_device:=not bool(CloudSync.info.get("primary",true))
+	if rev>=0:
+		_label(col,"本機同步版 %d　雲端版 %d" % [int(CloudSync.info.get("rev",0)),rev],15)
+		if CloudSync.remote_time>0:
+			_label(col,"上次備份　"+Time.get_datetime_string_from_unix_time(int(CloudSync.remote_time/1000.0),true)+" UTC",14,MUTED)
+		var buttons:=_grid(col,2)
+		_button(buttons,"上傳本機",_confirm_save.bind("upload"),rev==0)
+		if rev>0:
+			_button(buttons,"下載雲端",_confirm_save.bind("download"),CloudSync.conflict)
+		if rev>0 and not CloudSync.info.is_empty() and not CloudSync.conflict:
+			var auto_on:=bool(CloudSync.info.get("auto",false))
+			_button(col,"自動同步　"+("開" if auto_on else "關"),CloudSync.set_auto.bind(not auto_on))
+			_label(col,"啟用後回到主畫面會自動比對。兩台都有新進度時會暫停，讓你決定要用哪份。",14,MUTED)
+			if CloudSync.pair_code!="":
+				_label(col,"配對碼　"+CloudSync.pair_code,16,TEAL)
+				_button(col,"複製配對碼",func():
+					DisplayServer.clipboard_set(CloudSync.pair_code)
+					message="已複製，請只在自己的新裝置使用。"
+					_refresh())
+			_button(col,"產生新裝置配對碼",CloudSync.create_pair)
+			if not paired_device:
+				_button(col,"解除其他裝置",_open.bind("revoke"))
+	_button(col,"重新比對版本",CloudSync.check_cloud.bind(false))
+	_button(col,"遊戲支援",func(): OS.shell_open("https://crackveil-live.digimkt.workers.dev/support.html"))
+	if paired_device:
+		_button(col,"解除本機配對",_open.bind("unlink"))
+	else:
+		_button(col,"刪除線上資料",_open.bind("erase"))
+
+func _confirm_save(action: String) -> void:
+	revision_reviewed=CloudSync.revision
+	_open(action)
+
+func _sync_view() -> void:
+	if page=="pair":
+		_label(col,"在原裝置先上傳存檔，再產生配對碼。配對後選「下載雲端」，才會取代本機資料。")
+		var line:=LineEdit.new()
+		line.placeholder_text="24 碼一次性配對碼"
+		line.text=code_text
+		line.secret=true
+		line.max_length=32
+		line.custom_minimum_size.y=52
+		line.text_changed.connect(func(v: String):code_text=v)
+		col.add_child(line)
+		_button(col,"配對這台裝置",func():CloudSync.claim(code_text),true)
+		_label(col,CloudSync.note,15,GOLD)
+		return
+	var labels:={"upload":"使用這台裝置的進度更新雲端版 %d。若另一台也有進度，請先確認要保留本機這份。" % revision_reviewed,
+		"download":"使用雲端版 %d 取代本機單人進度和設定。尚未同步的本機變更會消失。" % revision_reviewed,
+		"revoke":"其他裝置需要重新配對，原裝置的雲端存檔會保留。",
+		"unlink":"移除本機登入金鑰，保留本機遊戲存檔。"}
+	_label(col,labels[page],18)
+	_button(footer,"取消",_open.bind("profile"))
+	_button(footer,"確認",_apply_save,true)
+
+func _apply_save() -> void:
+	var which:=page
+	_open("profile")
+	match which:
+		"upload":CloudSync.upload(revision_reviewed)
+		"download":CloudSync.download(revision_reviewed)
+		"revoke":CloudSync.revoke()
+		"unlink":
+			service.unlink()
+			_open("entry")
+
+func _cloud_changed() -> void:
+	if page in ["profile","pair","upload","download","revoke","unlink","home"]:
+		_refresh()
+
+func _paired() -> void:
+	code_text=""
+	_open("profile")
+	service.reconnect_identity()
+
+func _open_profile() -> void:
+	_open("profile")
+	CloudSync.check_cloud()
 
 func _room() -> void:
 	var r := service.match_state
@@ -360,57 +454,63 @@ func _room() -> void:
 			go.disabled=not all_here
 		else:
 			_label(col,"等待房主開始。",15,MUTED)
-		_label(col,"每回合選一次。星火克雷印、雷印克潮盾、潮盾克星火。至少兩人各出招三次才計分。",15)
+		_label(col,"左手拖動移動，靠近敵人自動攻擊。右手點衝刺閃開紅圈，震波會打中身旁的敵人。至少兩位玩家實際操作 4 秒才計分。",15)
+		return
+	if str(r.result)=="":
+		_draw_match()
 		return
 	var duel:bool=r.mode=="duel"
 	var raid:bool=r.mode=="raid"
-	var finished:bool=str(r.result)!=""
 	var me:=0
 	for i in seats.size():
 		if seats[i].id==service.profile.id:
 			me=i
-	var turn_info:="回合 %d" % int(r.turn)
+	var label:="守住三波" if r.result=="win" else "挑戰失敗"
 	if duel:
-		turn_info+=" / 7　我方 %d　對手 %d" % [int(r.seats[me].hp), int(r.seats[1-me].hp)]
+		label="平手" if r.result=="tie" else ("勝利" if r.result=="p"+str(me+1) else "落敗")
 	elif raid:
-		turn_info+=" / 9　隊伍 %d　王 %d" % [int(r.team),int(r.world.hp)]
-	else:
-		turn_info+="　波次 %d/3　隊伍 %d　王 %d" % [int(r.phase),int(r.team),int(r.boss)]
-	_label(col,turn_info,16,GOLD)
-	if finished:
-		var label:="挑戰失敗"
-		if duel:
-			label="平手" if r.result=="tie" else ("勝利" if r.result=="p"+str(me+1) else "落敗")
-		elif r.result=="win":
-			label="遠征成功" if not raid else "團戰完成"
-		_label(col,label,25,GOLD)
-		if r.awards.is_empty():
-			_label(col,"有效出招不足，這場不列入週榜。",16)
-		for row in r.awards:
-			_label(col,str(row.id)+"　+%d %s" % [int(row.points),"傷害" if raid else "分"],16,GOLD if row.id==service.profile.id else INK)
-		_button(footer,"返回大廳",_back,true)
+		label="世界王討伐成功" if r.result=="win" else "傷害已結算"
+	_label(col,label,23,GOLD)
+	for actor in r.actors:
+		if int(actor[5])<4:
+			_label(col,("你" if actor[0]==service.profile.id else str(actor[0]))+"　傷害 %d" % int(actor[11]),16)
+	if r.awards.is_empty():
+		_label(col,"有效操作不足，這場不列入週榜。",16)
+	for row in r.awards:
+		_label(col,str(row.id)+"　+%d %s" % [int(row.points),"傷害" if raid else "分"],16,GOLD if row.id==service.profile.id else INK)
+	_button(footer,"返回大廳",_back,true)
+
+func _draw_match() -> void:
+	if not is_instance_valid(field):
+		field=preload("res://scripts/ui/live_arena.gd").new()
+		field.name="LiveArena"
+		field.service=service
+		base.add_child(field)
+		field.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	var frame:=base.get_node("SafeFrame") as Control
+	var y:=maxf(52.0,back.size.y+5.0)
+	field.position=frame.position+Vector2(0,y)
+	field.size=frame.size-Vector2(0,y)
+	scr.hide()
+	footer.hide()
+	back.text="離開"
+	_render_frame()
+
+func _render_frame() -> void:
+	var s:=service.match_state
+	if s.is_empty() or not s.has("actors"):
 		return
-	if not duel:
-		var omen:=int(r.sign)
-		_label(col,"敵方 "+SIGNS[omen]+"　用 "+SIGNS[(omen+1)%3]+" 強攻，或同色防護",16,TINT[omen])
+	field.take_frame(s)
+	var seconds:=ceili(float(s.left)/1000.0)
+	var clock:="%d:%02d" % [floori(seconds/60.0),seconds%60]
+	var kind:=str(s.mode)
+	if kind=="duo":
+		title.text="第 %d / 3 波　%s" % [int(s.wave),clock]
+	elif kind=="duel":
+		title.text="即時對戰　"+clock
 	else:
-		_label(col,"星火克雷印　雷印克潮盾　潮盾克星火",15)
-	stage_timer=_label(col,"等候選擇",16,MUTED)
-	if not compact:
-		_banner(str(r.mode))
-	var last: Array[String]=[]
-	for i in r.seats.size():
-		var actor: Dictionary=r.seats[i]
-		var who: String="你" if i==me else ("對手" if duel else "隊友"+str(i+1))
-		var last_move:=int(actor.last)
-		last.append(who+" "+("—" if last_move<0 else SIGNS[last_move])+(" ✓" if seats[i].ready else ("" if seats[i].online else " 離線")))
-	_label(col,"上回合　"+"　".join(last),15)
-	if not duel:
-		_label(col,"同色可蓄力，防護與強攻搭配可觸發合擊。",14,MUTED)
-	else:
-		_label(col,"出招相同會蓄力，下次勝出多扣對手生命。",14,MUTED)
-	for i in 3:
-		var action:=_button(footer,SIGNS[i],service.move.bind(i))
-		action.add_theme_stylebox_override("normal",_skin(TINT[i]))
-		action.add_theme_color_override("font_color",Color("0a1d33"))
-		action.disabled=not service.ready_for_turn()
+		var hp:=0
+		for a in s.actors:
+			if int(a[5])==16:
+				hp=int(a[3])
+		title.text="王 %d　%s" % [hp,clock]

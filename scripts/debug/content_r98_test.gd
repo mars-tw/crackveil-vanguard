@@ -102,7 +102,7 @@ func _test() -> void:
 	MetaProgress.load_progress()
 	verify(MetaProgress.summon_tickets==tickets_before+10 and MetaProgress.relay_trials.size()==10,"persistence")
 	await _layouts()
-	print("R98 checks=",checks," failures=",errors)
+	print("R99 checks=",checks," failures=",errors)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(original_path))
 	get_tree().quit(1 if errors else 0)
 
@@ -120,11 +120,22 @@ func _layouts() -> void:
 		for screen in ["entry","home","create","guild","profile","join","room"]:
 			if screen=="room":
 				lobby.service.peer=WebSocketPeer.new()
-				lobby.service.match_state={"players":[{"id":"pilot","ready":false,"online":true},{"id":"other","ready":false,"online":true}],"mode":"duo","seats":[{"last":-1},{"last":-1}],"turn":1,"phase":1,"sign":1,"boss":16,"team":10,"result":"","active":true}
+				lobby.service.match_state={"players":[{"id":"pilot","online":true},{"id":"other","online":true}],"mode":"duo","wave":1,"left":150000,"result":"","active":true,"actors":[["pilot",120,150,100,120,0,1,1,0,0,0,0,3,0],["other",200,150,100,120,1,-1,1,0,0,0,0,3,0],["e1",500,200,30,30,10,1,0,0,0,0,0,0]],"shots":[],"fx":[],"zones":[]}
 			lobby._open(screen)
 			for _frame in 5:
 				await get_tree().process_frame
 			verify(lobby.scr.get_h_scroll_bar().max_value<=lobby.scr.size.x+1,"no horizontal overflow "+str(dim)+screen)
+			if screen=="room":
+				var field=lobby.field
+				verify(field!=null and field.visuals.size()==3,"actors rendered")
+				verify(field.reach>=22 and field.size.x>=280,"tap reach")
+				verify(field.dash_area.distance_to(field.pulse_area)>2*field.reach,"thumbs separated")
+				field._press(2,Vector2(60,80))
+				field._drag(2,Vector2(116,80))
+				field._press(3,field.dash_area)
+				verify(field.direction.x>0.8 and field.dash_tap,"move and dash")
+				field.stop_moving()
+				verify(field.direction==Vector2.ZERO and not field.dash_tap,"release")
 			for button in lobby.base.find_children("*","Button",true,false):
 				if not button.is_visible_in_tree():
 					continue

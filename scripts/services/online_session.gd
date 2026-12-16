@@ -17,7 +17,7 @@ var local_deadline := 0
 var _started := 0
 var _op := ""
 var _http: HTTPRequest
-var _last_sent := -1
+var sequence := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -96,6 +96,8 @@ func _complete(result: int, status: int, _headers: PackedStringArray, bytes: Pac
 	changed.emit()
 
 func _forget() -> void:
+	if identity_path==CloudSync.KEY:
+		CloudSync.clear_binding()
 	detach()
 	profile.clear()
 	board.clear()
@@ -103,9 +105,16 @@ func _forget() -> void:
 	if FileAccess.file_exists(identity_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(identity_path))
 
-func sync_progress() -> void:
-	api("progress",{"clears":GameManager.campaign_clears.size(),"beacons":MetaProgress.beacon_routes,
-		"draws":MetaProgress.gacha_total_pulls,"discoveries":MetaProgress.relic_levels.size(),"bestKills":maxi(0,MetaProgress.best_run_kills)})
+func reconnect_identity() -> void:
+	if FileAccess.file_exists(identity_path):
+		token=FileAccess.get_file_as_string(identity_path).strip_edges()
+		api("me",{},"GET")
+
+
+func unlink() -> void:
+	_forget()
+	changed.emit()
+
 
 func _connect_room(data: Dictionary) -> void:
 	detach()
@@ -133,26 +142,17 @@ func detach(leave := false) -> void:
 	set_process(false)
 	connecting = false
 	match_state = {}
-	_last_sent = -1
+	sequence = 0
 	if leave:
 		room_code = ""
 
-func ready_for_turn() -> bool:
-	if not peer or peer.get_ready_state()!=WebSocketPeer.STATE_OPEN or not match_state.get("active",false) or not str(match_state.get("result","")).is_empty():
-		return false
-	if _last_sent == int(match_state.turn):
-		return false
-	for actor in match_state.players:
-		if actor.id == profile.get("id",""):
-			return not bool(actor.ready)
-	return false
+func motion(direction: Vector2, dash: bool, burst: bool) -> void:
+	if not peer or peer.get_ready_state()!=WebSocketPeer.STATE_OPEN or not match_state.get("active",false) or match_state.get("result","")!="":
+		return
+	sequence+=1
+	var v:=direction.limit_length()
+	peer.send_text(JSON.stringify({"op":"input","seq":sequence,"x":snappedf(v.x,0.001),"y":snappedf(v.y,0.001),"dash":dash,"burst":burst}))
 
-func move(pick: int) -> void:
-	if ready_for_turn() and pick in [0,1,2]:
-		var turn := int(match_state.turn)
-		if peer.send_text(JSON.stringify({"op":"move","turn":turn,"pick":pick})) == OK:
-			_last_sent = turn
-			changed.emit()
 
 func start() -> void:
 	if peer and peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
@@ -167,6 +167,10 @@ func _process(_delta: float) -> void:
 			var obj: Variant = JSON.parse_string(peer.get_packet().get_string_from_utf8())
 			if not obj is Dictionary or str(obj.get("code",""))!=room_code:
 				continue
+			if connecting:
+				for actor in obj.get("actors",[]):
+					if actor[0]==profile.get("id",""):
+						sequence=int(actor[12])
 			match_state = obj
 			connecting = false
 			error = ""

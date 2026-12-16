@@ -364,6 +364,9 @@ const META_PICKUP_APPLIED_KEY := "_cv_meta_pickup_bonus_applied"
 
 
 func _ready() -> void:
+	if not preload("res://scripts/services/qa_bridge.gd").qa_active():
+		if not preload("res://scripts/services/complete_save.gd").recover():
+			push_error("Cloud restore recovery incomplete")
 	campaign_save_path=preload("res://scripts/services/qa_bridge.gd").save_path(campaign_save_path)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_campaign()
