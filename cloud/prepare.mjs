@@ -13,4 +13,7 @@ cpSync(join(src,'site'),join(dir,'public'),{recursive:true})
 for(const name of ['banner_dungeon','banner_tower','banner_world_boss','icon_boss','icon_dungeon','icon_tower']){
   copyFileSync(join(src,'../assets/art/r58',name+'.webp'),join(dir,'public',name+'.webp'))
 }
+for(const path of ['assets/sprites/r35_character_atlas.png','assets/art/r36/tile_grass.png','assets/art/r36/tile_stone.png','assets/art/r36/tile_basalt.png']){
+  copyFileSync(join(src,'..',path),join(dir,'public',path.split('/').at(-1)))
+}
 writeFileSync(join(dir,'wrangler.json'),JSON.stringify(settings,null,2)+'\n')

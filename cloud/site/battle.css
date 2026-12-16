@@ -44,3 +44,18 @@ progress{width:100%;display:block;height:13px;accent-color:#ffad69}
 .fire{background:#ffa279}.water{background:#7ce9dc}.storm{background:#dab5ff}
 @media(max-width:515px){main{padding-inline:12px}#play,.stack{gap:11px}.hero{padding:14px}.panel{padding:13px}.cards{gap:6px}.card{font-size:15px;padding:9px 5px;justify-items:center;text-align:center}.card img{width:42px;height:42px}#brand small{display:none}button{font-size:15px;padding-inline:8px}}
 @media(max-height:470px){.hero{min-height:110px;padding:12px}.hero h1{font-size:23px}.hero p{margin-top:2px}#play,.stack{gap:7px}header{margin-bottom:5px}.moves button{min-height:60px}.arena .hero{display:none}.panel{padding:10px}main{padding-top:6px}}
+
+body:has(.arena){overscroll-behavior:none;overflow:hidden}
+main:has(.arena){height:100dvh;display:flex;flex-direction:column;max-width:100%;width:min(1080px,100%);padding-block:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-bottom))}
+main:has(.arena) header{margin:0;flex:none}
+main:has(.arena) footer{display:none}
+#play.arena{flex:1;min-height:0;gap:4px;grid-template-rows:auto minmax(0,1fr) auto;user-select:none;touch-action:none}
+#arena{display:block;width:100%;height:100%;min-height:0;border-radius:9px;touch-action:none}
+.combatbar,.combat-controls{display:flex;align-items:center;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums}
+.combat-controls{height:clamp(66px,12vh,105px);touch-action:none}
+.combat-controls button,#pad{display:grid;place-items:center;touch-action:none;border-radius:50%;font-weight:800;width:clamp(55px,17vw,84px);aspect-ratio:1;padding:0;max-height:95%;color:#17212f}
+#dash{background:#73ebd7}#burst{background:#ffdb94}#pad{border:3px solid #5daacb;color:#c2f6ff;background:#1b3b5b;box-shadow:inset 0 0 0 5px #0b162a}
+#pad.held{background:#057470}#cue{font-size:13px}
+@media(max-height:450px){.combat-controls button,#pad{width:60px}main:has(.arena) header{min-height:42px}.combatbar{font-size:14px}}
+
+.policy a,.arena-link{color:#88f0df;overflow-wrap:anywhere}.policy article{display:grid;gap:16px;line-height:1.8}.policy h2{color:var(--gold);margin-top:10px}.policy li{margin-bottom:12px}

@@ -101,8 +101,37 @@ try{
      await players[1].until(s=>s.active&&s.t>=l.t)
    }
    console.log('shared arena',mode,'seats',l.players.length,'delta',l.actors[0][1]-origin)
+   const startTime=Date.now()
+   let turn=24
+   while(!players[0].read().result&&Date.now()-startTime<150000){
+     for(let i=0;i<players.length;i++){
+       const game=players[i].read()
+       if(!game?.actors || game.result)continue
+       const actor=game.actors.find(x=>x[0]===roster[i].id)
+       const range=q=>Math.hypot(actor[1]-q[1],actor[2]-q[2])
+       const enemy=game.actors.filter(q=>q[3]>0&&q[0]!==actor[0]&&(mode==='duel'||q[5]>=10)).sort((a,b)=>range(a)-range(b))[0]
+       if(!enemy)continue
+       const dist=range(enemy)||1
+       const drive=dist>85?1:dist<55?-0.45:0.02
+       players[i].send({op:'input',seq:turn,x:(enemy[1]-actor[1])*drive/dist,y:(enemy[2]-actor[2])*drive/dist,burst:dist<112 && !(mode==='duel'&&i===1)})
+     }
+     turn++
+     await wait(95)
+   }
+   const final=await Promise.all(players.map(p=>p.until(s=>s.result)))
+   assert.equal(new Set(final.map(x=>x.result)).size,1)
+   assert.equal(new Set(final.map(x=>JSON.stringify(x.actors))).size,1)
+   assert.equal(final[0].awards.length,players.length)
+   if(mode==='duo')assert.equal(final[0].wave,3)
+   if(mode==='raid')assert.ok(final[0].world.hp<5000)
+   console.log('finished',mode,final[0].result,final[0].t,'awards',final[0].awards.length)
    for(const p of players)p.socket.close()
  }
+ for(const mode of ['duo','duel','raid','guild']){
+   const b=await api(a,'v1/board/'+mode)
+   assert.ok(b.rows.some(row=>row.id===(mode==='guild'?rotated.guild.id:a.id)))
+ }
+ console.log('four ladders verified')
 }finally{
  for(const s of sockets)s.close()
  for(const p of keys)await api(p,'v1/me','delete')

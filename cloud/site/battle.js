@@ -1,16 +1,17 @@
 const $=q=>document.querySelector(q)
 const main=$('#play'), notice=$('#notice'), back=$('#back')
 const title={duo:'雙人遠征',duel:'真人對戰',raid:'世界王團戰',guild:'公會週榜'}
-const spec={duo:['dungeon','合作守三波'],duel:['tower','七回合對決'],raid:['boss','全服累計傷害']}
-const spells=['星火','潮盾','雷印']
+const spec={duo:['dungeon','合作守三波'],duel:['tower','即時走位'],raid:['boss','全服累計傷害']}
+
 const modes=['duo','duel','raid'], key='crackveil.pilot.v1', previous='crackveil.room.v1'
-let token='', me, busy=false, ws, link='', r, sent=-1, view='', deadline=0, serial=0
+let token='', me, busy=false, ws, link='', r, view='', serial=0
 const read=k=>{try{return localStorage.getItem(k)||''}catch{return ''}}
 const save=(k,v)=>{try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);return true}catch{return false}}
 const txt=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const button=(action,label,style='')=>'<button type="button" class="'+style+'" data-op="'+action+'">'+label+'</button>'
 const banner=(img,heading,sub,over='')=>'<section class="hero"><img alt="" src="banner_'+img+'.webp"><b>'+over+'</b><h1>'+heading+'</h1><p>'+sub+'</p></section>'
 function show(where,html) {
+ if(where!=='battle'&&running)running()
  view=where
  main.className=where==='battle'?'arena':''
  main.innerHTML=html
@@ -46,13 +47,13 @@ async function home(){
  button('join','輸入 8 碼房號','primary')+
  '<div class="pair">'+button('guild','公會')+button('rank-duo','週排行榜')+'</div>'+
  '<div class="panel stack"><strong>你的代號　'+txt(me.id)+'</strong>'+me.scores.map(x=>'<div class="stat">'+title[x.mode]+'<span>'+x.games+' 場　'+x.points+' 分</span></div>').join('')+
- '<small>房號只提供給一起玩的朋友。至少兩名玩家各出招三回合才會列入戰績。</small></div>')
+ '<small>房號只提供給一起玩的朋友。至少兩位玩家各操作 4 秒才計分。</small></div>')
 }
 function explain(){
  show('privacy','<h1>資料與隱私</h1><p>這是《裂隙先鋒》的獨立連線模式。玩家代號隨機產生。瀏覽器與 App 各自保管自己的登入金鑰，無法用房號找回帳號。</p>'+
  '<p>線上對局、分數、玩家與公會代號由 Cloudflare 處理。網路服務會處理 IP 位址以提供連線及限制異常請求。對局紀錄保留 30 天，90 天未使用的帳號自動清除。房間結束後短暫保留供重連。</p>'+
- '<p>玩家代號、排行與分數會顯示給其他玩家。刪除代號同時刪除個人戰績、公會會員資格及私人進度摘要，已合計的世界王傷害會保留。瀏覽器不讀取你的單機遊戲。</p>'+
- '<p>客服　<a href="mailto:a820628a@gmail.com">a820628a@gmail.com</a></p>'+
+ '<p>玩家代號、排行與分數會顯示給其他玩家。刪除代號同時刪除個人戰績、公會會員資格及個人進度及雲端存檔，已合計的世界王傷害會保留。瀏覽器不讀取你的單機遊戲。</p>'+
+ '<p><a class="arena-link" href="/privacy.html">完整隱私政策</a>　<a class="arena-link" href="/support.html">遊戲支援</a></p><p>客服　<a href="mailto:a820628a@gmail.com">a820628a@gmail.com</a></p>'+
  (token?button('erase','刪除我的連線代號與資料','danger'):''))
 }
 const form=action=>'<form class="stack" data-submit="'+action+'"><input required aria-label="8 碼代碼" type="text" maxlength="11" placeholder="輸入 8 碼" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="primary">加入</button></form>'
@@ -75,8 +76,9 @@ function disconnect(leave){
   if(leave && ws.readyState===1 && !r?.active)ws.send('{"op":"leave"}')
   ws.close();ws=null
  }
+ if(running)running()
  if(leave)save(previous,'')
- r=null;sent=-1
+ r=null
 }
 async function enter(room){
  disconnect(false)
@@ -89,7 +91,7 @@ async function enter(room){
   if(nonce!==serial)return
   const next=JSON.parse(e.data)
   if(next.code!==link)return
-  r=next;deadline=performance.now()+Math.max(0,r.ends-r.time)
+  r=next
   flash();paint()
  }
  ws.onclose=()=>{if(nonce===serial&&!r?.result)show('lost','<p>房間連線中斷。若房間仍在，可以重連。</p>'+button('reconnect','重連 '+txt(link),'primary'))}
@@ -100,33 +102,144 @@ function paint(){
  const img=duel?'tower':raid?'world_boss':'dungeon'
  if(!r.active){
   const ready=p.length>=2&&p.every(s=>s.online)
-  show('room',banner(img,title[r.mode],duel?'同時選招，先把對手生命降到零。':'隊伍要配合防護和強攻，守住生命。',raid?'2–4 人':'2 人')+
+  show('room',banner(img,title[r.mode],duel?'走位避開投射物，進入近距離用震波。':'一起打怪、閃開紅圈。一人倒下後撐過 5 秒，隊友就能復活。',raid?'2–4 人':'2 人')+
     '<div class="panel line"><strong class="code">'+txt(link)+'</strong>'+button('copy','複製房號')+'</div>'+
     p.map((s,i)=>'<div class="stat"><span>'+(i?'隊員':'房主')+' · '+txt(s.id)+(i===own?'（你）':'')+'</span><strong>'+(s.online?'就緒':'連線中')+'</strong></div>').join('')+
     (own===0 && ready?button('start','開始戰鬥','primary'):'<p>等待'+(own===0?'朋友輸入房號':'房主開始戰鬥')+'…</p>')+
-    '<small>當回合先選定的招式會鎖定。至少兩人各出招 3 回合才有成績。</small>')
+    '<small>拖曳左側或用 WASD 移動。靠近自動攻擊，衝刺用 Shift、震波用空白鍵。至少兩人各操作 4 秒才計分。</small>')
   return
  }
- const s=r.seats, who=i=>i===own?'你':duel?'對手':'隊友 '+(i+1)
+
  if(r.result){
   save(previous,'')
   const win=duel?(r.result==='tie'?'平手':r.result==='p'+(own+1)?'你勝出了':'對手勝出'):r.result==='win'?(raid?'團戰完成':'守住三波'):'隊伍暫時撤退'
-  show('result',banner(img,win,title[r.mode]+' · 第 '+r.turn+' 回合')+
-    (r.awards.length?r.awards.map(a=>'<div class="stat">'+txt(a.id)+(a.id===me.id?'（你）':'')+'<strong>+'+a.points+(raid?' 傷害':' 分')+'</strong></div>').join(''):'<p>有效出招次數不足，這場不計分。</p>')+
+  show('result',banner(img,win,title[r.mode]+' · '+Math.round(r.t/1000)+' 秒')+
+    (r.awards.length?r.awards.map(a=>'<div class="stat">'+txt(a.id)+(a.id===me.id?'（你）':'')+'<strong>+'+a.points+(raid?' 傷害':' 分')+'</strong></div>').join(''):'<p>有效操作時間不足，這場不計分。</p>')+
     button('rank-'+r.mode,'查看週榜','primary')+button('again','再開一間房'))
   return
  }
- const locked=sent===r.turn||p[own].ready
- let log=({draw:'同招，雙方蓄力',p1:'房主勝出這一回合',p2:'隊員勝出這一回合',guard:'護住隊伍，累積能量',combo:'合擊！防護和強攻同時生效',burst:'全隊強攻',hurt:'未防護，隊伍失去 3 點生命',next:'守住一波，回復 2 點生命'})[r.log]||''
- show('battle',banner(img,title[r.mode],duel?'擊敗對手，或在第七回合保有更多生命。':raid?'全服共享世界王。打滿九回合累積傷害。':'防護蓄力，搭配隊友強攻觸發合擊。')+
- '<div class="stat"><strong>第 '+r.turn+' 回合</strong><b id="timer"></b></div>'+
- (!duel?'<div class="panel stack"><div class="stat"><span>隊伍生命 '+r.team+' / 10</span><strong>'+(raid?'第 '+r.world.tier+' 階 · '+r.world.hp+' HP':'第 '+r.phase+' 波 · '+r.boss+' HP')+'</strong></div><progress value="'+r.team+'" max="10"></progress><p>敵方 '+spells[r.sign]+'　<b class="me">'+spells[(r.sign+1)%3]+' 強攻</b> · '+spells[r.sign]+' 防護</p></div>':'<p>同招蓄力。勝出時消耗蓄力，增加傷害。</p>')+
- s.map((a,i)=>'<div class="stat"><b>'+who(i)+' '+(duel?'HP '+a.hp:'')+'</b><small>上回 '+(spells[a.last]||'—')+'　蓄力 '+a.charge+'</small><span>'+(p[i].online?p[i].ready?'已選':'思考中':'離線')+'</span></div>').join('')+
- '<strong role="status">'+(locked?'已鎖定，等待揭曉':log||'請選擇本回合的招式')+'</strong><div class="moves">'+spells.map((n,i)=>'<button class="'+['fire','water','storm'][i]+'" data-op="pick-'+i+'" '+(locked?'disabled':'')+'>'+n+'<small>克 '+spells[(i+2)%3]+'</small></button>').join('')+'</div>')
- tick()
+ startArena()
 }
-function tick(){const node=$('#timer');if(node)node.textContent='剩 '+Math.ceil(Math.max(0,deadline-performance.now())/1000)+' 秒'}
-setInterval(tick,250)
+let running=null
+function startArena(){
+  if(running)return
+  show('battle','<div class="combatbar"><b id="wave"></b><strong id="hp"></strong><span id="clock"></span></div>'+
+    '<canvas id="arena" aria-label="即時戰場，拖曳左側移動，接近敵人時自動攻擊"></canvas>'+
+    '<div class="combat-controls"><div id="pad"><span>移動</span></div><small id="cue">靠近自動攻擊</small>'+
+    '<button id="dash">衝刺</button><button id="burst">震波</button></div>')
+  const canvas=$('#arena'),ctx=canvas.getContext('2d'),pad=$('#pad'),keys=new Set()
+  const sprite=new Image(),floor=new Image(),screen=new AbortController(), signal=screen.signal
+  sprite.src='r35_character_atlas.png'
+  floor.src='tile_'+({duo:'grass',duel:'stone',raid:'basalt'})[r.mode]+'.png'
+  let seq=r.actors.find(a=>a[0]===me.id)?.[12]||0,stick=null,drag=[0,0],last=0,fx={},anim=0,stamp=performance.now()
+  let dash=false,burst=false,latest
+  const keyMap=new Set(['KeyA','KeyD','KeyS','KeyW','Space','ShiftLeft','ShiftRight','ArrowLeft','ArrowUp','ArrowRight','ArrowDown'])
+  function press(type){if(type==='dash')dash=true;else burst=true}
+  function release(){keys.clear();stick=null;drag=[0,0];dash=burst=false;pad.className=''}
+  function down(e){
+   if(stick || e.currentTarget===canvas && e.clientX-canvas.getBoundingClientRect().left>canvas.clientWidth*.72)return
+   e.preventDefault()
+   stick={x:e.clientX,y:e.clientY,id:e.pointerId}
+   e.currentTarget.setPointerCapture(e.pointerId)
+   pad.className='held'
+  }
+  function move(e){
+   if(e.pointerId!==stick?.id)return
+   const x=e.clientX-stick.x,y=e.clientY-stick.y,len=Math.hypot(x,y)
+   if(len>42){stick.x=e.clientX-42*x/len;stick.y=e.clientY-42*y/len}
+   drag=len<4?[0,0]:[x/Math.max(len,42),y/Math.max(len,42)]
+  }
+  for(const el of [pad,canvas]){
+   el.onpointerdown=down
+   el.onpointermove=move
+   el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>{if(stick?.id===e.pointerId)release()}
+  }
+  for(const k of ['burst','dash']){
+    $('#'+k).onpointerdown=e=>{e.preventDefault();press(k)}
+    $('#'+k).onclick=e=>{if(!e.detail)press(k)}
+  }
+  addEventListener('keydown',e=>{if(!keyMap.has(e.code))return;e.preventDefault();keys.add(e.code);if(!e.repeat&&e.code==='Space')press('burst');if(!e.repeat&&e.code.startsWith('Shift'))press('dash')},{signal})
+  addEventListener('keyup',e=>keys.delete(e.code),{signal})
+  addEventListener('blur',release,{signal})
+  const cycle=setInterval(()=>{
+   if(ws?.readyState!==1||!r?.active||r.result)return
+   const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
+   const y=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))
+   ws.send(JSON.stringify({op:'input',seq:++seq,x:x||drag[0],y:y||drag[1],dash,burst}))
+   dash=burst=false
+  },88)
+  function ring(x,y,rad,col,w=2,fill=false){
+    ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2)
+    if(fill){ctx.fillStyle=col;ctx.fill()}else{ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()}
+  }
+  const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
+  function draw(time){
+    if(!r||r.result||!canvas.isConnected)return
+    const dt=Math.min(0.1,(time-stamp)/1000);stamp=time
+    const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2)
+    if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0)
+    ctx.fillStyle='#081226';ctx.fillRect(0,0,w,h)
+    for(const a of r.actors){
+      const v=fx[a[0]]??={x:a[1],y:a[2],pose:a[7],age:0}
+      const f=1-Math.exp(-19*dt)
+      v.x+=f*(a[1]-v.x);v.y+=f*(a[2]-v.y)
+      if(v.pose!==a[7]){v.age=0;v.pose=a[7]}else v.age+=dt
+    }
+    const self=r.actors.find(a=>a[0]===me.id),c=fx[me.id]
+    if(!c)return
+    const z=clamp(Math.min(w/720,h/480),h<250?.63:.78,1.65)
+    function center(n,world,view){const band=view/z/2;return band>world/2?world/2:clamp(n,band,world-band)}
+    const ox=w/2-center(c.x,720,w)*z,oy=h/2-center(c.y,480,h)*z
+    ctx.translate(ox,oy);ctx.scale(z,z)
+    if(floor.naturalWidth)ctx.drawImage(floor,0,0,720,480)
+    ctx.fillStyle='#0b142873';ctx.fillRect(0,0,720,480);ctx.strokeStyle='#99bcda';ctx.lineWidth=3;ctx.strokeRect(0,0,720,480)
+    for(const [x,y,rad,t] of r.zones){
+      ring(x,y,rad,'#ff3f4a77',2,true);ring(x,y,rad,'#ff8069');ring(x,y,rad*(1-t/1150),'#ffc675',3)
+    }
+    const actors=[...r.actors].sort((a,b)=>fx[a[0]].y-fx[b[0]].y)
+    for(const a of actors){
+      const v=fx[a[0]],mine=a[0]===me.id,enemy=a[5]>=10||r.mode==='duel'&&!mine
+      const color=mine?'#ffdd6c':enemy?'#ff716d':'#65ffe5'
+      const side=a[5]===16?120:65
+      const i=a[5]*27+[0,4,12,18,21][a[7]]
+      const next=Math.floor(v.age*[4,10,a[5]===0?18:12,12,10][a[7]])
+      const count=[4,8,6,3,6][a[7]],n=i+(a[7]<2?next%count:Math.min(next,count-1))
+      const {x,y}=v
+      if(a[3]>0&& !mine && (x*z+ox<4||x*z+ox>w-4||y*z+oy<4||y*z+oy>h-4)){
+        ring((clamp(x*z+ox,8,w-8)-ox)/z,(clamp(y*z+oy,8,h-8)-oy)/z,6,color,1,true)
+      }
+      ctx.save();ctx.translate(x,y)
+      ring(0,0,side*.22,'#0008',1,true)
+      if(a[5]<4)ring(0,0,19,color,3)
+      if(a[8])ring(0,0,25,'#83eaff',3)
+      ctx.scale(a[6],1)
+      if(sprite.naturalWidth)ctx.drawImage(sprite,(n%16)*128,Math.floor(n/16)*128,128,128,-side/2,-side*.76,side,side)
+      ctx.restore()
+      if(a[3]){
+        ctx.fillStyle='#121323';ctx.fillRect(x-22,y-side*.76-4,44,6)
+        ctx.fillStyle=color;ctx.fillRect(x-22,y-side*.76-4,44*a[3]/a[4],6)
+      }
+    }
+    for(const [x,y] of r.shots){ring(x,y,7,'#ff8f5988',1,true);ring(x,y,4,'#ffe8a0',1,true)}
+    for(const [x,y,rad,t,kind] of r.fx)ring(x,y,rad,kind==='burst'?'#61ffde':'#ff7847',5)
+    if(latest!==r.t){
+      latest=r.t
+      $('#wave').textContent=r.mode==='duo'?'第 '+r.wave+' / 3 波':r.mode==='raid'?'王 '+(r.actors.find(a=>a[5]===16)?.[3]??0):'對手 '+r.actors.find(a=>a[0]!==me.id)[3]
+      $('#hp').textContent='生命 '+self[3]
+      $('#clock').textContent=Math.ceil(r.left/1000)+' 秒'
+      $('#dash').textContent=self[9]?(self[9]/1000).toFixed(1):'衝刺'
+      $('#burst').textContent=self[10]?(self[10]/1000).toFixed(1):'震波'
+      $('#cue').textContent=self[13]?'復甦 '+Math.ceil(self[13]/1000):'傷害 '+self[11]
+    }
+    anim=requestAnimationFrame(draw)
+  }
+  anim=requestAnimationFrame(draw)
+  running=()=>{clearInterval(cycle);cancelAnimationFrame(anim);screen.abort();running=null}
+}
+
 async function use(action,code=''){
  if(busy)return
  flash()
@@ -147,9 +260,7 @@ async function use(action,code=''){
   }else if(action==='again'||action.startsWith('new-')){
    await enter(await request('rooms/create',{mode:action==='again'?r.mode:action.slice(4)}))
   }else if(action==='start')ws.send('{"op":"start"}')
-  else if(action.startsWith('pick-')&&r?.active&&r.turn!==sent){
-   ws.send(JSON.stringify({op:'move',turn:r.turn,pick:Number(action.slice(5))}));sent=r.turn;paint()
-  }else if(action==='copy'||action==='invite'){
+  else if(action==='copy'||action==='invite'){
    await navigator.clipboard.writeText(action==='copy'?link:me.guild.invite);flash('已複製')
   }else if(action==='guild')await guild()
   else if(action==='createGuild'||action==='joinGuild'||(action==='rotate'&&confirm('換新邀請碼會使舊碼失效。確定更新？'))||(action==='leaveGuild'&&confirm('確定退出這個公會？'))){
