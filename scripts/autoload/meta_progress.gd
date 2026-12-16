@@ -102,6 +102,7 @@ const UNLOCKS: Array[Dictionary] = [
 
 var shards: int = 0
 var lifetime_shards: int = 0
+var beacon_routes: int = 0
 var upgrades: Dictionary = {}
 var tactical_medals: Dictionary = {}
 var formation_seals: Dictionary = {}
@@ -299,6 +300,7 @@ func load_progress() -> void:
 	starting_ready=recovered
 	shards = max(0, int(config.get_value("echo", "shards", 0)))
 	lifetime_shards = max(0, int(config.get_value("echo", "lifetime_shards", 0)))
+	beacon_routes = clampi(int(config.get_value("echo", "beacon_routes", 0)), 0, 7)
 	for id in config.get_value("starting", "owned", []):
 		if not STARTING.node(str(id)).is_empty() and not starting_owned.has(str(id)): starting_owned.append(str(id))
 	starting_equipped = str(config.get_value("starting","equipped",""))
@@ -622,6 +624,7 @@ func save_progress() -> bool:
 	config.set_value("starting","second_granted",starting_second_granted)
 	config.set_value("echo", "shards", shards)
 	config.set_value("echo", "lifetime_shards", lifetime_shards)
+	config.set_value("echo", "beacon_routes", beacon_routes)
 	for stage in TACTICAL.STAGES.get_stages():
 		config.set_value("tactical", str(stage.id), int(tactical_medals.get(str(stage.id), 0)))
 		config.set_value("formation_seals", str(stage.id), bool(formation_seals.get(str(stage.id), false)))
@@ -755,6 +758,32 @@ func debug_use_save_path(path: String, reset: bool = true) -> void:
 	else:
 		load_progress()
 		progress_changed.emit()
+
+
+# A clear is paid exactly once per course, in the same verified save as the wallet.
+func next_beacon_route() -> int:
+	for i in 3:
+		if (beacon_routes & (1 << i)) == 0:
+			return i
+	return int(abs(GameManager.current_run_seed) % 3)
+
+
+func complete_beacon_route(route: int) -> int:
+	if route < 0 or route >= 3:
+		return -1
+	var bit := 1 << route
+	if (beacon_routes & bit) != 0:
+		return 0
+	beacon_routes |= bit
+	shards += 18
+	lifetime_shards += 18
+	if not save_progress():
+		beacon_routes &= ~bit
+		shards -= 18
+		lifetime_shards -= 18
+		return -1
+	progress_changed.emit()
+	return 18
 
 
 func award_run(summary: Dictionary) -> int:
@@ -1172,6 +1201,7 @@ func get_expedition_rows() -> Array[Dictionary]:
 func _reset_runtime_defaults() -> void:
 	shards = 0
 	lifetime_shards = 0
+	beacon_routes = 0
 	upgrades.clear()
 	tactical_medals.clear()
 	formation_seals.clear()

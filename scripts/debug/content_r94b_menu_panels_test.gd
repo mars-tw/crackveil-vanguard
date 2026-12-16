@@ -101,6 +101,13 @@ func _check_device(name: String, size: Vector2i, tablet: bool) -> void:
 	var portrait := size.y > size.x
 	_check_menu_buttons(menu, name, screen, portrait, tablet)
 	await _check_preparation_entry(menu, name, screen)
+	var more := menu.find_child("OtherModes",true,false) as Button
+	_check(more != null and more.is_visible_in_tree() and not more.disabled and more.size.y >= 44, name+" can open the extra modes")
+	if more != null:
+		more.pressed.emit()
+		await _frames(8)
+		_check_menu_buttons(menu, name, screen, portrait, tablet)
+		_check(menu.get("quick_hub_grid").visible and menu.get("realm_button").visible, name+" can reach maps and village")
 	for panel in PANELS:
 		await _check_panel(menu, name, panel, tablet)
 	await _check_scroll_resets(menu, name)

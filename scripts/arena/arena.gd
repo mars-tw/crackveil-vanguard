@@ -156,6 +156,10 @@ func _ready() -> void:
 	var hud := get_node_or_null("HUD")
 	if hud != null and hud.has_method("attach_equipment_panel"):
 		hud.attach_equipment_panel(loot_director)
+	if GameManager.run_mode == "campaign" and str(GameManager.special_mode).is_empty():
+		var relay := preload("res://scripts/arena/beacon_relay.gd").new()
+		relay.name = "BeaconRelay"
+		add_child(relay)
 	_attach_first_run_guide()
 	# R94：第一次開遊戲：兩張情境提示卡（移動、過關目標），不擋操作；之後第一道封隙有帶領步驟。
 	var coaching := first_run_guide != null and first_run_guide.has_method("start_coach") and not FIRST_RUN_FLAGS.is_done(FIRST_RUN_FLAGS.COACH_CARDS) and GameManager.run_mode == "campaign" and str(GameManager.special_mode) == ""

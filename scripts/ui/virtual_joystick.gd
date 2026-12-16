@@ -12,6 +12,7 @@ signal direction_changed(direction: Vector2)
 var direction: Vector2 = Vector2.ZERO
 var active_touch_index: int = -1
 var mouse_active: bool = false
+var touch_origin := Vector2.ZERO
 var dynamic_center: Vector2 = Vector2.ZERO
 var center_active: bool = false
 var feedback_scale: float = 1.0
@@ -32,11 +33,17 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		var touch_event := event as InputEventScreenTouch
+		if touch_event.canceled:
+			if active_touch_index == touch_event.index:
+				_reset_direction()
+			return
 		if touch_event.pressed and active_touch_index == -1:
 			active_touch_index = touch_event.index
 			center_active = true
-			dynamic_center = _clamped_center(touch_event.position)
-			_update_direction(touch_event.position)
+			touch_origin = touch_event.position
+			dynamic_center = _clamped_center(touch_origin)
+			# Clipping the visual knob must not generate movement on touch-down.
+			_update_direction(touch_origin)
 			_animate_feedback(0.92)
 			accept_event()
 		elif not touch_event.pressed and touch_event.index == active_touch_index:
@@ -103,18 +110,24 @@ func configure_for_viewport(viewport_size: Vector2, mobile: bool, size_index: in
 
 func _update_direction(local_position: Vector2) -> void:
 	var center: Vector2 = dynamic_center if center_active else _default_center()
-	var delta: Vector2 = local_position - center
-	if delta.length() > stick_radius:
+	var touch := active_touch_index >= 0
+	var delta := local_position - (touch_origin if touch else center)
+	var reach := stick_radius * (0.78 if touch else 1.0)
+	if delta.length() > reach:
 		var dir_n := delta.normalized()
 		if follow_drag_enabled and center_active:
-			dynamic_center = _clamped_center(local_position - dir_n * stick_radius)
-		delta = dir_n * stick_radius
-	var raw_direction: Vector2 = delta / max(1.0, stick_radius)
+			if touch:
+				touch_origin = local_position - dir_n * reach
+			dynamic_center = _clamped_center(local_position - dir_n * reach)
+		delta = dir_n * reach
+	var raw_direction: Vector2 = delta / maxf(1.0, reach)
 	var magnitude: float = raw_direction.length()
-	if magnitude < dead_zone:
+	var threshold := maxf(dead_zone,0.09) if touch else dead_zone
+	if magnitude < threshold:
 		direction = Vector2.ZERO
 	elif magnitude > 0.001:
-		direction = raw_direction.normalized() * min(1.0, pow(magnitude, 0.9))
+		var strength := clampf((magnitude - threshold) / (1.0 - threshold), 0.0, 1.0) if touch else magnitude
+		direction = raw_direction.normalized() * minf(1.0, pow(strength, 0.9))
 	else:
 		direction = Vector2.ZERO
 	direction_changed.emit(direction)
@@ -127,6 +140,7 @@ func _reset_direction() -> void:
 
 func reset_input() -> void:
 	active_touch_index = -1
+	touch_origin = Vector2.ZERO
 	mouse_active = false
 	center_active = false
 	dynamic_center = _default_center()

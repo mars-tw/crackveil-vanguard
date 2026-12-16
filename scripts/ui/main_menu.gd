@@ -24,6 +24,9 @@ var achievements_button: Button
 var bottom_row: HBoxContainer
 var continue_run_button: Button
 var quick_hub_grid: GridContainer
+var other_modes: Button
+var beacon_progress: Button
+var expanded_modes := false
 var realm_button: Button
 var settings_button: Button
 var realm_board: Node
@@ -162,47 +165,48 @@ func _on_viewport_size_changed() -> void:
 
 
 func _process(delta: float) -> void:
-	_tick_feature_strip(delta)
-	if quick_hub_grid != null and is_instance_valid(quick_hub_grid):
-		var p := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.005)
-		var gacha_free := MetaProgress.remaining_ad_quota("gacha_limited") if MetaProgress != null and MetaProgress.has_method("remaining_ad_quota") else 0
-		var box_rem := MetaProgress.remaining_supply_boxes_today() if MetaProgress != null and MetaProgress.has_method("remaining_supply_boxes_today") else 0
-		var ms_ready := MetaProgress.ready_ad_milestone_count() if MetaProgress != null and MetaProgress.has_method("ready_ad_milestone_count") else 0
-		var tickets := int(MetaProgress.summon_tickets) if MetaProgress != null else 0
-		var ad_tok := int(MetaProgress.ad_summon_tokens) if MetaProgress != null else 0
-		var qg := quick_hub_grid.get_node_or_null("QuickGachaBtn") as Button
-		if qg != null:
-			if gacha_free > 0:
-				_set_quick_text(qg, "★ 抽卡召喚(免%d)" % gacha_free)
-				qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
-			elif ad_tok > 0:
-				_set_quick_text(qg, "★ 抽卡召喚(%d限)" % ad_tok)
-				qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
-			elif tickets > 0:
-				_set_quick_text(qg, "★ 抽卡召喚(%d券)" % tickets)
-				qg.self_modulate = Color(1.0 + 0.20 * p, 0.96 + 0.14 * p, 0.80 + 0.12 * p, 1.0)
-			else:
-				_set_quick_text(qg, "★ 抽卡召喚")
-				qg.self_modulate = Color.WHITE
-		var qa := quick_hub_grid.get_node_or_null("QuickAdBtn") as Button
-		if qa != null:
-			if ms_ready > 0:
-				_set_quick_text(qa, "★ 補給領獎(禮%d)" % ms_ready)
-				qa.self_modulate = Color(1.0 + 0.24 * p, 0.96 + 0.18 * p, 0.76 + 0.14 * p, 1.0)
-			elif box_rem > 0:
-				_set_quick_text(qa, "★ 補給領獎(剩%d)" % box_rem)
-				qa.self_modulate = Color(0.86 + 0.18 * p, 1.0 + 0.22 * p, 0.88 + 0.16 * p, 1.0)
-			else:
-				_set_quick_text(qa, "★ 補給領獎")
-				qa.self_modulate = Color.WHITE
-		var qs := quick_hub_grid.get_node_or_null("QuickStoryBtn") as Button
-		if qs != null and GameManager != null:
-			var clear_n := GameManager.campaign_clears.size()
-			_set_quick_text(qs, "★ 冒險地圖(%d/10)" % clear_n)
-	if realm_button != null and is_instance_valid(realm_button) and MetaProgress != null and MetaProgress.has_method("get_village_badges"):
-		var vb: Dictionary = MetaProgress.get_village_badges()
-		var v_ready := int(vb.get("village", 0))
-		_set_quick_text(realm_button, ("前哨村莊(%d)" % v_ready) if v_ready > 0 else "前哨村莊")
+	if expanded_modes:
+		_tick_feature_strip(delta)
+		if quick_hub_grid != null and is_instance_valid(quick_hub_grid):
+			var p := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.005)
+			var gacha_free := MetaProgress.remaining_ad_quota("gacha_limited") if MetaProgress != null and MetaProgress.has_method("remaining_ad_quota") else 0
+			var box_rem := MetaProgress.remaining_supply_boxes_today() if MetaProgress != null and MetaProgress.has_method("remaining_supply_boxes_today") else 0
+			var ms_ready := MetaProgress.ready_ad_milestone_count() if MetaProgress != null and MetaProgress.has_method("ready_ad_milestone_count") else 0
+			var tickets := int(MetaProgress.summon_tickets) if MetaProgress != null else 0
+			var ad_tok := int(MetaProgress.ad_summon_tokens) if MetaProgress != null else 0
+			var qg := quick_hub_grid.get_node_or_null("QuickGachaBtn") as Button
+			if qg != null:
+				if gacha_free > 0:
+					_set_quick_text(qg, "★ 抽卡召喚(免%d)" % gacha_free)
+					qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
+				elif ad_tok > 0:
+					_set_quick_text(qg, "★ 抽卡召喚(%d限)" % ad_tok)
+					qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
+				elif tickets > 0:
+					_set_quick_text(qg, "★ 抽卡召喚(%d券)" % tickets)
+					qg.self_modulate = Color(1.0 + 0.20 * p, 0.96 + 0.14 * p, 0.80 + 0.12 * p, 1.0)
+				else:
+					_set_quick_text(qg, "★ 抽卡召喚")
+					qg.self_modulate = Color.WHITE
+			var qa := quick_hub_grid.get_node_or_null("QuickAdBtn") as Button
+			if qa != null:
+				if ms_ready > 0:
+					_set_quick_text(qa, "★ 補給領獎(禮%d)" % ms_ready)
+					qa.self_modulate = Color(1.0 + 0.24 * p, 0.96 + 0.18 * p, 0.76 + 0.14 * p, 1.0)
+				elif box_rem > 0:
+					_set_quick_text(qa, "★ 補給領獎(剩%d)" % box_rem)
+					qa.self_modulate = Color(0.86 + 0.18 * p, 1.0 + 0.22 * p, 0.88 + 0.16 * p, 1.0)
+				else:
+					_set_quick_text(qa, "★ 補給領獎")
+					qa.self_modulate = Color.WHITE
+			var qs := quick_hub_grid.get_node_or_null("QuickStoryBtn") as Button
+			if qs != null and GameManager != null:
+				var clear_n := GameManager.campaign_clears.size()
+				_set_quick_text(qs, "★ 冒險地圖(%d/10)" % clear_n)
+		if realm_button != null and is_instance_valid(realm_button) and MetaProgress != null and MetaProgress.has_method("get_village_badges"):
+			var vb: Dictionary = MetaProgress.get_village_badges()
+			var v_ready := int(vb.get("village", 0))
+			_set_quick_text(realm_button, ("前哨村莊(%d)" % v_ready) if v_ready > 0 else "前哨村莊")
 	_layout_watch_timer += delta
 	if _layout_watch_timer < 0.15:
 		return
@@ -221,7 +225,7 @@ func _process(delta: float) -> void:
 # 放得下就保留放大後的字級，放不下才縮到剛好放得下；記下可用寬度，字變長時再量一次。
 func _fit_menu_button_texts(menu_width: float) -> void:
 	# 「▶ 繼續進度（Lv.23・擊殺 41234）」在直向也會被截，整排寬的按鈕一樣量。
-	for wide_value in [continue_run_button, start_button, preparation_menu_button]:
+	for wide_value in [continue_run_button, start_button, preparation_menu_button, beacon_progress]:
 		var wide := wide_value as Button
 		if wide != null and is_instance_valid(wide) and wide.visible:
 			var wide_style: StyleBox = wide.get_theme_stylebox("normal")
@@ -229,7 +233,7 @@ func _fit_menu_button_texts(menu_width: float) -> void:
 			var wide_w := minf(menu_width, wide.custom_minimum_size.x) if wide.custom_minimum_size.x > 0.0 else menu_width
 			_fit_font(wide, wide_w - (wide_style.get_minimum_size().x if wide_style != null else 0.0) - 4.0)
 	var rows: Array = []
-	if quick_hub_grid != null and is_instance_valid(quick_hub_grid):
+	if quick_hub_grid != null and is_instance_valid(quick_hub_grid) and quick_hub_grid.visible:
 		rows.append([quick_hub_grid, maxi(1, quick_hub_grid.columns), float(quick_hub_grid.get_theme_constant("h_separation"))])
 	if bottom_row != null and is_instance_valid(bottom_row):
 		var shown := 0
@@ -474,6 +478,11 @@ func _build_ui() -> void:
 		quick_hub_grid.add_child(qb)
 	menu_box.add_child(quick_hub_grid)
 
+	beacon_progress = _make_menu_button("星燈接力")
+	beacon_progress.name = "BeaconProgress"
+	beacon_progress.clip_text = true
+	beacon_progress.pressed.connect(_on_beacon_progress)
+	menu_box.add_child(beacon_progress)
 	bottom_row = HBoxContainer.new()
 	bottom_row.name = "BottomRow"
 	bottom_row.visible = true
@@ -491,6 +500,11 @@ func _build_ui() -> void:
 	settings_button = _make_menu_button("設定")
 	settings_button.clip_text = true
 	settings_button.pressed.connect(_show_panel.bind("settings"))
+	other_modes = _make_menu_button("更多玩法")
+	other_modes.name = "OtherModes"
+	other_modes.clip_text = true
+	other_modes.pressed.connect(_toggle_other_modes)
+	bottom_row.add_child(other_modes)
 	bottom_row.add_child(settings_button)
 
 	_build_feature_strip()
@@ -691,6 +705,8 @@ func _arrange_start_row(side_by_side: bool, prep_inline: bool = false) -> void:
 	if members.size() < 2:
 		if start_row != null and start_row.get_parent() == menu_box:
 			menu_box.remove_child(start_row)
+			start_row.queue_free()
+			start_row = null
 		return
 	if start_row == null:
 		start_row = HBoxContainer.new()
@@ -723,6 +739,14 @@ func _fit_menu_texts() -> void:
 	await get_tree().process_frame
 	if is_inside_tree():
 		preload("res://scripts/ui/text_fit.gd").fit_tree(self)
+		# A collapsed grid has no settled cell width. Fit the actual tablet
+		# columns only after the extra controls have completed layout.
+		if is_instance_valid(quick_hub_grid) and MOBILE_TUNING.use_tablet_ui(get_viewport().get_visible_rect().size):
+			for child in quick_hub_grid.get_children():
+				if child is Button:
+					child.add_theme_font_size_override("font_size", 24)
+			if quick_hub_grid.is_visible_in_tree():
+				_fit_menu_button_texts(menu_box.size.x)
 
 
 func _show_panel(panel_id: String) -> void:
@@ -764,6 +788,18 @@ func _show_panel(panel_id: String) -> void:
 	side_footer_button.visible = false
 	privacy_options_button.visible = false
 	match panel_id:
+		"beacons":
+			side_title.text = "星燈接力"
+			var go := _make_menu_button("出擊，找第一盞燈")
+			go.pressed.connect(_on_start_pressed)
+			go.custom_minimum_size.y = 54.0
+			side_content.add_child(go)
+			for line in ["看箭頭移動，走進金色光圈。", "第二盞可選一條路，兩種效果都持續 18 秒。", "青色護盾　吸收 35 點傷害", "金色強攻　全隊傷害提高 15%", "第三盞亮起就存檔。每條路線首次完成得 18 殘響，可以先強化生命或拾取範圍。"]:
+				var label := Label.new()
+				label.text = line
+				label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				label.custom_minimum_size.y = 34.0
+				side_content.add_child(label)
 		"realm":
 			side_title.text = "地宮・秘境・祈願"
 			_build_realm_panel()
@@ -806,7 +842,7 @@ func _build_meta_panel() -> void:
 	side_content.add_child(preparation)
 	var summary := MetaProgress.get_progress_summary() if MetaProgress.has_method("get_progress_summary") else {}
 	var summary_label := Label.new()
-	summary_label.text = "碎片 %d    累積 %d" % [int(summary.get("shards", 0)), int(summary.get("lifetime_shards", 0))]
+	summary_label.text = "殘響 %d    累積 %d" % [int(summary.get("shards", 0)), int(summary.get("lifetime_shards", 0))]
 	summary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side_content.add_child(summary_label)
 
@@ -1333,6 +1369,19 @@ func _build_guide_panel() -> void:
 	side_content.add_child(tip_label)
 
 
+func _toggle_other_modes() -> void:
+	expanded_modes = not expanded_modes
+	_apply_responsive_layout()
+	other_modes.grab_focus()
+
+
+func _on_beacon_progress() -> void:
+	if MetaProgress.beacon_routes > 0 or MetaProgress.shards >= 16:
+		_show_panel("meta")
+	else:
+		_show_panel("beacons")
+
+
 func _on_start_pressed() -> void:
 	GameManager.tactical_launch = false
 	_start_run("")
@@ -1432,6 +1481,11 @@ func _on_meta_upgrade_pressed(track_id: String) -> void:
 
 func _refresh_active_panel() -> void:
 	_refresh_feature_strip()
+	if is_instance_valid(beacon_progress) and not expanded_modes:
+		var lamps: int = MetaProgress.beacon_routes
+		var stars := int(lamps & 1) + int((lamps >> 1) & 1) + int((lamps >> 2) & 1)
+		if lamps > 0 or MetaProgress.shards >= 16:
+			beacon_progress.text = "星燈 %d/3　強化 · %d 殘響" % [stars, MetaProgress.shards]
 	if side_panel != null and side_panel.visible and active_panel_id in ["login", "gold"]:
 		var board: Node = login_gift_board if active_panel_id == "login" else gold_upgrade_board
 		if board != null and is_instance_valid(board):
@@ -1630,7 +1684,7 @@ func _apply_responsive_layout() -> void:
 				continue_run_button.text = "▶ 繼續（Lv.%d）" % int(snap.get("level", 1))
 	# R94B：平板（iPad）主選單按鈕偏小（平 001）：按鈕堆加寬、按鈕加高、字放大。
 	var tablet := MOBILE_TUNING.use_tablet_ui(viewport_size)
-	var phone_landscape := mobile and not portrait
+	var phone_landscape := (mobile or viewport_size.y <= 500.0) and not portrait
 	var start_h := 76.0 if tablet else (58.0 if (mobile or portrait) else 54.0)
 	# R94B：快捷鈕與底列自己管高度（手機 56／52px，原本被觸控放大到 76px），讓出「出擊整備」那一排，整個按鈕堆反而比原本矮 4px。
 	# 桌機照舊至少 48px（原本靠通用的 48px 觸控下限撐高，現在自管高度要自己給）。
@@ -1916,15 +1970,37 @@ func _apply_responsive_layout() -> void:
 	# R93：手機的觸控放大（apply_control_tree）把快捷鈕與底列拉到觸控高度（直向 76px），
 	# 實際按鈕堆比上面的估計值高約 90px；原本用估計值定位，直向時底列（前哨村莊／逛村莊／設定）
 	# 被推出畫面下緣。改用量到的實際最小高度重新定位，並讓出右下角版本字的高度。
+	# One primary action and one goal. Returning players can always resume.
+	var focused := not expanded_modes
+	quick_hub_grid.visible = not focused
+	feature_strip.visible = not focused
+	realm_button.visible = not focused
+	other_modes.text = "收起" if expanded_modes else "更多玩法"
+	beacon_progress.visible = focused
+	beacon_progress.custom_minimum_size = Vector2(0, bottom_h)
+	beacon_progress.add_theme_font_size_override("font_size", bottom_font)
+	var lamps: int = MetaProgress.beacon_routes
+	var stars := int(lamps & 1) + int((lamps >> 1) & 1) + int((lamps >> 2) & 1)
+	if lamps == 0 and MetaProgress.shards < 16:
+		beacon_progress.text = "循箭頭點亮三盞燈 · 首次 +18 殘響"
+	else:
+		beacon_progress.text = "星燈 %d/3　強化 · %d 殘響" % [stars,MetaProgress.shards]
+	if focused and not has_resume and lamps == 0 and not preload("res://scripts/services/first_run_flags.gd").returning_player():
+		start_button.text = "首次出擊" if phone_landscape else "首次出擊 · 星燈接力"
 	var measured_block := menu_box.get_combined_minimum_size().y
+	if focused:
+		menu_block_height = measured_block
 	if measured_block > menu_block_height + 0.5:
 		menu_block_height = measured_block
 	# 手機的版本字放大後幾乎橫跨整個寬度，按鈕堆要讓出它的高度；桌機版本字只在右下角，不受影響。
 	# R93.4：手機的版本字縮到 12px 放在按鈕堆下方，讓出「安全範圍下緣＋12px 字高＋8px 間距」。
 	var version_clearance := (maxf(safe_bottom, VERSION_EDGE) + ceilf(version_label.get_theme_font("font").get_height(VERSION_MIN_FONT)) + VERSION_GAP + 1.0) if mobile else 0.0
 	var stack_bottom_pad := maxf(bottom_pad, version_clearance)
-	var stack_top_limit := logo_label.offset_bottom + 8.0
-	menu_y = clampf(viewport_size.y - stack_bottom_pad - menu_block_height, stack_top_limit, maxf(stack_top_limit, viewport_size.y - stack_bottom_pad - menu_block_height))
+	var stack_top_limit := safe_top + 5.0
+	var room_above := viewport_size.y - stack_bottom_pad - menu_block_height
+	logo_label.visible = room_above >= logo_label.offset_bottom + 6.0
+	logo_glow_label.visible = logo_label.visible
+	menu_y = maxf(stack_top_limit, room_above)
 	menu_box.position = Vector2(menu_box.position.x, menu_y)
 	_layout_feature_strip(viewport_size, portrait, tablet, phone_landscape, insets, margin, menu_x, menu_width, menu_y)
 	_fit_menu_button_texts(menu_width)

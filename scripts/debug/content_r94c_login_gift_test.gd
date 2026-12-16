@@ -240,6 +240,12 @@ func _open_menu(size: Vector2i, tablet: bool) -> Array:
 	var menu: Node = load("res://scenes/ui/MainMenu.tscn").instantiate()
 	view.add_child(menu)
 	await _frames(8)
+	var expand := menu.find_child("OtherModes",true,false) as Button
+	_check(expand != null and expand.is_visible_in_tree() and not expand.disabled and expand.size.y >= 44, "Other modes is reachable")
+	_check(not menu.get("feature_strip").visible, "First view prioritizes the campaign")
+	if expand != null:
+		expand.pressed.emit()
+		await _frames(8)
 	return [view, menu]
 
 
