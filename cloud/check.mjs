@@ -76,7 +76,9 @@ try{
  const rotated=await api(a,'v1/guild/rotate',{})
  await api(c,'v1/guild/join',{code:g.guild.invite},404)
  await api(c,'v1/guild/join',{code:rotated.guild.invite})
- for(const mode of ['duo','duel','raid']){
+ for(const strategy of ['duo','duel','raid','orbit']){
+   const orbit=strategy==='orbit'
+   const mode=orbit?'raid':strategy
    const roster=mode==='raid'?keys:[a,b]
    const room=await api(a,'v1/rooms/create',{mode}),players=[connect(room)]
    for(const member of roster.slice(1))players.push(connect(await api(member,'v1/rooms/join',{code:room.code})))
@@ -112,8 +114,10 @@ try{
        const enemy=game.actors.filter(q=>q[3]>0&&q[0]!==actor[0]&&(mode==='duel'||q[5]>=10)).sort((a,b)=>range(a)-range(b))[0]
        if(!enemy)continue
        const dist=range(enemy)||1
-       const drive=dist>85?1:dist<55?-0.45:0.02
-       players[i].send({op:'input',seq:turn,x:(enemy[1]-actor[1])*drive/dist,y:(enemy[2]-actor[2])*drive/dist,burst:dist<112 && !(mode==='duel'&&i===1)})
+       const drive=orbit?Math.max(-1,Math.min(1,(dist-145)/45)):dist>85?1:dist<55?-0.45:0.02
+       const side=orbit?0.81:0,dx=(enemy[1]-actor[1])/dist,dy=(enemy[2]-actor[2])/dist
+       const cap=Math.max(1,Math.hypot(drive,side))
+       players[i].send({op:'input',seq:turn,x:(dx*drive-dy*side)/cap,y:(dy*drive+dx*side)/cap,burst:dist<114 && !(mode==='duel'&&i===1)})
      }
      turn++
      await wait(95)
@@ -124,7 +128,8 @@ try{
    assert.equal(final[0].awards.length,players.length)
    if(mode==='duo')assert.equal(final[0].wave,3)
    if(mode==='raid')assert.ok(final[0].world.hp<5000)
-   console.log('finished',mode,final[0].result,final[0].t,'awards',final[0].awards.length)
+   assert.equal(new Set(final.map(x=>JSON.stringify(x.awards))).size,1)
+   console.log('finished',strategy,final[0].result,final[0].t,'awards',final[0].awards.length)
    for(const p of players)p.socket.close()
  }
  for(const mode of ['duo','duel','raid','guild']){
