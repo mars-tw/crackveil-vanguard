@@ -95,6 +95,40 @@ def verify_ios_spm(target, name):
     return {"package": "admob_spm/Package.swift", "linkedProduct": "PoingGodotAdMobDeps", "pinned": pinned}
 
 
+def prepare_ios_privacy(target):
+    """Require ATT domains in the generated file and record opt-in online data."""
+    manifest = target / "PrivacyInfo.xcprivacy"
+    data = plistlib.loads(manifest.read_bytes())
+    expected = {"googleads.g.doubleclick.net", "pagead2.googlesyndication.com"}
+    domains = data.get("NSPrivacyTrackingDomains")
+    if (data.get("NSPrivacyTracking") is not True or not isinstance(domains, list)
+            or len(domains) != len(expected) or set(domains) != expected):
+        raise ValueError("ITMS-91064: missing or inconsistent tracking domains in the iOS privacy manifest")
+    prefix = "NSPrivacyCollectedDataType"
+    rows = data["NSPrivacyCollectedDataTypes"]
+    indexed = {row[prefix]: row for row in rows}
+    if len(indexed) != len(rows):
+        raise ValueError("Duplicate privacy data type")
+    purpose = prefix + "PurposeAppFunctionality"
+    product = indexed[prefix + "ProductInteraction"]
+    if purpose not in product[prefix + "Purposes"]:
+        product[prefix + "Purposes"].append(purpose)
+    for item in ("UserID", "GameplayContent"):
+        kind = prefix + item
+        row = {prefix: kind, prefix + "Linked": True, prefix + "Tracking": False,
+               prefix + "Purposes": [purpose]}
+        if kind in indexed:
+            if indexed[kind] != row:
+                raise ValueError("Unexpected tracking declaration for online play")
+        else:
+            rows.append(row)
+    manifest.write_bytes(plistlib.dumps(data, fmt=plistlib.FMT_XML, sort_keys=False))
+    if plistlib.loads(manifest.read_bytes()) != data:
+        raise ValueError("Privacy manifest readback failed")
+    return {"sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+            "trackingDomains": sorted(domains), "collectedTypes": len(rows)}
+
+
 def link_ios_spm(godot, project, target, name, output):
     pbxproj = target / (name + ".xcodeproj") / "project.pbxproj"
     if not pbxproj.is_file():
@@ -225,6 +259,7 @@ def main():
                 xcode = target / (name + ".xcodeproj")
                 if not xcode.is_dir() or not (target / (name + ".pck")).is_file():
                     raise ValueError("Xcode project or packed Godot game is missing")
+                report["iosPrivacy"] = prepare_ios_privacy(target)
                 report["iosSwiftPackages"] = link_ios_spm(godot, project, target, name, output)
                 if args.source_only:
                     report["status"] = "ios-xcode-source-created-not-compiled"
