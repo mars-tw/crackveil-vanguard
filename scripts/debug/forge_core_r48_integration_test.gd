@@ -283,7 +283,7 @@ func _test_journal() -> void:
 				cards += 1
 				_check(card.get_global_rect().end.x <= float(width) + 1.0, "%s fits the width at %d" % [id, width])
 		_check(cards == 4, "the forge page lists four missions at %d" % width)
-		_check(_label_with(board, "遠座校準") and _label_with(board, "時輪再轉") and _label_with(board, "已完成・殘響 4 已領取"), "the new missions show by name, the field one as claimed, at %d" % width)
+		_check(_label_with(board, "遠座校準") and _label_with(board, "時輪再轉") and _label_with(board, "已完成・殘響 200 已領取"), "the new missions show by name, the field one as claimed, at %d" % width)
 		for button in board.find_children("*", "Button", true, false):
 			var box: Rect2 = button.get_global_rect()
 			_check(box.size.y >= 44.0 and box.position.x >= -1.0 and box.end.x <= float(width) + 1.0, "journal buttons stay touchable at %d" % width)

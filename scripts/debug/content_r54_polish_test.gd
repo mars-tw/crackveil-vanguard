@@ -77,7 +77,7 @@ func _test_plates_and_ring() -> void:
 	_check(esrc.contains("func _clamp_special_label_to_bands"), "a later camera step cannot leave a plate under the bar")
 	var squad: GDScript = load("res://scripts/heroes/squad_manager.gd")
 	_check(squad.RING_INNER_RADIUS == 96.0 and squad.RING_OUTER_RADIUS == 158.0, "ring radius stays on the frost-gap and cover boundary")
-	var ssrc := FileAccess.get_file_as_string("res://scripts/heroes/squad_manager.gd")
+	var ssrc := FileAccess.get_file_as_string("res://scripts/heroes/squad_manager.gd").replace("\r\n", "\n")
 	# R93：R68 照使用者要求拿掉戰場上的腳下定位點（原本每人一顆淡色點），規則改成「腳下不畫點」。
 	_check(ssrc.get_slice("func _draw_foot_markers() -> void:\n", 1).get_slice("\nfunc ", 0).strip_edges().ends_with("return") and not ssrc.get_slice("func _draw_foot_markers() -> void:\n", 1).get_slice("\nfunc ", 0).contains("draw_"), "R68: members carry no foot dots on the ground")
 	var relay := FileAccess.get_file_as_string("res://scripts/services/formation_relay.gd")

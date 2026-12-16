@@ -36,7 +36,7 @@ func _test_feet_and_ring() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/heroes/squad_manager.gd")
 	# R93：R68 照使用者要求拿掉腳下定位點（淡青點＋白金框）；保留的是那一層本身（頂層、不跟著角色排序），
 	# 規則改成「這一層還在、但什麼都不畫」。
-	var ssrc := src
+	var ssrc := src.replace("\r\n", "\n")
 	_check(src.contains("foot_layer.z_as_relative = false") and ssrc.get_slice("func _draw_foot_markers() -> void:\n", 1).get_slice("\nfunc ", 0).strip_edges().ends_with("return") and not ssrc.get_slice("func _draw_foot_markers() -> void:\n", 1).get_slice("\nfunc ", 0).contains("draw_"), "R68: the top-layer foot marker pass stays empty (no dots or rims)")
 	var follower := FileAccess.get_file_as_string("res://scripts/heroes/follower_controller.gd")
 	_check(follower.contains("const SEPARATION_RADIUS := 42.0") and follower.contains("func _clamp_ring_goal"), "followers push apart, then stay inside the existing ring radius")
