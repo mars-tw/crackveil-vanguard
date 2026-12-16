@@ -131,8 +131,11 @@ func _check_junk_pet_stage() -> void:
 	var saw_sparks := false
 	var scale_kept := true
 	var cards_hidden_during_stage := true
-	for frame in range(150):
+	var reveal_seconds:=0.0
+	# 原本以 60 FPS 計算的 150 幀，在 120 Hz 只有 1.25 秒。
+	while reveal_seconds<2.5:
 		await process_frame
+		reveal_seconds+=root.get_process_delta_time()
 		if not is_instance_valid(portrait):
 			break
 		if (parts.stage as Control).visible:
@@ -162,8 +165,10 @@ func _check_junk_pet_stage() -> void:
 	await _frames(2)
 	# 跳過
 	var skip: CanvasLayer = GACHA_REVEAL.present(self, results, "測試")
-	for i in range(40):
+	var skip_seconds:=0.0
+	while skip_seconds<40.0/60.0:
 		await process_frame
+		skip_seconds+=root.get_process_delta_time()
 		var stage := skip.find_child("PetRevealStage", true, false) as Control
 		if stage != null and stage.visible:
 			break
@@ -192,8 +197,10 @@ func _check_animated_pet_stage(item_id: String, item_name: String, frames: Sprit
 		await _frames(2)
 		return
 	var seen: Array[Texture2D] = []
-	for frame in range(110):
+	var sample_seconds:=0.0
+	while sample_seconds<110.0/60.0:
 		await process_frame
+		sample_seconds+=root.get_process_delta_time()
 		if not is_instance_valid(portrait) or bool(overlay._revealed_all):
 			break
 		var stage := overlay.find_child("PetRevealStage", true, false) as Control
