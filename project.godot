@@ -20,13 +20,13 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Crackveil Vanguard"
-config/version="1.2.1-content-r97"
+config/version="1.2.2-content-r98"
 run/main_scene="res://scenes/ui/MainMenu.tscn"
 config/features=PackedStringArray("4.7")
 boot_splash/bg_color=Color(0.015, 0.027, 0.059, 1)
 boot_splash/image="res://assets/art/r33/r33_keyart.png"
 config/icon="res://web/icons/icon_512x512.png"
-config/build_date="2026-12-02"
+config/build_date="2026-12-16"
 
 [audio]
 

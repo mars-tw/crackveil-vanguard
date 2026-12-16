@@ -343,6 +343,9 @@ func _on_claim_pressed() -> void:
 	queue_free()
 
 func _on_abandon_pressed() -> void:
+	if _claimed:
+		return
+	_claimed = true
 	_restore_audio()
 	if _on_closed.is_valid():
 		_on_closed.call()

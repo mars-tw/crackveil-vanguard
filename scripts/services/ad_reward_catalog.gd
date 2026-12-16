@@ -79,7 +79,7 @@ const OFFERS: Array[Dictionary] = [
 	{
 		"id": "ad_supply_tickets",
 		"name": "召喚契約補給箱",
-		"badge": "每日必領",
+		"badge": "補充契約券",
 		"gold": 0,
 		"shards": 0,
 		"tickets": 2,
@@ -225,6 +225,10 @@ static func request_rewarded_ad(tree: SceneTree, offer_id: String, on_earned: Ca
 		if admob_svc != null and admob_svc.has_method("is_native_mobile_enabled") and bool(admob_svc.call("is_native_mobile_enabled")):
 			if bool(admob_svc.call("show_rewarded", offer_id, on_earned, on_closed)):
 				return
+	if OS.get_name() in ["iOS","Android"] and not OS.is_debug_build():
+		if on_closed.is_valid():
+			on_closed.call()
+		return
 	var am: Node = tree.root.get_node_or_null("AudioManager") if tree != null and tree.root != null else null
 	if Engine.has_singleton("PoingGodotAdMob") or Engine.has_singleton("AdMob"):
 		var sdk_name := "PoingGodotAdMob" if Engine.has_singleton("PoingGodotAdMob") else "AdMob"

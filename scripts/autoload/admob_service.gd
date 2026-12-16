@@ -9,8 +9,7 @@ extends Node
 #   Poing 外掛沒有另外的 ATT 方法，也不需要自己呼叫。
 # - Apple 不准在 App 啟動的瞬間跳追蹤詢問，所以等主畫面真的畫出來、App 在前景、再多等一下才開始；
 #   玩家在那之前就點廣告，會在點擊當下開始（那時畫面一定已經可見）。
-# - 同意流程結束後才初始化廣告，不論玩家同意、拒絕或流程失敗。拒絕追蹤時 Google 改投非個人化廣告，
-#   遊戲照常、看完廣告照樣發獎勵。
+# - 僅在 UMP 允許請求時初始化和載入。資訊不完整時保留正常遊戲及獎勵額度。
 # - UMP 回報需要隱私選項（PrivacyOptionsRequirementStatus.REQUIRED）時，設定頁顯示「廣告隱私設定」，
 #   讓玩家之後重新開啟表單改變選擇；不需要時與網頁版都不顯示。
 
@@ -22,7 +21,9 @@ const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 # 假廣告腳本，而它們用到的範例圖已排除在所有安裝包外，會報錯。
 const ADMOB_API := "res://addons/admob/gdscript/src/"
 # 外掛的列舉值（ConsentInformation.ConsentStatus／PrivacyOptionsRequirementStatus），測試會核對兩邊一致。
+const CONSENT_NOT_REQUIRED := 1
 const CONSENT_STATUS_REQUIRED := 2
+const CONSENT_OBTAINED := 3
 const PRIVACY_OPTIONS_UNKNOWN := 0
 const PRIVACY_OPTIONS_NOT_REQUIRED := 1
 const PRIVACY_OPTIONS_REQUIRED := 2
@@ -47,6 +48,10 @@ var _pending_on_earned: Callable = Callable()
 var _pending_on_closed: Callable = Callable()
 var _waiting_to_show_on_load: bool = false
 var _earned_this_show: bool = false
+var _showing := false
+var _request_serial := 0
+var _load_serial := 0
+const MAX_WAIT := 16.0
 var _loading_overlay: CanvasLayer = null
 
 var _consent_state: int = CONSENT_IDLE
@@ -64,7 +69,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not is_native_mobile_enabled():
 		return
-	_setup_callbacks()
 	_wait_for_visible_menu_then_start_consent()
 
 
@@ -101,21 +105,6 @@ func _admob(relative: String) -> Script:
 
 func _ump() -> Script:
 	return _admob("ump/api/UserMessagingPlatform")
-
-
-func _setup_callbacks() -> void:
-	_reward_listener = _admob("api/listeners/OnUserEarnedRewardListener").new()
-	_reward_listener.on_user_earned_reward = _on_user_earned_reward
-
-	_load_callback = _admob("api/listeners/RewardedAdLoadCallback").new()
-	_load_callback.on_ad_loaded = _on_ad_loaded
-	_load_callback.on_ad_failed_to_load = _on_ad_failed_to_load
-
-	_content_callback = _admob("api/listeners/FullScreenContentCallback").new()
-	_content_callback.on_ad_dismissed_full_screen_content = _on_ad_dismissed
-	_content_callback.on_ad_failed_to_show_full_screen_content = _on_ad_failed_to_show
-	_content_callback.on_ad_showed_full_screen_content = func() -> void:
-		_hide_loading_overlay()
 
 
 func _wait_for_visible_menu_then_start_consent() -> void:
@@ -171,12 +160,35 @@ func _on_consent_form_dismissed(_err) -> void:
 	_finish_consent()
 
 
+static func allows_ads(status: int) -> bool:
+	return status in [CONSENT_NOT_REQUIRED, CONSENT_OBTAINED]
+
+
+func _can_request() -> bool:
+	if not is_native_mobile_enabled():
+		return false
+	var info: Object = _ump().consent_information
+	if info.has_method("can_request_ads"):
+		return bool(info.call("can_request_ads"))
+	# The bundled Poing bridge exposes get_consent_status, not canRequestAds.
+	return allows_ads(int(info.get_consent_status()))
+
+
 func _finish_consent() -> void:
 	if _consent_state == CONSENT_DONE:
 		return
-	_consent_state = CONSENT_DONE
 	_refresh_privacy_options()
-	_initialize_mobile_ads()
+	if not _can_request():
+		_consent_state = CONSENT_IDLE
+		if _waiting_to_show_on_load:
+			_cancel_wait()
+			_show_notice("廣告隱私選項還沒準備好。這次不扣次數，可以繼續遊戲。")
+		return
+	_consent_state = CONSENT_DONE
+	if _initialized:
+		preload_rewarded_ad()
+	else:
+		_initialize_mobile_ads()
 
 
 func _initialize_mobile_ads() -> void:
@@ -196,9 +208,13 @@ func _initialize_mobile_ads() -> void:
 
 func preload_rewarded_ad() -> void:
 	# 同意流程跑完並初始化之後才載廣告。
-	if not is_native_mobile_enabled() or not _initialized or _loading_rewarded or _rewarded_ad != null:
+	if not is_native_mobile_enabled() or _consent_state != CONSENT_DONE or _privacy_form_open or not _initialized or _loading_rewarded or _rewarded_ad != null or not _can_request():
 		return
 	_loading_rewarded = true
+	_load_serial += 1
+	_load_callback = _admob("api/listeners/RewardedAdLoadCallback").new()
+	_load_callback.on_ad_loaded = _on_ad_loaded.bind(_load_serial)
+	_load_callback.on_ad_failed_to_load = _on_ad_failed_to_load.bind(_load_serial)
 	var unit_id := AD_REWARDS.active_rewarded_unit_id(OS.is_debug_build())
 	_admob("api/RewardedAdLoader").new().load(unit_id, _admob("api/core/AdRequest").new(), _load_callback)
 
@@ -206,6 +222,15 @@ func preload_rewarded_ad() -> void:
 func show_rewarded(offer_id: String, on_earned: Callable, on_closed: Callable = Callable()) -> bool:
 	if not is_native_mobile_enabled():
 		return false
+	if _pending_offer_id != "" or _showing or _privacy_form_open or offer_id.is_empty() or not on_earned.is_valid():
+		# Handled locally. Do not fall through to a different SDK or the offline overlay.
+		if on_closed.is_valid():
+			on_closed.call_deferred()
+		return true
+	if _consent_state == CONSENT_IDLE or (_consent_state == CONSENT_DONE and not _can_request()):
+		_destroy_ad()
+		_consent_state = CONSENT_WAITING
+	_request_serial += 1
 	_pending_offer_id = offer_id
 	_pending_on_earned = on_earned
 	_pending_on_closed = on_closed
@@ -215,6 +240,7 @@ func show_rewarded(offer_id: String, on_earned: Callable, on_closed: Callable = 
 		return true
 	# Not preloaded yet: show brief loading modal and auto-show as soon as load succeeds
 	_waiting_to_show_on_load = true
+	get_tree().create_timer(MAX_WAIT,true,false,true).timeout.connect(_expire_wait.bind(_request_serial))
 	_show_loading_overlay("正在載入激勵廣告，請稍候…")
 	if _consent_state == CONSENT_WAITING:
 		# 玩家主動點了廣告，畫面一定已經可見：現在就跑同意流程，跑完會初始化並自動播放。
@@ -226,9 +252,43 @@ func show_rewarded(offer_id: String, on_earned: Callable, on_closed: Callable = 
 	return true
 
 
-func _present_loaded_ad() -> void:
-	if _rewarded_ad == null:
+func _expire_wait(serial: int) -> void:
+	if serial != _request_serial or not _waiting_to_show_on_load:
 		return
+	_load_serial += 1
+	_loading_rewarded = false
+	_cancel_wait()
+	_show_notice("連線較慢，這次不扣次數。稍後可再試。")
+
+
+func _cancel_wait() -> void:
+	if not _waiting_to_show_on_load:
+		return
+	_hide_loading_overlay()
+	_end_request()
+
+
+func _end_request() -> void:
+	var closed := _pending_on_closed
+	_clear_pending()
+	if closed.is_valid():
+		closed.call()
+
+
+func _present_loaded_ad() -> void:
+	if _rewarded_ad == null or _showing or _pending_offer_id.is_empty():
+		return
+	if not _app_active or not _pending_on_earned.is_valid() or not _can_request():
+		_hide_loading_overlay()
+		_end_request()
+		return
+	_showing = true
+	_reward_listener = _admob("api/listeners/OnUserEarnedRewardListener").new()
+	_reward_listener.on_user_earned_reward = _on_user_earned_reward.bind(_request_serial)
+	_content_callback = _admob("api/listeners/FullScreenContentCallback").new()
+	_content_callback.on_ad_dismissed_full_screen_content = _on_ad_dismissed.bind(_request_serial)
+	_content_callback.on_ad_failed_to_show_full_screen_content = _on_ad_failed_to_show.bind(_request_serial)
+	_content_callback.on_ad_showed_full_screen_content = _hide_loading_overlay
 	_waiting_to_show_on_load = false
 	_hide_loading_overlay()
 	_set_audio_paused(true)
@@ -236,29 +296,35 @@ func _present_loaded_ad() -> void:
 	_rewarded_ad.show(_reward_listener)
 
 
-func _on_ad_loaded(ad) -> void:
+func _on_ad_loaded(ad, serial: int = -1) -> void:
+	if serial != _load_serial:
+		if is_instance_valid(ad) and ad.has_method("destroy"):
+			ad.destroy()
+		return
 	_loading_rewarded = false
 	_rewarded_ad = ad
 	if _waiting_to_show_on_load:
 		_present_loaded_ad()
 
 
-func _on_ad_failed_to_load(_err) -> void:
+func _on_ad_failed_to_load(_err, serial: int = -1) -> void:
+	if serial != _load_serial:
+		return
 	_loading_rewarded = false
 	if _waiting_to_show_on_load:
 		_waiting_to_show_on_load = false
 		_hide_loading_overlay()
 		_set_audio_paused(false)
 		_show_notice("目前暫無可用廣告，請確認網路連線後稍後再試。")
-		if _pending_on_closed.is_valid():
-			_pending_on_closed.call()
-		_clear_pending()
+		_end_request()
 	# Retry preload quietly in background after 12 seconds
 	if is_inside_tree():
 		get_tree().create_timer(12.0, true).timeout.connect(preload_rewarded_ad)
 
 
-func _on_user_earned_reward(_item) -> void:
+func _on_user_earned_reward(_item, serial: int = -1) -> void:
+	if serial != _request_serial or not _showing or _earned_this_show or _pending_offer_id.is_empty():
+		return
 	_earned_this_show = true
 	var oid := _pending_offer_id
 	var cb := _pending_on_earned
@@ -266,22 +332,22 @@ func _on_user_earned_reward(_item) -> void:
 		cb.call(oid)
 
 
-func _on_ad_dismissed() -> void:
+func _on_ad_dismissed(serial: int = -1) -> void:
+	if serial != _request_serial or not _showing:
+		return
 	_set_audio_paused(false)
 	_destroy_ad()
-	if _pending_on_closed.is_valid():
-		_pending_on_closed.call()
-	_clear_pending()
+	_end_request()
 	preload_rewarded_ad()
 
 
-func _on_ad_failed_to_show(_err) -> void:
+func _on_ad_failed_to_show(_err, serial: int = -1) -> void:
+	if serial != _request_serial or not _showing:
+		return
 	_set_audio_paused(false)
 	_destroy_ad()
 	_show_notice("廣告播放失敗，正在重新載入，請稍後再試。")
-	if _pending_on_closed.is_valid():
-		_pending_on_closed.call()
-	_clear_pending()
+	_end_request()
 	preload_rewarded_ad()
 
 
@@ -292,6 +358,8 @@ func _destroy_ad() -> void:
 
 
 func _clear_pending() -> void:
+	_waiting_to_show_on_load = false
+	_showing = false
 	_pending_offer_id = ""
 	_pending_on_earned = Callable()
 	_pending_on_closed = Callable()
@@ -310,7 +378,7 @@ func is_privacy_options_required() -> bool:
 
 ## 開啟 UMP 的隱私選項表單；按鈕不該顯示的情況下回傳 false、什麼都不做。
 func open_privacy_options(on_closed: Callable = Callable()) -> bool:
-	if not is_privacy_options_required() or _privacy_form_open:
+	if not is_privacy_options_required() or _privacy_form_open or not _pending_offer_id.is_empty():
 		return false
 	var presenter := _privacy_form_presenter
 	if not presenter.is_valid():
@@ -319,9 +387,15 @@ func open_privacy_options(on_closed: Callable = Callable()) -> bool:
 		presenter = func(on_dismissed: Callable) -> void:
 			_ump().show_privacy_options_form(on_dismissed)
 	_privacy_form_open = true
+	_load_serial += 1
+	_loading_rewarded = false
+	_destroy_ad()
 	presenter.call(func(_err) -> void:
 		_privacy_form_open = false
 		_refresh_privacy_options()
+		if is_native_mobile_enabled():
+			_consent_state = CONSENT_RUNNING
+			_finish_consent()
 		if on_closed.is_valid():
 			on_closed.call())
 	return true
@@ -411,12 +485,7 @@ func _show_loading_overlay(msg: String) -> void:
 	var cancel_btn := Button.new()
 	cancel_btn.text = "取消"
 	cancel_btn.custom_minimum_size = Vector2(140.0, 48.0)
-	cancel_btn.pressed.connect(func():
-		_waiting_to_show_on_load = false
-		_hide_loading_overlay()
-		if _pending_on_closed.is_valid():
-			_pending_on_closed.call()
-		_clear_pending())
+	cancel_btn.pressed.connect(_cancel_wait)
 	vb.add_child(cancel_btn)
 	get_tree().root.add_child(ov)
 	_loading_overlay = ov

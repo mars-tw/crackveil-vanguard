@@ -85,6 +85,7 @@ var portal_sub: String = "maps"
 var altar_sub: String = "pull"
 var honor_sub: String = "ads"
 var gacha_pool_filter: String = "all"
+var trial_view := false
 var leaderboard_filter: String = "total"
 var last_pull_results: Array = []
 var last_pull_note: String = ""
@@ -1233,7 +1234,7 @@ func _build_portal_station(vlv: int) -> void:
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub.add_theme_constant_override("h_separation", 4)
 	# R94B：「主線劇情」打開的是這個分頁，主線戰役放在最上面；分頁名稱照內容改成「主線副本」。
-	for entry in [["maps", "換地圖"], ["dungeon", "主線副本"], ["tower", "高塔王"], ["pvp", "PvP"]]:
+	for entry in [["maps", "換地圖"], ["dungeon", "主線副本"], ["tower", "高塔王"], ["pvp", "模擬對戰"]]:
 		var key := str(entry[0])
 		var is_on: bool = (portal_sub == key) or (key == "dungeon" and portal_sub == "bonus") or (key == "tower" and portal_sub == "boss")
 		var btn := _tab_button(str(entry[1]), is_on)
@@ -1492,7 +1493,7 @@ func _build_portal_station(vlv: int) -> void:
 			card.add_child(box)
 			box.add_child(_text("%s（最高：%s%s）" % [str(bdef.name), str(MetaProgress.world_boss_best_rank.get(bid, "未挑戰")), drop_tag], 14, Color("ffe38a")))
 			box.add_child(_text(str(bdef.desc), 12, Color("b9d3e3")))
-			var go := _button("討伐世界王" if tower_ok else STAGE_CATALOG.mode_unlock_text("world_boss"), 40.0)
+			var go := _button("單人討伐世界王" if tower_ok else STAGE_CATALOG.mode_unlock_text("world_boss"), 40.0)
 			go.disabled = not tower_ok
 			go.pressed.connect(func(): world_boss_launch_requested.emit(bid))
 			box.add_child(go)
@@ -1643,26 +1644,41 @@ func _build_altar_station() -> void:
 	pull_row.add_child(pull1)
 	pull_row.add_child(pull10)
 	ibox.add_child(pull_row)
-	# Visual Pity Bar for Standard Pool (SR 5 / SSR 15)
+	var ticket_limit := 10 if gacha_pool_filter == "celestial" else GACHA.PITY_SSR
+	var guaranteed := maxi(1,ticket_limit - MetaProgress.gacha_pity_ssr)
 	var pity_bar_box := VBoxContainer.new()
 	pity_bar_box.name = "StandardPityBarBox"
-	pity_bar_box.add_theme_constant_override("separation", 3)
-	pity_bar_box.add_child(_text("保底進度：SR %d/%d ・ SSR %d/%d（已抽 %d 次）" % [
-		int(MetaProgress.gacha_pity_sr), GACHA.PITY_SR,
-		int(MetaProgress.gacha_pity_ssr), GACHA.PITY_SSR,
-		int(MetaProgress.gacha_total_pulls),
-	], 12, Color("d8c4ff")))
+	pity_bar_box.add_theme_constant_override("separation", 4)
+	var by_ticket := gacha_pool_filter in ["abyss","celestial"]
+	var using_shards := not by_ticket and MetaProgress.summon_tickets == 0
+	var sr_left := maxi(1,GACHA.SHARD_PITY_SR-MetaProgress.shard_pity_sr)
+	var pity_label := "契約券　再 %d 抽必出 SR+，%d 抽必出 SSR+" % [maxi(1,GACHA.PITY_SR-MetaProgress.gacha_pity_sr),guaranteed]
+	if not by_ticket:
+		pity_label += "\n殘響　再 %d 抽必出 SR+，沒有 SSR 保底" % sr_left
+	var odds := "券抽 SSR 6%／SR 20%　殘響 SSR 0.05%／SR 3%"
+	if by_ticket:
+		odds = "SSS 3%%　其餘抽次 SSR %d%%／SR %d%%" % ([10,24] if gacha_pool_filter == "celestial" else [8,22])
+	if gacha_pool_filter == "ad_limited":
+		pull_row.visible = false
+		pity_bar_box.visible = false
+	var pool_labels := {"all":"綜合","relic":"聖物","gear":"神裝","follower":"隨從","skill":"技能","pet_junk":"寵物","abyss":"深淵","celestial":"星界","ad_limited":"限定"}
+	var pool_heading := _text("目前卡池　%s" % str(pool_labels.get(gacha_pool_filter,"綜合")),16,Color("ffe38a"))
+	ibox.add_child(pool_heading)
+	ibox.move_child(pool_heading,0)
+	pity_bar_box.add_child(_text(pity_label,14,Color("c4f6ec")))
 	var pity_bar := ProgressBar.new()
 	pity_bar.name = "StandardPityProgressBar"
 	pity_bar.min_value = 0.0
-	pity_bar.max_value = float(GACHA.PITY_SSR)
-	pity_bar.value = float(MetaProgress.gacha_pity_ssr)
+	pity_bar.max_value = float(GACHA.SHARD_PITY_SR if using_shards else ticket_limit)
+	pity_bar.value = float(MetaProgress.shard_pity_sr if using_shards else MetaProgress.gacha_pity_ssr)
 	pity_bar.show_percentage = false
-	pity_bar.custom_minimum_size = Vector2(0.0, 8.0)
+	pity_bar.custom_minimum_size = Vector2(0.0,8.0)
 	pity_bar_box.add_child(pity_bar)
+	pity_bar_box.add_child(_text("基礎機率　"+odds,13,Color("e1d2ff")))
+	pity_bar_box.add_child(_text("先用券，再用殘響。兩者分開計數。同稀有度優先給未滿星卡，該類沒有卡時由同級全池補足。" if not by_ticket else "只用契約券，和一般券抽共用保底。",13,Color("cadae3")))
 	ibox.add_child(pity_bar_box)
-	if (not MetaProgress.can_pull_gacha(1, gacha_pool_filter) or not MetaProgress.can_pull_gacha(10, gacha_pool_filter)) and (MetaProgress.remaining_supply_boxes_today() > 0 or MetaProgress.ready_ad_milestone_count() > 0):
-		var short_btn := _button("★ 契約券不足？前往補給中心領取！", 40.0)
+	if gacha_pool_filter != "ad_limited" and not MetaProgress.can_pull_gacha(1, gacha_pool_filter) and (MetaProgress.remaining_supply_boxes_today() > 0 or MetaProgress.ready_ad_milestone_count() > 0):
+		var short_btn := _button("主線首通可得契約券，也可查看自選補給", 48.0)
 		short_btn.name = "GachaShortfallAdBtn"
 		short_btn.pressed.connect(func():
 			set_tab("honor")
@@ -1712,7 +1728,7 @@ func _build_altar_station() -> void:
 	var ad_lim_box := VBoxContainer.new()
 	ad_lim_box.add_theme_constant_override("separation", 5)
 	ad_banner_card.add_child(ad_lim_box)
-	ad_lim_box.add_child(_text("★ 每日免費限定池（%d／%d｜5 抽必中 SSR+｜保底 %d/%d｜限定券 %d）" % [
+	ad_lim_box.add_child(_text("限定召喚（%d／%d｜SSR 25%%・SR 40%%・R 35%%・5 抽必中 SSR｜保底 %d/%d｜限定券 %d）" % [
 		int(pet_ad_sum.ad_limited_owned), int(pet_ad_sum.ad_limited_total),
 		int(MetaProgress.ad_limited_pity_ssr), PET_JUNK_AD.AD_LIMITED_PITY_SSR,
 		int(MetaProgress.ad_summon_tokens),
@@ -1738,8 +1754,8 @@ func _build_altar_station() -> void:
 			var res := MetaProgress.pull_ad_limited_gacha(1, null, true)
 			if bool(res.get("ok", false)):
 				last_pull_results = res.results
-				last_pull_note = "限定頂級池・免費單抽"
-				last_action_note = "限定祈願完成！（今日免費剩 %d/%d 次）" % [int(res.get("remaining_today", 0)), gacha_ad_cap]
+				last_pull_note = "限定召喚・單抽"
+				last_action_note = "限定祈願完成！（今日自選剩 %d/%d 次）" % [int(res.get("remaining_today", 0)), gacha_ad_cap]
 				GACHA_REVEAL.present(get_tree(), last_pull_results, last_pull_note)
 			if is_instance_valid(self):
 				call_deferred("refresh")))
@@ -1759,12 +1775,14 @@ func _build_altar_station() -> void:
 	ad_pull_row.add_child(ad_tok_btn)
 	ad_lim_box.add_child(ad_pull_row)
 	add_child(ad_banner_card)
+	if gacha_pool_filter == "ad_limited":
+		move_child(ad_banner_card,info.get_index())
 
 	add_child(_banner(
 		"banner_gacha",
 		"emblem_gacha",
 		"裂隙祭壇・抽卡召喚",
-		"契約券池 SSR 6%・SR 20%｜5抽必SR+・15抽必SSR",
+		"選擇卡池後查看花費、機率與保底",
 		Color("c98bff")
 	))
 
@@ -1809,6 +1827,9 @@ func _build_altar_station() -> void:
 	extra_pool_row.add_child(junk_pet_btn)
 	extra_pool_row.add_child(ad_lim_btn)
 	add_child(extra_pool_row)
+	# Keep pool choice and spend controls together, before equipment details.
+	move_child(pool_grid, info.get_index()+1)
+	move_child(extra_pool_row, pool_grid.get_index()+1)
 
 	if not last_pull_results.is_empty():
 		var res_card := _card(Color("ffcf5c"))
@@ -1903,7 +1924,7 @@ func _build_honor_station() -> void:
 	h_sub.name = "HonorSubTabs"
 	h_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_sub.add_theme_constant_override("separation", 6)
-	for entry in [["ads", "補給中心"], ["rank", "公會排行"], ["season", "賽季軌跡"]]:
+	for entry in [["ads", "補給中心"], ["rank", "單機排行"], ["season", "賽季軌跡"]]:
 		var hk := str(entry[0])
 		var hb := _tab_button(str(entry[1]), honor_sub == hk)
 		hb.name = "HonorSub_" + hk
@@ -2159,7 +2180,9 @@ func _do_pull(count: int) -> void:
 		return
 	last_pull_results = res.get("results", [])
 	var refund := int(res.get("refund_shards", 0))
-	last_pull_note = "%d 連抽｜重複返還 +%d 殘響" % [count, refund] if refund > 0 else "%d 連抽" % count
+	last_pull_note = "%d 抽　券 −%d／殘響 −%d" % [count,int(res.tickets_used),int(res.shards_used)]
+	if refund > 0:
+		last_pull_note += "　返還 %d" % refund
 	if is_inside_tree():
 		GACHA_REVEAL.present(get_tree(), last_pull_results, last_pull_note)
 	call_deferred("_finish_pull_refresh")
@@ -2442,6 +2465,12 @@ func _build_stage_select() -> void:
 		ebox.add_child(erow)
 		add_child(end_card)
 	var list := VBoxContainer.new()
+	var trials := _button("回到關卡介紹" if trial_view else "星燈試煉　%d / 10 · 查看每關目標" % MetaProgress.relay_trials.size(),46)
+	trials.name = "RelayTrialsToggle"
+	trials.pressed.connect(func():
+		trial_view = not trial_view
+		refresh())
+	add_child(trials)
 	list.name = "StageSelectList"
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
@@ -2481,6 +2510,9 @@ func _build_stage_select() -> void:
 		var boss := _text(boss_line, 12, Color("9fc3da") if unlocked else Color("7a91a6"))
 		boss.name = "StageBoss"
 		col.add_child(boss)
+		if trial_view and unlocked:
+			desc.text = STAGE_CATALOG.trial_text(sid,MetaProgress.relay_trials.has(sid))
+			desc.add_theme_color_override("font_color",Color("91e7cc"))
 		row.add_child(col)
 		var go := _button("出擊" if unlocked else "未解鎖", 44.0)
 		go.name = "StartMap_" + sid

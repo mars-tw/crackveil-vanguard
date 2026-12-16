@@ -30,6 +30,30 @@ const MODE_STAGE_REQUIREMENTS := {
 	"act2": 6,
 }
 
+# One optional objective per main stage. The boss timer remains unchanged.
+const RELAY_TRIALS := {
+	"moon":["月光引路",-1,5,80],
+	"garden":["守住晶芽",0,10,95],
+	"ember":["迎風破焰",1,15,100],
+	"storm":["疾行追雷",-1,18,55],
+	"frost":["冰壁護送",0,25,120],
+	"veil":["破幕先鋒",1,32,140],
+	"dunes":["沙海急行",-1,35,75],
+	"tide":["潮間守望",0,45,150],
+	"bloom":["林間穿行",1,55,155],
+	"forge":["逆轉時輪",-1,65,105]
+}
+
+static func trial_text(stage: String, completed: bool) -> String:
+	if not RELAY_TRIALS.has(stage):
+		return ""
+	var row: Array = RELAY_TRIALS[stage]
+	if completed:
+		return "✓ %s　已領契約券" % row[0]
+	var branch: String = ["任選","護盾","強攻"][int(row[1])+1]
+	return "%s　%d 秒內亮三燈（%s）並擊敗 %d 名敵人，首達 +1 券" % [row[0],row[3],branch,row[2]]
+
+
 static func get_stages() -> Array[Dictionary]:
 	return STAGES.duplicate(true)
 

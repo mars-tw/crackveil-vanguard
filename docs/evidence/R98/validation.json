@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-16",
+  "version": "1.2.2-content-r98",
+  "nativeBuild": 23,
+  "publishedNative": false,
+  "worker": "https://crackveil-live.digimkt.workers.dev",
+  "releaseAssets": 32,
+  "newChecks": 320,
+  "regression": {
+    "content_r56_modes_test": 28,
+    "content_r59_ad_rewards_test": 23,
+    "content_r60_gacha_expansion_test": 19,
+    "content_r71_bgm_gacha_anim_test": 20,
+    "content_r73_pet_junk_ad_banner_test": 39,
+    "content_r82_ux_gacha_ad_fix_test": 13,
+    "content_r84_hud_gacha_glow_test": 7,
+    "content_r93_ad_privacy_test": 136,
+    "content_r94b_gacha_reward_test": 37,
+    "content_r94b_menu_panels_test": 2796,
+    "content_r94b_world_select_test": 176,
+    "content_r94c_gold_upgrades_test": 500,
+    "content_r94c_login_gift_test": 566,
+    "content_r96_deepening_test": 55
+  },
+  "previousRelay": "pass",
+  "protocol": 1,
+  "liveTests": {
+    "privateProgressIsolation": true,
+    "roomReconnect": true,
+    "modes": {
+      "duo": {
+        "players": 2,
+        "turns": 7
+      },
+      "duel": {
+        "players": 2,
+        "turns": 5
+      },
+      "raid": {
+        "players": 4,
+        "turns": 9
+      }
+    },
+    "leaderboards": [
+      "duo",
+      "duel",
+      "raid",
+      "guild"
+    ],
+    "guildTests": [
+      "join",
+      "rotate",
+      "invalidate",
+      "handover"
+    ],
+    "GodotToBrowserDuel": "pass",
+    "browserWidths": [
+      320,
+      375,
+      390
+    ],
+    "GodotViewportSizes": [
+      [
+        320,
+        568
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        568,
+        320
+      ],
+      [
+        844,
+        390
+      ],
+      [
+        768,
+        1024
+      ]
+    ],
+    "accountsDeleted": true,
+    "raidTestDamageRemoved": true,
+    "crossPlatformClients": "Windows Godot headless and mobile Chromium emulation"
+  },
+  "productionAdsClicked": false,
+  "accountData": "anonymous, opt-in, summaries only",
+  "assetHashes": {
+    "cloud/rules.mjs": "660c9d2585cd989de9d18e126c597920535cd4dbccbeb6bd39f8a43bd754d533",
+    "cloud/schema.sql": "12489c57ef6847ec49eb6976027625fa7e97b75d9a99f062252099cd51fbe729",
+    "cloud/worker.mjs": "3ff2e2324e8813de97eb8f62ed65c96e59b8fd49a51883f7e99207268f75b7ca",
+    "cloud/site/battle.css": "26365ebaf1f0f08f6e70b268c7c7d9ae4caf6233c3b8081c26e8c0783786061e",
+    "cloud/site/battle.js": "3ae415b235d1a33a7580ee491f92ac288e3d0d8b8e8644c0ea99a0324193c450",
+    "cloud/site/index.html": "fd0e3ca06e76cb652c06aeec740fc497db34abca648498aeb7bdcebcc479d661",
+    "cloud/site/_headers": "dfb51856334c3a50696208964abb852a821f3747ec868d3dac4105d92e8a3c0c"
+  }
+}

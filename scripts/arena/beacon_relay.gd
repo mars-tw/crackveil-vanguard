@@ -1,6 +1,7 @@
 extends Node2D
 ## An optional route inside the campaign. Steering is the only input.
 ## Distances are world units. The pointer is clamped next to the leader.
+const Stages := preload("res://scripts/services/stage_catalog.gd")
 const PATHS := [
 	[Vector2.RIGHT, Vector2.DOWN, Vector2(1,-1)],
 	[Vector2.LEFT, Vector2.UP, Vector2(-1,1)],
@@ -17,6 +18,7 @@ var targets: Array[Vector2] = []
 var leader_point := Vector2.ZERO
 var elapsed := 0.0
 var last_redraw := 0.0
+var next_trial_check := 0.0
 var started := false
 var satisfied := false
 var retry_at := 0.0
@@ -34,13 +36,20 @@ func _process(delta: float) -> void:
 		visible = false
 		return
 	elapsed += delta
-	if elapsed < 4.0 or satisfied:
+	if satisfied:
+		_check_trial()
+		return
+	if elapsed < 4.0:
 		return
 	visible = true
 	var here := to_local(leader.global_position)
 	if not started:
 		begin(here, MetaProgress.next_beacon_route())
-		GameManager.show_toast("循金色箭頭移動，點亮三座星燈。途中選護盾或強攻。")
+		var id := str(GameManager.selected_stage_id)
+		if Stages.RELAY_TRIALS.has(id) and not MetaProgress.relay_trials.has(id):
+			GameManager.show_toast("循箭頭移動 · "+Stages.trial_text(id,false))
+		else:
+			GameManager.show_toast("循金色箭頭移動，點亮三座星燈。途中選護盾或強攻。")
 	leader_point = here
 	if elapsed >= retry_at:
 		for i in targets.size():
@@ -93,7 +102,6 @@ func collect(index: int, leader: Node2D) -> void:
 			GameManager.show_toast("進度暫時存不下來，停在星燈旁可重試。")
 			return
 		satisfied = true
-		set_process(false)
 		targets.clear()
 		GameManager.show_toast("三燈全亮！殘響 +18，回首頁可強化。" if result > 0 else "星燈接力完成！本局金幣 +25")
 		if result == 0:
@@ -102,6 +110,23 @@ func collect(index: int, leader: Node2D) -> void:
 		return
 	step += 1
 	_place(here)
+
+func _check_trial() -> void:
+	if elapsed < next_trial_check:
+		return
+	next_trial_check = elapsed + 0.5
+	var stage := str(GameManager.selected_stage_id)
+	if not Stages.RELAY_TRIALS.has(stage) or MetaProgress.relay_trials.has(stage):
+		set_process(false)
+		return
+	var spec: Array = Stages.RELAY_TRIALS[stage]
+	if GameManager.elapsed_time > spec[3] or (spec[1] != -1 and picked != spec[1]):
+		set_process(false)
+		return
+	if MetaProgress.complete_relay_trial(stage,picked,GameManager.kills,GameManager.elapsed_time):
+		GameManager.show_toast("%s 完成 · 契約券 +1" % spec[0])
+		set_process(false)
+
 
 func _draw() -> void:
 	if satisfied or not started:

@@ -103,6 +103,7 @@ const UNLOCKS: Array[Dictionary] = [
 var shards: int = 0
 var lifetime_shards: int = 0
 var beacon_routes: int = 0
+var relay_trials: Array[String] = []
 var upgrades: Dictionary = {}
 var tactical_medals: Dictionary = {}
 var formation_seals: Dictionary = {}
@@ -119,6 +120,7 @@ var starting_second_granted := false
 var starting_ready := true
 var summon_tickets: int = 3
 var gacha_pity_sr: int = 0
+var shard_pity_sr: int = 0
 var gacha_pity_ssr: int = 0
 var gacha_total_pulls: int = 0
 var relic_levels: Dictionary = {}
@@ -301,6 +303,12 @@ func load_progress() -> void:
 	shards = max(0, int(config.get_value("echo", "shards", 0)))
 	lifetime_shards = max(0, int(config.get_value("echo", "lifetime_shards", 0)))
 	beacon_routes = clampi(int(config.get_value("echo", "beacon_routes", 0)), 0, 7)
+	relay_trials.clear()
+	var completed_trials: Variant = config.get_value("r98","relay_trials",[])
+	if completed_trials is Array:
+		for stage in completed_trials:
+			if stage is String and STAGES.RELAY_TRIALS.has(stage) and not relay_trials.has(stage):
+				relay_trials.append(stage)
 	for id in config.get_value("starting", "owned", []):
 		if not STARTING.node(str(id)).is_empty() and not starting_owned.has(str(id)): starting_owned.append(str(id))
 	starting_equipped = str(config.get_value("starting","equipped",""))
@@ -327,6 +335,7 @@ func load_progress() -> void:
 			int(track.get("max_level", 1))
 		)
 	summon_tickets = maxi(0, int(config.get_value("r56", "summon_tickets", 3)))
+	shard_pity_sr = clampi(int(config.get_value("r98", "shard_pity_sr", 0)), 0, GACHA.SHARD_PITY_SR - 1)
 	gacha_pity_sr = clampi(int(config.get_value("r56", "gacha_pity_sr", 0)), 0, maxi(GACHA.PITY_SR, 10))
 	gacha_pity_ssr = clampi(int(config.get_value("r56", "gacha_pity_ssr", 0)), 0, GACHA.PITY_SSR)
 	gacha_total_pulls = maxi(0, int(config.get_value("r56", "gacha_total_pulls", 0)))
@@ -625,6 +634,7 @@ func save_progress() -> bool:
 	config.set_value("echo", "shards", shards)
 	config.set_value("echo", "lifetime_shards", lifetime_shards)
 	config.set_value("echo", "beacon_routes", beacon_routes)
+	config.set_value("r98","relay_trials",relay_trials)
 	for stage in TACTICAL.STAGES.get_stages():
 		config.set_value("tactical", str(stage.id), int(tactical_medals.get(str(stage.id), 0)))
 		config.set_value("formation_seals", str(stage.id), bool(formation_seals.get(str(stage.id), false)))
@@ -635,6 +645,7 @@ func save_progress() -> bool:
 		var track_id := str(track.get("id", ""))
 		config.set_value("upgrades", track_id, get_upgrade_level(track_id))
 	config.set_value("r56", "summon_tickets", summon_tickets)
+	config.set_value("r98", "shard_pity_sr", shard_pity_sr)
 	config.set_value("r56", "gacha_pity_sr", gacha_pity_sr)
 	config.set_value("r56", "gacha_pity_ssr", gacha_pity_ssr)
 	config.set_value("r56", "gacha_total_pulls", gacha_total_pulls)
@@ -766,6 +777,22 @@ func next_beacon_route() -> int:
 		if (beacon_routes & (1 << i)) == 0:
 			return i
 	return int(abs(GameManager.current_run_seed) % 3)
+
+
+func complete_relay_trial(stage: String, branch: int, kills: int, seconds: float) -> bool:
+	if not STAGES.RELAY_TRIALS.has(stage) or relay_trials.has(stage) or branch not in [0,1]:
+		return false
+	var spec: Array = STAGES.RELAY_TRIALS[stage]
+	if (spec[1] != -1 and branch != spec[1]) or kills < spec[2] or seconds < 0 or seconds > spec[3]:
+		return false
+	relay_trials.append(stage)
+	summon_tickets += 1
+	if not save_progress():
+		relay_trials.erase(stage)
+		summon_tickets -= 1
+		return false
+	progress_changed.emit()
+	return true
 
 
 func complete_beacon_route(route: int) -> int:
@@ -1202,6 +1229,7 @@ func _reset_runtime_defaults() -> void:
 	shards = 0
 	lifetime_shards = 0
 	beacon_routes = 0
+	relay_trials.clear()
 	upgrades.clear()
 	tactical_medals.clear()
 	formation_seals.clear()
@@ -1217,6 +1245,7 @@ func _reset_runtime_defaults() -> void:
 	starting_ready=true
 	summon_tickets = 3
 	gacha_pity_sr = 0
+	shard_pity_sr = 0
 	gacha_pity_ssr = 0
 	gacha_total_pulls = 0
 	relic_levels.clear()
@@ -1525,33 +1554,37 @@ func _save_verified_transaction(config: ConfigFile) -> bool:
 	return false
 
 
-func can_pull_gacha(count: int, pool_filter: String = "all") -> bool:
-	if count != 1 and count != 10:
-		return false
+func gacha_quote(count: int, pool_filter: String = "all") -> Dictionary:
+	var quote := {"ok":false, "tickets":0, "shards":0, "label":"請選擇卡池"}
+	if count not in [1,10]:
+		return quote
 	if pool_filter == "ad_limited":
-		return false
-	if pool_filter in ["abyss", "celestial"]:
-		return summon_tickets >= count
-	if summon_tickets >= count:
-		return true
-	var need_tickets := count - summon_tickets
-	var shard_cost := GACHA.TEN_SHARD_COST if (count == 10 and summon_tickets == 0) else need_tickets * GACHA.SINGLE_SHARD_COST
-	return shards >= shard_cost
+		quote.label = "限廣告／限定券"
+		return quote
+	if pool_filter not in ["all","relic","gear","skill","follower","pet_junk","abyss","celestial"]:
+		return quote
+	if pool_filter in ["abyss","celestial"]:
+		quote.tickets = count
+		quote.label = "契約券 ×%d（限券）" % count
+		quote.ok = summon_tickets >= count
+		return quote
+	var tickets := clampi(summon_tickets,0,count)
+	# In a mixed ten-pull each remaining slot gets the same ten-pull discount.
+	var unit := int(GACHA.TEN_SHARD_COST / 10.0) if count == 10 else GACHA.SINGLE_SHARD_COST
+	var cost := (count-tickets)*unit
+	quote.tickets = tickets
+	quote.shards = cost
+	quote.ok = shards >= cost
+	quote.label = "契約券 ×%d" % tickets if cost == 0 else ("券×%d＋殘響 %d" % [tickets,cost] if tickets else "殘響 %d" % cost)
+	return quote
+
+
+func can_pull_gacha(count: int, pool_filter: String = "all") -> bool:
+	return bool(gacha_quote(count,pool_filter).ok)
 
 
 func gacha_cost_text(count: int, pool_filter: String = "all") -> String:
-	if pool_filter == "ad_limited":
-		return "限廣告／限定券"
-	if pool_filter in ["abyss", "celestial"]:
-		return "契約券 ×%d（限券）" % count
-	if summon_tickets >= count:
-		return "契約券 ×%d" % count
-	if count == 10 and summon_tickets == 0:
-		return "殘響 %d" % GACHA.TEN_SHARD_COST
-	var need := count - summon_tickets
-	if summon_tickets > 0:
-		return "券×%d＋殘響 %d" % [summon_tickets, need * GACHA.SINGLE_SHARD_COST]
-	return "殘響 %d" % (need * GACHA.SINGLE_SHARD_COST)
+	return str(gacha_quote(count,pool_filter).label)
 
 
 func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: String = "all") -> Dictionary:
@@ -1564,15 +1597,15 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 		return out
 	if not can_pull_gacha(count, pool_filter):
 		return out
-	var tickets_used := mini(summon_tickets, count)
-	var need_tickets := count - tickets_used
-	var shards_used := GACHA.TEN_SHARD_COST if (count == 10 and tickets_used == 0) else need_tickets * GACHA.SINGLE_SHARD_COST
-	var paid_by_shards := (tickets_used == 0 and shards_used > 0)
+	var quote := gacha_quote(count,pool_filter)
+	var tickets_used := int(quote.tickets)
+	var shards_used := int(quote.shards)
 	var gen := rng
 	if gen == null:
 		gen = RandomNumberGenerator.new()
 		gen.randomize()
 	var before := {
+		"shard_pity_sr":shard_pity_sr, "bounty_progress":bounty_progress.duplicate(true),
 		"shards": shards, "lifetime_shards": lifetime_shards, "summon_tickets": summon_tickets,
 		"gacha_pity_sr": gacha_pity_sr, "gacha_pity_ssr": gacha_pity_ssr, "gacha_total_pulls": gacha_total_pulls,
 		"relic_levels": relic_levels.duplicate(true), "relic_equipped": relic_equipped.duplicate(),
@@ -1600,21 +1633,17 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 			else:
 				rarity = ABYSS_GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
 		elif pull_by_shards:
-			rarity = GACHA.roll_shard_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
+			rarity = GACHA.roll_shard_rarity(shard_pity_sr, 0, gen)
 		else:
 			rarity = GACHA.roll_rarity(gacha_pity_sr, gacha_pity_ssr, gen)
-		if rarity == "SSS" or rarity == "SSR":
-			if not pull_by_shards:
-				gacha_pity_ssr = 0
-				gacha_pity_sr = 0
-		elif rarity == "SR":
-			if not pull_by_shards:
-				gacha_pity_sr = 0
-				gacha_pity_ssr += 1
+		if pull_by_shards:
+			shard_pity_sr = 0 if rarity in ["SSR","SR"] else shard_pity_sr + 1
+		elif rarity in ["SSS","SSR"]:
+			gacha_pity_sr = 0
+			gacha_pity_ssr = 0
 		else:
-			if not pull_by_shards:
-				gacha_pity_sr += 1
-				gacha_pity_ssr += 1
+			gacha_pity_sr = 0 if rarity == "SR" else gacha_pity_sr+1
+			gacha_pity_ssr += 1
 		var effective_filter := "relic" if (pool_filter == "all" and gacha_total_pulls == 0) else pool_filter
 		gacha_total_pulls += 1
 		var raw_pool: Array[Dictionary] = []
@@ -1627,10 +1656,22 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 		var pool: Array[Dictionary] = []
 		if not is_abyss and not is_celestial and effective_filter != "all":
 			for cand in raw_pool:
-				if str(cand.get("category", "relic")) == effective_filter:
+				if str(cand.get("category", "relic")) == effective_filter or (effective_filter == "pet_junk" and str(cand.get("sub_category","")) == "pet_junk"):
 					pool.append(cand)
 		if pool.is_empty():
 			pool = raw_pool
+		# Preserve the rarity roll while avoiding a max-star copy when a usable card exists.
+		var usable: Array[Dictionary] = []
+		for item in pool:
+			if int(relic_levels.get(str(item.id),0)) < GACHA.MAX_STAR:
+				usable.append(item)
+		if not usable.is_empty():
+			pool = usable
+		if pool.is_empty():
+			for key in before:
+				set(key,before[key])
+			out["reason"] = "empty_pool"
+			return out
 		var picked: Dictionary = pool[gen.randi_range(0, pool.size() - 1)]
 		var rid := str(picked.id)
 		var cat := str(picked.get("category", "relic"))
@@ -1677,7 +1718,7 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 
 func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, grant_via_ad: bool = false) -> Dictionary:
 	var out := {"ok": false, "results": [], "refund_shards": 0, "ad_tokens_left": ad_summon_tokens}
-	if count <= 0:
+	if count < 1 or count > 10 or (grant_via_ad and count != 1):
 		return out
 	_sync_ad_daily_window()
 	if grant_via_ad:
@@ -1693,6 +1734,7 @@ func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, gr
 		gen = RandomNumberGenerator.new()
 		gen.randomize()
 	var before := {
+		"shard_pity_sr":shard_pity_sr, "bounty_progress":bounty_progress.duplicate(true),
 		"shards": shards, "lifetime_shards": lifetime_shards,
 		"ad_summon_tokens": ad_summon_tokens, "ad_limited_pity_ssr": ad_limited_pity_ssr,
 		"ad_rewards_claimed": ad_rewards_claimed, "ad_rewards_today_count": ad_rewards_today_count,
@@ -1725,6 +1767,18 @@ func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, gr
 		var pool: Array[Dictionary] = exclusive_pool if rarity == "SSR" else (sr_pool if rarity == "SR" else r_pet_pool)
 		if pool.is_empty():
 			pool = exclusive_pool
+		# Preserve the rarity roll while avoiding a max-star copy when a usable card exists.
+		var usable: Array[Dictionary] = []
+		for item in pool:
+			if int(relic_levels.get(str(item.id),0)) < GACHA.MAX_STAR:
+				usable.append(item)
+		if not usable.is_empty():
+			pool = usable
+		if pool.is_empty():
+			for key in before:
+				set(key,before[key])
+			out["reason"] = "empty_pool"
+			return out
 		var picked: Dictionary = pool[gen.randi_range(0, pool.size() - 1)]
 		var rid := str(picked.id)
 		var cat := str(picked.get("category", "relic"))
@@ -2922,6 +2976,8 @@ func is_supply_box_claimed_today(offer_id: String) -> bool:
 
 
 func consume_ad_channel(channel: String) -> bool:
+	if not AD_REWARDS.CHANNEL_CAPS.has(channel):
+		return false
 	_sync_ad_daily_window()
 	if remaining_ad_quota(channel) <= 0:
 		return false
@@ -2930,7 +2986,13 @@ func consume_ad_channel(channel: String) -> bool:
 	ad_rewards_claimed += 1
 	if channel == "supply_box":
 		ad_rewards_today_count += 1
-	save_progress()
+	if not save_progress():
+		ad_channel_today_counts[channel] -= 1
+		ad_watch_today_total -= 1
+		ad_rewards_claimed -= 1
+		if channel == "supply_box":
+			ad_rewards_today_count -= 1
+		return false
 	progress_changed.emit()
 	return true
 

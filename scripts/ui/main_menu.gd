@@ -25,6 +25,7 @@ var bottom_row: HBoxContainer
 var continue_run_button: Button
 var quick_hub_grid: GridContainer
 var other_modes: Button
+var online_button: Button
 var beacon_progress: Button
 var expanded_modes := false
 var realm_button: Button
@@ -177,7 +178,7 @@ func _process(delta: float) -> void:
 			var qg := quick_hub_grid.get_node_or_null("QuickGachaBtn") as Button
 			if qg != null:
 				if gacha_free > 0:
-					_set_quick_text(qg, "★ 抽卡召喚(免%d)" % gacha_free)
+					_set_quick_text(qg, "召喚 · 自選%d次" % gacha_free)
 					qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
 				elif ad_tok > 0:
 					_set_quick_text(qg, "★ 抽卡召喚(%d限)" % ad_tok)
@@ -496,6 +497,11 @@ func _build_ui() -> void:
 	realm_button.clip_text = true
 	realm_button.pressed.connect(_open_sidescroll_village)
 	bottom_row.add_child(realm_button)
+	online_button = _make_menu_button("真人連線")
+	online_button.name = "OnlineEntry"
+	online_button.clip_text = true
+	online_button.pressed.connect(_open_online)
+	bottom_row.add_child(online_button)
 
 	settings_button = _make_menu_button("設定")
 	settings_button.clip_text = true
@@ -1369,6 +1375,14 @@ func _build_guide_panel() -> void:
 	side_content.add_child(tip_label)
 
 
+func _open_online() -> void:
+	if get_tree().root.has_node("OnlineLobby"):
+		return
+	var lobby := preload("res://scripts/ui/online_lobby.gd").new()
+	lobby.name = "OnlineLobby"
+	get_tree().root.add_child(lobby)
+
+
 func _toggle_other_modes() -> void:
 	expanded_modes = not expanded_modes
 	_apply_responsive_layout()
@@ -1449,7 +1463,7 @@ func _has_blocking_top_overlay() -> bool:
 	var tree := get_tree()
 	if tree == null or tree.root == null:
 		return false
-	for ov_name in ["AdWatchOverlay", "AdMobLoadingOverlay", "DungeonBlessingOverlay", "GachaRevealOverlay", "VillageSideScrollOverlay", "StoryDialogueOverlay"]:
+	for ov_name in ["OnlineLobby","AdWatchOverlay", "AdMobLoadingOverlay", "DungeonBlessingOverlay", "GachaRevealOverlay", "VillageSideScrollOverlay", "StoryDialogueOverlay"]:
 		if tree.root.get_node_or_null(ov_name) != null:
 			return true
 	return false
@@ -1975,6 +1989,7 @@ func _apply_responsive_layout() -> void:
 	quick_hub_grid.visible = not focused
 	feature_strip.visible = not focused
 	realm_button.visible = not focused
+	online_button.visible = focused
 	other_modes.text = "收起" if expanded_modes else "更多玩法"
 	beacon_progress.visible = focused
 	beacon_progress.custom_minimum_size = Vector2(0, bottom_h)

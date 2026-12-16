@@ -45,9 +45,14 @@ func _run() -> void:
 	var menu := menu_scene.instantiate()
 	root.add_child(menu)
 	await process_frame
+	_check(not menu.get("quick_hub_grid").visible, "Gacha is secondary on first entry")
+	var more := menu.find_child("OtherModes",true,false) as Button
+	_check(more!=null and more.is_visible_in_tree(), "Visible menu entry")
+	if more != null:
+		more.pressed.emit()
 	menu._process(0.2)
 	var qg := menu.find_child("QuickGachaBtn", true, false) as Button
-	_check(qg != null and qg.text.find("(免3)") >= 0 and qg.self_modulate != Color.WHITE, "MainMenu QuickGachaBtn glows and shows remaining free limited ad count")
+	_check(qg != null and qg.is_visible_in_tree() and qg.text.contains("自選3次") and qg.self_modulate != Color.WHITE, "Expanded menu shows optional limited pulls without a free-ad claim")
 	menu.queue_free()
 
 	meta.debug_use_save_path("", false)

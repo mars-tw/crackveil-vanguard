@@ -1,0 +1,31 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS guilds (
+  id TEXT PRIMARY KEY, invite TEXT NOT NULL UNIQUE, created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pilots (
+  id TEXT PRIMARY KEY, auth_hash TEXT NOT NULL UNIQUE, guild TEXT REFERENCES guilds(id) ON DELETE SET NULL,
+  joined INTEGER, created INTEGER NOT NULL, last_seen INTEGER NOT NULL, progress TEXT
+);
+CREATE INDEX IF NOT EXISTS roster ON pilots(guild,joined,id);
+CREATE TABLE IF NOT EXISTS scores (
+  battle TEXT NOT NULL, pilot TEXT NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
+  guild TEXT REFERENCES guilds(id) ON DELETE SET NULL, mode TEXT NOT NULL CHECK(mode IN ('duo','duel','raid')),
+  points INTEGER NOT NULL CHECK(points BETWEEN 0 AND 2000), won INTEGER NOT NULL CHECK(won IN (0,1)),
+  week TEXT NOT NULL, day TEXT NOT NULL, ended INTEGER NOT NULL,
+  PRIMARY KEY(battle,pilot)
+);
+CREATE INDEX IF NOT EXISTS ladder ON scores(week,mode,pilot);
+CREATE INDEX IF NOT EXISTS personal ON scores(pilot,ended);
+CREATE TABLE IF NOT EXISTS bosses (day TEXT PRIMARY KEY, damage INTEGER NOT NULL);
+CREATE TRIGGER IF NOT EXISTS register_damage AFTER INSERT ON scores WHEN NEW.mode='raid' BEGIN
+  INSERT INTO bosses(day,damage) VALUES(NEW.day,NEW.points)
+  ON CONFLICT(day) DO UPDATE SET damage=damage+excluded.damage;
+END;
+CREATE TRIGGER IF NOT EXISTS leave_empty AFTER UPDATE OF guild ON pilots
+WHEN OLD.guild IS NOT NULL AND NEW.guild IS NULL BEGIN
+  DELETE FROM guilds WHERE id=OLD.guild AND NOT EXISTS(SELECT 1 FROM pilots WHERE guild=OLD.guild);
+END;
+CREATE TRIGGER IF NOT EXISTS remove_empty AFTER DELETE ON pilots
+WHEN OLD.guild IS NOT NULL BEGIN
+  DELETE FROM guilds WHERE id=OLD.guild AND NOT EXISTS(SELECT 1 FROM pilots WHERE guild=OLD.guild);
+END;
