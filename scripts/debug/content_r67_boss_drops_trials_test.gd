@@ -31,7 +31,8 @@ func _run() -> void:
 	_check(str(wb_res.rank) == "S", "Tier 5 World Boss S-rank evaluated")
 	var dropped: Dictionary = wb_res.get("dropped_item", {})
 	_check(str(dropped.get("id", "")) == "drop_wb_eclipse_blade" and int(dropped.get("level", 0)) == 2, "Tier 5 World Boss S-rank drops exclusive blade at Lv.2")
-	_check(meta.get_damage_multiplier() > dmg_before and meta.get_damage_multiplier() <= 5.5, "Boss drop permanently boosts damage within 5.5x soft-cap")
+	_check(meta.get_damage_multiplier() > dmg_before and meta.get_damage_multiplier() <= 9.5, "Boss drop permanently boosts damage within 9.5x soft-decay asymptote")
+	_check(meta._apply_damage_soft_decay(8.0) > meta._apply_damage_soft_decay(5.5) and meta._apply_damage_soft_decay(50.0) <= 9.5, "Damage soft-decay stays monotonic above raw 5.5")
 
 	# 3. Special Trial stage clear grants shards, tickets, cores, and exclusive drop
 	var tr_res: Dictionary = meta.record_special_trial_clear("trial_forge", 130)

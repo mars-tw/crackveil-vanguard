@@ -8,52 +8,72 @@ const DEFINITIONS: Array[Dictionary] = [
 	{
 		"id": "first_elite_kill",
 		"name": "精英首獵",
-		"description": "首次擊殺精英。"
+		"description": "首次擊殺精英。",
+		"reward_shards": 150,
+		"reward_tickets": 1
 	},
 	{
 		"id": "first_evolution",
 		"name": "武器覺醒",
-		"description": "首次完成武器進化。"
+		"description": "首次完成武器進化。",
+		"reward_shards": 150,
+		"reward_tickets": 1
 	},
 	{
 		"id": "first_boss_kill",
 		"name": "守門者倒下",
-		"description": "首次擊破 Boss。"
+		"description": "首次擊破 Boss。",
+		"reward_shards": 300,
+		"reward_tickets": 2
 	},
 	{
 		"id": "full_squad",
 		"name": "五人滿編",
-		"description": "隊伍達到 5 人。"
+		"description": "隊伍達到 5 人。",
+		"reward_shards": 300,
+		"reward_tickets": 2
 	},
 	{
 		"id": "affix_split_seen",
 		"name": "裂殖目擊",
-		"description": "首次遭遇裂殖精英。"
+		"description": "首次遭遇裂殖精英。",
+		"reward_shards": 150,
+		"reward_tickets": 1
 	},
 	{
 		"id": "affix_field_seen",
 		"name": "磁滯目擊",
-		"description": "首次遭遇磁滯精英。"
+		"description": "首次遭遇磁滯精英。",
+		"reward_shards": 150,
+		"reward_tickets": 1
 	},
 	{
 		"id": "affix_swift_seen",
 		"name": "疾閃目擊",
-		"description": "首次遭遇疾閃精英。"
+		"description": "首次遭遇疾閃精英。",
+		"reward_shards": 150,
+		"reward_tickets": 1
 	},
 	{
 		"id": "echo_contract_slot",
 		"name": "契約擴展",
-		"description": "用殘響解鎖第 4 張契約選項。"
+		"description": "用殘響解鎖第 4 張契約選項。",
+		"reward_shards": 150,
+		"reward_tickets": 1
 	},
 	{
 		"id": "survive_5_min",
 		"name": "五分鐘防線",
-		"description": "單局存活 5 分鐘。"
+		"description": "單局存活 5 分鐘。",
+		"reward_shards": 300,
+		"reward_tickets": 2
 	},
 	{
 		"id": "kills_500",
 		"name": "殲滅 500",
-		"description": "單局擊殺達到 500。"
+		"description": "單局擊殺達到 500。",
+		"reward_shards": 300,
+		"reward_tickets": 2
 	}
 ]
 
@@ -176,6 +196,16 @@ func get_definition(achievement_id: String) -> Dictionary:
 		if str(achievement.get("id", "")) == achievement_id:
 			return achievement.duplicate(true)
 	return {}
+
+
+func get_reward(achievement_id: String) -> Dictionary:
+	var def := get_definition(achievement_id)
+	if def.is_empty():
+		return {}
+	return {
+		"shards": int(def.get("reward_shards", 0)),
+		"tickets": int(def.get("reward_tickets", 0)),
+	}
 
 
 func get_achievement_definitions() -> Array[Dictionary]:

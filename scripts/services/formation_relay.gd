@@ -238,6 +238,7 @@ const SEAL_STAGE_HUES := [185.0, 45.0, 280.0]
 const SEAL_FLASH_MAX_ALPHA := 0.80
 var formation_link_timer := 0.0
 var _last_formation_id := ""
+var _last_formation_switch_count := 0
 static func seal_stage_hue(stage_index: int) -> float:
 	return SEAL_STAGE_HUES[clampi(stage_index, 0, 2)]
 static func seal_stage_mark_count(stage_index: int) -> int:
@@ -339,6 +340,15 @@ func _seal_meta_speed_mult() -> float:
 	if GameManager != null and GameManager.has_method("get_dungeon_seal_speed_multiplier"):
 		m *= maxf(1.0, float(GameManager.get_dungeon_seal_speed_multiplier()))
 	return clampf(m, 1.0, 1.85)
+
+
+func get_formation_switch_cooldown_duration(base_duration: float = -1.0) -> float:
+	if base_duration < 0.0 and is_instance_valid(GameManager) and is_instance_valid(GameManager.squad_manager) and GameManager.squad_manager.has_method("get_formation_switch_cooldown_duration"):
+		# SquadManager already applies MetaProgress formation cooldown reduction.
+		return float(GameManager.squad_manager.get_formation_switch_cooldown_duration())
+	var base := base_duration if base_duration >= 0.0 else 4.0
+	var red := float(MetaProgress.get_talent_formation_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_formation_cd_reduction") else 0.0
+	return maxf(0.35, base * (1.0 - clampf(red, 0.0, 0.35)))
 
 func seal_seconds_left() -> int:
 	var held: String = GameManager.squad_manager.get_formation_id() if is_instance_valid(GameManager.squad_manager) else ""
@@ -823,6 +833,8 @@ func clear_marker_link_if_hits(screen_rect: Rect2) -> void:
 
 func _ready() -> void:
 	add_to_group("formation_relay")
+	if is_instance_valid(GameManager) and is_instance_valid(GameManager.squad_manager):
+		_last_formation_switch_count = int(GameManager.squad_manager.get("formation_switch_count"))
 	anchor = GameManager.player.global_position + first_seal_offset(MobileTuning.ui_layout_size(get_viewport_rect().size)) if is_instance_valid(GameManager.player) else Vector2.ZERO
 	z_index = CLARITY.ground_z()
 	pressure = preload("res://scripts/services/encounter_pressure.gd").new()
@@ -883,6 +895,14 @@ func _tick_feedback(delta: float) -> void:
 	feedback_timer = maxf(0,feedback_timer-delta)
 	formation_link_timer = maxf(0.0, formation_link_timer - delta)
 	if is_instance_valid(GameManager.squad_manager):
+		var switch_count := int(GameManager.squad_manager.get("formation_switch_count"))
+		if switch_count != _last_formation_switch_count:
+			_last_formation_switch_count = switch_count
+			var talent_cd_red := float(MetaProgress.get_talent_formation_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_formation_cd_reduction") else 0.0
+			if talent_cd_red > 0.0:
+				var reduced_cd := get_formation_switch_cooldown_duration()
+				if float(GameManager.squad_manager.get("formation_cooldown")) > reduced_cd:
+					GameManager.squad_manager.set("formation_cooldown", reduced_cd)
 		var current_formation: String = GameManager.squad_manager.get_formation_id()
 		if _last_formation_id != "" and current_formation != _last_formation_id:
 			formation_link_timer = 1.0

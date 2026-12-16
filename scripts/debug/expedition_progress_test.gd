@@ -23,7 +23,7 @@ func _initialize() -> void:
 		ids[mission.id] = true
 		_check(not CATALOG.STAGES.get_stage(mission.stage_id).is_empty(), "known biome " + str(mission.id))
 		budget += int(mission.reward)
-	_check(ids.size() == 22 and budget == 110, "twenty-two finite missions total exactly 110 echo")
+	_check(ids.size() == 22 and budget == 7720, "twenty-two finite missions total exactly 7720 echo")
 	# Existing saves get no retroactive commission rewards and keep their data.
 	var legacy := ConfigFile.new()
 	legacy.set_value("echo", "shards", 27)
@@ -43,8 +43,8 @@ func _initialize() -> void:
 	_check(meta.record_expedition_run("run-b", partial, true).status == "unchanged" and meta.expedition_progress.moon_field == 1, "separate weak sorties do not accumulate a single-run objective")
 	partial.seal_state.step = 2
 	var complete: Dictionary = meta.record_expedition_run("run-c", partial, true)
-	_check(complete.completed == ["moon_field"] and complete.reward == 4 and meta.shards == 31, "completion and wallet committed together")
-	_check(meta.record_expedition_run("run-c", partial, true).reward == 0 and meta.shards == 31, "reward is once-only")
+	_check(complete.completed == ["moon_field"] and complete.reward == 200 and meta.shards == 227, "completion and wallet committed together")
+	_check(meta.record_expedition_run("run-c", partial, true).reward == 0 and meta.shards == 227, "reward is once-only")
 	var cleared := _summary("moon", true)
 	_check(meta.record_expedition_run("", cleared, true).status == "ineligible", "empty identity rejected")
 	_check(meta.record_expedition_run("seeded", cleared, false).status == "ineligible", "seeded or non-formal summaries are not eligible")
@@ -57,24 +57,29 @@ func _initialize() -> void:
 	meta.debug_save_fault = "valid_prefix"
 	var failed: Dictionary = meta.record_expedition_run("failed-save", cleared, true)
 	_check(failed.status == "save_failed" and failed.reward == 0 and failed.completed.is_empty(), "failed transaction advertises no earned rewards")
-	_check(meta.shards == 31 and not meta.expedition_claimed.get("moon_mastery", false), "failed transaction restores progress claim and wallet")
+	_check(meta.shards == 227 and not meta.expedition_claimed.get("moon_mastery", false), "failed transaction restores progress claim and wallet")
 	meta.debug_save_fault = ""
-	_check(meta.record_expedition_run("failed-save", cleared, true).reward == 6, "failed save remains retryable once storage works")
+	_check(meta.record_expedition_run("failed-save", cleared, true).reward == 400, "failed save remains retryable once storage works")
 	meta.load_progress()
-	_check(meta.shards == 37 and meta.expedition_claimed.moon_mastery and meta.record_expedition_run("failed-save", cleared, true).reward == 0, "claims and wallet survive reload without replay payout")
+	_check(meta.shards == 627 and meta.expedition_claimed.moon_mastery and meta.record_expedition_run("failed-save", cleared, true).reward == 0, "claims and wallet survive reload without replay payout")
 	var reread := ConfigFile.new()
 	reread.load(path)
 	_check(reread.get_value("future", "keep", "") == "preserved", "unknown save sections survive mission migration")
 	meta.reset_progress()
 	_check(meta.expedition_claimed.is_empty() and meta.expedition_progress.is_empty(), "reset clears all expedition state")
+	var stage_expected := {
+		"moon": 600, "garden": 600, "ember": 600,
+		"storm": 680, "frost": 680, "veil": 680,
+		"dunes": 740, "tide": 740, "bloom": 800, "forge": 1600,
+	}
 	var earned := 0
 	for stage in CATALOG.STAGES.get_stages():
 		var summary := _summary(stage.id, true)
 		var result: Dictionary = meta.record_expedition_run("full-" + str(stage.id), summary, true)
-		_check(result.status == "recorded" and result.completed.size() == (4 if stage.id == "forge" else 2) and result.reward == (20 if stage.id == "forge" else 10), "every biome commission genuinely attainable: " + str(stage.id))
+		_check(result.status == "recorded" and result.completed.size() == (4 if stage.id == "forge" else 2) and result.reward == int(stage_expected[str(stage.id)]), "every biome commission genuinely attainable: " + str(stage.id))
 		earned += int(result.reward)
 		_check(meta.record_expedition_run("replay-" + str(stage.id), summary, true).reward == 0, "no replay farming: " + str(stage.id))
-	_check(earned == 110 and meta.shards == 110 and meta.lifetime_shards == 110, "finite reward cap is enforced across all biomes")
+	_check(earned == 7720 and meta.shards == 7720 and meta.lifetime_shards == 7720, "finite reward cap is enforced across all biomes")
 	_check(meta.get_expedition_rows().all(func(row): return row.status == "completed" and row.progress == row.target), "journal reflects every persisted completion")
 	for mission in CATALOG.MISSIONS:
 		var empty := _summary(mission.stage_id, true)

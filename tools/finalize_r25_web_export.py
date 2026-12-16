@@ -12,7 +12,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASE = "1.2.0-content-r95"
+RELEASE = "1.2.0-content-r96"
 FOCAL_SOURCE = ROOT / "assets" / "art" / "r33" / "r33_keyart.png"
 FOCAL_HASH = "04c40aa0"
 FOCAL_REF = f"r33-web-focal.png?v={FOCAL_HASH}"
@@ -37,6 +37,10 @@ def main() -> int:
         raise SystemExit(f"focal hash drifted: {source_hash}")
     focal_output = output / "r33-web-focal.png"
     shutil.copyfile(FOCAL_SOURCE, focal_output)
+    app_ads_source = ROOT / "web" / "app-ads.txt"
+    app_ads_output = output / "app-ads.txt"
+    if app_ads_source.is_file():
+        shutil.copyfile(app_ads_source, app_ads_output)
 
     # A persistent Godot service worker may still supply an older index.pck
     # even when the HTML has updated. Content-address the actual game package.
@@ -187,6 +191,7 @@ def main() -> int:
         "focal_ref": FOCAL_REF,
         "focal_source_sha256": source_hash,
         "focal_export_sha256": sha256(focal_output),
+        "app_ads_txt_sha256": sha256(app_ads_output) if app_ads_output.is_file() else "",
         "loading_mb_marker": "rift-r30-mb",
         "loading_recovery_marker": recovery_marker,
         "webgl_state_cache_marker": gl_cache_marker,

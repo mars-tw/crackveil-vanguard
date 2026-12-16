@@ -223,6 +223,9 @@ var guild_raid_strikes: int = 0
 var guild_raid_claimed: Array[String] = []
 var special_drop_levels: Dictionary = {}
 var special_trial_clears: Dictionary = {}
+var achievement_rewards_claimed: Dictionary = {}
+var abyss_max_unlocked_tier: int = 1
+var abyss_selected_tier: int = 1
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -589,6 +592,14 @@ func load_progress() -> void:
 	if saved_trials is Dictionary:
 		for k in saved_trials:
 			special_trial_clears[str(k)] = maxi(0, int(saved_trials[k]))
+	achievement_rewards_claimed.clear()
+	var saved_ach_claimed: Variant = config.get_value("r96", "achievement_rewards_claimed", {})
+	if saved_ach_claimed is Dictionary:
+		for ak in saved_ach_claimed.keys():
+			if bool(saved_ach_claimed[ak]):
+				achievement_rewards_claimed[str(ak)] = true
+	abyss_max_unlocked_tier = clampi(int(config.get_value("r96", "abyss_max_unlocked_tier", 1)), 1, 10)
+	abyss_selected_tier = clampi(int(config.get_value("r96", "abyss_selected_tier", 1)), 1, abyss_max_unlocked_tier)
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
@@ -725,6 +736,9 @@ func save_progress() -> bool:
 	config.set_value("r66", "guild_raid_claimed", guild_raid_claimed)
 	config.set_value("r67", "special_drop_levels", special_drop_levels)
 	config.set_value("r67", "special_trial_clears", special_trial_clears)
+	config.set_value("r96", "achievement_rewards_claimed", achievement_rewards_claimed)
+	config.set_value("r96", "abyss_max_unlocked_tier", abyss_max_unlocked_tier)
+	config.set_value("r96", "abyss_selected_tier", abyss_selected_tier)
 	return _save_verified_transaction(config)
 
 
@@ -841,7 +855,14 @@ func get_pickup_radius_bonus() -> float:
 
 func get_damage_multiplier() -> float:
 	var relic := get_relic_bonuses()
-	return minf(5.5, (1.0 + float(get_upgrade_level("echo_focus")) * 0.015) * (1.0 + get_tactical_damage_bonus()) * (1.0 + float(relic.get("damage", 0.0))))
+	var raw := (1.0 + float(get_upgrade_level("echo_focus")) * 0.015) * (1.0 + get_tactical_damage_bonus()) * (1.0 + float(relic.get("damage", 0.0)))
+	return _apply_damage_soft_decay(raw)
+
+
+func _apply_damage_soft_decay(raw: float) -> float:
+	if raw <= 4.5:
+		return raw
+	return 4.5 + 5.0 * (1.0 - exp(-(raw - 4.5) / 5.0))
 
 
 func get_all_equipped_gacha_ids() -> Array[String]:
@@ -964,6 +985,26 @@ func get_shard_bonus_multiplier() -> float:
 	return (1.0 + float(get_relic_bonuses().get("shard_bonus", 0.0))) * maxf(1.0, camp_mult)
 
 
+func get_talent_cleave_cd_reduction() -> float:
+	return clampf(float(TALENT_TREE.aggregate_bonuses(talent_levels).get("cleave_cd", 0.0)), 0.0, 0.30)
+
+
+func get_talent_skill_cd_reduction() -> float:
+	return clampf(float(TALENT_TREE.aggregate_bonuses(talent_levels).get("skill_cd", 0.0)), 0.0, 0.25)
+
+
+func get_talent_dodge_shield_bonus() -> float:
+	return clampf(float(TALENT_TREE.aggregate_bonuses(talent_levels).get("dodge_shield", 0.0)), 0.0, 40.0)
+
+
+func get_talent_dodge_invuln_bonus() -> float:
+	return clampf(float(TALENT_TREE.aggregate_bonuses(talent_levels).get("dodge_invuln", 0.0)), 0.0, 0.25)
+
+
+func get_talent_formation_cd_reduction() -> float:
+	return clampf(float(TALENT_TREE.aggregate_bonuses(talent_levels).get("formation_cd", 0.0)), 0.0, 0.35)
+
+
 func award_tactical_medal(stage_id: String, medal_id: String) -> int:
 	var definition := TACTICAL.medal(medal_id)
 	if definition.is_empty() or TACTICAL.STAGES.get_stage(stage_id).is_empty():
@@ -1056,7 +1097,7 @@ func get_next_progress_goal() -> Dictionary:
 
 
 func record_expedition_run(run_id: String, summary: Dictionary, eligible: bool) -> Dictionary:
-	var outcome := {"status":"ineligible", "completed":[], "reward":0}
+	var outcome := {"status":"ineligible", "completed":[], "reward":0, "bonus_cores":0}
 	if not eligible or run_id.strip_edges().is_empty() or str(summary.get("starting_mode", "")) != "campaign":
 		return outcome
 	var reason := str(summary.get("settlement_reason", ""))
@@ -1070,8 +1111,10 @@ func record_expedition_run(run_id: String, summary: Dictionary, eligible: bool) 
 	var before_claimed := expedition_claimed.duplicate(true)
 	var before_shards := shards
 	var before_lifetime := lifetime_shards
+	var before_cores := forge_cores
 	var completed: Array[String] = []
 	var reward := 0
+	var bonus_cores := 0
 	var changed := false
 	for mission in EXPEDITIONS.MISSIONS:
 		var id := str(mission.id)
@@ -1086,22 +1129,26 @@ func record_expedition_run(run_id: String, summary: Dictionary, eligible: bool) 
 			expedition_claimed[id] = true
 			completed.append(id)
 			reward += int(mission.reward)
+			bonus_cores += int(mission.get("bonus_cores", 0))
 			changed = true
 	if not changed:
 		outcome.status = "unchanged"
 		return outcome
 	shards += reward
 	lifetime_shards += reward
+	forge_cores += bonus_cores
 	if not save_progress():
 		expedition_progress = before_progress
 		expedition_claimed = before_claimed
 		shards = before_shards
 		lifetime_shards = before_lifetime
+		forge_cores = before_cores
 		outcome.status = "save_failed"
 		return outcome
 	outcome.status = "recorded"
 	outcome.completed = completed
 	outcome.reward = reward
+	outcome.bonus_cores = bonus_cores
 	if has_unlock("contract_slot") and AchievementProgress != null and AchievementProgress.has_method("record_contract_slot_unlock"):
 		AchievementProgress.record_contract_slot_unlock()
 	progress_changed.emit()
@@ -1242,6 +1289,9 @@ func _reset_runtime_defaults() -> void:
 	guild_raid_claimed.clear()
 	special_drop_levels.clear()
 	special_trial_clears.clear()
+	achievement_rewards_claimed.clear()
+	abyss_max_unlocked_tier = 1
+	abyss_selected_tier = 1
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -3905,3 +3955,83 @@ func get_special_drop_summary() -> Dictionary:
 		if int(special_drop_levels.get(str(d.id), 0)) > 0:
 			owned += 1
 	return {"owned": owned, "total": all_d.size()}
+
+
+# --- R96 A3: Achievement Currency Rewards (manual claim, excluded from Day-1 claim-all cap) ---
+func is_achievement_reward_claimed(achievement_id: String) -> bool:
+	return bool(achievement_rewards_claimed.get(achievement_id, false))
+
+
+func get_unclaimed_achievement_ids() -> Array[String]:
+	var out: Array[String] = []
+	if AchievementProgress == null or not AchievementProgress.has_method("get_achievement_definitions"):
+		return out
+	for def in AchievementProgress.get_achievement_definitions():
+		var aid := str(def.get("id", ""))
+		if aid != "" and AchievementProgress.is_unlocked(aid) and not is_achievement_reward_claimed(aid):
+			out.append(aid)
+	return out
+
+
+func claim_achievement_reward(achievement_id: String) -> Dictionary:
+	var empty := {"ok": false, "id": achievement_id, "shards": 0, "tickets": 0}
+	if achievement_id == "" or is_achievement_reward_claimed(achievement_id):
+		return empty
+	if AchievementProgress == null or not AchievementProgress.has_method("is_unlocked") or not AchievementProgress.is_unlocked(achievement_id):
+		return empty
+	var rw: Dictionary = AchievementProgress.get_reward(achievement_id) if AchievementProgress.has_method("get_reward") else {}
+	if rw.is_empty():
+		return empty
+	var sr := int(rw.get("shards", 0))
+	var tr := int(rw.get("tickets", 0))
+	achievement_rewards_claimed[achievement_id] = true
+	shards += sr
+	lifetime_shards += sr
+	summon_tickets += tr
+	if not save_progress():
+		achievement_rewards_claimed.erase(achievement_id)
+		shards -= sr
+		lifetime_shards -= sr
+		summon_tickets -= tr
+		return empty
+	progress_changed.emit()
+	return {"ok": true, "id": achievement_id, "shards": sr, "tickets": tr}
+
+
+func claim_all_achievement_rewards() -> Dictionary:
+	var out := {"ok": false, "claimed": 0, "ids": [], "shards": 0, "tickets": 0}
+	for aid in get_unclaimed_achievement_ids():
+		var res := claim_achievement_reward(aid)
+		if bool(res.get("ok", false)):
+			out["claimed"] = int(out["claimed"]) + 1
+			(out["ids"] as Array).append(aid)
+			out["shards"] = int(out["shards"]) + int(res.get("shards", 0))
+			out["tickets"] = int(out["tickets"]) + int(res.get("tickets", 0))
+	out["ok"] = int(out["claimed"]) > 0
+	return out
+
+
+# --- R96 A4b: Abyss Dungeon Difficulty Tiers (1..10) ---
+func select_abyss_tier(tier: int) -> bool:
+	if tier < 1 or tier > abyss_max_unlocked_tier:
+		return false
+	if abyss_selected_tier == tier:
+		return true
+	var prev := abyss_selected_tier
+	abyss_selected_tier = tier
+	if not save_progress():
+		abyss_selected_tier = prev
+		return false
+	progress_changed.emit()
+	return true
+
+
+func unlock_next_abyss_tier(cleared_tier: int) -> int:
+	if cleared_tier >= abyss_max_unlocked_tier and abyss_max_unlocked_tier < 10:
+		var prev := abyss_max_unlocked_tier
+		abyss_max_unlocked_tier = mini(10, abyss_max_unlocked_tier + 1)
+		if not save_progress():
+			abyss_max_unlocked_tier = prev
+			return abyss_max_unlocked_tier
+		progress_changed.emit()
+	return abyss_max_unlocked_tier

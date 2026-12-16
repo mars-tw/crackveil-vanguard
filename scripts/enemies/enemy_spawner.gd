@@ -156,6 +156,8 @@ var special_boss_next_time: float = 2.0
 const BOSS_RUSH_PATTERNS: Array[String] = ["moon_cross", "garden_fan", "ember_spiral", "storm_star", "ice_frost", "void_vortex", "celestial_nova"]
 const BOSS_RUSH_NAMES: Array[String] = ["蒼月石鬼", "荊棘狼王", "緋焰刃魔", "雷翼獸皇", "霜晶咒王", "虛空星王", "終極星神"]
 const BOSS_RUSH_SPRITES: Array[String] = ["enemy_tank", "enemy_fast", "enemy_elite_split", "enemy_elite_swift", "enemy_elite_field", "enemy_boss", "enemy_boss"]
+const BOSS_RUSH_HAZARD_STAGES: Array[String] = ["moon", "garden", "ember", "storm", "frost", "veil", "forge"]
+const WORLD_BOSS_HAZARD_STAGES: Array[String] = ["veil", "ember", "frost", "storm", "forge"]
 
 
 func begin_endless() -> void:
@@ -257,7 +259,8 @@ func _tick_special_mode_spawns(elapsed: float, delta: float) -> void:
 		if not GameManager.boss_active and elapsed >= special_boss_next_time and GameManager.boss_rush_defeated < GameManager.boss_rush_target_bosses:
 			var idx := mini(GameManager.boss_rush_defeated, BOSS_RUSH_PATTERNS.size() - 1)
 			var hp_mult := 0.85 + float(idx) * 0.28
-			if _spawn_special_mode_boss(BOSS_RUSH_PATTERNS[idx], BOSS_RUSH_NAMES[idx], hp_mult, BOSS_RUSH_SPRITES[idx]):
+			var hazard_stage := BOSS_RUSH_HAZARD_STAGES[mini(idx, BOSS_RUSH_HAZARD_STAGES.size() - 1)]
+			if _spawn_special_mode_boss(BOSS_RUSH_PATTERNS[idx], BOSS_RUSH_NAMES[idx], hp_mult, BOSS_RUSH_SPRITES[idx], hazard_stage):
 				special_boss_spawned_count += 1
 				special_boss_next_time = elapsed + 3.0
 		return
@@ -267,22 +270,24 @@ func _tick_special_mode_spawns(elapsed: float, delta: float) -> void:
 			var tier := int(wb.get("tier", 1))
 			var pat := "void_vortex" if tier in [1, 3] else ("ember_spiral" if tier == 2 else "celestial_nova")
 			var hp_scale := 2.4 + float(tier) * 0.6 + float(GameManager.world_boss_defeated_count) * 0.8
-			if _spawn_special_mode_boss(pat, str(wb.get("name", "虛空星王")), hp_scale, "enemy_boss"):
+			var wb_stage := WORLD_BOSS_HAZARD_STAGES[clampi(tier - 1, 0, WORLD_BOSS_HAZARD_STAGES.size() - 1)]
+			if _spawn_special_mode_boss(pat, str(wb.get("name", "虛空星王")), hp_scale, "enemy_boss", wb_stage):
 				special_boss_spawned_count += 1
 				special_boss_next_time = elapsed + 3.5
 		return
 	if mode == "dungeon" and GameManager.dungeon_floor >= GameManager.DUNGEON_CATALOG.MAX_FLOOR:
 		if special_boss_spawned_count == 0 and (GameManager.kills >= 20 or elapsed >= 18.0):
-			if _spawn_special_mode_boss("void_vortex", "深層王座守衛", 1.35, "enemy_boss"):
+			if _spawn_special_mode_boss("void_vortex", "深層王座守衛", 1.35, "enemy_boss", "forge"):
 				special_boss_spawned_count += 1
 		return
 	if mode == "spire" and (GameManager.spire_floor % 5) == 0:
 		if special_boss_spawned_count == 0 and (GameManager.kills >= 20 or elapsed >= 15.0):
-			if _spawn_special_mode_boss("celestial_nova", "高塔守門王", 1.25 + float(GameManager.spire_floor) * 0.08, "enemy_boss"):
+			var spire_stage := str(GameManager.selected_stage_id)
+			if _spawn_special_mode_boss("celestial_nova", "高塔守門王", 1.25 + float(GameManager.spire_floor) * 0.08, "enemy_boss", spire_stage):
 				special_boss_spawned_count += 1
 
 
-func _spawn_special_mode_boss(pattern_id: String, boss_name: String, hp_scale: float, sprite_id: String) -> bool:
+func _spawn_special_mode_boss(pattern_id: String, boss_name: String, hp_scale: float, sprite_id: String, hazard_stage_id: String = "") -> bool:
 	if EntityFactory.get_enemy_live_count() >= max_enemies:
 		if not EntityFactory.reclaim_regular_enemy_for_elite(_elite_reclaim_reference_position()):
 			return false
@@ -292,6 +297,8 @@ func _spawn_special_mode_boss(pattern_id: String, boss_name: String, hp_scale: f
 	config["sprite_path"] = "res://assets/sprites/%s.png" % sprite_id
 	config["max_hp"] = maxf(900.0, float(config.get("max_hp", 1800.0)) * hp_scale)
 	config["death_spawn_cap"] = max_enemies
+	if hazard_stage_id != "":
+		config["boss_hazard_stage_id"] = hazard_stage_id
 	var boss := EntityFactory.spawn_enemy("special_boss_%s_%d" % [pattern_id, special_boss_spawned_count], config, final_boss_spawn_position())
 	if boss == null:
 		return false

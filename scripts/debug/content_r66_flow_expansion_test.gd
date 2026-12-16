@@ -53,7 +53,8 @@ func _run() -> void:
 	var dmg_before: float = meta.get_damage_multiplier()
 	var asc_res: Dictionary = meta.perform_ascension()
 	_check(bool(asc_res.ok) and int(asc_res.rank) == 1 and int(asc_res.tickets) == 5, "Ascension Lv.1 succeeded & granted tickets")
-	_check(meta.get_damage_multiplier() >= dmg_before and meta.get_damage_multiplier() <= 5.5, "Ascension boosts damage within 5.5x soft-cap")
+	_check(meta.get_damage_multiplier() >= dmg_before and meta.get_damage_multiplier() <= 9.5, "Ascension boosts damage within 9.5x soft-decay asymptote")
+	_check(meta._apply_damage_soft_decay(7.5) > meta._apply_damage_soft_decay(5.5) and meta._apply_damage_soft_decay(50.0) <= 9.5, "Damage soft-decay stays monotonic above raw 5.5")
 
 	# 4. Guild Co-op Raid (v2.0 Decision A3: 1/day assist cap + real combat damage) + Badges + One-Click Claim All
 	var s1: Dictionary = meta.strike_guild_raid()

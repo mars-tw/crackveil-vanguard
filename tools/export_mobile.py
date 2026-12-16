@@ -211,8 +211,8 @@ def main():
             run([godot, "--headless", "--path", project, "--import"], output / "import.log")
             if args.target == "android":
                 apk, aab = output / "native-unsigned.apk", output / "native-unsigned.aab"
-                run([godot, "--headless", "--path", project, "--export-release", "Android APK unsigned", apk], output / "android-apk.log")
-                run([godot, "--headless", "--path", project, "--install-android-build-template", "--export-release", "Android AAB unsigned", aab], output / "android-aab.log", timeout=1800)
+                run([godot, "--headless", "--path", project, "--install-android-build-template", "--export-release", "Android APK unsigned", apk], output / "android-apk.log", timeout=1800)
+                run([godot, "--headless", "--path", project, "--export-release", "Android AAB unsigned", aab], output / "android-aab.log", timeout=1800)
                 report["packages"] = verify_android(apk, aab, config, args.android_sdk, args.jdk, args.bundletool)
                 report["status"] = "unsigned-android-verified"
             else:

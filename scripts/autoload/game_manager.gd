@@ -16,6 +16,7 @@ signal combo_milestone_requested(combo_count: int)
 signal combo_break_requested(combo_count: int)
 signal boss_intro_requested(boss_name: String)
 signal boss_phase_transition_requested
+signal boss_phase_two_hazard_requested(boss_name: String, stage_id: String, boss_pos: Vector2)
 signal captain_ability_hit_flash_requested
 signal captain_hurt_requested(from_direction: Vector2, hp_ratio: float)
 signal dungeon_floor_blessing_requested(floor_cleared: int, options: Array, reward: Dictionary)
@@ -52,6 +53,7 @@ const STAGE_CATALOG := preload("res://scripts/services/stage_catalog.gd")
 var selected_stage_id: String = "moon"
 var special_mode: String = ""
 var dungeon_floor: int = 1
+var abyss_tier: int = 1
 var dungeon_blessings: Array[String] = []
 var world_boss_id: String = ""
 var spire_floor: int = 1
@@ -292,6 +294,8 @@ var boss_killed: bool = false
 var boss_spawn_time: float = -1.0
 var boss_kill_time: float = -1.0
 var boss_phase_two_time: float = -1.0
+var boss_phase_two_hazards_triggered: int = 0
+var last_boss_phase_two_hazard_stage: String = ""
 var next_shop_time: float = SHOP_FIRST_TIME
 var shop_schedule_index: int = 0
 var shop_refresh_count: int = 0
@@ -453,6 +457,9 @@ func _start_stage(stage_id: String, mode: String, allow_locked: bool = false) ->
 		return false
 	selected_stage_id = stage_id
 	special_mode = ""
+	abyss_tier = 1
+	boss_phase_two_hazards_triggered = 0
+	last_boss_phase_two_hazard_stage = ""
 	special_stage_settled = false
 	run_revive_used = false
 	run_take_all_used = false
@@ -473,18 +480,31 @@ func start_endless_stage(stage_id: String = "") -> bool:
 	return campaign_clears.has(target) and _start_stage(target, "endless")
 
 
-func start_dungeon_run(floor_num: int = 1, keep_blessings: bool = false) -> bool:
+func start_dungeon_run(floor_num: int = 1, keep_blessings: bool = false, tier: int = -1) -> bool:
+	var resolved_tier := 1
+	if keep_blessings and tier <= 0:
+		resolved_tier = clampi(abyss_tier, 1, DUNGEON_CATALOG.MAX_TIER)
+	elif tier > 0:
+		resolved_tier = clampi(tier, 1, DUNGEON_CATALOG.MAX_TIER)
+	else:
+		var selected: Variant = MetaProgress.get("abyss_selected_tier") if MetaProgress != null else null
+		resolved_tier = clampi(int(selected), 1, DUNGEON_CATALOG.MAX_TIER) if selected != null else 1
 	var fdef := DUNGEON_CATALOG.floor_def(floor_num)
 	var ok := _start_stage(str(fdef.stage_id), "campaign", true)
 	if not ok:
 		return false
 	special_mode = "dungeon"
 	dungeon_floor = int(fdef.floor)
+	abyss_tier = resolved_tier
 	dungeon_floor_blessing_pending = false
 	if not keep_blessings:
 		dungeon_blessings.clear()
 	special_stage_settled = false
-	queue_toast("進入裂隙地宮：%s（目標 %d 擊殺）" % [str(fdef.name), int(fdef.target_kills)])
+	if abyss_tier > 1:
+		var tdef := DUNGEON_CATALOG.tier_def(abyss_tier)
+		queue_toast("進入裂隙地宮：%s・%s（目標 %d 擊殺）" % [str(tdef.name), str(fdef.name), int(fdef.target_kills)])
+	else:
+		queue_toast("進入裂隙地宮：%s（目標 %d 擊殺）" % [str(fdef.name), int(fdef.target_kills)])
 	return true
 
 
@@ -752,7 +772,9 @@ func get_special_mode_enemy_hp_multiplier() -> float:
 		"bonus":
 			return 0.85
 		"dungeon":
-			return 1.25 if dungeon_floor <= 1 else (1.85 if dungeon_floor == 2 else 2.60)
+			var base_hp := 1.25 if dungeon_floor <= 1 else (1.85 if dungeon_floor == 2 else 2.60)
+			var tdef := DUNGEON_CATALOG.tier_def(abyss_tier)
+			return base_hp * float(tdef.get("hp_mult", 1.0))
 		"spire":
 			var f := clampi(spire_floor, 1, SPIRE_TOWER_CATALOG.MAX_FLOOR)
 			var base_m := 1.15 + float(f - 1) * 0.14
@@ -785,7 +807,9 @@ func get_special_mode_enemy_damage_multiplier() -> float:
 		"bonus":
 			return 0.75
 		"dungeon":
-			return 1.10 if dungeon_floor <= 1 else (1.30 if dungeon_floor == 2 else 1.55)
+			var base_dmg := 1.10 if dungeon_floor <= 1 else (1.30 if dungeon_floor == 2 else 1.55)
+			var tdef := DUNGEON_CATALOG.tier_def(abyss_tier)
+			return base_dmg * float(tdef.get("damage_mult", 1.0))
 		"spire":
 			var f := clampi(spire_floor, 1, SPIRE_TOWER_CATALOG.MAX_FLOOR)
 			return 1.05 + float(f - 1) * 0.04
@@ -808,11 +832,12 @@ func get_special_mode_enemy_damage_multiplier() -> float:
 
 func get_special_mode_banner_text() -> String:
 	if special_mode == "dungeon":
+		var tier_prefix := "深淵地宮 %d階 " % abyss_tier if abyss_tier > 1 else "深淵地宮 "
 		if dungeon_floor >= DUNGEON_CATALOG.MAX_FLOOR:
-			return "深淵地宮 %d/%d 層・擊破守關頭目" % [dungeon_floor, DUNGEON_CATALOG.MAX_FLOOR]
+			return "%s%d/%d 層・擊破守關頭目" % [tier_prefix, dungeon_floor, DUNGEON_CATALOG.MAX_FLOOR]
 		var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
 		var rem := maxi(0, int(fdef.target_kills) - kills)
-		return "深淵地宮 %d/%d 層・剩 %d 擊殺" % [dungeon_floor, DUNGEON_CATALOG.MAX_FLOOR, rem]
+		return "%s%d/%d 層・剩 %d 擊殺" % [tier_prefix, dungeon_floor, DUNGEON_CATALOG.MAX_FLOOR, rem]
 	if special_mode == "bonus":
 		var cfg := BONUS_STAGE_CATALOG.config()
 		var left := maxf(0.0, float(cfg.time_limit) - elapsed_time)
@@ -916,7 +941,7 @@ func return_to_main_menu_route(panel: String = "", tab: String = "", sub: String
 func restart_current_run_mode() -> bool:
 	match special_mode:
 		"dungeon":
-			return start_dungeon_run(1, false)
+			return start_dungeon_run(1, false, abyss_tier)
 		"bonus":
 			return start_bonus_stage_run()
 		"spire":
@@ -1010,6 +1035,12 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	boss_spawn_time = -1.0
 	boss_kill_time = -1.0
 	boss_phase_two_time = -1.0
+	boss_phase_two_hazards_triggered = 0
+	last_boss_phase_two_hazard_stage = ""
+	if special_mode != "dungeon":
+		abyss_tier = 1
+	if is_instance_valid(new_arena) and new_arena.has_method("clear_phase_two_hazards"):
+		new_arena.clear_phase_two_hazards()
 	final_boss_spawned = false
 	final_boss_killed = false
 	final_boss_seals = 0
@@ -1220,7 +1251,7 @@ func _tick_special_mode() -> void:
 			return
 		if dungeon_floor < DUNGEON_CATALOG.MAX_FLOOR and floor_cleared:
 			dungeon_floor_blessing_pending = true
-			var reward := MetaProgress.record_dungeon_floor_clear(dungeon_floor, dungeon_blessings) if MetaProgress != null and MetaProgress.has_method("record_dungeon_floor_clear") else {}
+			var reward := _settle_dungeon_floor_reward(dungeon_floor)
 			var rng := RandomNumberGenerator.new()
 			rng.seed = int(current_run_seed) + dungeon_floor * 7919
 			var picks := DUNGEON_CATALOG.pick_blessings(dungeon_blessings, rng, 3)
@@ -1243,7 +1274,8 @@ func _complete_special_mode_victory() -> void:
 		MetaProgress.clear_run_snapshot()
 	_request_system_pause("stage_victory")
 	emit_stats()
-	var mode_title := "裂隙地宮" if special_mode == "dungeon" else ("世界王討伐" if special_mode == "world_boss" else ("裂隙高塔第 %d 層" % spire_floor if special_mode == "spire" else "星輝金庫"))
+	var dungeon_title := ("裂隙地宮・%s" % str(DUNGEON_CATALOG.tier_def(abyss_tier).get("name", ""))) if abyss_tier > 1 else "裂隙地宮"
+	var mode_title := dungeon_title if special_mode == "dungeon" else ("世界王討伐" if special_mode == "world_boss" else ("裂隙高塔第 %d 層" % spire_floor if special_mode == "spire" else "星輝金庫"))
 	var next_story_id := ""
 	if special_mode == "story":
 		var sch := STORY_CAMPAIGN_CATALOG.chapter_by_id(story_chapter_id)
@@ -1271,6 +1303,7 @@ func _complete_special_mode_victory() -> void:
 		"stage_name": mode_title,
 		"boss_name": mode_title,
 		"special_mode": special_mode,
+		"abyss_tier": abyss_tier,
 		"next_stage_id": "",
 		"story_chapter_id": story_chapter_id if special_mode == "story" else "",
 		"next_story_chapter_id": next_story_id,
@@ -1458,6 +1491,8 @@ func get_stats() -> Dictionary:
 		"final_boss_spawned": final_boss_spawned,
 		"clear_route": clear_route,
 		"run_mode": run_mode,
+		"abyss_tier": abyss_tier,
+		"boss_phase_two_hazards_triggered": boss_phase_two_hazards_triggered,
 		"endless_wave": get_endless_wave(),
 		"endless_seconds": maxf(0.0, elapsed_time - endless_start_time) if run_mode == "endless" else 0.0,
 		"endless_kills": maxi(0, kills - endless_start_kills) if run_mode == "endless" else 0,
@@ -3004,7 +3039,7 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 		if special_mode == "dungeon":
 			var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
 			if kills >= int(fdef.target_kills) or stage_victory_pending:
-				enriched["special_reward"] = MetaProgress.record_dungeon_floor_clear(dungeon_floor, dungeon_blessings)
+				enriched["special_reward"] = _settle_dungeon_floor_reward(dungeon_floor)
 				if dungeon_floor >= DUNGEON_CATALOG.MAX_FLOOR:
 					if MetaProgress.has_method("grant_spire_board_credit"):
 						MetaProgress.grant_spire_board_credit(1)
@@ -3464,6 +3499,61 @@ func record_boss_phase_two() -> void:
 	if boss_phase_two_time < 0.0:
 		boss_phase_two_time = elapsed_time
 		boss_phase_transition_requested.emit()
+
+
+func trigger_boss_phase_two_hazard(boss_name: String, stage_id: String, boss_pos: Vector2) -> Dictionary:
+	boss_phase_two_hazards_triggered += 1
+	last_boss_phase_two_hazard_stage = stage_id
+	boss_phase_two_hazard_requested.emit(boss_name, stage_id, boss_pos)
+	var label := boss_name if boss_name != "" else "頭目"
+	show_toast("%s 狂暴！啟動地形衝擊！" % label, "battle", true)
+	return {
+		"boss_name": boss_name,
+		"stage_id": stage_id,
+		"count": boss_phase_two_hazards_triggered,
+	}
+
+
+func _settle_dungeon_floor_reward(floor_num: int) -> Dictionary:
+	if MetaProgress == null or not MetaProgress.has_method("record_dungeon_floor_clear"):
+		return {}
+	var reward: Dictionary = MetaProgress.record_dungeon_floor_clear(floor_num, dungeon_blessings)
+	var tdef := DUNGEON_CATALOG.tier_def(abyss_tier)
+	var shard_mult := float(tdef.get("shard_mult", 1.0))
+	var tier_already_applied := bool(reward.get("abyss_tier_applied", false)) or int(reward.get("abyss_tier", 0)) >= 2 or int(reward.get("tier", 0)) >= 2
+	if not tier_already_applied and abyss_tier >= 2:
+		var base_sr := int(reward.get("shards", 0))
+		var scaled_sr := int(round(float(base_sr) * shard_mult))
+		var extra_shards := maxi(0, scaled_sr - base_sr)
+		var extra_cores := maxi(0, int(tdef.get("core_bonus", 0))) if floor_num >= DUNGEON_CATALOG.MAX_FLOOR else 0
+		var extra_tickets := maxi(0, int(tdef.get("ticket_bonus", 0))) if floor_num >= DUNGEON_CATALOG.MAX_FLOOR else 0
+		var mutated := false
+		if extra_shards > 0 and MetaProgress.get("shards") != null:
+			MetaProgress.set("shards", int(MetaProgress.get("shards")) + extra_shards)
+			if MetaProgress.get("lifetime_shards") != null:
+				MetaProgress.set("lifetime_shards", int(MetaProgress.get("lifetime_shards")) + extra_shards)
+			reward["shards"] = base_sr + extra_shards
+			mutated = true
+		if extra_cores > 0 and MetaProgress.get("forge_cores") != null:
+			MetaProgress.set("forge_cores", int(MetaProgress.get("forge_cores")) + extra_cores)
+			reward["cores"] = int(reward.get("cores", 0)) + extra_cores
+			mutated = true
+		if extra_tickets > 0 and MetaProgress.get("summon_tickets") != null:
+			MetaProgress.set("summon_tickets", int(MetaProgress.get("summon_tickets")) + extra_tickets)
+			reward["tickets"] = int(reward.get("tickets", 0)) + extra_tickets
+			mutated = true
+		if mutated:
+			if MetaProgress.has_method("save_progress"):
+				MetaProgress.save_progress()
+			if MetaProgress.has_signal("progress_changed"):
+				MetaProgress.progress_changed.emit()
+	reward["abyss_tier"] = abyss_tier
+	reward["abyss_tier_name"] = str(tdef.get("name", ""))
+	reward["shard_mult"] = shard_mult
+	if floor_num >= DUNGEON_CATALOG.MAX_FLOOR and MetaProgress.has_method("unlock_next_abyss_tier"):
+		var unlocked_tier: Variant = MetaProgress.unlock_next_abyss_tier(abyss_tier)
+		reward["unlocked_abyss_tier"] = unlocked_tier
+	return reward
 
 
 func record_boss_kill() -> void:

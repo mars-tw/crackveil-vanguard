@@ -4,10 +4,27 @@ extends CanvasLayer
 
 const NPC_CATALOG := preload("res://scripts/services/village_npc_catalog.gd")
 const VILLAGE_STORY := preload("res://scripts/services/village_story_link_catalog.gd")
+const PET_CATALOG := preload("res://scripts/services/pet_catalog.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const TRUE_ANIM := preload("res://scripts/animation/true_animation_library.gd")
 const VILLAGE_BG_PATH := "res://assets/art/r85/village_panorama.webp"
+const DEFAULT_PET_SAVE_PATH := "user://coin_summon_pets.cfg"
+const DEFAULT_META_SAVE_PATH := "user://veil_echo.cfg"
+
+const PET_PATROL_LANES: Array[Dictionary] = [
+	{"home_x": 250.0, "amp": 76.0, "speed": 0.62, "phase": 0.35, "y_offset": 10.0, "bob": 4.0},
+	{"home_x": 560.0, "amp": 88.0, "speed": 0.74, "phase": 1.85, "y_offset": 4.0, "bob": 6.0},
+	{"home_x": 900.0, "amp": 82.0, "speed": 0.86, "phase": 3.25, "y_offset": 12.0, "bob": 8.0},
+]
+
+const PET_BUBBLE_LINES := {
+	"fire_fox": "焰尾靈狐搖尾向隊長打招呼！",
+	"thunder_bird": "星雷羽鷹在營火旁盤旋巡邏！",
+	"spirit_rabbit": "翠玉靈兔送來暖意與祝福！",
+}
+
+const PET_BUBBLE_FALLBACK := "戰寵開心地陪伴隊長巡邏！"
 
 const NPC_SPRITE_IDS := {
 	"npc_chief": "hero_orbit_guard",
@@ -21,6 +38,9 @@ signal feature_requested(target_id: String)
 
 var _bg_tex: Texture2D = null
 var _sprite_frames_cache: Dictionary = {}
+var _pet_frames_cache: Dictionary = {}
+var _owned_pet_stars: Dictionary = {}
+var pet_save_path: String = DEFAULT_PET_SAVE_PATH
 var _dlg_portrait: TextureRect
 var _is_moving: bool = false
 
@@ -34,6 +54,9 @@ var camera_x: float = 0.0
 var move_left_held: bool = false
 var move_right_held: bool = false
 var active_npc_id: String = ""
+var active_pet_bubble_id: String = ""
+var active_pet_bubble_text: String = ""
+var active_pet_bubble_timer: float = 0.0
 
 var _root_ctrl: Control
 var _world_canvas: Control
@@ -156,9 +179,11 @@ func _ready() -> void:
 
 	_hint_lbl = Label.new()
 	_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_lbl.clip_text = true
+	_hint_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_hint_lbl.add_theme_font_size_override("font_size", 13)
 	_hint_lbl.add_theme_color_override("font_color", Color("d8efff"))
-	_hint_lbl.text = "點擊地面或用方向鍵左右移動，靠近 NPC 接取任務！"
+	_hint_lbl.text = "點擊地面或左右鍵探索，找 NPC 與戰寵互動！"
 	bottom_box.add_child(_hint_lbl)
 
 	var ctrl_row := HBoxContainer.new()
@@ -306,6 +331,8 @@ func _ready() -> void:
 	if ResourceLoader.exists(VILLAGE_BG_PATH):
 		_bg_tex = load(VILLAGE_BG_PATH) as Texture2D
 	_preload_character_sprites()
+	_preload_pet_sprites()
+	refresh_owned_pets()
 	_apply_layout()
 	_refresh_wallet()
 
@@ -315,6 +342,153 @@ func _preload_character_sprites() -> void:
 		var sf: SpriteFrames = TRUE_ANIM.get_sprite_frames(sid)
 		if sf != null:
 			_sprite_frames_cache[sid] = sf
+
+
+func _preload_pet_sprites() -> void:
+	for pid in PET_CATALOG.IDS:
+		var sf: SpriteFrames = PET_CATALOG.get_frames(pid)
+		if sf != null:
+			_pet_frames_cache[pid] = sf
+
+
+func _get_pet_anim_frame(pet_id: String, anim_name: StringName, t: float) -> Texture2D:
+	var sf: SpriteFrames = _pet_frames_cache.get(pet_id, null)
+	if sf == null:
+		sf = PET_CATALOG.get_frames(pet_id)
+		if sf != null:
+			_pet_frames_cache[pet_id] = sf
+	if sf == null:
+		return null
+	var use_anim: StringName = anim_name if sf.has_animation(anim_name) else &"idle"
+	if not sf.has_animation(use_anim):
+		return null
+	var cnt := sf.get_frame_count(use_anim)
+	if cnt <= 0:
+		return null
+	var fps := maxf(1.0, sf.get_animation_speed(use_anim))
+	var idx := int(floor(t * fps)) % cnt
+	return sf.get_frame_texture(use_anim, idx)
+
+
+func refresh_owned_pets() -> void:
+	_owned_pet_stars.clear()
+	var mp := get_node_or_null("/root/MetaProgress")
+	var allow_default_cfg := mp == null or str(mp.get("save_path")) == DEFAULT_META_SAVE_PATH
+	if pet_save_path != "" and (pet_save_path != DEFAULT_PET_SAVE_PATH or allow_default_cfg):
+		var cfg := ConfigFile.new()
+		if cfg.load(pet_save_path) == OK:
+			var stored: Variant = cfg.get_value("pets", "collection", {})
+			if stored is Dictionary:
+				for pid in PET_CATALOG.IDS:
+					var stars := clampi(int(stored.get(pid, 0)), 0, PET_CATALOG.MAX_STARS)
+					if stars > 0:
+						_owned_pet_stars[pid] = stars
+
+
+func _collect_owned_pet_stars() -> Dictionary:
+	var stars_map: Dictionary = _owned_pet_stars.duplicate(true)
+	if is_inside_tree():
+		var director := get_tree().get_first_node_in_group("coin_summon_director")
+		if director != null:
+			var live_col: Variant = director.get("collection")
+			if live_col is Dictionary:
+				for pid in PET_CATALOG.IDS:
+					var st := clampi(int(live_col.get(pid, 0)), 0, PET_CATALOG.MAX_STARS)
+					if st > int(stars_map.get(pid, 0)):
+						stars_map[pid] = st
+	var mp := get_node_or_null("/root/MetaProgress")
+	if mp != null:
+		var mp_stars: Variant = mp.get("pet_stars")
+		if mp_stars is Dictionary:
+			for pid in PET_CATALOG.IDS:
+				var st := clampi(int(mp_stars.get(pid, 0)), 0, PET_CATALOG.MAX_STARS)
+				if st > int(stars_map.get(pid, 0)):
+					stars_map[pid] = st
+		var mp_owned: Variant = mp.get("owned_pets")
+		if mp_owned is Array:
+			for pid_v in mp_owned:
+				var pid := str(pid_v)
+				if PET_CATALOG.IDS.has(pid) and int(stars_map.get(pid, 0)) <= 0:
+					stars_map[pid] = 1
+	return stars_map
+
+
+func get_patrolling_pet_ids() -> Array[String]:
+	var stars_map := _collect_owned_pet_stars()
+	var owned_pets: Array[String] = []
+	var mp := get_node_or_null("/root/MetaProgress")
+	var equipped_id := str(mp.get("equipped_pet_id")) if mp != null and mp.get("equipped_pet_id") != null else ""
+	if PET_CATALOG.IDS.has(equipped_id) and int(stars_map.get(equipped_id, 0)) > 0:
+		owned_pets.append(equipped_id)
+	for pid in PET_CATALOG.IDS:
+		if int(stars_map.get(pid, 0)) > 0 and not owned_pets.has(pid):
+			owned_pets.append(pid)
+	var cleared_ch: Array = mp.story_chapters_cleared if mp != null else []
+	var recon := VILLAGE_STORY.current_reconstruction_tier(cleared_ch)
+	var recon_lv := int(recon.get("level", 1))
+	var pet_count := clampi(maxi(owned_pets.size(), recon_lv), 1, PET_CATALOG.IDS.size())
+	var result: Array[String] = []
+	for pid in owned_pets:
+		if result.size() >= pet_count:
+			break
+		result.append(pid)
+	for pid in PET_CATALOG.IDS:
+		if result.size() >= pet_count:
+			break
+		if not result.has(pid):
+			result.append(pid)
+	return result
+
+
+func get_patrolling_pet_states() -> Array[Dictionary]:
+	var sz := _world_canvas.size if is_instance_valid(_world_canvas) and _world_canvas.size.y > 0.0 else Vector2(1280.0, 720.0)
+	var ground_y := sz.y * NPC_CATALOG.GROUND_Y_RATIO
+	var stars_map := _collect_owned_pet_stars()
+	var ids := get_patrolling_pet_ids()
+	var states: Array[Dictionary] = []
+	for slot_idx in range(ids.size()):
+		var pid := ids[slot_idx]
+		var lane: Dictionary = PET_PATROL_LANES[slot_idx % PET_PATROL_LANES.size()]
+		var theta := anim_time * float(lane.speed) + float(lane.phase)
+		var world_x := float(lane.home_x) + sin(theta) * float(lane.amp)
+		var vel_x := cos(theta) * float(lane.amp) * float(lane.speed)
+		var is_pausing := absf(cos(theta)) < 0.22
+		var anim_name: StringName = &"idle" if is_pausing else &"walk"
+		var bob_y := 0.0 if is_pausing else absf(sin(anim_time * 7.5 + float(slot_idx) * 1.3)) * float(lane.bob)
+		var pdef := PET_CATALOG.get_pet(pid)
+		var draw_size := clampf(124.0 * float(pdef.get("visual_scale", 0.6)), 58.0, 82.0)
+		var pet_ground_y := ground_y + float(lane.y_offset)
+		var screen_x := world_x - camera_x
+		var center_y := pet_ground_y - draw_size * 0.45 - bob_y
+		states.append({
+			"id": pid,
+			"name": str(pdef.get("name", pid)),
+			"color": pdef.get("color", Color("ffcf5c")),
+			"stars": int(stars_map.get(pid, 0)),
+			"slot": slot_idx,
+			"world_x": world_x,
+			"screen_x": screen_x,
+			"ground_y": pet_ground_y,
+			"center_y": center_y,
+			"draw_size": draw_size,
+			"bob_y": bob_y,
+			"anim": anim_name,
+			"facing_left": vel_x < 0.0,
+		})
+	return states
+
+
+func interact_with_pet(pet_id: String) -> String:
+	var target_id := pet_id
+	if not PET_CATALOG.IDS.has(target_id):
+		var patrolling := get_patrolling_pet_ids()
+		target_id = patrolling[0] if not patrolling.is_empty() else "fire_fox"
+	active_pet_bubble_id = target_id
+	active_pet_bubble_text = str(PET_BUBBLE_LINES.get(target_id, PET_BUBBLE_FALLBACK))
+	active_pet_bubble_timer = 3.2
+	if is_instance_valid(_world_canvas):
+		_world_canvas.queue_redraw()
+	return active_pet_bubble_text
 
 
 func _get_anim_frame(sid: String, anim_name: StringName, t: float) -> Texture2D:
@@ -399,7 +573,7 @@ func _refresh_wallet() -> void:
 		var tier := VILLAGE_STORY.current_reconstruction_tier(mp.story_chapters_cleared)
 		var cb: Dictionary = mp.get_active_campfire_buff_def() if mp.has_method("get_active_campfire_buff_def") else {}
 		var buff_txt := "｜祝福:%s" % str(cb.get("name", "")) if not cb.is_empty() else ""
-		_wallet_lbl.text = "Lv.%d %s（主線 %d/10）｜殘響 %d｜券 %d%s" % [int(tier.level), str(tier.name), mp.story_chapters_cleared.size(), int(mp.shards), int(mp.summon_tickets), buff_txt]
+		_wallet_lbl.text = "村莊復興 Lv.%d/4 %s（主線 %d/10）｜殘響 %d｜券 %d%s" % [int(tier.level), str(tier.name), mp.story_chapters_cleared.size(), int(mp.shards), int(mp.summon_tickets), buff_txt]
 		# R93：直向時資源列在第二行，字數變了高度也會變，重新排一次頂部。
 		_apply_layout()
 
@@ -415,7 +589,7 @@ func _open_campfire_panel() -> void:
 	var cleared: Array = mp.story_chapters_cleared if mp != null else []
 	var tier := VILLAGE_STORY.current_reconstruction_tier(cleared)
 	var title := Label.new()
-	title.text = "★ 前哨營火祝福（村莊 Lv.%d・%s）" % [int(tier.level), str(tier.name)]
+	title.text = "★ 前哨營火祝福（村莊復興 Lv.%d/4・%s）" % [int(tier.level), str(tier.name)]
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", Color("ffe38a"))
 	_campfire_box.add_child(title)
@@ -479,6 +653,12 @@ func _on_world_input(event: InputEvent) -> void:
 		tap_pos = (event as InputEventScreenTouch).position
 	if tap_pos.x < 0.0:
 		return
+	for pstate in get_patrolling_pet_states():
+		var psx := float(pstate.screen_x)
+		var pcy := float(pstate.center_y)
+		if absf(tap_pos.x - psx) <= 44.0 and absf(tap_pos.y - pcy) <= 46.0:
+			interact_with_pet(str(pstate.id))
+			return
 	var world_tap_x := clampf(tap_pos.x + camera_x, 80.0, NPC_CATALOG.WORLD_WIDTH - 80.0)
 	target_walk_x = world_tap_x
 	pending_interact_npc_id = ""
@@ -490,6 +670,11 @@ func _on_world_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	anim_time += delta
+	if active_pet_bubble_timer > 0.0:
+		active_pet_bubble_timer = maxf(0.0, active_pet_bubble_timer - delta)
+		if active_pet_bubble_timer <= 0.0:
+			active_pet_bubble_id = ""
+			active_pet_bubble_text = ""
 	var dir := 0.0
 	var modal_open := _dlg_panel.visible or (_campfire_panel != null and _campfire_panel.visible)
 	if not modal_open:
@@ -528,7 +713,10 @@ func _process(delta: float) -> void:
 	else:
 		_interact_btn.disabled = true
 		_interact_btn.text = "對話互動"
-		_hint_lbl.text = "橫向捲軸村莊：點擊地面或左右鍵探索，找 NPC 解任務！"
+		if active_pet_bubble_timer > 0.0 and active_pet_bubble_text != "":
+			_hint_lbl.text = active_pet_bubble_text
+		else:
+			_hint_lbl.text = "點擊地面或左右鍵探索，找 NPC 與戰寵互動！"
 	_world_canvas.queue_redraw()
 
 func _find_nearest_npc() -> Dictionary:
@@ -711,3 +899,57 @@ func _draw_world() -> void:
 			_world_canvas.draw_texture_rect(cap_tex, dst_rect, false)
 	_world_canvas.draw_rect(Rect2(Vector2(px - 36.0, ground_y - 102.0), Vector2(72.0, 18.0)), Color(0.06, 0.16, 0.30, 0.85))
 	_world_canvas.draw_string(FONT, Vector2(px - 34.0, ground_y - 89.0), "先鋒隊長", HORIZONTAL_ALIGNMENT_CENTER, 68.0, 12, Color("ffffff"))
+
+	# 4. Patrolling Combat Pets (real high-res atlas via PET_CATALOG.get_frames, zero SVG)
+	var bubble_anchor := Vector2.ZERO
+	var bubble_color := Color("ffcf5c")
+	var draw_bubble := false
+	for pstate in get_patrolling_pet_states():
+		var psx := float(pstate.screen_x)
+		if psx < -110.0 or psx > sz.x + 110.0:
+			continue
+		var pid := str(pstate.id)
+		var p_ground_y := float(pstate.ground_y)
+		var draw_size := float(pstate.draw_size)
+		var bob_y := float(pstate.bob_y)
+		var pcol: Color = pstate.color
+		var slot_idx := int(pstate.slot)
+		# Soft ground shadow ellipse
+		_world_canvas.draw_set_transform(Vector2(psx, p_ground_y + 2.0), 0.0, Vector2(1.0, 0.36))
+		_world_canvas.draw_circle(Vector2.ZERO, draw_size * 0.28, Color(0.0, 0.0, 0.0, 0.38))
+		_world_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Animated combat pet sprite frame
+		var ptex := _get_pet_anim_frame(pid, StringName(pstate.get("anim", &"walk")), anim_time + float(slot_idx) * 0.7)
+		var sprite_top := p_ground_y - draw_size + 10.0 - bob_y
+		if ptex != null:
+			if bool(pstate.facing_left):
+				_world_canvas.draw_set_transform(Vector2(psx, 0.0), 0.0, Vector2(-1.0, 1.0))
+				_world_canvas.draw_texture_rect(ptex, Rect2(Vector2(-draw_size * 0.5, sprite_top), Vector2(draw_size, draw_size)), false)
+				_world_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			else:
+				_world_canvas.draw_texture_rect(ptex, Rect2(Vector2(psx - draw_size * 0.5, sprite_top), Vector2(draw_size, draw_size)), false)
+		# Compact nameplate when captain is close or pet is tapped
+		var pet_near := absf(player_x - float(pstate.world_x)) <= 115.0
+		var pet_tapped := active_pet_bubble_id == pid and active_pet_bubble_timer > 0.0
+		if pet_near or pet_tapped:
+			var stars := int(pstate.stars)
+			var tag_txt := "%s ★%d" % [str(pstate.name), stars] if stars > 0 else str(pstate.name)
+			var tag_w := clampf(FONT.get_string_size(tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 14.0, 66.0, 116.0)
+			var tag_x := clampf(psx - tag_w * 0.5, 8.0, maxf(8.0, sz.x - tag_w - 8.0))
+			var tag_y := sprite_top - 18.0
+			_world_canvas.draw_rect(Rect2(Vector2(tag_x, tag_y), Vector2(tag_w, 17.0)), Color(0.05, 0.09, 0.16, 0.86))
+			_world_canvas.draw_rect(Rect2(Vector2(tag_x, tag_y), Vector2(tag_w, 17.0)), Color(pcol.r, pcol.g, pcol.b, 0.72), false, 1.0)
+			_world_canvas.draw_string(FONT, Vector2(tag_x + 4.0, tag_y + 12.5), tag_txt, HORIZONTAL_ALIGNMENT_CENTER, tag_w - 8.0, 11, pcol)
+		if pet_tapped and active_pet_bubble_text != "":
+			draw_bubble = true
+			bubble_anchor = Vector2(psx, sprite_top - 24.0)
+			bubble_color = pcol
+	# Floating speech bubble above tapped pet
+	if draw_bubble:
+		var bw := clampf(FONT.get_string_size(active_pet_bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 20.0, 120.0, maxf(120.0, sz.x - 24.0))
+		var bh := 26.0
+		var bx := clampf(bubble_anchor.x - bw * 0.5, 12.0, maxf(12.0, sz.x - bw - 12.0))
+		var by := maxf(86.0, bubble_anchor.y - bh)
+		_world_canvas.draw_rect(Rect2(Vector2(bx, by), Vector2(bw, bh)), Color(0.05, 0.10, 0.19, 0.96))
+		_world_canvas.draw_rect(Rect2(Vector2(bx, by), Vector2(bw, bh)), bubble_color, false, 1.5)
+		_world_canvas.draw_string(FONT, Vector2(bx + 8.0, by + 17.5), active_pet_bubble_text, HORIZONTAL_ALIGNMENT_CENTER, bw - 16.0, 12, Color("fff3c4"))

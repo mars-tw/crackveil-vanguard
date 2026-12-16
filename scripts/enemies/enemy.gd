@@ -100,6 +100,8 @@ var affix_field_radius: float = 0.0
 var affix_field_slow_strength: float = 0.0
 var affix_field_tick_timer: float = 0.0
 var boss_phase_two_triggered: bool = false
+var boss_hazard_stage_id: String = ""
+var phase_two_hazard_triggered: bool = false
 var boss_ability_timer: float = 0.0
 var boss_phase_volley_pending: bool = false
 var boss_pattern: String = "legacy_ring"
@@ -572,6 +574,8 @@ func pool_on_release() -> void:
 	affix_field_slow_strength = 0.0
 	affix_field_tick_timer = 0.0
 	boss_phase_two_triggered = false
+	boss_hazard_stage_id = ""
+	phase_two_hazard_triggered = false
 	boss_ability_timer = 0.0
 	boss_phase_volley_pending = false
 	boss_pattern = "legacy_ring"
@@ -720,6 +724,8 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 	status_strengths.clear()
 	expired_status_ids.clear()
 	boss_phase_two_triggered = false
+	boss_hazard_stage_id = str(config.get("boss_hazard_stage_id", ""))
+	phase_two_hazard_triggered = false
 	boss_ability_cooldown = float(config.get("boss_ability_cooldown", 4.8))
 	boss_ability_timer = boss_ability_cooldown
 	boss_pattern = str(config.get("boss_pattern", "legacy_ring"))
@@ -1027,6 +1033,8 @@ func _physics_boss(delta: float, target: Node2D) -> void:
 
 	if not boss_phase_two_triggered and hp <= max_hp * 0.5:
 		_trigger_boss_phase_two()
+	elif not phase_two_hazard_triggered and hp > 0.0 and hp <= max_hp * 0.5:
+		_maybe_trigger_phase_two_hazard()
 
 
 func _physics_special_elite(delta: float, target: Node2D) -> void:
@@ -1470,7 +1478,7 @@ func _fire_stage_boss_volley() -> void:
 
 
 func get_boss_debug_state() -> Dictionary:
-	return {"pattern": boss_pattern, "phase_two": boss_phase_two_triggered, "dash": boss_dash, "volleys": boss_volley_index, "projectiles_fired": boss_projectiles_fired, "next_plan": _boss_shot_plan(), "ability_cooldown": boss_ability_cooldown, "support_healing":biome_support_healing}
+	return {"pattern": boss_pattern, "phase_two": boss_phase_two_triggered, "hazard_stage_id": boss_hazard_stage_id, "phase_two_hazard_triggered": phase_two_hazard_triggered, "dash": boss_dash, "volleys": boss_volley_index, "projectiles_fired": boss_projectiles_fired, "next_plan": _boss_shot_plan(), "ability_cooldown": boss_ability_cooldown, "support_healing":biome_support_healing}
 
 
 func _enemy_projectile_stats(damage_multiplier: float = 1.0) -> Dictionary:
@@ -1512,9 +1520,29 @@ func _trigger_boss_phase_two() -> void:
 	call_deferred("_spawn_boss_dashers",4,spawn_token)
 	if GameManager.has_method("record_boss_phase_two"):
 		GameManager.record_boss_phase_two()
+	_maybe_trigger_phase_two_hazard()
 	# R47: the forge reaper throws a gear core as it crosses half HP.
 	if boss_pattern == "gear_cross":
 		call_deferred("_cast_forge_core", spawn_token)
+
+
+func _maybe_trigger_phase_two_hazard() -> void:
+	if not is_boss or phase_two_hazard_triggered or boss_hazard_stage_id == "":
+		return
+	if max_hp <= 0.0 or hp <= 0.0 or hp > max_hp * 0.5:
+		return
+	phase_two_hazard_triggered = true
+	_apply_boss_phase_visuals()
+	hit_flash_timer = maxf(hit_flash_timer, HIT_FLASH_DURATION * 1.5)
+	if sprite != null:
+		sprite.modulate = BOSS_CORE_PHASE_TWO_COLOR
+	if animated_sprite != null:
+		animated_sprite.modulate = BOSS_CORE_PHASE_TWO_COLOR
+	if EntityFactory != null and EntityFactory.has_method("spawn_death_burst"):
+		EntityFactory.spawn_death_burst(global_position, BOSS_CORE_PHASE_TWO_COLOR, 2.4, "boss_phase")
+	var boss_label := special_elite_name if special_elite_name != "" else (type_id if type_id != "" else "頭目")
+	if GameManager != null and GameManager.has_method("trigger_boss_phase_two_hazard"):
+		GameManager.trigger_boss_phase_two_hazard(boss_label, boss_hazard_stage_id, global_position)
 
 
 func _apply_boss_phase_visuals() -> void:
@@ -1855,6 +1883,8 @@ func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO) -> floa
 	_trigger_hit_micro_feedback()
 	_update_hp_bar()
 	_set_hp_bar_visible(true)
+	if is_boss and not phase_two_hazard_triggered and boss_hazard_stage_id != "" and max_hp > 0.0 and hp > 0.0 and hp <= max_hp * 0.5:
+		_maybe_trigger_phase_two_hazard()
 
 	if hp <= 0.0:
 		_die(source_position)

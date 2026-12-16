@@ -23,12 +23,15 @@ const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
 @onready var stage_victory_screen: CanvasLayer = $StageVictoryScreen
 @onready var contract_screen: CanvasLayer = $ContractScreen
 
+const MAX_PHASE_TWO_HAZARDS := 16
+
 var first_run_guide: CanvasLayer = null
 var mobile_color_grade: CanvasModulate = null
 var leader_light: Sprite2D = null
 var theme_grade: Color = Color.WHITE
 var device_grade: Color = Color.WHITE
 var _sss_skill_timers: Dictionary = {}
+var active_phase_two_hazards: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -49,6 +52,8 @@ func _ready() -> void:
 	var contract_callable := Callable(contract_screen, "show_options")
 	var guide_replay_callable := Callable(self, "_on_guide_replay_requested")
 	var dungeon_blessing_callable := Callable(self, "_on_dungeon_floor_blessing_requested")
+	var boss_hazard_callable := Callable(self, "_on_boss_phase_two_hazard_requested")
+	active_phase_two_hazards.clear()
 	if not GameManager.level_up_requested.is_connected(level_up_callable):
 		GameManager.level_up_requested.connect(level_up_callable)
 	if not GameManager.game_over_requested.is_connected(game_over_callable):
@@ -63,6 +68,8 @@ func _ready() -> void:
 		GameManager.guide_replay_requested.connect(guide_replay_callable)
 	if GameManager.has_signal("dungeon_floor_blessing_requested") and not GameManager.dungeon_floor_blessing_requested.is_connected(dungeon_blessing_callable):
 		GameManager.dungeon_floor_blessing_requested.connect(dungeon_blessing_callable)
+	if GameManager.has_signal("boss_phase_two_hazard_requested") and not GameManager.boss_phase_two_hazard_requested.is_connected(boss_hazard_callable):
+		GameManager.boss_phase_two_hazard_requested.connect(boss_hazard_callable)
 
 	if level_up_screen.has_signal("upgrade_selected"):
 		level_up_screen.upgrade_selected.connect(Callable(GameManager, "apply_upgrade"))
@@ -221,8 +228,16 @@ func _update_leader_light() -> void:
 	leader_light.modulate = Color(0.22, 0.72, 1.0, 0.08 if mobile_lod else 0.12)
 
 
+func _exit_tree() -> void:
+	var boss_hazard_callable := Callable(self, "_on_boss_phase_two_hazard_requested")
+	if is_instance_valid(GameManager) and GameManager.has_signal("boss_phase_two_hazard_requested") and GameManager.boss_phase_two_hazard_requested.is_connected(boss_hazard_callable):
+		GameManager.boss_phase_two_hazard_requested.disconnect(boss_hazard_callable)
+	active_phase_two_hazards.clear()
+
+
 func _on_restart_requested() -> void:
 	if not is_inside_tree(): return
+	clear_phase_two_hazards()
 	if GameManager.active_starting_formal and not GameManager.pending_starting_settlements.is_empty():
 		GameManager.open_preparation_on_menu=true
 		_on_main_menu_requested()
@@ -236,6 +251,7 @@ func _on_restart_requested() -> void:
 
 
 func _on_seed_restart_requested(seed_text: String) -> void:
+	clear_phase_two_hazards()
 	if GameManager.active_starting_formal: GameManager.prepare_starting_build()
 	GameManager.forced_run_seed = GameManager.seed_from_text(seed_text)
 	get_tree().paused = false
@@ -246,6 +262,7 @@ func _on_main_menu_requested() -> void:
 	# A second queued touch/mouse callback may arrive after scene removal.
 	if not is_inside_tree():
 		return
+	clear_phase_two_hazards()
 	get_tree().paused = false
 	GameManager.game_running = false
 	GameManager.system_pause_owners.clear()
@@ -330,6 +347,7 @@ func _apply_background_theme() -> void:
 func _process(delta: float) -> void:
 	if not GameManager.game_running or GameManager.is_game_over or get_tree().paused:
 		return
+	_tick_phase_two_hazards(delta)
 	if MetaProgress == null or not MetaProgress.has_method("get_equipped_sss_extra_skills"):
 		return
 	var extra_skills: Array[Dictionary] = MetaProgress.get_equipped_sss_extra_skills()
@@ -373,3 +391,221 @@ func _trigger_sss_extra_skill(player: Node2D, sk: Dictionary) -> void:
 		var am := get_node_or_null("/root/AudioManager")
 		if am != null and am.has_method("play_sfx"):
 			am.play_sfx("explosion" if str(sk.get("element", "")) == "dark" else "pulse", false, -6.0)
+
+
+func clear_phase_two_hazards() -> void:
+	if active_phase_two_hazards.is_empty():
+		return
+	active_phase_two_hazards.clear()
+	queue_redraw()
+
+
+func _on_boss_phase_two_hazard_requested(boss_name: String, stage_id: String, boss_pos: Vector2) -> void:
+	if not is_inside_tree():
+		return
+	spawn_phase_two_biome_hazard(boss_name, stage_id, boss_pos)
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("play_sfx"):
+		am.play_sfx("boss_phase", false, -5.0)
+
+
+func _make_phase_two_hazard(boss_name: String, stage_id: String, kind: String, origin: Vector2, direction: Vector2, radius: float, inner_radius: float, half_width: float, color: Color, accent: Color, warn_duration: float, linger_duration: float, damage: float, slow_strength: float = 0.0, slow_duration: float = 0.0) -> Dictionary:
+	return {
+		"boss_name": boss_name,
+		"stage_id": stage_id,
+		"kind": kind,
+		"origin": origin,
+		"direction": direction.normalized() if direction.length_squared() > 0.0001 else Vector2.RIGHT,
+		"radius": radius,
+		"inner_radius": inner_radius,
+		"half_width": half_width,
+		"color": color,
+		"accent": accent,
+		"warn_duration": warn_duration,
+		"linger_duration": linger_duration,
+		"age": 0.0,
+		"detonated": false,
+		"damage": damage,
+		"slow_strength": slow_strength,
+		"slow_duration": slow_duration,
+		"hits": 0,
+	}
+
+
+func spawn_phase_two_biome_hazard(boss_name: String, stage_id: String, boss_pos: Vector2) -> Array[Dictionary]:
+	var anchor := boss_pos
+	if is_instance_valid(GameManager.player) and GameManager.player is Node2D:
+		anchor = (GameManager.player as Node2D).global_position
+	var to_player := anchor - boss_pos
+	var aim := to_player.normalized() if to_player.length_squared() > 1.0 else Vector2.RIGHT
+	var side := aim.orthogonal()
+	var spawned: Array[Dictionary] = []
+
+	match stage_id:
+		"garden":
+			for offset in [Vector2.ZERO, side * 125.0, -side * 125.0]:
+				spawned.append(_make_phase_two_hazard(boss_name, stage_id, "ring", anchor + offset, aim, 92.0, 0.0, 0.0, Color("ff5a6a"), Color("6fbf5a"), 1.25, 0.75, 10.0, 0.40, 1.6))
+		"ember":
+			spawned.append(_make_phase_two_hazard(boss_name, stage_id, "annulus", anchor, aim, 175.0, 62.0, 0.0, Color("ff8a3d"), Color("ffd27a"), 1.35, 0.65, 14.0, 0.0, 0.0))
+			spawned.append(_make_phase_two_hazard(boss_name, stage_id, "ring", boss_pos, aim, 105.0, 0.0, 0.0, Color("ff8a3d"), Color("ffd27a"), 1.25, 0.60, 12.0, 0.0, 0.0))
+		"storm":
+			for offset in [Vector2(115.0, 0.0), Vector2(-115.0, 0.0), Vector2(0.0, 115.0), Vector2(0.0, -115.0)]:
+				spawned.append(_make_phase_two_hazard(boss_name, stage_id, "ring", anchor + offset, aim, 78.0, 0.0, 0.0, Color("ffe14d"), Color("9fd8ff"), 1.30, 0.60, 15.0, 0.35, 1.0))
+		"frost":
+			var start_a := anchor - side * 220.0 + aim * 70.0
+			var start_b := anchor + side * 220.0 - aim * 70.0
+			spawned.append(_make_phase_two_hazard(boss_name, stage_id, "lane", start_a, side, 440.0, 0.0, 36.0, Color("7fd4ff"), Color("cfefff"), 1.35, 0.70, 12.0, 0.50, 1.6))
+			spawned.append(_make_phase_two_hazard(boss_name, stage_id, "lane", start_b, -side, 440.0, 0.0, 36.0, Color("7fd4ff"), Color("cfefff"), 1.35, 0.70, 12.0, 0.50, 1.6))
+		"veil":
+			for angle_offset in [-0.28, 0.0, 0.28]:
+				spawned.append(_make_phase_two_hazard(boss_name, stage_id, "lane", boss_pos, aim.rotated(angle_offset), 520.0, 0.0, 24.0, Color("c58bff"), Color("f3e8ff"), 1.20, 0.55, 16.0, 0.0, 0.0))
+		"forge":
+			spawned.append(_make_phase_two_hazard(boss_name, stage_id, "ring", boss_pos, aim, 128.0, 0.0, 0.0, Color("f2c66d"), Color("ff8a6a"), 1.30, 0.65, 14.0, 0.30, 1.2))
+			for offset in [side * 110.0, -side * 110.0]:
+				spawned.append(_make_phase_two_hazard(boss_name, stage_id, "ring", anchor + offset, aim, 95.0, 0.0, 0.0, Color("f2c66d"), Color("ff8a6a"), 1.30, 0.65, 13.0, 0.30, 1.2))
+		"dunes":
+			for offset in [Vector2.ZERO, aim * 120.0, -aim * 120.0]:
+				spawned.append(_make_phase_two_hazard(boss_name, stage_id, "ring", anchor + offset, aim, 100.0, 0.0, 0.0, Color("e6b86a"), Color("fff0c8"), 1.25, 0.65, 12.0, 0.35, 1.2))
+		"tide":
+			spawned.append(_make_phase_two_hazard(boss_name, stage_id, "lane", anchor - aim * 230.0 + side * 65.0, aim, 460.0, 0.0, 38.0, Color("5ce1e6"), Color("cffbff"), 1.30, 0.65, 12.0, 0.35, 1.2))
+			spawned.append(_make_phase_two_hazard(boss_name, stage_id, "lane", anchor - aim * 230.0 - side * 65.0, aim, 460.0, 0.0, 38.0, Color("5ce1e6"), Color("cffbff"), 1.30, 0.65, 12.0, 0.35, 1.2))
+		_:
+			for offset in [Vector2.ZERO, side * 120.0, -side * 120.0]:
+				spawned.append(_make_phase_two_hazard(boss_name, stage_id, "ring", anchor + offset, aim, 100.0, 0.0, 0.0, Color("b26bff"), Color("fbf7ff"), 1.25, 0.60, 12.0, 0.25, 1.0))
+
+	for entry in spawned:
+		active_phase_two_hazards.append(entry)
+	while active_phase_two_hazards.size() > MAX_PHASE_TWO_HAZARDS:
+		active_phase_two_hazards.pop_front()
+	queue_redraw()
+	return spawned
+
+
+func _tick_phase_two_hazards(delta: float) -> void:
+	if active_phase_two_hazards.is_empty():
+		return
+	for i in range(active_phase_two_hazards.size() - 1, -1, -1):
+		var h: Dictionary = active_phase_two_hazards[i]
+		var age := float(h.get("age", 0.0)) + delta
+		h["age"] = age
+		var warn_dur := float(h.get("warn_duration", 1.25))
+		var linger_dur := float(h.get("linger_duration", 0.6))
+		if not bool(h.get("detonated", false)) and age >= warn_dur:
+			h["detonated"] = true
+			_detonate_phase_two_hazard(h)
+		if age >= warn_dur + linger_dur:
+			active_phase_two_hazards.remove_at(i)
+	queue_redraw()
+
+
+func _point_in_phase_two_hazard(h: Dictionary, world_pos: Vector2) -> bool:
+	var origin: Vector2 = h.get("origin", Vector2.ZERO)
+	var radius := float(h.get("radius", 96.0))
+	var kind := str(h.get("kind", "ring"))
+	if kind == "annulus":
+		var dist := world_pos.distance_to(origin)
+		return dist >= float(h.get("inner_radius", 0.0)) and dist <= radius
+	if kind == "lane":
+		var dir: Vector2 = h.get("direction", Vector2.RIGHT)
+		if dir.length_squared() < 0.0001:
+			dir = Vector2.RIGHT
+		dir = dir.normalized()
+		var rel := world_pos - origin
+		var along := rel.dot(dir)
+		var across := absf(rel.dot(dir.orthogonal()))
+		return along >= -24.0 and along <= radius and across <= float(h.get("half_width", 28.0))
+	return world_pos.distance_squared_to(origin) <= radius * radius
+
+
+func _detonate_phase_two_hazard(h: Dictionary) -> void:
+	if not is_inside_tree():
+		return
+	var origin: Vector2 = h.get("origin", Vector2.ZERO)
+	var mode_mult := 1.0
+	if GameManager != null and GameManager.has_method("get_special_mode_enemy_damage_multiplier"):
+		mode_mult = clampf(float(GameManager.get_special_mode_enemy_damage_multiplier()), 0.8, 2.2)
+	var dmg := roundf(float(h.get("damage", 12.0)) * mode_mult)
+	var slow_str := float(h.get("slow_strength", 0.0))
+	var slow_dur := float(h.get("slow_duration", 0.0))
+	for hero in get_tree().get_nodes_in_group("heroes"):
+		if not hero is Node2D or not is_instance_valid(hero) or hero.get("is_alive") == false:
+			continue
+		if not _point_in_phase_two_hazard(h, (hero as Node2D).global_position):
+			continue
+		if hero.has_method("take_damage"):
+			hero.take_damage(dmg, origin)
+		if slow_str > 0.0 and slow_dur > 0.0 and hero.has_method("apply_movement_slow"):
+			hero.apply_movement_slow(slow_dur, slow_str)
+		h["hits"] = int(h.get("hits", 0)) + 1
+	if EntityFactory != null and EntityFactory.has_method("spawn_death_burst"):
+		EntityFactory.spawn_death_burst(origin, h.get("color", Color("ff8a3d")), 1.85, "burst")
+
+
+func _draw() -> void:
+	if active_phase_two_hazards.is_empty():
+		return
+	for h in active_phase_two_hazards:
+		var local_origin := to_local(h.get("origin", Vector2.ZERO))
+		var radius := maxf(8.0, float(h.get("radius", 96.0)))
+		var age := float(h.get("age", 0.0))
+		var warn_dur := maxf(0.01, float(h.get("warn_duration", 1.25)))
+		var linger_dur := maxf(0.01, float(h.get("linger_duration", 0.6)))
+		var detonated := bool(h.get("detonated", false))
+		var warn_t := clampf(age / warn_dur, 0.0, 1.0)
+		var fade := 1.0 if not detonated else clampf(1.0 - (age - warn_dur) / linger_dur, 0.0, 1.0)
+		if fade <= 0.0:
+			continue
+		var col: Color = h.get("color", Color("ff8a3d"))
+		var acc: Color = h.get("accent", Color("ffd27a"))
+		var kind := str(h.get("kind", "ring"))
+		var fill_alpha := (0.14 + 0.10 * warn_t) if not detonated else 0.38 * fade
+		if kind == "annulus":
+			var inner_r := clampf(float(h.get("inner_radius", 60.0)), 4.0, radius - 4.0)
+			var mid_r := (inner_r + radius) * 0.5
+			var band_w := maxf(4.0, radius - inner_r)
+			draw_arc(local_origin, mid_r, 0.0, TAU, 64, Color(col, fill_alpha), band_w, true)
+			draw_arc(local_origin, inner_r, 0.0, TAU, 40, Color("ffe6a6", 0.92 * fade), 2.5, true)
+			draw_arc(local_origin, radius, 0.0, TAU, 56, Color("0d1426", 0.85 * fade), 7.0, true)
+			draw_arc(local_origin, radius, 0.0, TAU, 56, Color(col, 0.95 * fade), 3.0, true)
+			if not detonated:
+				draw_arc(local_origin, radius + 9.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - warn_t), 48, Color(acc, 0.95), 3.5, true)
+			else:
+				draw_arc(local_origin, radius * (1.0 + 0.15 * (1.0 - fade)), 0.0, TAU, 56, Color(acc, 0.9 * fade), 4.0, true)
+		elif kind == "lane":
+			var dir: Vector2 = h.get("direction", Vector2.RIGHT)
+			if dir.length_squared() < 0.0001:
+				dir = Vector2.RIGHT
+			dir = dir.normalized()
+			var side := dir.orthogonal()
+			var end_pt := local_origin + dir * radius
+			var hw := maxf(4.0, float(h.get("half_width", 28.0)))
+			var quad := PackedVector2Array([
+				local_origin + side * hw,
+				end_pt + side * hw,
+				end_pt - side * hw,
+				local_origin - side * hw,
+			])
+			draw_colored_polygon(quad, Color(col, fill_alpha))
+			var outline := PackedVector2Array([quad[0], quad[1], quad[2], quad[3], quad[0]])
+			draw_polyline(outline, Color("0d1426", 0.85 * fade), 6.0, true)
+			draw_polyline(outline, Color(col, 0.95 * fade), 2.5, true)
+			if not detonated:
+				var inner_hw := maxf(2.0, hw * warn_t)
+				var inner_quad := PackedVector2Array([
+					local_origin + side * inner_hw,
+					end_pt + side * inner_hw,
+					end_pt - side * inner_hw,
+					local_origin - side * inner_hw,
+				])
+				draw_colored_polygon(inner_quad, Color(acc, 0.20 + 0.22 * warn_t))
+			else:
+				draw_line(local_origin, end_pt, Color(acc, 0.92 * fade), maxf(2.0, hw * 0.85 * fade), true)
+		else:
+			draw_circle(local_origin, radius, Color(col, fill_alpha))
+			draw_arc(local_origin, radius, 0.0, TAU, 48, Color("0d1426", 0.85 * fade), 7.0, true)
+			draw_arc(local_origin, radius, 0.0, TAU, 48, Color(col, 0.95 * fade), 3.0, true)
+			if not detonated:
+				draw_arc(local_origin, maxf(4.0, radius * warn_t), 0.0, TAU, 36, Color(acc, 0.78), 2.2, true)
+				draw_arc(local_origin, radius + 9.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - warn_t), 40, Color(col, 0.95), 3.5, true)
+			else:
+				draw_arc(local_origin, radius * (1.0 + 0.25 * (1.0 - fade)), 0.0, TAU, 48, Color(acc, 0.9 * fade), 4.5, true)

@@ -447,6 +447,10 @@ func get_formation_switch_cooldown_duration() -> float:
 	if has_living_passive("guard"):
 		duration *= FORMATION_GUARD_COOLDOWN_MULTIPLIER
 	if GameManager.active_starting_node=="spec_step": duration*=1.75
+	if MetaProgress != null and MetaProgress.has_method("get_talent_formation_cd_reduction"):
+		var cd_red := clampf(float(MetaProgress.get_talent_formation_cd_reduction()), 0.0, 0.35)
+		if cd_red > 0.0:
+			duration = maxf(0.35, duration * (1.0 - cd_red))
 	return duration
 
 

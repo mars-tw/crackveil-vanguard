@@ -1,6 +1,6 @@
 # 原生匯出
 
-原生識別與版本見 `native/build-config.json`。遊戲來源版本（`sourceVersion`，等於 `project.godot` 的內容版本）和商店版號（`nativeVersion`／`nativeBuild`，目前 1.1.2／build 17）分開記錄；商店版號必須和 `export_presets.cfg` 的 Android、iOS 版號一致，`tools/check_r37_release_assets.py` 會檢查。
+原生識別與版本見 `native/build-config.json`。遊戲來源版本（`sourceVersion`，等於 `project.godot` 的內容版本）和商店版號（`nativeVersion`／`nativeBuild`，目前 1.2.0／build 21）分開記錄；商店版號必須和 `export_presets.cfg` 的 Android、iOS 版號一致，`tools/check_r37_release_assets.py` 會檢查。
 
 此流程使用官方 Godot 4.7.2；獨立工具安裝器會核對發布者的下載雜湊，不讀商店憑證。
 

@@ -422,6 +422,23 @@ func set_move_direction(direction: Vector2) -> void:
 	desired_velocity = direction.limit_length(1.0) * move_speed
 
 
+func get_dash_cooldown_duration() -> float:
+	var skill_red := float(MetaProgress.get_talent_skill_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_skill_cd_reduction") else 0.0
+	return maxf(1.0, DASH_COOLDOWN * (1.0 - clampf(skill_red, 0.0, 0.25)))
+
+
+func get_dash_invulnerability_duration() -> float:
+	var invuln_bonus := float(MetaProgress.get_talent_dodge_invuln_bonus()) if MetaProgress != null and MetaProgress.has_method("get_talent_dodge_invuln_bonus") else 0.0
+	return DASH_DURATION + 0.08 + clampf(invuln_bonus, 0.0, 0.25)
+
+
+func get_dodge_shield_amount(perfect_dodge: bool) -> float:
+	var bonus := float(MetaProgress.get_talent_dodge_shield_bonus()) if MetaProgress != null and MetaProgress.has_method("get_talent_dodge_shield_bonus") else 0.0
+	if perfect_dodge:
+		return max_hp * 0.15 + bonus
+	return bonus
+
+
 func try_dash_dodge() -> bool:
 	if not is_alive or dash_cooldown_timer > 0.0 or dash_active_timer > 0.0:
 		return false
@@ -429,8 +446,8 @@ func try_dash_dodge() -> bool:
 	if dash_direction == Vector2.ZERO:
 		dash_direction = Vector2.RIGHT
 	dash_active_timer = DASH_DURATION
-	dash_cooldown_timer = DASH_COOLDOWN
-	invulnerability_timer = maxf(invulnerability_timer, DASH_DURATION + 0.08)
+	dash_cooldown_timer = get_dash_cooldown_duration()
+	invulnerability_timer = maxf(invulnerability_timer, get_dash_invulnerability_duration())
 	var perfect_dodge := false
 	if is_inside_tree():
 		for enemy in get_tree().get_nodes_in_group("enemies"):
@@ -438,8 +455,9 @@ func try_dash_dodge() -> bool:
 				if (enemy as Node2D).global_position.distance_to(global_position) <= 96.0:
 					perfect_dodge = true
 					break
+	var shield_amount := get_dodge_shield_amount(perfect_dodge)
 	if perfect_dodge:
-		temporary_shield_hp = maxf(temporary_shield_hp, max_hp * 0.15)
+		temporary_shield_hp = maxf(temporary_shield_hp, shield_amount)
 		temporary_shield_timer = maxf(temporary_shield_timer, 2.0)
 		if MetaProgress != null and MetaProgress.has_method("record_perfect_dodge"):
 			MetaProgress.record_perfect_dodge()
@@ -450,6 +468,9 @@ func try_dash_dodge() -> bool:
 		if AudioManager != null and AudioManager.has_method("play_sfx"):
 			AudioManager.play_sfx("combo", false, -3.0, 1.25)
 	else:
+		if shield_amount > 0.0:
+			temporary_shield_hp = maxf(temporary_shield_hp, shield_amount)
+			temporary_shield_timer = maxf(temporary_shield_timer, 2.0)
 		if EntityFactory != null and EntityFactory.has_method("spawn_death_burst"):
 			EntityFactory.spawn_death_burst(global_position, Color(0.45, 0.85, 1.0), 1.2)
 		if AudioManager != null and AudioManager.has_method("play_sfx"):
@@ -632,7 +653,7 @@ func _begin_active_ability() -> bool:
 		return false
 	if not begin_directional_attack(forward, &"attack_combo_a"):
 		return false
-	active_ability_cooldown_timer = RIFT_PULSE_COOLDOWN
+	active_ability_cooldown_timer = get_active_ability_cooldown_duration()
 	active_ability_cast_count += 1
 	active_ability_pending = true
 	active_ability_queued = false
@@ -760,11 +781,23 @@ func get_active_ability_cooldown_remaining() -> float:
 
 
 func get_active_ability_cooldown_duration() -> float:
-	return RIFT_PULSE_COOLDOWN
+	var cleave_red := float(MetaProgress.get_talent_cleave_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_cleave_cd_reduction") else 0.0
+	var skill_red := float(MetaProgress.get_talent_skill_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_skill_cd_reduction") else 0.0
+	return maxf(0.8, RIFT_PULSE_COOLDOWN * (1.0 - clampf(cleave_red + skill_red, 0.0, 0.45)))
+
+
+func get_auto_cleave_cooldown_duration() -> float:
+	var cleave_red := float(MetaProgress.get_talent_cleave_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_cleave_cd_reduction") else 0.0
+	return maxf(0.20, AUTO_CLEAVE_COOLDOWN * (1.0 - clampf(cleave_red, 0.0, 0.30)))
+
+
+func get_channel_interval_duration() -> float:
+	var cleave_red := float(MetaProgress.get_talent_cleave_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_cleave_cd_reduction") else 0.0
+	return maxf(0.18, CHANNEL_INTERVAL * (1.0 - clampf(cleave_red, 0.0, 0.30)))
 
 
 func get_active_ability_cooldown_ratio() -> float:
-	return clamp(active_ability_cooldown_timer / RIFT_PULSE_COOLDOWN, 0.0, 1.0)
+	return clamp(active_ability_cooldown_timer / maxf(0.001, get_active_ability_cooldown_duration()), 0.0, 1.0)
 
 
 func get_active_ability_cast_count() -> int:
@@ -822,7 +855,7 @@ func _tick_captain_cleave(delta: float) -> void:
 		return
 	pending_cleave_direction = attack_direction_lock
 	auto_cleave_pending = true
-	auto_cleave_cooldown_timer = AUTO_CLEAVE_COOLDOWN
+	auto_cleave_cooldown_timer = get_auto_cleave_cooldown_duration()
 
 
 func _captain_attack_busy() -> bool:
@@ -889,7 +922,7 @@ func _begin_channel_swing() -> void:
 	channel_energy -= CHANNEL_ENERGY_COST
 	channel_reserved_energy = CHANNEL_ENERGY_COST
 	channel_pending = true
-	channel_cooldown_timer = CHANNEL_INTERVAL
+	channel_cooldown_timer = get_channel_interval_duration()
 
 
 func _cancel_channel_pending() -> void:
@@ -1438,7 +1471,7 @@ func get_firepower_debug_state() -> Dictionary:
 		"friendly_visual_rejections": Projectile.friendly_visual_rejections,
 		"projectile_visual_caps": {"desktop": Projectile.FRIENDLY_VISUAL_DESKTOP_CAP, "phone": Projectile.FRIENDLY_VISUAL_PHONE_CAP, "tablet": Projectile.FRIENDLY_VISUAL_TABLET_CAP},
 		"riftline": ranged.get_firepower_debug_state() if ranged != null and ranged.has_method("get_firepower_debug_state") else {},
-		"auto_cleave_interval": AUTO_CLEAVE_COOLDOWN,
+		"auto_cleave_interval": get_auto_cleave_cooldown_duration(),
 		"orbit_blades": int(orbit.call("data_int", "projectile_count", 0)) if orbit != null else 0,
 		"orbit_angular_speed": float(orbit.call("data_float", "orbit_angular_speed", 0.0)) if orbit != null else 0.0,
 		"chain_targets": int(chain.call("data_int", "chain_count", 0)) if chain != null else 0,

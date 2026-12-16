@@ -32,6 +32,7 @@ const QUEST_CAMPAIGN := preload("res://scripts/services/quest_campaign_catalog.g
 const LEADERBOARD := preload("res://scripts/services/leaderboard_catalog.gd")
 const PVP_ARENA := preload("res://scripts/services/pvp_arena_catalog.gd")
 const VILLAGE := preload("res://scripts/services/village_progression_catalog.gd")
+const VILLAGE_STORY := preload("res://scripts/services/village_story_link_catalog.gd")
 const PET_JUNK_AD := preload("res://scripts/services/pet_junk_and_ad_catalog.gd")
 const ELEMENTAL_STAGE := preload("res://scripts/services/elemental_stage_catalog.gd")
 const ELEMENTAL_SSS := preload("res://scripts/services/elemental_sss_catalog.gd")
@@ -621,11 +622,15 @@ func _build_village_station(vprog: Dictionary) -> void:
 		var gbox := VBoxContainer.new()
 		gbox.add_theme_constant_override("separation", 5)
 		guide.add_child(gbox)
-		gbox.add_child(_text("前哨村莊・冒險等級 Lv.%d／%d（破關升級解鎖更多副本）" % [int(vprog.level), VILLAGE.MAX_LEVEL], 15, Color("ffe38a")))
+		var recon := VILLAGE_STORY.current_reconstruction_tier(MetaProgress.story_chapters_cleared)
+		var recon_lv := int(recon.get("level", 1))
+		var recon_name := str(recon.get("name", "戒備前哨"))
+		var cleared_cnt := (MetaProgress.story_chapters_cleared as Array).size()
+		gbox.add_child(_text("前哨村莊・村莊復興 Lv.%d／4 %s（主線 %d／10 關）" % [recon_lv, recon_name, cleared_cnt], 15, Color("ffe38a")))
 		var lv_bar := ProgressBar.new()
 		lv_bar.custom_minimum_size.y = 8
-		lv_bar.max_value = float(vprog.next_xp)
-		lv_bar.value = float(vprog.progress)
+		lv_bar.max_value = 10.0
+		lv_bar.value = float(clampi(cleared_cnt, 0, 10))
 		lv_bar.show_percentage = false
 		gbox.add_child(_text("村長指引：%s" % str(obj.text), 13, Color("e6f4ff")))
 		var go_btn := _button("一鍵前往下一步", 40.0)
@@ -1172,17 +1177,33 @@ func _build_village_station(vprog: Dictionary) -> void:
 	var exp_done := MetaProgress.expedition_claimed.size()
 	var ach_done := 0
 	var ach_total := 10
-	if AchievementProgress != null and AchievementProgress.has_method("get_all_definitions"):
-		var defs: Array = AchievementProgress.get_all_definitions()
+	if AchievementProgress != null and AchievementProgress.has_method("get_achievement_definitions"):
+		var defs: Array = AchievementProgress.get_achievement_definitions()
 		ach_total = defs.size()
 		for d in defs:
 			if AchievementProgress.is_unlocked(str(d.get("id", ""))):
 				ach_done += 1
 	arch_box.add_child(_text("★ 戰術收藏・區域精通・成就總覽", 14, Color("ffe38a")))
 	arch_box.add_child(_text("戰術獎章：%d／30（永久傷害 +%d%%）｜區域精通：%d／22｜成就：%d／%d" % [medal_cnt, medal_pct, exp_done, ach_done, ach_total], 12, Color("d8eaf5")))
+	var unclaimed_achs: Array[String] = MetaProgress.get_unclaimed_achievement_ids() if MetaProgress.has_method("get_unclaimed_achievement_ids") else []
+	if not unclaimed_achs.is_empty():
+		var pending_shards := 0
+		var pending_tickets := 0
+		for aid in unclaimed_achs:
+			var rw: Dictionary = AchievementProgress.get_reward(aid) if AchievementProgress != null and AchievementProgress.has_method("get_reward") else {}
+			pending_shards += int(rw.get("shards", 0))
+			pending_tickets += int(rw.get("tickets", 0))
+		var ach_btn := _button("領取成就獎勵（%d 項・+%d 殘響・+%d 券）" % [unclaimed_achs.size(), pending_shards, pending_tickets], 40.0)
+		ach_btn.name = "AchievementClaimBtn"
+		ach_btn.pressed.connect(func():
+			var res: Dictionary = MetaProgress.claim_all_achievement_rewards()
+			if bool(res.get("ok", false)) and GameManager != null and GameManager.has_method("show_toast"):
+				GameManager.show_toast("已領取 %d 項成就獎勵：殘響 +%d・券 +%d！" % [int(res.get("claimed_count", 0)), int(res.get("shards", 0)), int(res.get("tickets", 0))])
+			refresh())
+		arch_box.add_child(ach_btn)
 	var npc_ready_cnt := 0
 	var sq_ready_cnt := 0
-	for sq in preload("res://scripts/services/village_story_link_catalog.gd").STORY_SIDE_QUESTS:
+	for sq in VILLAGE_STORY.STORY_SIDE_QUESTS:
 		if MetaProgress.has_method("is_story_side_quest_ready") and MetaProgress.is_story_side_quest_ready(str(sq.id)):
 			sq_ready_cnt += 1
 	for npc in preload("res://scripts/services/village_npc_catalog.gd").all_npcs():
@@ -1281,7 +1302,37 @@ func _build_portal_station(vlv: int) -> void:
 		# Progressive mode gating: unlock modes sequentially as players clear Stages 2, 3, 5, 6 (with full old-save compatibility).
 		var dungeon_unlocked := STAGE_CATALOG.is_mode_unlocked("dungeon", clears, MetaProgress.dungeon_best_floor > 0 or MetaProgress.dungeon_clears > 0)
 		if dungeon_unlocked:
-			add_child(_banner("banner_dungeon", "emblem_season", "裂隙地宮（最高 第 %d 層）" % MetaProgress.dungeon_best_floor, "逐層破關取得地宮賜福，高層掉落大量殘響與契約券！", Color("6fd4ff")))
+			var max_tier := clampi(int(MetaProgress.get("abyss_max_unlocked_tier")), 1, DUNGEON.MAX_TIER)
+			var sel_tier := clampi(int(MetaProgress.get("abyss_selected_tier")), 1, max_tier)
+			var tdef := DUNGEON.tier_def(sel_tier)
+			add_child(_banner("banner_dungeon", "emblem_season", "裂隙地宮（最高 第 %d 層・%s）" % [MetaProgress.dungeon_best_floor, str(tdef.name)], "逐層破關取得地宮賜福，通關第 3 層解鎖更高深淵階數！", Color("6fd4ff")))
+			var tier_card := _card(Color("6fd4ff"))
+			tier_card.name = "AbyssTierCard"
+			var tbox := VBoxContainer.new()
+			tbox.add_theme_constant_override("separation", 4)
+			tier_card.add_child(tbox)
+			tbox.add_child(_text("深淵難度：%s（已解鎖 %d／%d 階）" % [str(tdef.name), max_tier, DUNGEON.MAX_TIER], 14, Color("ffe38a")))
+			tbox.add_child(_text("敵人血量 %.2f×｜殘響 %.2f×｜第3層加碼核心 +%d・券 +%d" % [float(tdef.hp_mult), float(tdef.shard_mult), int(tdef.core_bonus), int(tdef.ticket_bonus)], 12, Color("d8eaf5")))
+			var trow := HBoxContainer.new()
+			trow.add_theme_constant_override("separation", 6)
+			var prev_btn := _button("上一階", 38.0)
+			prev_btn.name = "AbyssTierPrevBtn"
+			prev_btn.disabled = sel_tier <= 1
+			prev_btn.pressed.connect(func():
+				if MetaProgress.has_method("select_abyss_tier"):
+					MetaProgress.select_abyss_tier(sel_tier - 1)
+				refresh())
+			var next_btn := _button("下一階", 38.0)
+			next_btn.name = "AbyssTierNextBtn"
+			next_btn.disabled = sel_tier >= max_tier
+			next_btn.pressed.connect(func():
+				if MetaProgress.has_method("select_abyss_tier"):
+					MetaProgress.select_abyss_tier(sel_tier + 1)
+				refresh())
+			trow.add_child(prev_btn)
+			trow.add_child(next_btn)
+			tbox.add_child(trow)
+			add_child(tier_card)
 			for fdef in DUNGEON.FLOORS:
 				var floor_num := int(fdef.floor)
 				var unlocked := floor_num == 1 or MetaProgress.dungeon_best_floor >= floor_num - 1
@@ -1289,7 +1340,11 @@ func _build_portal_station(vlv: int) -> void:
 				var box := VBoxContainer.new()
 				box.add_theme_constant_override("separation", 4)
 				card.add_child(box)
-				box.add_child(_text("%s　獎勵：殘響 +%d・券 +%d" % [fdef.name, int(fdef.shard_reward), int(fdef.ticket_reward)], 14, Color("ffffff")))
+				var scaled_shards := int(round(float(fdef.shard_reward) * float(tdef.shard_mult)))
+				var extra_txt := ""
+				if floor_num == DUNGEON.MAX_FLOOR and (int(tdef.core_bonus) > 0 or int(tdef.ticket_bonus) > 0):
+					extra_txt = "・核心 +%d・額外券 +%d" % [int(tdef.core_bonus), int(tdef.ticket_bonus)]
+				box.add_child(_text("%s　獎勵：殘響 +%d・券 +%d%s" % [fdef.name, scaled_shards, int(fdef.ticket_reward), extra_txt], 14, Color("ffffff")))
 				var go := _button("挑戰地宮第 %d 層" % floor_num if unlocked else "通關前一層解鎖", 40.0)
 				go.disabled = not unlocked
 				go.pressed.connect(func(): dungeon_launch_requested.emit(floor_num))

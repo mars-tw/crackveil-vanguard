@@ -52,7 +52,7 @@ func _initialize() -> void:
 	_check(result.stage_id == "moon", "defeat summary receives selected stage identity")
 	_check(int(result.seal_state.step) == 2, "mission sees live relay counters after enrichment")
 	_check(int(result.squad_total) == gm.squad_manager.recruited_once.size(), "mission sees actual recruited roster")
-	_check(result.expedition_result.status == "recorded" and int(result.expedition_result.reward) == 4, "formal real-Arena settlement awards moon field mission")
+	_check(result.expedition_result.status == "recorded" and int(result.expedition_result.reward) == 200, "formal real-Arena settlement awards moon field mission")
 	_check(_row("moon_field").status == "completed", "field completion is persisted")
 	_check(int(result.echo_progress.shards) == meta.shards, "settlement wallet includes expedition award")
 	_test_result_screens(result)
@@ -72,7 +72,7 @@ func _initialize() -> void:
 	_check(result.expedition_result.status == "ineligible" and _row("moon_mastery").status == "active", "same-run endless continuation cannot claim campaign mastery")
 	gm.run_mode = "campaign"
 	result = gm._summary_with_echo(victory)
-	_check(result.campaign_clear and int(result.expedition_result.reward) == 6, "true campaign completion consumes enriched relay state")
+	_check(result.campaign_clear and int(result.expedition_result.reward) == 400 and int(result.expedition_result.get("bonus_cores", 0)) == 1, "true campaign completion consumes enriched relay state")
 	_check(_row("moon_mastery").status == "completed", "mastery completion reaches journal")
 	_test_pending_retry()
 	gm.selected_stage_id = "moon"
@@ -97,9 +97,9 @@ func _test_pending_retry() -> void:
 	_check(gm.pending_expedition_settlements.has("expedition-save-retry"), "failed progress remains retryable")
 	meta.debug_save_fault = ""
 	_check(gm.retry_expedition_settlements(), "retry persists pending progress")
-	_check(meta.shards == balance + 4 and _row("garden_field").status == "completed", "successful retry pays once")
+	_check(meta.shards == balance + 200 and _row("garden_field").status == "completed", "successful retry pays once")
 	_check(gm.pending_expedition_settlements.is_empty(), "successful retry clears pending record")
-	_check(gm.retry_expedition_settlements() and meta.shards == balance + 4, "repeated retry cannot duplicate reward")
+	_check(gm.retry_expedition_settlements() and meta.shards == balance + 200, "repeated retry cannot duplicate reward")
 
 func _test_board() -> void:
 	var before_connections: int = meta.progress_changed.get_connections().size()
@@ -138,9 +138,9 @@ func _test_result_screens(summary: Dictionary) -> void:
 	for path in ["GameOverScreen", "StageVictoryScreen"]:
 		var screen: Node = arena.get_node(path)
 		screen.show_summary(summary)
-		_check("額外殘響 +4" in str(screen.summary_label.text), path + " shows the saved extra reward")
+		_check("額外殘響 +200" in str(screen.summary_label.text), path + " shows the saved extra reward")
 		var records: Array = screen._records()
-		_check(str(records).contains("空庭重連") and str(records).contains("殘響 +4 已保存"), path + " records actual completed mission and credited reward")
+		_check(str(records).contains("空庭重連") and str(records).contains("殘響 +200 已保存"), path + " records actual completed mission and credited reward")
 		var failed := summary.duplicate(true)
 		failed.expedition_result = {"status":"save_failed","completed":[],"reward":0}
 		screen.show_summary(failed)

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const MAX_FLOOR := 3
+const MAX_TIER := 10
 
 const FLOORS: Array[Dictionary] = [
 	{
@@ -47,6 +48,35 @@ const BLESSINGS: Array[Dictionary] = [
 static func floor_def(floor_num: int) -> Dictionary:
 	var clamped := clampi(floor_num, 1, MAX_FLOOR)
 	return FLOORS[clamped - 1].duplicate(true)
+
+static func tier_def(tier: int) -> Dictionary:
+	var t := clampi(tier, 1, MAX_TIER)
+	if t == 1:
+		return {
+			"tier": 1,
+			"name": "深淵第 1 階",
+			"hp_mult": 1.0,
+			"damage_mult": 1.0,
+			"shard_mult": 1.0,
+			"core_bonus": 0,
+			"ticket_bonus": 0,
+		}
+	var step := t - 1
+	return {
+		"tier": t,
+		"name": "深淵第 %d 階" % t,
+		"hp_mult": 1.0 + 0.25 * float(step),
+		"damage_mult": 1.0 + 0.14 * float(step),
+		"shard_mult": 1.0 + 0.22 * float(step),
+		"core_bonus": step,
+		"ticket_bonus": int(floor(float(step) / 3.0)),
+	}
+
+static func all_tiers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for t in range(1, MAX_TIER + 1):
+		out.append(tier_def(t))
+	return out
 
 static func blessing_def(blessing_id: String) -> Dictionary:
 	for item in BLESSINGS:

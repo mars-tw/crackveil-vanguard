@@ -64,7 +64,8 @@ func _run() -> void:
 	gm.world_boss_id = "wb_astral_sovereign"
 	_check(float(gm.get_special_mode_enemy_hp_multiplier()) >= 4.0, "tier-3 world boss scales to 4.2x HP")
 	gm.special_mode = ""
-	_check(meta.get_damage_multiplier() <= 5.5 and meta.get_move_speed_multiplier() <= 1.65, "player multipliers respect endgame soft-caps")
+	_check(meta.get_damage_multiplier() <= 9.5 and meta.get_move_speed_multiplier() <= 1.65, "player multipliers respect endgame soft-caps")
+	_check(meta._apply_damage_soft_decay(7.0) > meta._apply_damage_soft_decay(5.5) and meta._apply_damage_soft_decay(100.0) <= 9.5, "soft-decay damage curve stays monotonic above raw 5.5 within 9.5x asymptote")
 	for rp in ["icon_dungeon.webp", "icon_boss.webp", "icon_gacha.webp", "icon_tower.webp", "icon_ad100x.webp"]:
 		var tex := load("res://assets/art/r58/" + rp) as Texture2D
 		_check(tex != null and tex.get_width() == 128, "raster icon loads: " + rp)
