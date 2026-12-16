@@ -18,6 +18,13 @@ var _started := 0
 var _op := ""
 var _http: HTTPRequest
 var sequence := 0
+const RETRY_MS := [450, 1200, 2400]
+const STALE_MS := 4800
+var retry_count := 0
+var retry_at := 0
+var _last_packet := 0
+var _recovering := false
+var _retry_started := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -32,6 +39,35 @@ func _ready() -> void:
 		if saved.length() == 64 and saved.is_valid_hex_number(false):
 			token = saved
 	set_process(false)
+
+func _wait_for_rejoin(now: int, message: String) -> void:
+	busy=false
+	connecting=false
+	if peer:
+		peer.close()
+	peer=null
+	set_process(false)
+	if not _recovering:
+		_retry_started=now
+	if not room_code.is_empty() and not token.is_empty() and retry_count<RETRY_MS.size() and (local_deadline==0 or now<local_deadline) and now-_retry_started<15000:
+		_recovering=true
+		retry_at=now+int(RETRY_MS[retry_count])
+		retry_count+=1
+		error=""
+		connecting=true
+		set_process(true)
+		changed.emit()
+		return
+	_recovering=false
+	retry_at=0
+	retry_count=0
+	_problem(message)
+
+func _transport_problem(message: String) -> void:
+	if _recovering and _op=="rooms/join":
+		_wait_for_rejoin(Time.get_ticks_msec(),message)
+	else:
+		_problem(message)
 
 func _problem(message: String) -> void:
 	busy = false
@@ -51,9 +87,10 @@ func api(path: String, data: Dictionary = {}, method: String = "POST") -> void:
 	_op = path if method != "DELETE" else "erase"
 	error = ""
 	busy = true
+	_http.timeout=4.0 if _recovering else 15.0
 	var code := _http.request(HOST+"/v1/"+path,headers,verb,JSON.stringify(data) if method == "POST" else "")
 	if code != OK:
-		_problem("目前無法連線，單人遊戲可照常使用。")
+		_transport_problem("目前無法連線，單人遊戲可照常使用。")
 	else:
 		changed.emit()
 
@@ -61,10 +98,16 @@ func _complete(result: int, status: int, _headers: PackedStringArray, bytes: Pac
 	busy = false
 	var payload: Variant = JSON.parse_string(bytes.get_string_from_utf8()) if bytes.size()>0 else null
 	if result != HTTPRequest.RESULT_SUCCESS or not payload is Dictionary:
-		_problem("連線逾時，請稍後再試。單機進度不受影響。")
+		_transport_problem("連線逾時，請稍後再試。單機進度不受影響。")
 		return
 	var obj: Dictionary = payload
 	if status < 200 or status >= 300:
+		if _recovering and status>=500:
+			_transport_problem("暫時連不上房間，請稍後重連。")
+			return
+		_recovering=false
+		retry_count=0
+		retry_at=0
 		if status == 401:
 			_forget()
 		var reasons := {"full":"房間已滿或已開戰。","no_room":"房間已關閉或找不到房號。","invite":"邀請碼須為 8 碼。","room":"房號須為 8 碼。","leader_only":"只有會長可換邀請碼。","in_guild":"你已加入公會。","no_guild":"邀請碼失效，或公會已滿。","slow_down":"操作太頻繁，請稍後重試。","auth":"連線代號已失效，請重新建立。"}
@@ -117,7 +160,16 @@ func unlink() -> void:
 
 
 func _connect_room(data: Dictionary) -> void:
+	var recovering:=_recovering
+	var attempts:=retry_count
+	var started:=_retry_started
+	var deadline:=local_deadline
 	detach()
+	if recovering:
+		_recovering=true
+		retry_count=attempts
+		_retry_started=started
+		local_deadline=deadline
 	room_code = str(data.code)
 	peer = WebSocketPeer.new()
 	peer.supported_protocols = PackedStringArray(["rift-v1","seat-"+str(data.ticket)])
@@ -127,11 +179,19 @@ func _connect_room(data: Dictionary) -> void:
 	connecting = true
 	if peer.connect_to_url(HOST.replace("https://","wss://")+"/play/"+room_code) != OK:
 		connecting = false
-		_problem("房間連線失敗，可用原房號重連。")
+		_wait_for_rejoin(Time.get_ticks_msec(),"房間連線失敗，可用原房號重連。")
 		return
 	set_process(true)
 
 func detach(leave := false) -> void:
+	if _recovering and busy:
+		_http.cancel_request()
+		busy=false
+	_recovering=false
+	retry_at=0
+	retry_count=0
+	local_deadline=0
+	_last_packet=0
 	if peer:
 		if peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
 			if leave and not match_state.get("active",false):
@@ -159,6 +219,14 @@ func start() -> void:
 		peer.send_text('{"op":"start"}')
 
 func _process(_delta: float) -> void:
+	var now:=Time.get_ticks_msec()
+	if retry_at>0:
+		if now>=retry_at and not busy:
+			retry_at=0
+			connecting=false
+			set_process(false)
+			api("rooms/join",{"code":room_code})
+		return
 	if not peer:
 		return
 	peer.poll()
@@ -167,6 +235,9 @@ func _process(_delta: float) -> void:
 			var obj: Variant = JSON.parse_string(peer.get_packet().get_string_from_utf8())
 			if not obj is Dictionary or str(obj.get("code",""))!=room_code:
 				continue
+			_last_packet=now
+			_recovering=false
+			retry_count=0
 			if connecting:
 				for actor in obj.get("actors",[]):
 					if actor[0]==profile.get("id",""):
@@ -177,13 +248,23 @@ func _process(_delta: float) -> void:
 			local_deadline = Time.get_ticks_msec()+maxi(0,int(obj.ends)-int(obj.time))
 			received.emit("room",match_state)
 			changed.emit()
-	elif peer.get_ready_state()==WebSocketPeer.STATE_CLOSED or (connecting and Time.get_ticks_msec()-_started>15000):
-		var done := not str(match_state.get("result","")).is_empty()
-		peer = null
+	if not peer:
+		return
+	var closed:=peer.get_ready_state()==WebSocketPeer.STATE_CLOSED
+	var stalled:=not connecting and bool(match_state.get("active",false)) and _last_packet>0 and now-_last_packet>STALE_MS
+	var no_first_frame:=connecting and now-_started>(4500 if _recovering else 11000)
+	if not str(match_state.get("result","")).is_empty():
+		# Do not rebuild the result controls when other players leave.
+		peer.close()
+		peer=null
 		set_process(false)
-		connecting = false
-		if not done:
-			_problem("連線中斷，房間仍在時可以重連。")
+	elif closed or stalled or no_first_frame:
+		var code:=peer.get_close_code() if closed else -1
+		if code in [1000,1008,4001]:
+			detach(true)
+			_problem("另一台裝置已接手這個房間。" if code==4001 else "房間已關閉，請回大廳。")
+		else:
+			_wait_for_rejoin(now,"連線中斷，可按重連返回原房間。")
 
 func _exit_tree() -> void:
 	detach()

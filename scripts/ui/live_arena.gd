@@ -24,6 +24,15 @@ var last_pointer:=Vector2.ZERO
 var hold_mouse:=false
 var missing_time:=0.0
 var since_input:=0.0
+var sent_direction:=Vector2.ZERO
+var lead:=Vector2.ZERO
+var assist_hint:=""
+var status:=""
+var meter_health:=1.0
+var skill_labels:=["衝刺","震波"]
+var paint_order:Array=[]
+var text_sizes:Dictionary={}
+var pending_stop:=false
 var dash_tap:=false
 var pulse_tap:=false
 var ground: Texture2D
@@ -47,6 +56,7 @@ func _ready() -> void:
 	_layout()
 
 func _layout() -> void:
+	text_sizes.clear()
 	var portrait:=size.y>size.x
 	reach=clampf(minf(size.x,size.y)*0.095,28.0,46.0)
 	var bottom:=reach*2.3
@@ -80,14 +90,39 @@ func take_frame(update: Dictionary) -> void:
 		v.target=pos
 		keep[id]=v
 	visuals=keep
+	paint_order=visuals.values()
+	paint_order.sort_custom(func(a,b):return a.target.y<b.target.y)
+	assist_hint=""
+	if not me.is_empty():
+		meter_health=clampf(float(me[3])/maxf(1.0,me[4]),0,1)
+		status="生命 %d　傷害 %d" % [me[3],me[11]]
+		if me[3]<=0 and me[13]>0:
+			status="復甦中 %d 秒" % ceili(float(me[13])/1000.0)
+		elif state.mode!="duel":
+			var nearest:=INF
+			for a in state.actors:
+				if int(a[5])<4 and a[13]>0 and a[0]!=self_id:
+					nearest=minf(nearest,Vector2(me[1],me[2]).distance_to(Vector2(a[1],a[2])))
+			if nearest<INF:
+				assist_hint="救援中" if nearest<=92 else "靠近隊友救援"
+		for i in 2:
+			var ms:=float(me[9+i])
+			skill_labels[i]=("%.1f" % (ceilf(ms/100.0)/10.0)) if ms>0 else ("衝刺" if i==0 else "震波")
 	_has_frame=true
 	queue_redraw()
 
-func stop_moving() -> void:
+# Lifting the movement finger must not cancel a pending tap from the other hand.
+func _release_stick() -> void:
 	stick_id=-1
 	hold_mouse=false
 	direction=Vector2.ZERO
 	anchor=Vector2(reach+14,size.y-reach-12)
+	pending_stop=true
+
+func stop_moving() -> void:
+	_release_stick()
+	sent_direction=Vector2.ZERO
+	lead=Vector2.ZERO
 	dash_tap=false
 	pulse_tap=false
 	since_input=1.0
@@ -118,14 +153,14 @@ func _drag(id: int,p: Vector2) -> void:
 	if diff.length()>span:
 		anchor=p-diff.normalized()*span
 	direction=Vector2.ZERO if diff.length()<4.0 else (diff/span).limit_length()
-	since_input=maxf(since_input,0.045)
+
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		if e.pressed and not e.canceled:
 			_press(e.index,e.position)
 		elif stick_id==e.index:
-			stop_moving()
+			_release_stick()
 	elif e is InputEventScreenDrag:
 		_drag(e.index,e.position)
 	elif e is InputEventMouseButton and e.device!=InputEvent.DEVICE_ID_EMULATION and e.button_index==MOUSE_BUTTON_LEFT:
@@ -133,7 +168,7 @@ func _gui_input(e: InputEvent) -> void:
 			_press(100,e.position)
 			hold_mouse=stick_id==100
 		elif stick_id==100:
-			stop_moving()
+			_release_stick()
 	elif e is InputEventMouseMotion and hold_mouse:
 		_drag(100,e.position)
 	else:
@@ -149,18 +184,30 @@ func _process(dt: float) -> void:
 		pulse_tap=true
 	if Input.is_key_pressed(KEY_SHIFT) and not me.is_empty() and me[9]<=0:
 		dash_tap=true
-	if since_input>=0.085 or ((pulse_tap or dash_tap) and since_input>=0.045):
-		var keys:=Vector2(int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-		service.motion(keys.limit_length() if keys!=Vector2.ZERO else direction,dash_tap,pulse_tap)
+	var keys:=Vector2(int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	var desired:=keys.limit_length() if keys!=Vector2.ZERO else direction
+	var urgent:=pending_stop or pulse_tap or dash_tap or desired.distance_squared_to(sent_direction)>0.03
+	var interval:=0.04 if urgent else (0.085 if desired!=Vector2.ZERO else 0.235)
+	if since_input>=interval:
+		service.motion(desired,dash_tap,pulse_tap)
+		sent_direction=desired
+		pending_stop=false
 		dash_tap=false
 		pulse_tap=false
 		since_input=0.0
-	for v in visuals.values():
-		v.pos=(v.pos as Vector2).lerp(v.target,1.0-exp(-dt*19.0))
+	var smooth:=1.0-exp(-dt*19.0)
+	for v in paint_order:
+		v.pos=(v.pos as Vector2).lerp(v.target,smooth)
 		v.age+=dt
 	if visuals.has(self_id):
-		camera=visuals[self_id].pos
+		# At most one 100 ms snapshot of visual lead. No hit or position is sent.
+		var local_target:=desired*14.8 if missing_time<0.22 and me[3]>0 else Vector2.ZERO
+		lead=lead.lerp(local_target,1.0-exp(-dt*25.0))
+		camera=_hero_pos(visuals[self_id].pos)
 	queue_redraw()
+
+func _hero_pos(pos: Vector2) -> Vector2:
+	return (pos+lead).clamp(Vector2(21,32),Vector2(699,460))
 
 func _xy(world: Vector2) -> Vector2:
 	var bounds:=arena_rect.size/(2*zoom)
@@ -168,7 +215,11 @@ func _xy(world: Vector2) -> Vector2:
 	return arena_rect.get_center()+(world-center)*zoom
 
 func _text(p: Vector2, value: String, px: int, color: Color, width: float) -> void:
-	var measured:=HUD_FONT.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	if not text_sizes.has(value):
+		if text_sizes.size()>=64:
+			text_sizes.clear()
+		text_sizes[value]=HUD_FONT.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	var measured:=float(text_sizes[value])
 	if measured>width:
 		px=maxi(11,floori(px*width/measured))
 	draw_string_outline(HUD_FONT,p,value,HORIZONTAL_ALIGNMENT_CENTER,width,px,3,NIGHT)
@@ -177,7 +228,10 @@ func _text(p: Vector2, value: String, px: int, color: Color, width: float) -> vo
 func _skill(p: Vector2, label: String, ms: float,color: Color) -> void:
 	draw_circle(p,reach,NIGHT)
 	draw_arc(p,reach-2,0,TAU,36,color if ms<=0 else Color("68728b"),3,true)
-	_text(p+Vector2(-reach,6),label if ms<=0 else "%.1f" % (ms/1000.0),16,color,reach*2)
+	if ms>0:
+		var left:=clampf(ms/(2600.0 if p==dash_area else 5000.0),0.0,1.0)
+		draw_arc(p,reach-2,-PI/2,TAU*(1.0-left)-PI/2,28,color,3,true)
+	_text(p+Vector2(-reach,6),label,16,color,reach*2)
 
 func _paint_actor(v: Dictionary) -> void:
 	var a: Array=v.a
@@ -185,16 +239,20 @@ func _paint_actor(v: Dictionary) -> void:
 	var self_hero:bool=a[0]==self_id
 	var enemy:bool=kind>=10 or (not self_hero and state.mode=="duel")
 	var color:=GOLD if self_hero else RED if enemy else TEAL
-	var p:=_xy(v.pos)
+	var p:=_xy(_hero_pos(v.pos) if self_hero else v.pos)
 	var radius:float=(33 if kind==16 else 16)*zoom
 	var padding:=18.0
-	if not arena_rect.grow(-padding).has_point(p) and not self_hero and a[3]>0:
+	if not arena_rect.grow(-padding).has_point(p) and not self_hero and (a[3]>0 or (kind<4 and a[13]>0)):
 		var marker:=Vector2(clampf(p.x,10,size.x-10),clampf(p.y,12,arena_rect.end.y-10))
 		var vector:=(p-marker).normalized()
 		draw_circle(marker,5,color)
 		draw_line(marker,marker+vector*8,color,3.0)
 	if p.y>arena_rect.end.y+50 or p.x< -60 or p.x>size.x+60:
 		return
+	if kind<4 and a[13]>0:
+		draw_circle(p,92*zoom,Color("5ff9ca24"))
+		draw_arc(p,92*zoom,0,TAU,48,TEAL,2,true)
+		_text(Vector2(clampf(p.x-40,0,size.x-80),minf(arena_rect.end.y-4,p.y+33)),"復甦 %d 秒" % ceili(float(a[13])/1000),14,TEAL,80)
 	draw_circle(p,radius,Color("00000070"))
 	if self_hero or kind<4:
 		draw_arc(p,radius+2,0,TAU,28,color,2.5,true)
@@ -232,9 +290,7 @@ func _draw() -> void:
 		draw_circle(center,z[2]*zoom,Color("ff413e5c"))
 		draw_arc(center,z[2]*zoom,0,TAU,32,RED,3,true)
 		draw_arc(center,z[2]*zoom*(1.0-float(z[3])/1150),0,TAU,32,GOLD,2,true)
-	var order:=visuals.values()
-	order.sort_custom(func(a,b):return a.pos.y<b.pos.y)
-	for actor in order:
+	for actor in paint_order:
 		_paint_actor(actor)
 	for ball in state.shots:
 		var pos:=_xy(Vector2(ball[0],ball[1]))
@@ -247,27 +303,23 @@ func _draw() -> void:
 	draw_circle(stick,reach,Color("132b42d7"))
 	draw_arc(stick,reach-2,0,TAU,40,Color("8dd1ee"),2.0,true)
 	draw_circle(stick+direction*reach*0.66,reach*0.42,TEAL)
-	_skill(pulse_area,"震波",me[10],GOLD)
-	_skill(dash_area,"衝刺",me[9],TEAL)
-	var status:="生命 %d　傷害 %d" % [me[3],me[11]]
-	if me[3]<=0 and me[13]>0:
-		status="復甦中 %d 秒" % ceili(float(me[13])/1000.0)
-	if missing_time>2.0:
-		status="等待重新連線"
+	_skill(pulse_area,skill_labels[1],me[10],GOLD)
+	_skill(dash_area,skill_labels[0],me[9],TEAL)
+	var readout:="等待重新連線" if missing_time>2.0 else status
 	if board.position.y>=42.0:
 		var meter:=Rect2(8,8,size.x-16,6)
 		draw_rect(meter,Color("25384e"))
-		meter.size.x*=clampf(float(me[3])/maxf(1,me[4]),0.0,1.0)
+		meter.size.x*=meter_health
 		draw_rect(meter,TEAL if me[3]>me[4]*0.3 else RED)
-		_text(Vector2(0,33),status,16,Color("fff5df"),size.x)
+		_text(Vector2(0,33),readout,16,Color("fff5df"),size.x)
 		var gap:=dash_area.x-reach*3-22
 		if gap>=105:
-			_text(Vector2(reach*2+15,size.y-reach-6),"左手移動",15,Color.WHITE,gap)
-			_text(Vector2(reach*2+15,size.y-reach+15),"靠近自動攻擊",14,TEAL,gap)
+			_text(Vector2(reach*2+15,size.y-reach-6),"左手移動" if assist_hint.is_empty() else "隊友倒下",15,Color.WHITE,gap)
+			_text(Vector2(reach*2+15,size.y-reach+15),"靠近自動攻擊" if assist_hint.is_empty() else assist_hint,14,TEAL,gap)
 		return
 	var space:=dash_area.x-reach*3-22
 	if space>114:
-		_text(Vector2(reach*2+18,size.y-reach-6),status,14,Color("fff5df"),space)
-		_text(Vector2(reach*2+18,size.y-reach+14),"移動時自動攻擊",13,TEAL,space)
+		_text(Vector2(reach*2+18,size.y-reach-6),readout,14,Color("fff5df"),space)
+		_text(Vector2(reach*2+18,size.y-reach+14),"移動時自動攻擊" if assist_hint.is_empty() else assist_hint,13,TEAL,space)
 	else:
-		_text(Vector2(0,19),status,14,Color.WHITE,size.x)
+		_text(Vector2(0,19),readout,14,Color.WHITE,size.x)

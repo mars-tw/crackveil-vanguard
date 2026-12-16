@@ -33,8 +33,6 @@ var root: Control
 # 連按會直接跳過結算和復活。R93.2：0.8 秒擋不住連按，改成 1.2 秒，
 # 結算出現時還按著的那根手指放開前也不算（見 tap_guard.gd）。
 const TAP_GUARD_SECONDS := 1.2
-# R93.2：直向戰敗頁尾右邊那顆的寬度比重（另外兩顆是 1）。
-const FOOTER_SAFE_WEIGHT := 1.3
 # R93.2：面板角飾 48px＋4px 空隙；最下面一排從這裡開始。
 const CORNER_CLEAR := 52.0
 const TAP_GUARD := preload("res://scripts/ui/tap_guard.gd")
@@ -291,12 +289,12 @@ func show_summary(summary: Dictionary) -> void:
 			var v2x_rem: int = MetaProgress.remaining_ad_quota("victory_2x") if MetaProgress.has_method("remaining_ad_quota") else MetaProgress.remaining_ad_rewards_today()
 			ad_promo_button.visible = v2x_rem > 0
 			ad_promo_button.disabled = false
-			ad_promo_button.text = "★ 獎勵雙倍＋契約券+1！"
+			ad_promo_button.text = "看廣告領加倍獎勵"
 		else:
 			var rev_rem: int = MetaProgress.remaining_ad_quota("revive") if MetaProgress.has_method("remaining_ad_quota") else MetaProgress.remaining_ad_rewards_today()
 			ad_promo_button.visible = (not endless_end) and (not GameManager.run_revive_used) and rev_rem > 0
 			ad_promo_button.disabled = false
-			ad_promo_button.text = "★ 滿血原地復活（無敵3秒）"
+			ad_promo_button.text = "看廣告滿血復活"
 	root.show()
 	_apply_responsive_layout()
 	tap_guard.arm(TAP_GUARD_SECONDS)
@@ -1034,8 +1032,8 @@ func _apply_responsive_layout() -> void:
 	column_gold_floor=CARD_MIN_FONT if portrait else 0
 	var w:=size.x-inset*2
 	var scale:=PlayerSettings.get_ui_scale_multiplier()
-	# R93：廣告鈕（2 倍殘響／原地復活）。直向放在面板最底下獨立一列（頁尾、翻頁、卡片往上讓出 AD_ROW_H）；
-	# 橫向左欄與卡片都已經很擠，改成頁尾的第四顆按鈕，其他區塊不動。
+	# R93：廣告鈕（2 倍殘響／原地復活）。直向放在固定操作列上方（頁尾、翻頁、卡片往上讓出 AD_ROW_H）；
+	# 橫向左欄與卡片都已經很擠，放在返回與次要操作之間，其他區塊不動。
 	var ad_shown:=ad_promo_button!=null and ad_promo_button.visible
 	var ad_row:=AD_ROW_H if ad_shown and portrait else 0.0
 	title_label.add_theme_font_size_override("font_size",roundi(23*scale))
@@ -1107,19 +1105,48 @@ func _apply_responsive_layout() -> void:
 	# Fitted before placing, so a smaller word never leaves a wider button.
 	for number in range(3):_fit_button(tabs[number],(right_w-8)/3)
 	for id in ["previous","next"]:_fit_button(controls[id],right_w*0.34)
-	# R93.2：戰敗時「免費整備／再來一局」改放頁尾中間，右邊換成不會離開結算的「複製種子」。
-	# 原本最右那顆剛好疊在戰鬥中的衝刺、旋斬鍵上，連按技能鍵會直接按到它。
-	var footer: Array=[copy_seed_button,main_menu_button,controls.primary] if victory else [main_menu_button,controls.primary,copy_seed_button]
-	if ad_shown and not portrait:footer.push_front(ad_promo_button)
-	# R93.2：直向戰敗時右邊那顆（複製種子）加寬，中間的「免費整備」才不會貼到戰鬥中衝刺鍵的左緣。
-	var footer_weights: Array=[1.0,1.0,1.0]
-	if portrait and not victory:footer_weights=[1.0,1.0,FOOTER_SAFE_WEIGHT]
-	elif footer.size()==4:footer_weights=[1.0,1.0,1.0,1.0]
+	# Keep the exit on the left and the next playable action at the right.
+	# TapGuard still covers held fingers and repeated combat input.
+	var is_story:=str(displayed_summary.get("next_story_chapter_id",""))!=""
+	var normal_stage:=str(displayed_summary.get("special_mode",""))=="" and GameManager.special_mode==""
+	var advance:=victory and (is_story or (normal_stage and str(displayed_summary.get("next_stage_id",""))!=""))
+	var forward:Button=copy_seed_button if advance else controls.primary
+	var alternative:Button=controls.primary if advance else copy_seed_button
+	main_menu_button.text="回主選單"
+	if victory:
+		copy_seed_button.text="下一章劇情" if is_story else ("回冒險地圖" if not normal_stage else ("下一關" if advance else "冒險地圖"))
+	else:
+		copy_seed_button.text="回世界地圖" if endless_end else "戰力整備"
+		controls.primary.text="重試保存" if not GameManager.pending_starting_settlements.is_empty() else "再來一局"
+	var footer:Array=[main_menu_button,alternative,forward]
+	var footer_weights:Array=[1.0,1.14,1.24]
+	if ad_shown and not portrait:
+		footer.insert(1,ad_promo_button)
+		footer_weights=[1.0,1.4,1.1,1.25]
+	for btn in [forward,alternative]:
+		for state in ["normal","hover","focus","pressed"]:
+			var style:=btn.get_theme_stylebox(state) as StyleBoxFlat
+			if style:
+				style.bg_color=(Color("ffcf71") if state!="pressed" else Color("e7ad56")) if btn==forward else Color("1a3144")
+				style.border_color=Color("ffe6ae") if btn==forward else Color("77cdda")
+			btn.add_theme_color_override("font_"+state+"_color",Color("102136") if btn==forward else Color("edf5ff"))
+		btn.add_theme_color_override("font_color",Color("102136") if btn==forward else Color("edf5ff"))
 	# R93.2：最下面那一排讓開面板四角 48px 的角飾；原本按鈕壓在框角上。
 	var bottom_left:=maxf(inset,CORNER_CLEAR)
 	var bottom_w:=size.x-bottom_left*2.0
-	var footer_is_bottom:=ad_row<=0.0
-	var footer_slots:=_footer_slots(bottom_left if footer_is_bottom else inset,bottom_w if footer_is_bottom else w,footer_weights)
+	# Keep the forward action to the right of the other buttons, but clear of
+	# the old slash hot zone. Do not shrink the smallest phone below 44 pt.
+	if MobileTuning.use_mobile_ui(view):
+		var protected_edge:=safe_origin.x+safe_size.x-panel.position.x-88.0
+		bottom_w=minf(bottom_w,maxf(170.0,protected_edge-bottom_left))
+	if portrait and bottom_w<216:
+		main_menu_button.text="大廳"
+		if not victory:
+			copy_seed_button.text="地圖" if endless_end else "整備"
+			controls.primary.text="重試保存" if not GameManager.pending_starting_settlements.is_empty() else "重試"
+		elif copy_seed_button.text=="回冒險地圖":
+			copy_seed_button.text="地圖"
+	var footer_slots:=_footer_slots(bottom_left,bottom_w,footer_weights)
 	for number in range(footer.size()):_fit_button(footer[number],footer_slots[number].y)
 	for number in range(3):_place(tabs[number],right_x+number*(right_w+4)/3,tab_y,(right_w-8)/3,44)
 	var pager_y:=size.y-108-ad_row
@@ -1169,10 +1196,10 @@ func _apply_responsive_layout() -> void:
 	page_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	_place(controls.next,right_x+right_w*0.66,pager_y,right_w*0.34,44)
 	var footer_y:=size.y-(58.0 if portrait else 56.0)
-	for number in range(footer.size()):_place(footer[number],footer_slots[number].x,footer_y-ad_row,footer_slots[number].y,44)
+	for number in range(footer.size()):_place(footer[number],footer_slots[number].x,footer_y,footer_slots[number].y,44)
 	if ad_row>0.0:
-		_fit_button(ad_promo_button,bottom_w)
-		_place(ad_promo_button,bottom_left,footer_y,bottom_w,44)
+		_fit_button(ad_promo_button,w)
+		_place(ad_promo_button,inset,footer_y-ad_row,w,44)
 	# Card font sizes are fitted per-card above so names never wrap.
 	# R51: lines that moved to (or back from) 紀錄 change its cards and pages.
 	if root.visible and not _relaying and moved_before!=[gain_moved,key_moved,progress_in_records,detail_card_room]:

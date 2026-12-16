@@ -1,5 +1,5 @@
 extends CanvasLayer
-## R98. A session is created only on explicit entry, never by a solo run.
+## R100. A session is created only on explicit entry, never by a solo run.
 const Session := preload("res://scripts/services/online_session.gd")
 const Mobile := preload("res://scripts/services/mobile_tuning.gd")
 const MODES := {"duo":"雙人遠征","duel":"真人對戰","raid":"世界王團戰","guild":"公會戰績"}
@@ -175,6 +175,10 @@ func _receive(kind: String, _data: Dictionary) -> void:
 		_open("rank")
 
 func _back() -> void:
+	if service.retry_count>0 and page=="room":
+		service.detach()
+		_open("home")
+		return
 	if service.busy or CloudSync.busy:
 		return
 	if page=="entry" or page=="home":
@@ -210,13 +214,18 @@ func _paint() -> void:
 		for child in parent.get_children():
 			parent.remove_child(child)
 			child.queue_free()
-	back.disabled=service.busy or CloudSync.busy
+	back.disabled=(service.busy and service.retry_count==0) or CloudSync.busy
 	back.text="回首頁" if page in ["home","entry"] else "返回"
 	title.text = {"entry":"裂隙連線","home":"連線大廳","guild":"公會","rank":"本週排行榜","profile":"存檔與戰績","erase":"刪除線上資料","join":"加入房間","create":"建立房間","room":"連線戰鬥"}.get(page,"連線大廳")
 	if service.error!="":
 		_label(col,service.error,15,Color("ffa88e"))
 	if service.busy or service.connecting or (CloudSync.busy and page in ["profile","pair"]):
-		_label(col,"連線中…",18,MUTED)
+		if service.retry_count>0:
+			back.text="取消"
+			_label(col,"正在重連原房間　%d / 3" % service.retry_count,18,TEAL)
+			_label(col,"連上後會回到同一場戰鬥。",15,MUTED)
+		else:
+			_label(col,"連線中…",18,MUTED)
 		return
 	if message!="":
 		_label(col,message,15,GOLD)
@@ -239,10 +248,11 @@ func _paint() -> void:
 		"home":
 			_home()
 		"create":
+			var tips:={"duo":"合作守三波。隊友倒下時，靠近綠圈加快復活。","duel":"閃開對手攻擊，近身放震波。時間到比生命。","raid":"分開站位，避開紅圈。全服累計各隊傷害。"}
 			for mode in ["duo","duel","raid"]:
 				var kind := str(mode)
 				_button(col,MODES[kind]+("　2–4 人" if kind=="raid" else "　2 人"),func(): service.api("rooms/create",{"mode":kind}),kind=="duo")
-			_label(col,"兩人一起移動擊退三波怪物，或即時對戰。世界王結算會累計全服傷害。",16,MUTED)
+				_label(col,tips[kind],15,MUTED)
 		"join":
 			_code("rooms/join")
 		"room":
@@ -278,7 +288,11 @@ func _home() -> void:
 	_button(choices,"公會",_open.bind("guild"))
 	_button(choices,"排行榜",_rank.bind("duo"))
 	_button(col,"存檔與戰績　·　"+str(p.id),_open_profile)
-	_label(col,"用房號邀請朋友。所有人使用同一套操作，單機卡片、升級和廣告不影響連線戰力。",15,MUTED)
+	if CloudSync.conflict:
+		_label(col,"有兩份不同的進度，請到「存檔與戰績」選擇。",15,GOLD)
+	elif CloudSync.info.get("auto",false):
+		_label(col,"自動同步已開啟　上次同步版號 %d" % int(CloudSync.info.get("rev",0)),15,TEAL)
+	_label(col,"建立房間後，把 8 碼房號傳給朋友。單機卡片、升級和廣告不影響連線戰力。",15,MUTED)
 
 func _code(path: String) -> void:
 	_label(col,"輸入公會邀請碼" if path.begins_with("guild") else "請房主提供 8 碼房號",18)
@@ -356,7 +370,9 @@ func _profile() -> void:
 	if rev>=0:
 		_label(col,"本機同步版 %d　雲端版 %d" % [int(CloudSync.info.get("rev",0)),rev],15)
 		if CloudSync.remote_time>0:
-			_label(col,"上次備份　"+Time.get_datetime_string_from_unix_time(int(CloudSync.remote_time/1000.0),true)+" UTC",14,MUTED)
+			var offset:=int(Time.get_time_zone_from_system().bias)*60
+			var stamp:=Time.get_datetime_string_from_unix_time(int(CloudSync.remote_time/1000.0)+offset,true)
+			_label(col,"上次備份　"+stamp.left(16)+"（本機時間）",14,MUTED)
 		var buttons:=_grid(col,2)
 		_button(buttons,"上傳本機",_confirm_save.bind("upload"),rev==0)
 		if rev>0:
@@ -434,7 +450,9 @@ func _open_profile() -> void:
 func _room() -> void:
 	var r := service.match_state
 	if service.peer == null and str(r.get("result",""))=="":
-		_button(col,"重連 "+service.room_code,func():service.api("rooms/join",{"code":service.room_code}),true)
+		if not service.room_code.is_empty():
+			_button(col,"重連 "+service.room_code,func():service.api("rooms/join",{"code":service.room_code}),true)
+		_button(footer,"返回大廳",_back)
 		return
 	if r.is_empty():
 		return
@@ -442,7 +460,8 @@ func _room() -> void:
 	var seats: Array = r.players
 	if not r.active:
 		_banner(str(r.mode))
-		_button(col,"複製房號　"+service.room_code,_copy.bind(service.room_code))
+		var room_number:=_button(col,"複製房號　"+service.room_code,_copy.bind(service.room_code))
+		room_number.add_theme_font_size_override("font_size",19 if narrow else 22)
 		var all_here := seats.size()>=2
 		for i in seats.size():
 			var a: Dictionary=seats[i]
@@ -454,7 +473,10 @@ func _room() -> void:
 			go.disabled=not all_here
 		else:
 			_label(col,"等待房主開始。",15,MUTED)
-		_label(col,"左手拖動移動，靠近敵人自動攻擊。右手點衝刺閃開紅圈，震波會打中身旁的敵人。至少兩位玩家實際操作 4 秒才計分。",15)
+		_label(col,"左手拖動，靠近敵人自動攻擊。右手用衝刺閃避，貼近再放震波。",15)
+		if r.mode!="duel":
+			_label(col,"隊友倒下後 5 秒復活。守在綠圈內可縮短至 2.5 秒。",15,TEAL)
+		_label(col,"至少兩人各操作 4 秒才計分。",15,MUTED)
 		return
 	if str(r.result)=="":
 		_draw_match()
@@ -470,7 +492,9 @@ func _room() -> void:
 		label="平手" if r.result=="tie" else ("勝利" if r.result=="p"+str(me+1) else "落敗")
 	elif raid:
 		label="世界王討伐成功" if r.result=="win" else "傷害已結算"
-	_label(col,label,23,GOLD)
+	_label(col,label,24,GOLD)
+	var elapsed:=int(float(r.get("t",0))/1000.0)
+	_label(col,("%d 分 %02d 秒" % [int(elapsed/60.0),elapsed%60])+("　・　第 %d 波" % int(r.wave) if r.mode=="duo" else ""),16,MUTED)
 	for actor in r.actors:
 		if int(actor[5])<4:
 			_label(col,("你" if actor[0]==service.profile.id else str(actor[0]))+"　傷害 %d" % int(actor[11]),16)
@@ -478,12 +502,27 @@ func _room() -> void:
 		_label(col,"有效操作不足，這場不列入週榜。",16)
 	for row in r.awards:
 		_label(col,str(row.id)+"　+%d %s" % [int(row.points),"傷害" if raid else "分"],16,GOLD if row.id==service.profile.id else INK)
+	if r.result=="lost":
+		_label(col,"下一場試試分開走。隊友倒下時，守在綠圈內幫他復活。",15,TEAL)
+	elif duel and label=="落敗":
+		_label(col,"看見對手靠近時，橫向衝刺閃開，再回身放震波。",15,TEAL)
 	# The footer appears where the skills were. Ignore the last combat tap.
-	var lobby_button:=_button(footer,"返回大廳",_back,true)
+	var lobby_button:=_button(footer,"返回大廳",_back)
+	var play_again:=_button(footer,"再開新房",_new_room.bind(str(r.mode)),true)
 	lobby_button.disabled=true
+	play_again.disabled=true
 	get_tree().create_timer(0.85).timeout.connect(func():
 		if is_instance_valid(lobby_button):
-			lobby_button.disabled=false)
+			lobby_button.disabled=false
+		if is_instance_valid(play_again):
+			play_again.disabled=false)
+
+func _new_room(mode:String) -> void:
+	if service.busy or not mode in ["duo","duel","raid"]:
+		return
+	service.detach(true)
+	_open("create")
+	service.api("rooms/create",{"mode":mode})
 
 func _draw_match() -> void:
 	if not is_instance_valid(field):

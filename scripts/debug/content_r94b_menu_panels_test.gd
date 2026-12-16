@@ -107,7 +107,15 @@ func _check_device(name: String, size: Vector2i, tablet: bool) -> void:
 		more.pressed.emit()
 		await _frames(8)
 		_check_menu_buttons(menu, name, screen, portrait, tablet)
-		_check(menu.get("quick_hub_grid").visible and menu.get("realm_button").visible, name+" can reach maps and village")
+		if menu.mobile_home.visible:
+			_check(menu.active_panel_id=="more" and menu.side_panel.visible, name+" opens secondary actions")
+			_check(menu.side_content.find_child("QuickAdBtn",true,false)!=null, name+" optional supplies in More")
+			menu.side_close_button.pressed.emit()
+			await _frames(4)
+			var dock=menu.mobile_home.buttons
+			_check(dock.map.is_visible_in_tree() and dock.village.is_visible_in_tree() and dock.online.is_visible_in_tree(),name+" maps, village and online stay reachable")
+		else:
+			_check(menu.get("quick_hub_grid").visible and menu.get("realm_button").visible, name+" can reach maps and village")
 	for panel in PANELS:
 		await _check_panel(menu, name, panel, tablet)
 	await _check_scroll_resets(menu, name)
@@ -149,7 +157,7 @@ func _check_menu_buttons(menu: Node, name: String, screen: Rect2, portrait: bool
 		for button in buttons:
 			_check(not button.get_global_rect().intersects(face_rect), "%s: %s does not cover the %s's face %s / %s" % [name, button.text, face[0], str(button.get_global_rect()), str(face_rect)])
 	if tablet:
-		var start := menu.get("start_button") as Button
+		var start := (menu.mobile_home.buttons.start if menu.mobile_home.visible else menu.get("start_button")) as Button
 		_check(start.get_global_rect().size.y >= 72.0 - 0.5, "%s: tablet start button is at least 72 px tall (%.0f)" % [name, start.get_global_rect().size.y])
 		_check(start.get_theme_font_size("font_size") >= 28, "%s: tablet start button font is at least 28 px (%d)" % [name, start.get_theme_font_size("font_size")])
 		var quick := menu.find_child("QuickGachaBtn", true, false) as Button

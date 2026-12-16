@@ -16,7 +16,9 @@ var pair_until := 0
 var revision := -1
 var remote_time := 0
 var conflict := false
-var waiting := 7.0
+var waiting := 2.0
+var _away_from_menu := false
+var _app_paused := false
 var _tx: HTTPRequest
 var _op := ""
 var _secret := ""
@@ -34,6 +36,20 @@ func _ready() -> void:
 	add_child(_tx)
 	_tx.request_completed.connect(_response)
 	_reload()
+	MetaProgress.progress_changed.connect(_changed_locally)
+	PlayerSettings.settings_changed.connect(_changed_locally)
+	AudioManager.settings_changed.connect(_changed_locally)
+
+func _changed_locally() -> void:
+	if info.get("auto",false) and not conflict:
+		waiting=minf(waiting,3.0)
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_PAUSED:
+		_app_paused=true
+	elif what==NOTIFICATION_APPLICATION_RESUMED:
+		_app_paused=false
+		waiting=minf(waiting,1.0)
 
 func _reload() -> void:
 	_identity = FileAccess.get_file_as_string(KEY).strip_edges() if FileAccess.file_exists(KEY) else ""
@@ -62,12 +78,16 @@ func _process(delta: float) -> void:
 	if not pair_code.is_empty() and pair_until<=Time.get_ticks_msec():
 		pair_code=""
 		changed.emit()
-	if busy or info.get("auto",false)!=true or conflict or GameManager.game_running:
+	if info.get("auto",false)!=true or conflict or _app_paused:
 		return
-	if get_tree().current_scene==null or get_tree().current_scene.scene_file_path!="res://scenes/ui/MainMenu.tscn":
+	if GameManager.game_running or get_tree().current_scene==null or get_tree().current_scene.scene_file_path!="res://scenes/ui/MainMenu.tscn" or get_tree().root.has_node("OnlineLobby"):
+		_away_from_menu=true
 		return
-	if get_tree().root.has_node("OnlineLobby"):
+	if busy:
 		return
+	if _away_from_menu:
+		_away_from_menu=false
+		waiting=minf(waiting,1.5)
 	waiting-=delta
 	if waiting<=0:
 		waiting=40.0
@@ -151,6 +171,8 @@ func set_auto(on: bool) -> void:
 	if info.is_empty() or busy:
 		return
 	info.auto=on
+	if on:
+		waiting=1.5
 	if not _remember():
 		info.auto=not on
 		_show("裝置無法保存設定。")

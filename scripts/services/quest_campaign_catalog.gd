@@ -21,7 +21,7 @@ const TUTORIAL_QUESTS: Array[Dictionary] = [
 		"shards": 600,
 		"tickets": 0,
 		"cores": 2,
-		"desc": "到主選單上方的「新手登入禮」領第 1 天的禮物。",
+		"desc": "在大廳的「登入禮」領取第一天的禮物。",
 	},
 	{
 		"id": "tut_first_10pull",
@@ -33,7 +33,7 @@ const TUTORIAL_QUESTS: Array[Dictionary] = [
 		"shards": 800,
 		"tickets": 0,
 		"cores": 5,
-		"desc": "前往「祈願套裝」分頁完成 10 次抽卡（每 5 抽必 SR+、15 抽必 SSR）。",
+		"desc": "點「召喚」累積抽卡 10 次。契約券和殘響的保底分開計算，抽卡前可以查看剩餘次數。",
 	},
 	{
 		"id": "tut_reforge_relic",
@@ -66,7 +66,7 @@ const TUTORIAL_QUESTS: Array[Dictionary] = [
 		"shards": 1000,
 		"tickets": 20,
 		"cores": 10,
-		"desc": "前往「世界王」分頁挑戰任一世界王，完成新手畢業試煉！",
+		"desc": "在「更多」選「單人世界王」，完成一次討伐。連線團戰另計。",
 	},
 ]
 

@@ -14,6 +14,9 @@ var key_art: TextureRect
 var rift_accent: TextureRect
 var logo_glow_label: Label
 var logo_label: Label
+const MOBILE_HOME := preload("res://scripts/ui/mobile_home.gd")
+var mobile_home:MOBILE_HOME
+var _task_note:=""
 var menu_box: VBoxContainer
 var start_button: Button
 var world_button: Button
@@ -166,7 +169,7 @@ func _on_viewport_size_changed() -> void:
 
 
 func _process(delta: float) -> void:
-	if expanded_modes:
+	if expanded_modes and not mobile_home.visible:
 		_tick_feature_strip(delta)
 		if quick_hub_grid != null and is_instance_valid(quick_hub_grid):
 			var p := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.005)
@@ -388,6 +391,10 @@ func _build_ui() -> void:
 	logo_label.add_theme_constant_override("outline_size", 2)
 	root.add_child(logo_label)
 
+	mobile_home=MOBILE_HOME.new()
+	mobile_home.visible=false
+	mobile_home.action.connect(_home_action)
+	root.add_child(mobile_home)
 	menu_box = VBoxContainer.new()
 	menu_box.name = "MenuBox"
 	menu_box.add_theme_constant_override("separation", 10)
@@ -755,6 +762,140 @@ func _fit_menu_texts() -> void:
 				_fit_menu_button_texts(menu_box.size.x)
 
 
+# Keep the thumb positions stable across a new run, resume and returning from a panel.
+func _home_action(key:String) -> void:
+	if _has_blocking_top_overlay():
+		return
+	if side_panel.visible:
+		_close_side_panel()
+	match key:
+		"start":_on_start_pressed()
+		"resume":
+			if MetaProgress.has_saved_run():
+				if not GameManager.resume_saved_run():
+					_apply_responsive_layout()
+			else:
+				_apply_responsive_layout()
+		"prepare":_open_build_preparation()
+		"online":_open_online()
+		"profile","achievements":
+			journal_section="achievements"
+			_show_panel("achievements")
+		"journal":
+			journal_section="expeditions"
+			_show_panel("achievements")
+		"village":_open_sidescroll_village()
+		"map":_open_realm_shortcut("portal","maps")
+		"talent":_open_realm_shortcut("village","totem")
+		"echo":_show_panel("meta")
+		"gacha","growth","tower","boss","dungeon","ads":_open_realm_shortcut(key)
+		"tasks","more","beacons","login","gold","settings","guide","tactical":
+			if key=="tasks":
+				_task_note=""
+			_show_panel(key)
+
+func _home_panel_button(parent:Control,caption:String,key:String,major:=false) -> Button:
+	var b:=Button.new()
+	b.custom_minimum_size=Vector2(0,54)
+	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	b.text=caption
+	b.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES,true)
+	b.add_theme_font_size_override("font_size",16)
+	for state in ["normal","pressed","hover","focus","disabled"]:
+		var bg:=Color("ffcf71") if major else Color("1b3653")
+		if state=="pressed":
+			bg=bg.darkened(0.22)
+		b.add_theme_stylebox_override(state,mobile_home._skin(bg,Color("6386a4")))
+		b.add_theme_color_override("font_"+state+"_color",Color("102136") if major else Color("eff6ff"))
+	b.add_theme_color_override("font_color",Color("102136") if major else Color("eff6ff"))
+	if not key.is_empty():
+		b.pressed.connect(_home_action.bind(key))
+	parent.add_child(b)
+	return b
+
+func _home_line(text:String,highlight:=false) -> Label:
+	var label:=Label.new()
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.text=text
+	label.add_theme_font_size_override("font_size",17 if highlight else 14)
+	label.add_theme_color_override("font_color",Color("ffe1a2") if highlight else Color("b3cce0"))
+	label.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES,true)
+	side_content.add_child(label)
+	return label
+
+func _home_grid() -> GridContainer:
+	var grid:=GridContainer.new()
+	grid.columns=2
+	grid.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES,true)
+	grid.add_theme_constant_override("v_separation",8)
+	grid.add_theme_constant_override("h_separation",8)
+	side_content.add_child(grid)
+	return grid
+
+func _more_panel() -> void:
+	_home_line("角色養成",true)
+	var g:=_home_grid()
+	for item in [["金幣強化","gold"],["殘響升級","echo"],["天賦與圖騰","talent"],["聖物與突破","growth"]]:
+		var b:=_home_panel_button(g,item[0],item[1])
+		if item[1]=="talent":
+			b.name="QuickTalentBtn"
+	_home_line("挑戰與收藏",true)
+	g=_home_grid()
+	for item in [["遠征任務","journal"],["成就收藏","achievements"],["地宮","dungeon"],["高塔","tower"],["單人世界王","boss"],["戰術收藏","tactical"]]:
+		_home_panel_button(g,item[0],item[1])
+	_home_line("其他",true)
+	g=_home_grid()
+	_home_panel_button(g,"玩法說明","guide")
+	_home_panel_button(g,"補給・自選廣告","ads").name="QuickAdBtn"
+	_home_line(_build_version_text())
+
+func _task_panel() -> void:
+	var rows:=MOBILE_HOME.priority_tasks()
+	if not _task_note.is_empty():
+		_home_line(_task_note,true)
+	var shortcuts:=_home_grid()
+	_home_panel_button(shortcuts,"遠征任務","journal")
+	_home_panel_button(shortcuts,"成就收藏","achievements")
+	if rows.is_empty():
+		_home_line("教學和里程碑獎勵已全數領取。",true)
+		return
+	var previous:=""
+	for q in rows:
+		var section:="可領取" if q.claimable else ("新手任務" if q.kind=="tutorial" else "里程碑")
+		if previous!=section:
+			_home_line(section,true)
+			previous=section
+		var row_id:=str(q.id)
+		var desc:=MOBILE_HOME.task_name(q)
+		var prizes:=PackedStringArray()
+		if q.shards>0:prizes.append("%d 殘響" % q.shards)
+		if q.tickets>0:prizes.append("%d 張券" % q.tickets)
+		if q.cores>0:prizes.append("%d 核心" % q.cores)
+		var dest:=MOBILE_HOME.task_dest(q)
+		var verb:String={"login":"前往登入禮","gacha":"前往召喚","growth":"前往聖物與突破","dungeon":"前往地宮","tower":"前往高塔","boss":"前往單人世界王"}.get(dest,"查看")
+		_home_line("%s　%d / %d" % [desc,q.progress,q.target])
+		var caption:=("領取獎勵" if q.claimable else verb)+"\n"+" · ".join(prizes)
+		var b:=_home_panel_button(side_content,caption,"" if q.claimable else dest,q.claimable)
+		b.add_theme_font_size_override("font_size",14)
+		b.custom_minimum_size.y=58
+		b.name="Mission_"+row_id
+		if q.claimable:
+			b.pressed.connect(_claim_task.bind(row_id,b))
+
+func _claim_task(id:String,b:Button) -> void:
+	if not is_instance_valid(b) or b.disabled or not side_panel.visible or active_panel_id!="tasks":
+		return
+	b.disabled=true
+	var result:=MetaProgress.claim_campaign_quest(id)
+	if result.get("ok",false):
+		_task_note="已領取　%s" % str(result.get("name","任務獎勵")).get_slice("：",1)
+		side_scroll.scroll_vertical=0
+	else:
+		_task_note="目前無法領取，請再確認任務進度。"
+	_show_panel("tasks")
+
+
 func _show_panel(panel_id: String) -> void:
 	call_deferred("_fit_menu_texts")
 	# A new section opens at its own heading; refreshing an existing section
@@ -794,6 +935,12 @@ func _show_panel(panel_id: String) -> void:
 	side_footer_button.visible = false
 	privacy_options_button.visible = false
 	match panel_id:
+		"tasks":
+			side_title.text="任務"
+			_task_panel()
+		"more":
+			side_title.text="更多玩法"
+			_more_panel()
 		"beacons":
 			side_title.text = "星燈接力"
 			var go := _make_menu_button("出擊，找第一盞燈")
@@ -1507,6 +1654,8 @@ func _refresh_active_panel() -> void:
 			return
 	if is_instance_valid(meta_button): meta_button.text="免費整備・殘響" if MetaProgress.starting_vouchers>0 else "編成・殘響"
 	if side_panel != null and side_panel.visible:
+		if active_panel_id=="tasks":
+			return
 		if active_panel_id == "realm" and realm_board != null and is_instance_valid(realm_board) and realm_board.has_method("refresh"):
 			realm_board.refresh()
 			return
@@ -2024,6 +2173,19 @@ func _apply_responsive_layout() -> void:
 	# Font/minimum notifications are deferred by containers. Apply the measured
 	# width after those notifications so a previous orientation cannot persist.
 	menu_box.set_deferred("size", Vector2(menu_width, menu_block_height))
+	var use_dock:=mobile or tablet or portrait or OS.has_feature("mobile")
+	if use_dock:
+		menu_box.hide()
+		feature_strip.hide()
+		logo_glow_label.hide()
+		logo_label.hide()
+		version_label.hide()
+		mobile_home.show()
+		mobile_home.arrange(viewport_size,insets,tablet)
+	else:
+		mobile_home.hide()
+		menu_box.show()
+		_refresh_version_visibility()
 
 
 ## R94B：手機橫拿的立繪與左側按鈕底。art_w 為 0 時恢復成鋪滿整個畫面（直拿、平板、桌機）。
@@ -2175,6 +2337,9 @@ func _widest_line(control: Control, font: Font, size: int) -> float:
 
 # The version string is hidden while a page or the preparation covers it.
 func _refresh_version_visibility() -> void:
+	if is_instance_valid(mobile_home) and mobile_home.visible:
+		version_label.hide()
+		return
 	if version_label == null:
 		return
 	var preparation := get_node_or_null("BuildPreparation")
@@ -2392,6 +2557,8 @@ func _make_strip_button(node_name: String, icon_path: String) -> Button:
 
 
 func _refresh_feature_strip() -> void:
+	if is_instance_valid(mobile_home) and mobile_home.visible:
+		mobile_home.refresh()
 	if feature_strip == null or not is_instance_valid(feature_strip) or MetaProgress == null or not MetaProgress.has_method("login_gift_status"):
 		return
 	var st: Dictionary = MetaProgress.login_gift_status()

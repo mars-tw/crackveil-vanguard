@@ -274,7 +274,7 @@ func _check_menu() -> void:
 			_check(MOBILE_TUNING.safe_rect(screen.size).grow(0.5).encloses(rect), "%s: 新手登入禮 is inside the safe area %s" % [name, str(rect)])
 			_check(rect.size.y >= 44.0 - 0.5, "%s: 新手登入禮 is at least 44 px tall (%.0f)" % [name, rect.size.y])
 			_check(entry.get_theme_font_size("font_size") >= 12, "%s: 新手登入禮 font is at least 12 px" % name)
-			_check(entry.text.contains("0／7") and entry.text.contains("◇◇◇◇◇◇◇") and entry.text.contains("今天可領"), "%s: the entry shows 7-day progress and that today is ready (%s)" % [name, entry.text.replace("\n", " ")])
+			_check(entry.text.contains("0／7") and (entry.text.contains("◇◇◇◇◇◇◇") or (entry.has_node("Ready") and entry.get_node("Ready").visible)) and entry.text.contains("今天可領"), "%s: the entry shows 7-day progress and that today is ready (%s)" % [name, entry.text.replace("\n", " ")])
 			var font := entry.get_theme_font("font")
 			var widest := 0.0
 			for line in entry.text.split("\n"):
@@ -331,7 +331,7 @@ func _check_menu() -> void:
 				var refreshed := menu.find_child("LoginGiftBoard", true, false) as Control
 				var claim2 := refreshed.find_child("LoginGiftClaimBtn", true, false) as Button if refreshed != null else null
 				_check(claim2 != null and claim2.disabled and claim2.text.contains("明天"), "%s: after claiming the page says come back tomorrow" % name)
-				_check(entry.text.contains("1／7") and entry.text.contains("◆◇◇◇◇◇◇") and entry.text.contains("明天再來"), "%s: the main menu entry now shows 1／7 (%s)" % [name, entry.text.replace("\n", " ")])
+				_check(entry.text.contains("1／7") and (entry.text.contains("◆◇◇◇◇◇◇") or (entry.has_node("Ready") and not entry.get_node("Ready").visible)) and entry.text.contains("明天再來"), "%s: the main menu entry now shows 1／7 (%s)" % [name, entry.text.replace("\n", " ")])
 			(menu.get("side_close_button") as Button).pressed.emit()
 			await _frames(3)
 		# 7 天領完：入口收起來
