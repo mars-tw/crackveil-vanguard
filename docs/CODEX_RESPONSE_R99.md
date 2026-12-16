@@ -1,6 +1,6 @@
 # 裂隙先鋒 R99｜即時戰場與跨裝置存檔
 
-2026 年 12 月 16 日，iOS 1.2.3（24）已完成簽署及 Apple 建置處理。Apple 草稿已選用 Build 24，尚未送審。台灣商店現行版仍為 1.1.2（19）。[網頁版即時戰場](https://crackveil-live.digimkt.workers.dev/)已開放，舊版 App 要等更新才能使用新選單。
+2026 年 12 月 16 日 21:58（台灣），iOS 1.2.3（26）已重新送審。22:01 再次讀取 Apple，建置為 VALID，送審單及版本均為 WAITING_FOR_REVIEW，核准後自動發行。台灣商店現行版仍為 1.1.2（19）。[網頁版即時戰場](https://crackveil-live.digimkt.workers.dev/)已開放，舊版 App 要等更新才能使用新選單。
 
 ## 一起打怪或對戰
 
@@ -24,10 +24,29 @@
 
 ## 驗證結果
 
-- 11 組既有測試 4,350 個檢查點，加上 R99 的 330 個檢查點，共 4,680 個通過。
+- 11 組既有測試 4,350 個檢查點，加上 R99 的 535 個檢查點，共 4,885 個通過。
 - 兩個獨立 Godot 測試身分經正式 Cloudflare 完成三波遠征與即時對戰，雙方對戰位置、生命及獎勵一致。兩個獨立存檔環境成功配對，九個檔案逐一核對相同。副裝置更新後，舊版寫入受到攔截，再下載能讀回新進度。測試帳號與資料已清除。
 - 隔離環境下，四個 Godot 客戶端近距離集火時團滅，改成保持射程繞行後 23.65 秒擊敗世界王。兩種結局的四端資料都一致。另以 WebSocket 複測斷線重連、公會換碼、四個週榜、重複輸入和配對撤銷。
 - iPhone、iPad 模擬器首次開啟和重新開啟都進入遊戲。iPhone 重開有廣告隱私提示。已核對簽署來源、模擬器與 IPA 的遊戲內容雜湊。兩張新版商店圖片通過 Apple 校驗。
-- BrowserStack App Live 在啟動 iPhone 14 Pro 前回報方案到期。App Automate 上傳回覆 HTTP 403，測試時間已用完。實機尚未啟動，未驗收觸控、裝置音訊或跨裝置實機同步。Apple 狀態為 PREPARE_FOR_SUBMISSION。
+- 使用 Sauce Labs 免費試用的 iPhone 15 實機。裝置面板標示 iOS 27.3。App 連線對手為獨立 WebSocket 測試程式，跨裝置的另一端為 Windows 上獨立執行的 Godot 客戶端。iPad 僅覆蓋模擬器。未測真實廣告填充、廣告完播或外放音量。
 
-[支援](https://crackveil-live.digimkt.workers.dev/support.html) · [隱私政策](https://crackveil-live.digimkt.workers.dev/privacy.html) · [開源政策版本](https://github.com/mars-tw/crackveil-vanguard/tree/96842f2192f8775c3b8eae217e8f0bea4c9eb830/cloud/site) · [Apple 草稿](https://appstoreconnect.apple.com/apps/6819988599/distribution)
+## 實機問題和修正
+
+| 建置 | 實測觀察 | 處理結果 |
+|---|---|---|
+| 24 | 自繪戰場的中文字顯示方框。結算按鈕和技能區重疊，連點可能跳過結果。 | 戰場改用遊戲內建的繁中字型，增加生命條，結算返回按鈕延遲 0.85 秒開放。 |
+| 25 | 完成遠征與兩場對戰。第一次對戰的結算返回一度沒反應，切換前景恢復，第二次未再出現。Apple 送審後回報 ITMS-91064。 | 比對簽署包發現追蹤宣告缺少網域。補列包內兩個 Google 廣告網域，以及線上代號與遊戲資料用途。匯出時和簽署後都會檢查。 |
+| 26 | 同一 iPhone 機型重測 7 分 48 秒。拒絕廣告個人化後可以遊玩，戰場文字正常，兩場皆能一次返回，重啟保留進度。 | 雙人遠征通過三波，造成 282 點傷害、獲得 71 分。即時對戰造成 105 點傷害、落敗獲得 3 分。兩端判定一致，人工驗收通過。 |
+
+## 實機存檔來回驗證
+
+1. iPhone 建立第一版進度，在第二台裝置用單次配對碼讀回，當時有 3 張契約券。
+2. 第二台將遊戲音量改為 35% 並上傳第二版。手機提示差異，確認後才套用。
+3. 手機調整為 65%，主畫面自動上傳第三版。第二台使用舊版寫入受到攔截，再下載時取得 65%。重開手機遊戲後，代號、戰績、版號和同步開關都保留。
+4. 手機消耗一張免費券，抽出鐵盾胸針，另一端在第四版讀到剩下 2 張券。驗收後已刪除合成測試帳號、綁定、配對資料和個人戰績。
+
+## 發行備註
+
+Apple 對建置 26 的上傳通知僅有 ITMS-90725，提醒 2027 年 4 月起須使用 iOS 27 SDK 或更新版本。再次送審後已回查同一張送審單和版本狀態。正式上架仍以 Apple 核准為準。
+
+[支援](https://crackveil-live.digimkt.workers.dev/support.html) · [隱私政策](https://crackveil-live.digimkt.workers.dev/privacy.html) · [開源政策版本](https://github.com/mars-tw/crackveil-vanguard/tree/96842f2192f8775c3b8eae217e8f0bea4c9eb830/cloud/site) · [Apple 審核](https://appstoreconnect.apple.com/apps/6819988599/distribution/reviewsubmissions) · [實機結果](https://app.eu-central-1.saucelabs.com/tests/8aa185924db19f22ba45b4fa93bdecc1)
