@@ -153,6 +153,20 @@ func _layouts() -> void:
 				ally[13]=0
 				field.take_frame(lobby.service.match_state)
 				verify(field.assist_hint=="","hint clears on recovery")
+				var former:Array[Rect2]=[]
+				for spot in [field.dash_area,field.pulse_area,Vector2(field.reach+12,field.size.y-field.reach-7)]:
+					var protect:Vector2=Vector2.ONE*(field.reach+5.0)
+					former.append(Rect2(field.global_position+spot-protect,2.0*protect))
+				lobby.service.match_state.merge({"result":"win","awards":[],"t":23050},true)
+				lobby._refresh()
+				for _i in 5:
+					await get_tree().process_frame
+				verify(lobby.result_guard.is_active(),"held finger protected")
+				verify(lobby.footer.get_child_count()==2,"two actions")
+				for button in lobby.footer.get_children():
+					for hot in former:
+						verify(not button.get_global_rect().intersects(hot),"result clear of former skills "+str(dim))
+				verify(lobby.footer.get_child(0).text=="返回大廳" and lobby.footer.get_child(1).text=="再開新房","exit left, rematch right")
 			for button in lobby.base.find_children("*","Button",true,false):
 				if not button.is_visible_in_tree():
 					continue

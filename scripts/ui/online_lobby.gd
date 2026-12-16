@@ -18,6 +18,9 @@ var title: Label
 var back: Button
 var scr: ScrollContainer
 var footer: HBoxContainer
+var skill_clearance:Control
+var result_guard:=preload("res://scripts/ui/tap_guard.gd").new()
+var result_active:=false
 var field: Control
 var revision_reviewed: int
 var compact := false
@@ -61,6 +64,13 @@ func _ready() -> void:
 	footer = HBoxContainer.new()
 	footer.add_theme_constant_override("separation",8)
 	frame.add_child(footer)
+	skill_clearance=Control.new()
+	skill_clearance.name="FormerSkillZone"
+	skill_clearance.mouse_filter=Control.MOUSE_FILTER_STOP
+	skill_clearance.hide()
+	frame.add_child(skill_clearance)
+	result_guard.watch=base
+	add_child(result_guard)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 
@@ -72,6 +82,9 @@ func _layout() -> void:
 	frame.position = Vector2(maxf(pad,inset.left+8),inset.top+8)
 	frame.size = size-frame.position-Vector2(maxf(pad,inset.right+8),inset.bottom+10)
 	compact = frame.size.y < 455
+	# LiveArena caps skill radius at 46. Even in landscape, leave both
+	# complete control circles and their input margins outside the result row.
+	skill_clearance.custom_minimum_size.y=clampf(frame.size.y*0.18,104.0,156.0)
 	narrow = frame.size.x < 440
 	if is_instance_valid(field):
 		_draw_match()
@@ -205,6 +218,10 @@ func _input(event: InputEvent) -> void:
 
 func _paint() -> void:
 	repaint=false
+	skill_clearance.hide()
+	if page!="room" or str(service.match_state.get("result","")).is_empty():
+		result_active=false
+		result_guard.disarm()
 	if is_instance_valid(field):
 		field.queue_free()
 		field=null
@@ -499,23 +516,32 @@ func _room() -> void:
 		if int(actor[5])<4:
 			_label(col,("你" if actor[0]==service.profile.id else str(actor[0]))+"　傷害 %d" % int(actor[11]),16)
 	if r.awards.is_empty():
-		_label(col,"有效操作不足，這場不列入週榜。",16)
+		_label(col,"至少兩人各操作 4 秒才列入週榜，這場未計分。",16)
 	for row in r.awards:
 		_label(col,str(row.id)+"　+%d %s" % [int(row.points),"傷害" if raid else "分"],16,GOLD if row.id==service.profile.id else INK)
 	if r.result=="lost":
 		_label(col,"下一場試試分開走。隊友倒下時，守在綠圈內幫他復活。",15,TEAL)
 	elif duel and label=="落敗":
 		_label(col,"看見對手靠近時，橫向衝刺閃開，再回身放震波。",15,TEAL)
-	# The footer appears where the skills were. Ignore the last combat tap.
+	# Do not let a late packet, held finger or repeated skill tap start a room.
+	skill_clearance.show()
+	if not result_active:
+		result_active=true
+		result_guard.arm(1.2)
 	var lobby_button:=_button(footer,"返回大廳",_back)
 	var play_again:=_button(footer,"再開新房",_new_room.bind(str(r.mode)),true)
 	lobby_button.disabled=true
 	play_again.disabled=true
-	get_tree().create_timer(0.85).timeout.connect(func():
-		if is_instance_valid(lobby_button):
-			lobby_button.disabled=false
-		if is_instance_valid(play_again):
-			play_again.disabled=false)
+	set_process(true)
+
+func _process(_delta:float) -> void:
+	if result_active and result_guard.is_time_guard_active():
+		return
+	if result_active:
+		for button in footer.get_children():
+			if button is Button and not button.is_queued_for_deletion():
+				button.disabled=false
+	set_process(false)
 
 func _new_room(mode:String) -> void:
 	if service.busy or not mode in ["duo","duel","raid"]:
