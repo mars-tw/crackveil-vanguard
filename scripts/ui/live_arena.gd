@@ -2,6 +2,9 @@ extends Control
 ## Local rendering runs at display speed. The server owns movement, cooldowns,
 ## projectiles, damage, monster AI, revives, and the result.
 const Anim := preload("res://scripts/animation/true_animation_library.gd")
+# Custom drawing bypasses Label theme lookup. Use the same bundled CJK font
+# for both outline and fill, including on iOS devices with no font fallback.
+const HUD_FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const States := [&"idle",&"walk",&"attack",&"hurt",&"death"]
 const Roles := {0:"hero_captain",1:"hero_rift_sniper",2:"hero_void_weaver",3:"hero_arc_scout",
 	10:"enemy_grunt",11:"enemy_fast",12:"enemy_tank",16:"enemy_boss"}
@@ -49,6 +52,8 @@ func _layout() -> void:
 	var bottom:=reach*2.3
 	arena_rect=Rect2(0,0,size.x,maxf(100,size.y-bottom))
 	zoom=clampf(minf(size.x/720.0,arena_rect.size.y/480.0),0.78 if portrait else 0.64,1.48)
+	if portrait:
+		zoom=maxf(zoom,minf(0.90,(arena_rect.size.y-86.0)/480.0))
 	pulse_area=Vector2(size.x-reach-5,size.y-reach-6)
 	dash_area=pulse_area-Vector2(reach*2.22,0)
 	stop_moving()
@@ -163,8 +168,11 @@ func _xy(world: Vector2) -> Vector2:
 	return arena_rect.get_center()+(world-center)*zoom
 
 func _text(p: Vector2, value: String, px: int, color: Color, width: float) -> void:
-	draw_string_outline(ThemeDB.fallback_font,p,value,HORIZONTAL_ALIGNMENT_CENTER,width,px,3,NIGHT)
-	draw_string(ThemeDB.fallback_font,p,value,HORIZONTAL_ALIGNMENT_CENTER,width,px,color)
+	var measured:=HUD_FONT.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	if measured>width:
+		px=maxi(11,floori(px*width/measured))
+	draw_string_outline(HUD_FONT,p,value,HORIZONTAL_ALIGNMENT_CENTER,width,px,3,NIGHT)
+	draw_string(HUD_FONT,p,value,HORIZONTAL_ALIGNMENT_CENTER,width,px,color)
 
 func _skill(p: Vector2, label: String, ms: float,color: Color) -> void:
 	draw_circle(p,reach,NIGHT)
@@ -208,13 +216,15 @@ func _paint_actor(v: Dictionary) -> void:
 		bar.size.x*=float(a[3])/maxf(1,a[4])
 		draw_rect(bar,color)
 		if self_hero:
-			_text(bar.position+Vector2(-11,-3),"我",13,GOLD,64)
+			_text(Vector2(clampf(p.x-32,0,size.x-64),maxf(18,bar.position.y-3)),"我",15,GOLD,64)
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size),NIGHT)
 	if not _has_frame or me.is_empty():
 		return
 	var board:=Rect2(_xy(Vector2.ZERO),Vector2(720,480)*zoom)
+	if board.position.y>0:
+		draw_texture_rect(ground,arena_rect,true,Color(0.19,0.24,0.32))
 	draw_texture_rect(ground,board,true,Color(0.65,0.68,0.76))
 	draw_rect(board,Color("91cbe4"),false,2.0)
 	for z in state.zones:
@@ -244,7 +254,18 @@ func _draw() -> void:
 		status="復甦中 %d 秒" % ceili(float(me[13])/1000.0)
 	if missing_time>2.0:
 		status="等待重新連線"
-	var space:=size.x-reach*6.1-22
+	if board.position.y>=42.0:
+		var meter:=Rect2(8,8,size.x-16,6)
+		draw_rect(meter,Color("25384e"))
+		meter.size.x*=clampf(float(me[3])/maxf(1,me[4]),0.0,1.0)
+		draw_rect(meter,TEAL if me[3]>me[4]*0.3 else RED)
+		_text(Vector2(0,33),status,16,Color("fff5df"),size.x)
+		var gap:=dash_area.x-reach*3-22
+		if gap>=105:
+			_text(Vector2(reach*2+15,size.y-reach-6),"左手移動",15,Color.WHITE,gap)
+			_text(Vector2(reach*2+15,size.y-reach+15),"靠近自動攻擊",14,TEAL,gap)
+		return
+	var space:=dash_area.x-reach*3-22
 	if space>114:
 		_text(Vector2(reach*2+18,size.y-reach-6),status,14,Color("fff5df"),space)
 		_text(Vector2(reach*2+18,size.y-reach+14),"移動時自動攻擊",13,TEAL,space)

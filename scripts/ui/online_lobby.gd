@@ -478,7 +478,12 @@ func _room() -> void:
 		_label(col,"有效操作不足，這場不列入週榜。",16)
 	for row in r.awards:
 		_label(col,str(row.id)+"　+%d %s" % [int(row.points),"傷害" if raid else "分"],16,GOLD if row.id==service.profile.id else INK)
-	_button(footer,"返回大廳",_back,true)
+	# The footer appears where the skills were. Ignore the last combat tap.
+	var lobby_button:=_button(footer,"返回大廳",_back,true)
+	lobby_button.disabled=true
+	get_tree().create_timer(0.85).timeout.connect(func():
+		if is_instance_valid(lobby_button):
+			lobby_button.disabled=false)
 
 func _draw_match() -> void:
 	if not is_instance_valid(field):

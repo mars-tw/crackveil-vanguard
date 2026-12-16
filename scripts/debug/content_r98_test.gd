@@ -128,6 +128,8 @@ func _layouts() -> void:
 			if screen=="room":
 				var field=lobby.field
 				verify(field!=null and field.visuals.size()==3,"actors rendered")
+				for glyph in "我震波衝刺生命傷害復甦中秒等待重新連線左手移動時靠近自動攻擊0123456789.":
+					verify(field.HUD_FONT.has_char(glyph.unicode_at(0)),"battle HUD glyph "+glyph)
 				verify(field.reach>=22 and field.size.x>=280,"tap reach")
 				verify(field.dash_area.distance_to(field.pulse_area)>2*field.reach,"thumbs separated")
 				field._press(2,Vector2(60,80))
