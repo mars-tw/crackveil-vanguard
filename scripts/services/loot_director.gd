@@ -15,6 +15,10 @@ var run_rng := RandomNumberGenerator.new()
 var mark_rng := RandomNumberGenerator.new()
 var marks: Dictionary = {}
 var best_rarity := 0
+var compare_mode := false
+var offers: Dictionary = {}
+var focus := ""
+var hunt_elites := false
 var arena: Node2D = null
 var slots: Dictionary = {}
 var bonuses: Dictionary = CATALOG.empty_bonuses()
@@ -48,6 +52,10 @@ func reset_run(run_seed: int) -> void:
 	mark_rng.seed = run_seed ^ 982451653
 	marks.clear()
 	best_rarity = 0
+	offers.clear()
+	focus = ""
+	compare_mode = false
+	hunt_elites = false
 	for drop in world_drops:
 		if is_instance_valid(drop):
 			drop.queue_free()
@@ -173,25 +181,78 @@ func collect_item(item: Dictionary) -> bool:
 	var slot := str(item.get("slot", ""))
 	var old: Dictionary = slots.get(slot, {})
 	var equipped := old.is_empty() or float(item.get("power", 0.0)) > float(old.get("power", 0.0)) + 0.001
+	# An empty slot always fills. In compare mode retain just the best
+	# alternative per slot, never pausing an ongoing fight for a loot prompt.
+	var reserve: bool = compare_mode and not old.is_empty() and (equipped or item.get("mark") != old.get("mark"))
+	if reserve and offers.has(slot):
+		reserve = float(item.power) > float(offers[slot].power)
+	if compare_mode and not old.is_empty():
+		equipped = false
 	if equipped:
 		slots[slot] = item.duplicate(true)
+		if focus.is_empty():
+			focus = slot
 		_recompute_bonuses()
 		apply_squad_bonuses()
 		last_message = "%s裝備：%s · %s" % ["換上更強" if not old.is_empty() else "取得", str(item.get("rarity_name", "")), str(item.get("name", ""))]
 		# R33 uses a brief rarity banner; complete benefits remain in the inspector.
-	else:
-		salvaged_count += 1
+	elif reserve:
+		var previous: Dictionary = offers.get(slot, {})
+		offers[slot] = item.duplicate(true)
+		if not previous.is_empty():
+			_salvage(previous)
 		if changed:
 			_recompute_bonuses()
 			apply_squad_bonuses()
-		var gold := int(item.get("salvage_gold", 2))
-		GameManager.add_gold(gold)
-		last_message = "較弱裝備已拆解：%s · +%d 金幣" % [str(item.get("name", "")), gold]
+		last_message = "待比較：" + str(item.name)
+	else:
+		if changed:
+			_recompute_bonuses()
+			apply_squad_bonuses()
+		_salvage(item)
 	if AudioManager != null:
 		AudioManager.play_sfx("upgrade" if equipped else "pickup", false, -1.0, 0.88 + float(int(item.get("rarity", 0))) * 0.1)
 	loot_collected.emit(item.duplicate(true), old.duplicate(true), equipped)
 	_emit_changed()
 	return equipped
+
+
+func _salvage(item: Dictionary) -> void:
+	salvaged_count += 1
+	var gold := int(item.get("salvage_gold", 2))
+	GameManager.add_gold(gold)
+	last_message = "裝備已拆解：%s · +%d 金幣" % [str(item.get("name", "")), gold]
+
+
+func choose_offer(slot: String, uid: int, equip: bool) -> bool:
+	var item: Dictionary = offers.get(slot, {})
+	if item.is_empty() or int(item.uid) != uid:
+		return false
+	offers.erase(slot)
+	if equip:
+		slots[slot] = item
+		_recompute_bonuses()
+		apply_squad_bonuses()
+		last_message = "已換上：" + str(item.name)
+	else:
+		_salvage(item)
+	_emit_changed()
+	return true
+
+
+func set_compare_mode(value: bool) -> void:
+	compare_mode = value
+	if not value:
+		for slot in offers.keys():
+			var item: Dictionary = offers[slot]
+			choose_offer(slot, item.uid, float(item.power) > float(slots[slot].power) + 0.001)
+	_emit_changed()
+
+
+func select_focus(slot: String) -> void:
+	if slots.has(slot):
+		focus = slot
+		_emit_changed()
 
 
 func collect_all_loot() -> void:
@@ -265,6 +326,8 @@ func get_stats() -> Dictionary:
 	return {
 		"equipment_slots": equipment_slots,
 		"equipment_marks": marks.duplicate(),
+		"equipment_pending": offers.size(),
+		"equipment_compare": compare_mode,
 		"equipment_bonuses": bonuses.duplicate(true),
 		"equipment_drop_count": drop_count,
 		"equipment_collected": collected_count,
@@ -282,7 +345,12 @@ func snapshot() -> Dictionary:
 	var count := []
 	for i in CATALOG.MARKS.size():
 		count.append(marks.get(i, 0))
+	var pending := {}
+	for slot in offers:
+		var item: Dictionary = offers[slot]
+		pending[slot] = [item.rarity, item.item_level, item.mark]
 	return {"gear": equipped, "marks": count, "peak": best_rarity,
+		"compare": compare_mode, "focus": focus, "hunt": hunt_elites, "pending": pending,
 		"collected": collected_count, "salvaged": salvaged_count, "drops": drop_count,
 		"dry": kills_since_drop, "common": common_streak,
 		"rng": str(run_rng.state), "mark_rng": str(mark_rng.state)}
@@ -311,6 +379,25 @@ func restore_snapshot(data: Dictionary) -> void:
 		item["generation"] = run_generation
 		claimed_items[serial] = true
 		slots[slot] = item
+	compare_mode = data.get("compare", false) == true
+	hunt_elites = data.get("hunt", false) == true
+	focus = str(data.get("focus", ""))
+	if not slots.has(focus):
+		focus = "" if slots.is_empty() else str(slots.keys()[0])
+	if compare_mode and data.get("pending") is Dictionary:
+		for slot in slots:
+			var pending: Variant = data.pending.get(slot)
+			if not pending is Array or pending.size() != 3:
+				continue
+			var mark := str(pending[2]).to_int()
+			if mark < 0 or mark >= CATALOG.MARKS.size():
+				continue
+			serial += 1
+			var offer := CATALOG.make_item(slot, str(pending[0]).to_int(), str(pending[1]).to_int(), serial)
+			CATALOG.inscribe(offer, mark)
+			offer["generation"] = run_generation
+			claimed_items[serial] = true
+			offers[slot] = offer
 	best_rarity = clampi(str(data.get("peak", 0)).to_int(), 0, 3)
 	collected_count = clampi(str(data.get("collected", 0)).to_int(), slots.size(), 1000000)
 	salvaged_count = clampi(str(data.get("salvaged", 0)).to_int(), 0, collected_count)

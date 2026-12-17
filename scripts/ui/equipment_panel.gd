@@ -206,4 +206,5 @@ func _describe_slot(index: int) -> String:
 	var summary := CATALOG.mark_summary(cached_stats.get("equipment_marks", {}))
 	if not summary.is_empty():
 		text += "\n本局印記（各最多三層）\n" + summary
-	return text + "\n強裝自動換上，弱裝拆成金幣，印記保留。\n本局已拾取 %d 件 · 拆解 %d 件\n再點此槽關閉" % [int(cached_stats.get("equipment_collected", 0)), int(cached_stats.get("equipment_salvaged", 0))]
+	var mode := "暫停後到「本局」比較裝備。" if cached_stats.get("equipment_compare", false) else "強裝自動換上，弱裝拆成金幣，印記保留。"
+	return text + "\n" + mode + "\n本局已拾取 %d 件 · 拆解 %d 件\n再點此槽關閉" % [int(cached_stats.get("equipment_collected", 0)), int(cached_stats.get("equipment_salvaged", 0))]

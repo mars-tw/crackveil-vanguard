@@ -25,6 +25,12 @@ const MARK_STATS := ["damage", "fire_rate", "max_hp", "move_speed"]
 const MARK_GAINS := [0.025, 0.02, 6.0, 4.0]
 const MARK_TEXT := ["傷害 +2.5%", "攻速 +2%", "生命 +6", "移速 +4"]
 const MARK_CAP := 3
+const POWERS := ["赤焰・引爆附近的敵群", "流光・追擊單一目標", "星岩・替隊長加上護盾", "逐風・穿擊遠處的敵人"]
+
+
+static func power_text(item: Dictionary) -> String:
+	var mark := int(item.get("mark", -1))
+	return POWERS[mark] if mark >= 0 and mark < POWERS.size() else "拾取裝備可啟動主印"
 
 
 static func inscribe(item: Dictionary, mark: int) -> void:

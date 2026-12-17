@@ -47,6 +47,10 @@ var card_scroll: ScrollContainer
 var card_grid: GridContainer
 var option_buttons: Array[Button] = []
 var ad_take_all_button: Button = null
+var ad_prompt: ColorRect
+var ad_busy := false
+var offer_round := 0
+var confirm_after := 0
 var _last_options: Array = []
 var pending_mobile_confirm_button: Button = null
 var pending_mobile_confirm_started_msec: int = 0
@@ -143,7 +147,7 @@ func _build_ui() -> void:
 	# 改放進面板，由 _layout_take_all_button 排：橫向放在標題列右側（放得下時），否則面板底部一列。
 	ad_take_all_button = Button.new()
 	ad_take_all_button.name = "AdTakeAllSkillsBtn"
-	ad_take_all_button.text = "★ 三個技能全都要！"
+	ad_take_all_button.text = "看廣告領全部升級"
 	ad_take_all_button.visible = false
 	ad_take_all_button.add_theme_font_size_override("font_size", 14)
 	var astyle := StyleBoxFlat.new()
@@ -155,10 +159,44 @@ func _build_ui() -> void:
 	ad_take_all_button.add_theme_color_override("font_color", Color("ffe89e"))
 	ad_take_all_button.pressed.connect(_on_ad_take_all_pressed)
 	panel.add_child(ad_take_all_button)
+	_build_ad_prompt()
 	_apply_responsive_layout()
 
 
+func _build_ad_prompt() -> void:
+	ad_prompt = ColorRect.new()
+	ad_prompt.name = "ConfirmReward"
+	ad_prompt.color = Color(0.01, 0.025, 0.06, 0.90)
+	ad_prompt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ad_prompt.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(ad_prompt)
+	ad_prompt.hide()
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ad_prompt.add_child(center)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size.x = 266
+	box.add_theme_constant_override("separation", 12)
+	center.add_child(box)
+	var label := Label.new()
+	label.text = "要觀看廣告嗎？\n看完可領取這次全部升級。\n也可以免費選擇一項。"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 17)
+	box.add_child(label)
+	for action in ["Cancel", "Confirm"]:
+		var button := Button.new()
+		button.name = action
+		button.custom_minimum_size.y = 48
+		button.text = "返回選擇" if action == "Cancel" else "確認觀看廣告"
+		button.add_theme_font_size_override("font_size", 16)
+		button.pressed.connect(_cancel_ad if action == "Cancel" else _confirm_ad)
+		box.add_child(button)
+
+
 func show_options(options: Array) -> void:
+	offer_round += 1
+	ad_busy = false
+	ad_prompt.hide()
 	_last_options = options.duplicate(true)
 	if ad_take_all_button != null:
 		var quota_rem: int = MetaProgress.remaining_ad_quota("level_up_all") if MetaProgress.has_method("remaining_ad_quota") else MetaProgress.remaining_ad_rewards_today()
@@ -225,7 +263,7 @@ func hud_action_rects() -> Array[Rect2]:
 	var hud: Node = GameManager.arena.get_node_or_null("HUD") if GameManager != null and is_instance_valid(GameManager.arena) else null
 	if hud == null or not hud.has_method("_should_show_touch_controls") or not bool(hud.call("_should_show_touch_controls")):
 		return out
-	for key in ["formation_button", "dash_button", "active_ability_button"]:
+	for key in ["formation_button", "dash_button", "active_ability_button", "phone_equipment_button", "summon_button"]:
 		var button: Variant = hud.get(key)
 		if not (button is Control) or not is_instance_valid(button) or not (button as Control).is_inside_tree():
 			continue
@@ -241,6 +279,8 @@ func is_hud_button_guard_active() -> bool:
 
 
 func _on_upgrade_pressed(upgrade: Dictionary) -> void:
+	if ad_prompt.visible or ad_busy:
+		return
 	preload("res://scripts/services/haptics.gd").pulse("upgrade")  # R94 A2：選到升級卡的震動提示（只在手機原生版）
 	_reset_pending_mobile_confirm()
 	root.visible = false
@@ -249,17 +289,50 @@ func _on_upgrade_pressed(upgrade: Dictionary) -> void:
 
 
 func _on_ad_take_all_pressed() -> void:
-	if _last_options.is_empty() or bool(GameManager.get("run_take_all_used")):
+	if not root.visible or not ad_take_all_button.visible or ad_busy or ad_prompt.visible or _last_options.size() < 2 or bool(GameManager.get("run_take_all_used")):
 		return
+	_reset_pending_mobile_confirm()
+	confirm_after = Time.get_ticks_msec() + 400
+	ad_prompt.show()
+	ad_prompt.move_to_front()
+	ad_prompt.find_child("Cancel", true, false).grab_focus()
+
+
+func _cancel_ad() -> void:
+	if ad_busy:
+		return
+	ad_prompt.hide()
+	tap_guard.arm(0.25)
+
+
+func _confirm_ad() -> void:
+	if not root.visible or not ad_prompt.visible or ad_busy or Time.get_ticks_msec() < confirm_after or bool(GameManager.get("run_take_all_used")):
+		return
+	ad_busy = true
+	ad_prompt.hide()
+	var request_id := offer_round
+	var options := _last_options.duplicate(true)
 	AD_REWARDS.request_rewarded_ad(get_tree(), "level_up_take_all", func(_id: String):
+		if not is_instance_valid(root) or not root.visible or request_id != offer_round or not ad_busy:
+			return
+		ad_busy = false
 		_reset_pending_mobile_confirm()
 		root.visible = false
 		_publish_probe()
-		GameManager.apply_all_level_up_options(_last_options))
+		GameManager.apply_all_level_up_options(options),
+		func():
+			if request_id == offer_round and is_instance_valid(root) and root.visible:
+				ad_busy = false
+				tap_guard.arm(0.35))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if root == null or not root.visible or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if ad_prompt.visible or ad_busy:
+		if event.keycode == KEY_ESCAPE:
+			_cancel_ad()
+		get_viewport().set_input_as_handled()
 		return
 	if event.keycode == KEY_ESCAPE:
 		# Mandatory choice popup: Esc confirms the first card (same as pressing 1), never leaves the run paused.
@@ -291,6 +364,10 @@ func _publish_probe() -> void:
 
 
 func hide_screen() -> void:
+	offer_round += 1
+	ad_busy = false
+	if ad_prompt != null:
+		ad_prompt.hide()
 	if root != null:
 		root.visible = false
 		_publish_probe()

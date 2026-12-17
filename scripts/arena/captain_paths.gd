@@ -3,9 +3,9 @@ extends Node2D
 # Local campaign only. The online arena keeps equal stats and its own input rules.
 const FRAMES := preload("res://scripts/animation/true_animation_library.gd")
 const PATHS := {
-	"captain": ["先鋒隊長", "hero_captain", "保留原本的連斬與小隊戰術。"],
-	"necromancer": ["死靈法師", "hero_void_weaver", "召喚一名守靈。拾取史詩、傳說裝備後，最多可帶三名。"],
-	"storm": ["雷鳴術士", "hero_tide_oracle", "攻擊命中時放出連鎖閃電，最多擊中四名敵人。冷卻兩秒。"]
+	"captain": ["先鋒隊長", "hero_captain", "帶隊連斬。選用傳說裝備的主印，冷卻時間縮短 35%。"],
+	"necromancer": ["死靈法師", "hero_void_weaver", "召喚一名守靈。取得史詩裝備增至兩名，傳說增至三名。可在裝備頁下達集火指令。"],
+	"storm": ["雷鳴術士", "hero_tide_oracle", "連鎖閃電每兩秒最多擊中四名敵人。傳說主印可連鎖六名。"]
 }
 const SHADES := ["enemy_clockwork_reaper", "enemy_bloom_wisp", "enemy_sand_stalker"]
 const OFFSETS := [Vector2(-82, -28), Vector2(82, -28), Vector2(0, 86)]
@@ -20,18 +20,26 @@ var leader: Node2D
 var hero_id := "spirit_guard"
 var display_name := "守靈"
 var is_leader := false
+var equipment: Node
+var next_mark := 0.0
+var mark_casts := 0
+var mark_hits := 0
+var shields := 0
+var focus_target: WeakRef
+var focus_token := -1
 
 
 func setup(actor: Node2D, loot: Node, selected: String) -> void:
 	leader = actor
+	equipment = loot
+	var visual: Node = actor.get("visual")
+	visual.connect("attack_impact", _trigger_mark)
+	z_index = 3
 	path_id = selected if PATHS.has(selected) else "captain"
 	if path_id == "captain":
-		set_process(false)
 		return
-	var visual: Node = actor.get("visual")
 	visual.call("configure_visual", "res://assets/sprites/%s.png" % PATHS[path_id][1],
 		visual.get("sprite_scale"), visual.get("body_radius"), visual.get("body_color"), visual.get("core_color"))
-	z_index = 3
 	if path_id == "storm":
 		visual.connect("attack_impact", _on_strike)
 	else:
@@ -116,9 +124,36 @@ func _process(delta: float) -> void:
 		cooldowns[i] -= delta
 		if cooldowns[i] <= 0.0:
 			cooldowns[i] = 0.16
-			var foe := _nearest(unit.global_position, 335.0)
+			var foe := _spirit_target(unit.global_position)
 			if foe != null:
 				_begin_cast(i, foe)
+
+
+func _spirit_target(origin: Vector2) -> Node2D:
+	if not equipment.hunt_elites:
+		return _nearest(origin, 335.0)
+	var current: Node2D = focus_target.get_ref() if focus_target != null else null
+	if is_instance_valid(current) and current.get("is_active") and current.get("spawn_token") == focus_token and current.global_position.distance_squared_to(origin) <= 335.0 * 335.0:
+		return current
+	var target: Node2D
+	var best := -INF
+	for enemy in EntityFactory.get_enemies_in_radius(origin, 335.0):
+		if not is_instance_valid(enemy) or not enemy.get("is_active"):
+			continue
+		var order := 2 if enemy.get("is_boss") else 1 if enemy.get("is_elite") else 0
+		var score := float(order) * 400.0 - enemy.global_position.distance_to(origin)
+		if score > best:
+			target = enemy
+			best = score
+	# Normal enemies never block switching to a newly arrived elite.
+	if target != null and best > 0.0:
+		focus_target = weakref(target)
+		focus_token = int(target.get("spawn_token"))
+	return target
+
+
+func _legendary() -> bool:
+	return int(equipment.slots.get(equipment.focus, {}).get("rarity", -1)) == 3
 
 
 func _begin_cast(i: int, foe: Node2D) -> void:
@@ -128,7 +163,7 @@ func _begin_cast(i: int, foe: Node2D) -> void:
 	locks[i].clear()
 	unit.play(&"attack")
 	locks[i] = {"ref": weakref(foe), "token": foe.get("spawn_token")}
-	cooldowns[i] = 0.90
+	cooldowns[i] = 0.60 if _legendary() else 0.90
 
 
 func _recover(i: int) -> void:
@@ -156,7 +191,7 @@ func _on_strike() -> void:
 	var origin := leader.global_position
 	var struck: Array = []
 	var damage := 24.0 + 2.0 * mini(GameManager.level, 20)
-	for i in 4:
+	for i in (6 if _legendary() else 4):
 		var foe := _nearest(origin, 360.0 if i == 0 else 185.0, struck)
 		if foe == null:
 			break
@@ -169,6 +204,55 @@ func _on_strike() -> void:
 		next_cast = GameManager.elapsed_time + 2.0
 
 
+func _trigger_mark() -> void:
+	if not _active() or GameManager.elapsed_time < next_mark:
+		return
+	var visual: Node = leader.get("visual")
+	if not visual.is_attack_animation() or visual.animated_sprite.frame != 2:
+		return
+	var item: Dictionary = equipment.slots.get(equipment.focus, {})
+	var mark := int(item.get("mark", -1))
+	if mark < 0 or mark > 3:
+		return
+	var origin := leader.global_position
+	var target := _nearest(origin, 500.0 if mark == 3 else 350.0)
+	if target == null:
+		return
+	mark_casts += 1
+	var interval := 1.6 if mark == 1 else 5.0 if mark == 2 else 3.0
+	next_mark = GameManager.elapsed_time + interval * (0.65 if path_id == "captain" and _legendary() else 1.0)
+	var damage := 12.0 + 5.0 * float(item.rarity) + float(item.item_level)
+	var center := target.global_position
+	var tint: Color = [Color("ff873e"), Color("ffe679"), Color("84ffe5"), Color("a7cfff")][mark]
+	if mark == 2:
+		leader.call("add_temporary_shield", damage * 0.65, 2.5)
+		shields += 1
+		_flash(origin, origin, false, tint)
+		return
+	var chain: Array = [target]
+	if mark == 0 or mark == 3:
+		var radius := 132.0 if mark == 0 else 500.0
+		var start := center if mark == 0 else origin
+		var direction := origin.direction_to(center)
+		for foe in EntityFactory.get_enemies_in_radius(start, radius):
+			if chain.size() >= 5:
+				break
+			if not is_instance_valid(foe) or not foe.get("is_active") or foe == target:
+				continue
+			if mark == 3 and origin.direction_to(foe.global_position).dot(direction) < 0.72:
+				continue
+			chain.append(foe)
+	for foe: Node2D in chain:
+		if not is_instance_valid(foe) or not foe.get("is_active"):
+			continue
+		var from := center if mark == 0 and foe != target else origin
+		_flash(from, foe.global_position, false, tint)
+		var amount := damage * (1.7 if mark == 1 else 1.0) * GameManager.get_outgoing_damage_multiplier(leader)
+		var actual := float(foe.call("take_damage", amount, origin))
+		GameManager.record_weapon_damage(leader, "mark_%d" % mark, actual, "", foe)
+		mark_hits += 1
+
+
 func _hit(foe: Node2D, origin: Vector2, damage: float, spirit: bool) -> void:
 	var source: Node = self if spirit else leader
 	var amount := damage * GameManager.get_outgoing_damage_multiplier(source)
@@ -178,10 +262,10 @@ func _hit(foe: Node2D, origin: Vector2, damage: float, spirit: bool) -> void:
 	impacts += 1
 
 
-func _flash(origin: Vector2, target: Vector2, spirit: bool) -> void:
+func _flash(origin: Vector2, target: Vector2, spirit: bool, tint: Color = Color.TRANSPARENT) -> void:
 	if arcs.size() >= 10:
 		arcs.pop_front()
-	arcs.append({"a": to_local(origin), "b": to_local(target), "spirit": spirit, "time": 0.28})
+	arcs.append({"a": to_local(origin), "b": to_local(target), "spirit": spirit, "time": 0.28, "color": tint})
 	queue_redraw()
 
 
@@ -189,6 +273,8 @@ func _draw() -> void:
 	for fx in arcs:
 		var alpha := clampf(float(fx.time) / 0.28, 0.0, 1.0)
 		var tint := Color("74ffcf") if fx.spirit else Color("a8baff")
+		if fx.color.a > 0.0:
+			tint = fx.color
 		tint.a = alpha
 		var a: Vector2 = fx.a
 		var b: Vector2 = fx.b

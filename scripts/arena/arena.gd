@@ -124,7 +124,7 @@ func _ready() -> void:
 			camera.force_update_scroll()
 	_attach_leader_light(leader as Node2D)
 	GameManager.start_run(self, leader, squad_manager, false)
-	if MetaProgress.captain_path != "captain":
+	if is_instance_valid(leader) and is_instance_valid(leader.get("visual")):
 		var path := preload("res://scripts/arena/captain_paths.gd").new()
 		path.name = "CaptainPath"
 		add_child(path)

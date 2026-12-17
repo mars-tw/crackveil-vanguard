@@ -69,8 +69,11 @@ func _run() -> void:
 	viewport.queue_free()
 	await frames(3)
 	var storm := OS.get_environment("CV_TEST_PATH") == "storm"
+	var captain := OS.get_environment("CV_TEST_PATH") == "captain"
 	if storm:
 		check(meta.select_captain_path("storm"), "switch to storm")
+	if captain:
+		check(meta.select_captain_path("captain"), "switch to captain")
 	check(gm._start_stage("moon","campaign"), "start campaign")
 	for i in 400:
 		await process_frame
@@ -96,6 +99,11 @@ func _run() -> void:
 		enemy.set_physics_process(false)
 		enemies.append(enemy)
 	await frames(4)
+	if captain:
+		_test_marks(actor, path, loot)
+		_test_ad_guard()
+		finish()
+		return
 	if storm:
 		path.next_cast = 0.0
 		var initial: int = path.impacts
@@ -103,6 +111,10 @@ func _run() -> void:
 		check(path.impacts == initial + 4, "arc capped at four distinct targets")
 		path._on_strike()
 		check(path.impacts == initial + 4, "no double cast")
+		loot.collect_item(loot.roll_drop(false, true, 1))
+		path.next_cast = 0.0
+		path._on_strike()
+		check(path.impacts == initial + 9, "legendary can hit the fifth target")
 		check(path.arcs.size() <= 10, "bounded effects")
 		finish()
 		return
@@ -156,6 +168,39 @@ func _run() -> void:
 	check(is_equal_approx(loot.bonuses.damage, 0.24 + 0.075), "capped damage")
 	check(is_equal_approx(loot.bonuses.fire_rate, 0.08 + 0.06), "capped speed")
 	check(loot.bonuses.max_hp == 66 and loot.bonuses.move_speed == 52, "life and movement")
+	var gear = current_scene.find_child("RunGear", true, false)
+	check(gear != null, "phone gear panel connected")
+	if gear == null:
+		finish()
+		return
+	gear.refresh(true)
+	gear.order.pressed.emit()
+	enemies[4].is_elite = true
+	check(loot.hunt_elites and path._spirit_target(actor.global_position) == enemies[4], "elite over nearest")
+	enemies[4].spawn_token += 1
+	enemies[4].is_elite = false
+	check(path._spirit_target(actor.global_position) != enemies[4], "recycled target released")
+	gear.compare.pressed.emit()
+	check(loot.compare_mode, "toggle comparison")
+	var alt: Dictionary = loot.roll_drop(false, true, 6)
+	var original_uid: int = loot.slots[alt.slot].uid
+	loot.collect_item(alt)
+	check(loot.slots[alt.slot].uid == original_uid and loot.offers.has(alt.slot), "new drop held")
+	gear.refresh(true)
+	check(gear.selected == alt.slot and gear.choices.visible, "first pending auto selected")
+	var balance: int = gm.wallet_gold
+	gear.scrap.pressed.emit()
+	gear.scrap.pressed.emit()
+	check(gm.wallet_gold == balance + alt.salvage_gold, "duplicate scrap safe")
+	var swap: Dictionary = loot.roll_drop(false, true, 6)
+	loot.collect_item(swap)
+	gear.refresh(true)
+	gear.accept.pressed.emit()
+	check(loot.slots[swap.slot].uid == swap.uid and loot.offers.is_empty(), "accept once")
+	var pending: Dictionary = loot.roll_drop(false, true, 14)
+	loot.collect_item(pending)
+	loot.select_focus("guard")
+	check(loot.offers.size() == 1 and loot.focus == "guard", "focus change keeps offer")
 	gm.save_active_run_snapshot()
 	var saved_hp: float = actor.max_hp
 	var saved_gold: int = gm.wallet_gold
@@ -180,4 +225,56 @@ func _run() -> void:
 	check(current_scene.get_node("CaptainPath").shades.size() == 3, "three spirits restored")
 	check(absf(float(gm.player.max_hp) - saved_hp) < 0.1, "max life applied once")
 	check(gm.wallet_gold == saved_gold, "resume cannot salvage twice")
+	check(restored.hunt_elites and restored.compare_mode and restored.focus == "guard", "combat choices survive resume")
+	restored.set_compare_mode(false)
+	check(restored.offers.is_empty() and restored.slots[pending.slot].item_level == 14, "auto resolves strongest")
 	finish()
+
+
+func _test_marks(actor: Node, path: Node, loot: Node) -> void:
+	var catalog = load("res://scripts/services/equipment_catalog.gd")
+	for mark in 4:
+		loot.reset_run(mark + 111)
+		var gear: Dictionary = catalog.make_item("core", 3, 1, 2)
+		catalog.inscribe(gear, mark)
+		gear.generation = loot.run_generation
+		loot.collect_item(gear)
+		path.next_mark = 0.0
+		var hits: int = path.mark_hits
+		var casts: int = path.mark_casts
+		actor.visual.finish_attack_recovery()
+		if actor.visual.is_attack_animation():
+			actor.visual.animated_sprite.frame = 5
+			actor.visual.animated_sprite.animation_finished.emit()
+		check(actor.visual.play_attack(), "new attack after recovery")
+		actor.visual.animated_sprite.frame = 1
+		path._trigger_mark()
+		check(path.mark_casts == casts, "no mark in windup")
+		actor.visual.animated_sprite.frame = 2
+		check(path.mark_casts == casts + 1, "one proc on impact")
+		path._trigger_mark()
+		check(path.mark_casts == casts + 1, "mark cooldown")
+		if mark == 2:
+			check(actor.temporary_shield_hp > 0 and path.mark_hits == hits, "shield without damage")
+		else:
+			var expected := 1 if mark == 1 else 5
+			check(path.mark_hits == hits + expected, "damage pattern " + str(mark))
+		check(path.next_mark - gm.elapsed_time < [3.0,1.6,5.0,3.0][mark], "legendary cooldown reduction")
+
+
+func _test_ad_guard() -> void:
+	var screen = current_scene.get_node("LevelUpScreen")
+	screen.root.visible = true
+	screen._last_options = [{"id": "one"}, {"id": "two"}]
+	screen.ad_take_all_button.visible = true
+	var prior: int = meta.remaining_ad_quota("level_up_all")
+	screen.ad_take_all_button.pressed.emit()
+	check(screen.ad_prompt.visible and not screen.ad_busy, "reward requires explicit confirmation")
+	screen._confirm_ad()
+	check(not screen.ad_busy and screen.ad_prompt.visible, "rapid repeat ignored")
+	screen.ad_prompt.find_child("Cancel", true, false).pressed.emit()
+	check(not screen.ad_prompt.visible and screen.root.visible, "cancel returns to free options")
+	check(meta.remaining_ad_quota("level_up_all") == prior and not gm.run_take_all_used, "cancel consumes nothing")
+	screen._on_ad_take_all_pressed()
+	screen.hide_screen()
+	check(not screen.ad_prompt.visible and not screen.ad_busy, "next level starts clean")

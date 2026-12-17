@@ -139,6 +139,7 @@ var pause_seed_button: Button
 var pause_reset_meta_button: Button
 var pause_guide_button: Button
 var pause_run_stats_label: Label
+var run_gear: VBoxContainer
 var pause_achievements_label: RichTextLabel
 var pause_achievements_grid: GridContainer
 var pause_achievement_dialog: AcceptDialog
@@ -209,7 +210,9 @@ func attach_equipment_panel(director: Node) -> void:
 
 func _on_battle_loot(item: Dictionary,_replaced: Dictionary,equipped: bool) -> void:
 	if is_instance_valid(battle_journal):
-		battle_journal.record("%s・%s\n%s" % ["已裝備" if equipped else "裝備回收",str(item.get("name","裝備")),str(item.get("description",""))],"loot")
+		var pending: Dictionary = GameManager.loot_director.offers.get(item.get("slot", ""), {}) if is_instance_valid(GameManager.loot_director) else {}
+		var result := "待比較" if pending.get("uid", -1) == item.get("uid", 0) else "裝備回收"
+		battle_journal.record("%s・%s\n%s" % ["已裝備" if equipped else result,str(item.get("name","裝備")),str(item.get("description",""))],"loot")
 
 
 func _layout_equipment_panel() -> void:
@@ -1213,6 +1216,8 @@ func _build_pause_run_page() -> void:
 	pause_auto_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pause_auto_button.pressed.connect(_toggle_auto_battle)
 	pause_run_page.add_child(pause_auto_button)
+	run_gear = preload("res://scripts/ui/run_gear.gd").new()
+	pause_run_page.add_child(run_gear)
 
 	pause_run_stats_label = Label.new()
 	pause_run_stats_label.name = "PauseRunStatsLabel"
@@ -1225,7 +1230,9 @@ func _build_pause_run_page() -> void:
 	pause_reset_meta_button.text = "重置殘響"
 	pause_reset_meta_button.custom_minimum_size = Vector2(180.0, 44.0)
 	pause_reset_meta_button.pressed.connect(_on_reset_meta_pressed)
-	pause_run_page.add_child(pause_reset_meta_button)
+	pause_reset_meta_button.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES, true)
+	pause_reset_meta_button.add_theme_font_size_override("font_size", 14)
+	pause_settings_page.add_child(pause_reset_meta_button)
 
 
 func _build_pause_village_page() -> void:
@@ -1315,6 +1322,7 @@ func _update_hud_gacha_glow(delta: float) -> void:
 
 
 func _show_pause_tab(tab_id: String) -> void:
+	var entering := pause_active_tab != tab_id or not pause_overlay.visible
 	pause_active_tab = tab_id
 	if pause_settings_page != null:
 		pause_settings_page.visible = tab_id == "settings"
@@ -1322,6 +1330,8 @@ func _show_pause_tab(tab_id: String) -> void:
 		pause_achievements_page.visible = tab_id == "achievements"
 	if pause_run_page != null:
 		pause_run_page.visible = tab_id == "run"
+		if tab_id == "run" and is_instance_valid(run_gear):
+			run_gear.call("refresh", entering)
 	if pause_village_page != null:
 		pause_village_page.visible = tab_id == "village"
 		if tab_id == "village" and pause_village_board != null and pause_village_board.has_method("refresh"):
@@ -1334,7 +1344,7 @@ func _show_pause_tab(tab_id: String) -> void:
 		pause_run_tab_button.button_pressed = tab_id == "run"
 	if pause_village_tab_button != null:
 		pause_village_tab_button.button_pressed = tab_id == "village"
-	if pause_scroll != null:
+	if pause_scroll != null and (entering or tab_id != "run"):
 		pause_scroll.scroll_vertical = 0
 	# R93.2：換分頁後照目前畫面重排一次（成就頁的徽章寬度、捲動區寬度跟著這次的框寬）；同一頁重複打開不重排。
 	if pause_overlay != null and pause_overlay.visible and tab_id != _pause_layout_tab:
@@ -2910,10 +2920,8 @@ func _on_stats_changed(stats: Dictionary) -> void:
 		pause_run_stats_label.text = "本局：擊殺 %d   金幣 %d   殘響 %d%s%s" % [kills, gold, echo_shards, pause_bond_text, _formation_status_text()]
 		if is_instance_valid(GameManager.tactical_director):
 			pause_run_stats_label.text = GameManager.tactical_director.progress_text() + "\n\n" + pause_run_stats_label.text
-		for item in stats.get("equipment_slots", []):
-			pause_run_stats_label.text += "\n%s：%s" % [str(item.get("slot_name", "裝備")), str(item.get("name", "空槽"))]
-			if mobile and not str(item.get("description", "")).is_empty():
-				pause_run_stats_label.text += "\n" + str(item.get("description", ""))
+		if is_instance_valid(phone_equipment_button):
+			phone_equipment_button.text = "裝備+" if int(stats.get("equipment_pending", 0)) > 0 else "裝備"
 	_on_pause_changed(bool(stats.get("manual_pause_visible", bool(stats.get("manual_paused", false)))))
 	_refresh_r33_labels()
 
@@ -3799,6 +3807,9 @@ func _open_phone_equipment() -> void:
 		_layout_equipment_panel()
 	GameManager.set_manual_pause(true)
 	_show_pause_tab("run")
+	if is_instance_valid(run_gear):
+		run_gear.call("refresh", true)
+		pause_scroll.scroll_vertical = 0
 
 
 func _toggle_auto_battle() -> void:

@@ -5,8 +5,8 @@
   "projectPath": ".",
   "outputPath": "export/native",
   "appId": "tw.mars.crackveilvanguard",
-  "nativeVersion": "1.2.4",
-  "nativeBuild": 29,
-  "sourceVersion": "1.2.4-content-r100",
+  "nativeVersion": "1.2.5",
+  "nativeBuild": 30,
+  "sourceVersion": "1.2.5-content-r101",
   "xcodeProjectName": "CrackveilVanguard"
 }
