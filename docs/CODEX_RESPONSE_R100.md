@@ -1,6 +1,6 @@
 # 裂隙先鋒 R100｜手機大廳與戰鬥按鍵
 
-2026 年 12 月 17 日，1.2.3（28）已完成 iPhone 15 實機驗收，Apple 已處理上傳，建置狀態為 VALID。目前等待審核的是 1.2.3（26）。手機新版尚未替換送審單。
+2026 年 12 月 17 日 08:51（台灣），iOS 1.2.4（29）已送審，Apple 回報等待審核。原本待審的 1.2.3（26）已正式發行，本次沿用 Build 28 的遊戲內容，更新版號後重新完成簽署與 iPhone 15 實機驗收。
 
 ## 玩家從哪裡開始
 
@@ -29,3 +29,5 @@
 Cloudflare R100 已生效，保留協定 2。多人戰鬥新增靠近隊友加速救援、雙方同時擊倒判平手、逾期準備席位釋放。手機客戶端另加入短暫斷線自動重試及主畫面進度變更後提早同步。
 
 [連線戰場](https://crackveil-live.digimkt.workers.dev/) · [操作支援](https://crackveil-live.digimkt.workers.dev/support.html) · [開源支援頁](https://github.com/mars-tw/crackveil-vanguard/blob/608c39323db50ab3116363f5531ffbe187398d1c/cloud/site/support.html) · [Apple 送審狀態](https://appstoreconnect.apple.com/apps/6819988599/distribution/reviewsubmissions)
+
+Build 29 再次通過 15 組共 6,650 項回歸檢查。iPhone 15 實機驗證首次啟動、重開、單人戰鬥、選單和連線遠征。合作通過三波，手機造成 354 點傷害，獲得 72 分。點按原技能位置四次未誤開房間。Build 27、28 的 Sauce Labs 紀錄與錄影已清除，兩份文字驗收與歷次送審回執保留。
