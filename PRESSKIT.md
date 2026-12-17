@@ -1,6 +1,12 @@
 # Crackveil Vanguard Press Kit
 
-## R12 最新特色
+## 裂隙先鋒 1.2.4 遊戲預覽
+
+[商店截圖](docs/store/SCREENSHOTS.md) · [遊戲展示卡](docs/store/b29/index.html) · [繁中介紹](docs/store/METADATA_ZH_TW.md) · [App Store](https://apps.apple.com/tw/app/id6819988599)
+
+怪潮從兩側湧來，該散開突圍，還是收成圓陣守住隊長？帶小隊跑十關主線、擊倒首領拿傳說裝備，或用八碼房號約朋友組隊挑戰世界王。
+
+## R12 歷史特色
 
 - Seed 決定三種地圖主題：裂隙虛空、廢土農野、餘燼裂原。
 - 玩家小隊新增程序步伐、小跳步、步塵與低音量腳步 tick，敵人使用輕量步相位。

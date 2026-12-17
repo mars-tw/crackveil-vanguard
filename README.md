@@ -3,6 +3,10 @@
 [![Deploy Web](https://github.com/mars-tw/crackveil-vanguard/actions/workflows/deploy-web.yml/badge.svg)](https://github.com/mars-tw/crackveil-vanguard/actions/workflows/deploy-web.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+[商店截圖](docs/store/SCREENSHOTS.md) · [遊戲展示卡](docs/store/b29/index.html) · [繁中介紹](docs/store/METADATA_ZH_TW.md) · [App Store](https://apps.apple.com/tw/app/id6819988599)
+
+怪潮從兩側湧來，該散開突圍，還是收成圓陣守住隊長？帶小隊跑十關主線、擊倒首領拿傳說裝備，或用八碼房號約朋友組隊挑戰世界王。
+
 [![Crackveil Vanguard 封面](assets/art/r33/r33_keyart.png)](https://mars-tw.github.io/crackveil-vanguard/)
 
 Crackveil Vanguard 是一款以小隊編成為核心的 2D survivors roguelite。從世界地圖選擇十個異變戰場，在連發火網中招募英雄、組合羈絆、選擇進化，清除怪群並挑戰各關 Boss。
