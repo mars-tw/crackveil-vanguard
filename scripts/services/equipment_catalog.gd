@@ -18,6 +18,28 @@ const MITIGATION: Array[float] = [0.015, 0.03, 0.045, 0.06]
 const SPEED: Array[float] = [10.0, 20.0, 30.0, 40.0]
 const PICKUP: Array[float] = [12.0, 24.0, 36.0, 48.0]
 
+# A mark is banked on pickup, even when a stronger item occupies the slot.
+# This keeps automatic replacements monotone and makes salvage useful.
+const MARKS := ["赤焰", "流光", "星岩", "逐風"]
+const MARK_STATS := ["damage", "fire_rate", "max_hp", "move_speed"]
+const MARK_GAINS := [0.025, 0.02, 6.0, 4.0]
+const MARK_TEXT := ["傷害 +2.5%", "攻速 +2%", "生命 +6", "移速 +4"]
+const MARK_CAP := 3
+
+
+static func inscribe(item: Dictionary, mark: int) -> void:
+	item["mark"] = mark
+	item["name"] = MARKS[mark] + "·" + str(item.name)
+	item["description"] += "\n%s印記　%s" % [MARKS[mark], MARK_TEXT[mark]]
+
+
+static func mark_summary(stacks: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for i in MARKS.size():
+		if int(stacks.get(i, 0)) > 0:
+			parts.append("%s%d" % [MARKS[i], stacks[i]])
+	return "　".join(parts)
+
 
 static func make_item(slot: String, rarity: int, item_level: int, serial: int) -> Dictionary:
 	var safe_slot := slot if SLOTS.has(slot) else "core"

@@ -12,6 +12,9 @@ const MAX_WORLD_DROPS := 10
 const RNG_SALT := 32452843
 
 var run_rng := RandomNumberGenerator.new()
+var mark_rng := RandomNumberGenerator.new()
+var marks: Dictionary = {}
+var best_rarity := 0
 var arena: Node2D = null
 var slots: Dictionary = {}
 var bonuses: Dictionary = CATALOG.empty_bonuses()
@@ -42,6 +45,9 @@ func setup(run_arena: Node2D, run_seed: int) -> void:
 func reset_run(run_seed: int) -> void:
 	# This stream must never consume the globally seeded encounter RNG.
 	run_rng.seed = run_seed ^ RNG_SALT
+	mark_rng.seed = run_seed ^ 982451653
+	marks.clear()
+	best_rarity = 0
 	for drop in world_drops:
 		if is_instance_valid(drop):
 			drop.queue_free()
@@ -95,6 +101,7 @@ func roll_drop(is_elite: bool = false, is_boss: bool = false, run_level: int = -
 	serial += 1
 	var level := maxi(1, int(GameManager.level) if run_level < 0 else run_level)
 	var item := CATALOG.make_item(slot, rarity, level, serial)
+	CATALOG.inscribe(item, mark_rng.randi_range(0, CATALOG.MARKS.size() - 1))
 	item["generation"] = run_generation
 	kills_since_drop = 0
 	drop_count += 1
@@ -156,6 +163,11 @@ func collect_item(item: Dictionary) -> bool:
 	if uid <= 0 or claimed_items.has(uid) or int(item.get("generation", -1)) != run_generation:
 		return false
 	claimed_items[uid] = true
+	best_rarity = maxi(best_rarity, clampi(int(item.get("rarity", 0)), 0, 3))
+	var mark := int(item.get("mark", -1))
+	var changed := mark >= 0 and mark < CATALOG.MARKS.size() and int(marks.get(mark, 0)) < CATALOG.MARK_CAP
+	if changed:
+		marks[mark] = int(marks.get(mark, 0)) + 1
 	pending_items.erase(uid)
 	collected_count += 1
 	var slot := str(item.get("slot", ""))
@@ -169,6 +181,9 @@ func collect_item(item: Dictionary) -> bool:
 		# R33 uses a brief rarity banner; complete benefits remain in the inspector.
 	else:
 		salvaged_count += 1
+		if changed:
+			_recompute_bonuses()
+			apply_squad_bonuses()
 		var gold := int(item.get("salvage_gold", 2))
 		GameManager.add_gold(gold)
 		last_message = "較弱裝備已拆解：%s · +%d 金幣" % [str(item.get("name", "")), gold]
@@ -198,6 +213,9 @@ func _clean_world_drops() -> void:
 
 func _recompute_bonuses() -> void:
 	bonuses = CATALOG.empty_bonuses()
+	for mark in marks:
+		var stat: String = CATALOG.MARK_STATS[mark]
+		bonuses[stat] = float(bonuses[stat]) + float(marks[mark]) * float(CATALOG.MARK_GAINS[mark])
 	for item in slots.values():
 		var item_bonuses: Dictionary = item.get("bonuses", {})
 		for key in bonuses:
@@ -246,6 +264,7 @@ func get_stats() -> Dictionary:
 		equipment_slots.append(item.duplicate(true) if not item.is_empty() else {"slot": slot, "slot_name": CATALOG.SLOT_NAMES[slot], "name": "空槽", "rarity": -1})
 	return {
 		"equipment_slots": equipment_slots,
+		"equipment_marks": marks.duplicate(),
 		"equipment_bonuses": bonuses.duplicate(true),
 		"equipment_drop_count": drop_count,
 		"equipment_collected": collected_count,
@@ -253,6 +272,58 @@ func get_stats() -> Dictionary:
 		"loot_pity_remaining": maxi(0, (FIRST_DROP_PITY if drop_count == 0 else REGULAR_DROP_PITY) - kills_since_drop),
 		"loot_last_message": last_message
 	}
+
+
+func snapshot() -> Dictionary:
+	var equipped := {}
+	for slot in slots:
+		var item: Dictionary = slots[slot]
+		equipped[slot] = [item.rarity, item.item_level, item.get("mark", -1)]
+	var count := []
+	for i in CATALOG.MARKS.size():
+		count.append(marks.get(i, 0))
+	return {"gear": equipped, "marks": count, "peak": best_rarity,
+		"collected": collected_count, "salvaged": salvaged_count, "drops": drop_count,
+		"dry": kills_since_drop, "common": common_streak,
+		"rng": str(run_rng.state), "mark_rng": str(mark_rng.state)}
+
+
+func restore_snapshot(data: Dictionary) -> void:
+	# Only restore a fresh director. Keep stats and rewards out of the save.
+	if serial != 0 or not data.get("gear") is Dictionary or not data.get("marks") is Array:
+		return
+	var count: Array = data.marks
+	if count.size() != CATALOG.MARKS.size():
+		return
+	for i in count.size():
+		var value := clampi(str(count[i]).to_int(), 0, CATALOG.MARK_CAP)
+		if value > 0:
+			marks[i] = value
+	for slot in CATALOG.SLOTS:
+		var entry: Variant = data.gear.get(slot)
+		if not entry is Array or entry.size() != 3:
+			continue
+		serial += 1
+		var item := CATALOG.make_item(slot, str(entry[0]).to_int(), str(entry[1]).to_int(), serial)
+		var mark := str(entry[2]).to_int()
+		if mark >= 0 and mark < CATALOG.MARKS.size():
+			CATALOG.inscribe(item, mark)
+		item["generation"] = run_generation
+		claimed_items[serial] = true
+		slots[slot] = item
+	best_rarity = clampi(str(data.get("peak", 0)).to_int(), 0, 3)
+	collected_count = clampi(str(data.get("collected", 0)).to_int(), slots.size(), 1000000)
+	salvaged_count = clampi(str(data.get("salvaged", 0)).to_int(), 0, collected_count)
+	drop_count = clampi(str(data.get("drops", 0)).to_int(), collected_count, 1000000)
+	kills_since_drop = clampi(str(data.get("dry", 0)).to_int(), 0, REGULAR_DROP_PITY)
+	common_streak = clampi(str(data.get("common", 0)).to_int(), 0, 3)
+	if str(data.get("rng", "")).is_valid_int():
+		run_rng.state = str(data.rng).to_int()
+	if str(data.get("mark_rng", "")).is_valid_int():
+		mark_rng.state = str(data.mark_rng).to_int()
+	_recompute_bonuses()
+	apply_squad_bonuses()
+	_emit_changed()
 
 
 func _emit_changed() -> void:

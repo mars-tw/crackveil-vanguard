@@ -108,6 +108,19 @@ var upgrades: Dictionary = {}
 var tactical_medals: Dictionary = {}
 var formation_seals: Dictionary = {}
 var seal_lesson_seen := false
+var captain_path := "captain"
+
+
+func select_captain_path(choice: String) -> bool:
+	if choice not in ["captain", "necromancer", "storm"] or has_saved_run():
+		return false
+	var previous := captain_path
+	captain_path = choice
+	if not save_progress():
+		captain_path = previous
+		return false
+	progress_changed.emit()
+	return true
 var expedition_progress: Dictionary = {}
 var expedition_claimed: Dictionary = {}
 var save_path: String = SAVE_PATH
@@ -299,6 +312,8 @@ func load_progress() -> void:
 			_queue_load_failure_toast()
 		return
 	seal_lesson_seen = bool(config.get_value("tutorial", "seal_trade", false))
+	var path_id := str(config.get_value("captain", "path", "captain"))
+	captain_path = path_id if path_id in ["captain", "necromancer", "storm"] else "captain"
 	starting_ready=recovered
 	shards = max(0, int(config.get_value("echo", "shards", 0)))
 	lifetime_shards = max(0, int(config.get_value("echo", "lifetime_shards", 0)))
@@ -624,6 +639,7 @@ func save_progress() -> bool:
 	# Keep unknown future/legacy sections rather than erasing them on migration.
 	if FileAccess.file_exists(save_path): config.load(save_path)
 	config.set_value("tutorial", "seal_trade", seal_lesson_seen)
+	config.set_value("captain", "path", captain_path)
 	config.set_value("starting","schema",1)
 	config.set_value("starting","owned",starting_owned)
 	config.set_value("starting","equipped",starting_equipped)
@@ -1234,6 +1250,7 @@ func _reset_runtime_defaults() -> void:
 	tactical_medals.clear()
 	formation_seals.clear()
 	seal_lesson_seen = false
+	captain_path = "captain"
 	expedition_progress.clear()
 	expedition_claimed.clear()
 	starting_owned.clear()

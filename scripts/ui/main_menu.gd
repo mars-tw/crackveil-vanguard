@@ -15,6 +15,8 @@ var rift_accent: TextureRect
 var logo_glow_label: Label
 var logo_label: Label
 const MOBILE_HOME := preload("res://scripts/ui/mobile_home.gd")
+const CAPTAIN_PATHS := preload("res://scripts/arena/captain_paths.gd")
+var path_note := ""
 var mobile_home:MOBILE_HOME
 var _task_note:=""
 var menu_box: VBoxContainer
@@ -788,6 +790,9 @@ func _home_action(key:String) -> void:
 		"map":_open_realm_shortcut("portal","maps")
 		"talent":_open_realm_shortcut("village","totem")
 		"echo":_show_panel("meta")
+		"paths":
+			path_note = ""
+			_show_panel("paths")
 		"gacha","growth","tower","boss","dungeon","ads":_open_realm_shortcut(key)
 		"tasks","more","beacons","login","gold","settings","guide","tactical":
 			if key=="tasks":
@@ -835,6 +840,7 @@ func _home_grid() -> GridContainer:
 
 func _more_panel() -> void:
 	_home_line("角色養成",true)
+	_home_panel_button(side_content, "隊長職業　·　" + str(CAPTAIN_PATHS.PATHS[MetaProgress.captain_path][0]), "paths", true)
 	var g:=_home_grid()
 	for item in [["金幣強化","gold"],["殘響升級","echo"],["天賦與圖騰","talent"],["聖物與突破","growth"]]:
 		var b:=_home_panel_button(g,item[0],item[1])
@@ -849,6 +855,32 @@ func _more_panel() -> void:
 	_home_panel_button(g,"玩法說明","guide")
 	_home_panel_button(g,"補給・自選廣告","ads").name="QuickAdBtn"
 	_home_line(_build_version_text())
+
+func _path_panel() -> void:
+	var fixed := MetaProgress.has_saved_run()
+	_home_line("完成目前戰鬥後才能更換職業。" if fixed else "單人模式限定，點選職業即可換裝出擊。", true)
+	if not path_note.is_empty():
+		_home_line(path_note)
+	for key in CAPTAIN_PATHS.PATHS:
+		var info: Array = CAPTAIN_PATHS.PATHS[key]
+		var chosen: bool = key == MetaProgress.captain_path
+		var button := _home_panel_button(side_content, str(info[0]) + ("　·　使用中" if chosen else ""), "", chosen)
+		button.name = "Path_" + str(key)
+		var frames := CAPTAIN_PATHS.FRAMES.get_sprite_frames(info[1])
+		button.icon = frames.get_frame_texture(&"idle", 0)
+		button.add_theme_constant_override("icon_max_width", 46)
+		button.disabled = chosen or fixed
+		button.pressed.connect(_select_path.bind(str(key)))
+		_home_line(str(info[2]))
+	_home_line("拾取裝備會留下印記，每種最多三層。較弱的裝備拆解後，印記在這一場仍然有效。")
+	_home_panel_button(side_content, "返回更多", "more")
+
+func _select_path(key: String) -> void:
+	if not MetaProgress.select_captain_path(key):
+		path_note = "無法儲存，本次保留原職業。"
+	else:
+		path_note = "下次出擊：" + str(CAPTAIN_PATHS.PATHS[key][0])
+	_show_panel("paths")
 
 func _task_panel() -> void:
 	var rows:=MOBILE_HOME.priority_tasks()
@@ -925,6 +957,8 @@ func _show_panel(panel_id: String) -> void:
 	ui_scale_label = null
 	ui_scale_slider = null
 	for child in side_content.get_children():
+		if child.name.begins_with("Path_"):
+			child.name = "OldPath_" + str(child.get_instance_id())
 		child.queue_free()
 	meta_buttons.clear()
 	achievements_grid = null
@@ -941,6 +975,9 @@ func _show_panel(panel_id: String) -> void:
 		"more":
 			side_title.text="更多玩法"
 			_more_panel()
+		"paths":
+			side_title.text="隊長職業"
+			_path_panel()
 		"beacons":
 			side_title.text = "星燈接力"
 			var go := _make_menu_button("出擊，找第一盞燈")
@@ -1654,7 +1691,7 @@ func _refresh_active_panel() -> void:
 			return
 	if is_instance_valid(meta_button): meta_button.text="免費整備・殘響" if MetaProgress.starting_vouchers>0 else "編成・殘響"
 	if side_panel != null and side_panel.visible:
-		if active_panel_id=="tasks":
+		if active_panel_id in ["tasks", "paths"]:
 			return
 		if active_panel_id == "realm" and realm_board != null and is_instance_valid(realm_board) and realm_board.has_method("refresh"):
 			realm_board.refresh()

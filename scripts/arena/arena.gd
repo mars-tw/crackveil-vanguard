@@ -124,6 +124,11 @@ func _ready() -> void:
 			camera.force_update_scroll()
 	_attach_leader_light(leader as Node2D)
 	GameManager.start_run(self, leader, squad_manager, false)
+	if MetaProgress.captain_path != "captain":
+		var path := preload("res://scripts/arena/captain_paths.gd").new()
+		path.name = "CaptainPath"
+		add_child(path)
+		path.setup(leader, loot_director, MetaProgress.captain_path)
 	var tactics := TACTICAL_DIRECTOR.new()
 	tactics.name = "TacticalDirector"
 	GameManager.tactical_director = tactics

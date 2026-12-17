@@ -1150,6 +1150,8 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 		gold = wallet_gold
 		gold_earned = maxi(0, int(snap.get("gold_earned", 0)))
 		elapsed_time = maxf(0.0, float(snap.get("elapsed_time", 0.0)))
+		if is_instance_valid(loot_director) and snap.get("run_loot") is Dictionary:
+			loot_director.restore_snapshot(snap.run_loot)
 		var snap_hp := float(snap.get("hp", 0.0))
 		if snap_hp > 0.0 and player != null and is_instance_valid(player):
 			# R94 A2（A2 線加的最小一段）：上限也一起還原（含局內升級與等級血量），不再被重設後的上限夾掉。
@@ -3243,6 +3245,8 @@ func save_active_run_snapshot() -> void:
 		"hp": float(player.current_hp) if player != null and is_instance_valid(player) else 0.0,
 		"max_hp": float(player.max_hp) if player != null and is_instance_valid(player) else 0.0,
 	}
+	if is_instance_valid(loot_director) and loot_director.has_method("snapshot"):
+		snap["run_loot"] = loot_director.snapshot()
 	MetaProgress.save_run_snapshot(snap)
 	# R94：錢包和戰鬥存檔一起存，繼續戰鬥時錢包就是最新的金幣。
 	if wallet_dirty:

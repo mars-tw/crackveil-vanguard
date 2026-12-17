@@ -105,6 +105,9 @@ func get_summary_text() -> String:
 		var item: Dictionary = equipped[index] if index < equipped.size() else {}
 		var slot_name := str(CATALOG.SLOT_NAMES[CATALOG.SLOTS[index]])
 		entries.append("%s：%s\n%s" % [slot_name, str(item.get("name", "尚未裝備")), str(item.get("description", ""))])
+	var summary := CATALOG.mark_summary(cached_stats.get("equipment_marks", {}))
+	if not summary.is_empty():
+		entries.append("本局印記（各最多三層，拆解後保留）\n" + summary)
 	return "\n\n".join(entries)
 
 
@@ -200,4 +203,7 @@ func _describe_slot(index: int) -> String:
 	var text := slot_name + " · 尚未裝備\n菁英必掉稀有以上，Boss 必掉傳說。"
 	if int(item.get("rarity", -1)) >= 0:
 		text = "%s %s · 裝備等級 %d\n%s" % [str(item.get("rarity_name", "")), str(item.get("name", "")), int(item.get("item_level", 1)), str(item.get("description", ""))]
-	return text + "\n\n較強的同槽裝備自動換上；較弱的拆成金幣。\n本局已拾取 %d 件 · 拆解 %d 件\n再點此槽關閉" % [int(cached_stats.get("equipment_collected", 0)), int(cached_stats.get("equipment_salvaged", 0))]
+	var summary := CATALOG.mark_summary(cached_stats.get("equipment_marks", {}))
+	if not summary.is_empty():
+		text += "\n本局印記（各最多三層）\n" + summary
+	return text + "\n強裝自動換上，弱裝拆成金幣，印記保留。\n本局已拾取 %d 件 · 拆解 %d 件\n再點此槽關閉" % [int(cached_stats.get("equipment_collected", 0)), int(cached_stats.get("equipment_salvaged", 0))]
