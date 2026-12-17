@@ -437,8 +437,10 @@ func _apply_card_density() -> void:
 func _settle_layout(token: int) -> void:
 	# Fresh wrapped labels initially report their height at width zero. Let
 	# Container layout allocate widths before clamping the outer panel again.
-	await get_tree().process_frame
-	await get_tree().process_frame
+	for frame in 2:
+		if not is_inside_tree() or token != layout_token:
+			return
+		await get_tree().process_frame
 	if token != layout_token or not is_inside_tree() or get_viewport() == null:
 		return
 	var size := MOBILE.ui_layout_size(get_viewport().get_visible_rect().size)

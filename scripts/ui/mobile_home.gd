@@ -17,6 +17,7 @@ var goal_key:=""
 var resume:=false
 var compact:=false
 var tablet:=false
+var roster := preload("res://scripts/ui/landscape_roster.gd").new()
 var nav_rect:=Rect2()
 var top_rect:=Rect2()
 var shade:=GradientTexture2D.new()
@@ -163,6 +164,8 @@ func _ready() -> void:
 	stage_line.add_theme_constant_override("outline_size",4)
 	stage_line.add_theme_color_override("font_outline_color",Color("091528"))
 	wallet=_label(self,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	add_child(roster)
+	roster.action.connect(_on_action)
 	refresh()
 
 func _on_action(key:String) -> void:
@@ -211,6 +214,7 @@ func refresh() -> void:
 	if buttons.is_empty():
 		return
 	resume=MetaProgress.has_saved_run()
+	roster.refresh()
 	var level:=int(MetaProgress.persistent_hero_level)
 	var power:=MetaProgress.get_squad_combat_power()
 	var login:=MetaProgress.login_gift_status()
@@ -303,10 +307,10 @@ func arrange(view:Vector2, pad:Dictionary, is_tablet:bool) -> void:
 	var end:=view.y-float(pad.bottom)-5
 	var usable:=right-left
 	var h:=end-top
-	compact=h<455.0 or (view.x>view.y and not tablet)
+	compact=h<455.0 or view.x>view.y
 	var width:=minf(usable,840.0 if tablet else 540.0)
 	if compact:
-		width=minf(usable,maxf(272.0,usable*0.435))
+		width=minf(usable,maxf(272.0,usable*0.46))
 	var x:=left+(0.0 if compact else (usable-width)*0.5)
 	var short:=h<340
 	var top_h:=56.0 if tablet else (46.0 if short else 50.0)
@@ -330,6 +334,10 @@ func arrange(view:Vector2, pad:Dictionary, is_tablet:bool) -> void:
 	place("settings",Rect2(x+3*unit,top,gear_w,top_h),12 if not tablet else 15)
 	var gif_w:=115.0 if tablet else (97.0 if compact else 104.0)
 	var can_fit:=gift_y+44<=goal_y-2
+	roster.visible = view.x > view.y and usable-width >= 217
+	if roster.visible:
+		var inset := 0.0 if can_fit else 100.0
+		roster.arrange(Rect2(x+width+12, top+inset, usable-width-12, h-inset))
 	if not can_fit and compact and usable-width>176:
 		# Narrow landscape. Keep the actions reachable without shrinking touch targets.
 		place("login",Rect2(x+width+gap,top,gif_w,44),tsize)
@@ -345,7 +353,7 @@ func arrange(view:Vector2, pad:Dictionary, is_tablet:bool) -> void:
 	wallet.add_theme_color_override("font_outline_color",Color("091528"))
 	wallet.add_theme_color_override("font_shadow_color",Color("000810"))
 	wallet.add_theme_constant_override("shadow_offset_y",2)
-	stage_line.visible=not compact and goal_y>=gift_y+86
+	stage_line.visible=goal_y>=gift_y+86
 	stage_line.position=Vector2(x,goal_y-39)
 	stage_line.size=Vector2(width,37)
 	stage_line.add_theme_font_size_override("font_size",21 if tablet else 17)

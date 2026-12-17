@@ -14,10 +14,10 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	# 1. Verify full portrait/landscape sensor rotation is enabled in ProjectSettings
-	# R93：使用者 12/5 決定恢復雙向（直拿橫拿都可以），撤回 R91 的直向鎖定。
+	# 1. Verify automatic landscape rotation is enabled in ProjectSettings
+	# R101：行動版以左右橫向旋轉遊玩。
 	var orient := int(ProjectSettings.get_setting("display/window/handheld/orientation", 0))
-	_check(orient == 6, "handheld orientation set to 6 (SENSOR: portrait+landscape), got %d" % orient)
+	_check(orient == DisplayServer.SCREEN_SENSOR_LANDSCAPE, "handheld orientation set to 4 (SENSOR_LANDSCAPE), got %d" % orient)
 
 	var meta := root.get_node("MetaProgress")
 	var save_path := "user://r68_iphone16_test_%d.cfg" % Time.get_ticks_usec()

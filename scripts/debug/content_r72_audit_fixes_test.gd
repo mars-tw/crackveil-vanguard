@@ -18,9 +18,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	# 1. Verify orientation and version string
-	# R93：使用者 12/5 決定恢復雙向（直拿橫拿都可以），R91 的直向鎖定撤回，回到 R72 的 6（感應器）。
+	# R101：行動版以左右橫向旋轉遊玩。
 	var orient := int(ProjectSettings.get_setting("display/window/handheld/orientation", 0))
-	_check(orient == 6, "handheld orientation is 6 (SENSOR), got %d" % orient)
+	_check(orient == DisplayServer.SCREEN_SENSOR_LANDSCAPE, "handheld orientation is 4 (SENSOR_LANDSCAPE), got %d" % orient)
 	_check(RELEASE_VERSION.is_consistent(), RELEASE_VERSION.label())
 
 	# 2. Verify all 5 pre-baked biome BGM WAV files exist & load as looping AudioStreamWAV

@@ -109,6 +109,58 @@ var tactical_medals: Dictionary = {}
 var formation_seals: Dictionary = {}
 var seal_lesson_seen := false
 var captain_path := "captain"
+const MASTERY := preload("res://scripts/services/path_mastery.gd")
+var mastery := MASTERY.clean({})
+
+
+func _save_mastery(next: Dictionary) -> bool:
+	var previous := mastery
+	mastery = MASTERY.clean(next)
+	if not save_progress():
+		mastery = previous
+		return false
+	progress_changed.emit()
+	return true
+
+
+func change_mastery(branch: int, step: int, reset := false) -> bool:
+	if has_saved_run() or branch not in [0, 1] or not MASTERY.ROLES.has(captain_path):
+		return false
+	var next := mastery.duplicate(true)
+	var levels: Array = next.ranks.get(captain_path, [0, 0])
+	if reset:
+		levels = [0, 0]
+	else:
+		if step != levels[branch] + 1 or step > 3 or levels[0] + levels[1] >= MASTERY.points(next.pieces):
+			return false
+		levels[branch] = step
+	next.ranks[captain_path] = levels
+	return _save_mastery(next)
+
+
+func equip_legend(group: int) -> bool:
+	if has_saved_run() or group < 0 or group > 2 or MASTERY.count_set(mastery.pieces, group) == 0:
+		return false
+	var next := mastery.duplicate(true)
+	next.set_id = group
+	return _save_mastery(next)
+
+
+func award_legend(stage: String) -> String:
+	if not MASTERY.DROPS.has(stage):
+		return ""
+	var next := mastery.duplicate(true)
+	var previous := int(next.pieces.get(stage, 0))
+	var item := str(MASTERY.DROPS[stage][1])
+	if previous >= 3:
+		return item + " 已滿階"
+	var old_points := MASTERY.points(next.pieces)
+	next.pieces[stage] = previous + 1
+	if MASTERY.count_set(next.pieces, next.set_id) == 0 and stage != "forge":
+		next.set_id = MASTERY.DROPS[stage][0]
+	if not _save_mastery(next):
+		return "收藏未能儲存"
+	return "%s %d 階%s" % [item, previous + 1, "　技能點 +1" if MASTERY.points(next.pieces) > old_points else ""]
 
 
 func select_captain_path(choice: String) -> bool:
@@ -314,6 +366,7 @@ func load_progress() -> void:
 	seal_lesson_seen = bool(config.get_value("tutorial", "seal_trade", false))
 	var path_id := str(config.get_value("captain", "path", "captain"))
 	captain_path = path_id if path_id in ["captain", "necromancer", "storm"] else "captain"
+	mastery = MASTERY.clean(config.get_value("captain", "mastery", {}))
 	starting_ready=recovered
 	shards = max(0, int(config.get_value("echo", "shards", 0)))
 	lifetime_shards = max(0, int(config.get_value("echo", "lifetime_shards", 0)))
@@ -640,6 +693,7 @@ func save_progress() -> bool:
 	if FileAccess.file_exists(save_path): config.load(save_path)
 	config.set_value("tutorial", "seal_trade", seal_lesson_seen)
 	config.set_value("captain", "path", captain_path)
+	config.set_value("captain", "mastery", mastery)
 	config.set_value("starting","schema",1)
 	config.set_value("starting","owned",starting_owned)
 	config.set_value("starting","equipped",starting_equipped)
@@ -1251,6 +1305,7 @@ func _reset_runtime_defaults() -> void:
 	formation_seals.clear()
 	seal_lesson_seen = false
 	captain_path = "captain"
+	mastery = MASTERY.clean({})
 	expedition_progress.clear()
 	expedition_claimed.clear()
 	starting_owned.clear()

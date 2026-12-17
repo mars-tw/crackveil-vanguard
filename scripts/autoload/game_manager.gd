@@ -3654,6 +3654,7 @@ func try_complete_campaign_victory() -> void:
 	var next_stage_id := STAGE_CATALOG.get_next_stage_id(selected_stage_id)
 	var next_stage_name := str(STAGE_CATALOG.get_stage(next_stage_id).get("name", "")) if next_stage_id != "" else ""
 	var cur_stage_def := STAGE_CATALOG.get_stage(selected_stage_id)
+	var legend := MetaProgress.award_legend(selected_stage_id) if special_mode.is_empty() else ""
 	if elapsed_time >= next_shop_time:
 		next_shop_time = elapsed_time + SHOP_POST_VICTORY_GRACE
 	_request_system_pause("stage_victory")
@@ -3681,6 +3682,7 @@ func try_complete_campaign_victory() -> void:
 		"unlocked_feature_label": str(cur_stage_def.get("unlock_feature_label", "")) if is_first_clear else ""
 	}
 	summary["settlement_reason"]="victory"
+	summary["legend"] = legend
 	# R94：結算畫面顯示過關方式（r4_result_screen 由 C 線接）。
 	summary["clear_route"] = route
 	summary["clear_route_text"] = STAGE_FINALE.route_text(route)

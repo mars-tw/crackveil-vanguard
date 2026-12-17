@@ -1218,6 +1218,7 @@ func _build_pause_run_page() -> void:
 	pause_run_page.add_child(pause_auto_button)
 	run_gear = preload("res://scripts/ui/run_gear.gd").new()
 	pause_run_page.add_child(run_gear)
+	pause_run_page.move_child(run_gear, 0)
 
 	pause_run_stats_label = Label.new()
 	pause_run_stats_label.name = "PauseRunStatsLabel"
@@ -1681,6 +1682,8 @@ func _apply_responsive_layout() -> void:
 		_update_hud_gacha_glow(0.0)
 
 	var overlay_width: float = (viewport_size.x - safe_l - safe_r - 24.0) if portrait else min(viewport_size.x - safe_l - safe_r - (20.0 if mobile else 48.0), 560.0 if mobile else 580.0)
+	if not portrait and pause_active_tab == "run":
+		overlay_width = minf(920.0, viewport_size.x - safe_l - safe_r - 28.0)
 	var overlay_height: float = (viewport_size.y - safe_t - safe_b - 48.0) if portrait else min(viewport_size.y - safe_t - safe_b - (16.0 if mobile else 44.0), 740.0 if mobile else 640.0)
 	if portrait and not mobile:
 		# R93.3：平板直拿時暫停框原本撐滿整個畫面、下半大片空白；限制最大寬高，置中。
@@ -2855,6 +2858,8 @@ func set_touch_controls_forced_visible(value: bool) -> void:
 
 
 func _on_stats_changed(stats: Dictionary) -> void:
+	if not is_inside_tree() or get_viewport() == null:
+		return
 	_publish_runtime_probe(stats)
 	if is_instance_valid(equipment_panel):
 		equipment_panel.update_from_stats(stats)

@@ -898,6 +898,8 @@ func _layout_take_all_button(panel_width: float, panel_height: float, portrait: 
 
 
 func _fit_card_text() -> void:
+	if not is_inside_tree():
+		return
 	# CJK line metrics differ from the fallback font. Fit the actual shaped text
 	# once layout has a width, and let the outer scroll reach the complete card.
 	await get_tree().process_frame
@@ -930,8 +932,11 @@ func _fit_card_text() -> void:
 		var needed_height := description.offset_top + text_height - description.offset_bottom + 4.0
 		if needed_height > button.custom_minimum_size.y:
 			button.custom_minimum_size.y = ceilf(needed_height)
+	if not is_inside_tree():
+		return
 	await get_tree().process_frame
-	_grow_panel_for_cards()
+	if is_inside_tree():
+		_grow_panel_for_cards()
 
 
 ## R94.1：副資訊（效果細節、連動、階段）自己量寬度斷行：數字和單位不拆、標點不放行首

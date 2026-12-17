@@ -17,6 +17,8 @@ var scrap: Button
 var guide: Label
 var status: Label
 var shown_uid := -1
+var columns: GridContainer
+var selector: GridContainer
 
 
 func _ready() -> void:
@@ -24,26 +26,51 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 7)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	set_meta(TUNING.META_KEEP_OWN_SIZES, true)
-	status = _label(Color("f6d594"))
+	selector = GridContainer.new()
+	selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(selector)
 	var row := HBoxContainer.new()
-	add_child(row)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	selector.add_child(row)
 	compare = _button(row, _toggle_mode)
 	order = _button(row, _toggle_order)
 	var tabs := HBoxContainer.new()
-	add_child(tabs)
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	selector.add_child(tabs)
 	for slot in CATALOG.SLOTS:
 		var button := _button(tabs, _select.bind(slot))
 		button.name = "Inspect_" + slot
 		controls.append(button)
+	columns = GridContainer.new()
+	columns.add_theme_constant_override("h_separation", 12)
+	add_child(columns)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(left)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(right)
+	status = _label(Color("f6d594"))
+	status.reparent(left)
 	current = _label(Color("dfedff"))
-	power = _button(self, _focus)
+	current.reparent(left)
+	power = _button(left, _focus)
 	proposal = _label(Color("8ef6d6"))
+	proposal.reparent(right)
 	choices = HBoxContainer.new()
-	add_child(choices)
+	right.add_child(choices)
 	accept = _button(choices, _resolve.bind(true))
 	scrap = _button(choices, _resolve.bind(false))
 	guide = _label(Color("b0c7df"))
+	guide.reparent(right)
+	resized.connect(_arrange)
+	_arrange()
 	refresh(true)
+
+
+func _arrange() -> void:
+	columns.columns = 2 if size.x >= 475 else 1
+	selector.columns = 2 if size.x >= 525 else 1
 
 
 func _label(tint: Color) -> Label:

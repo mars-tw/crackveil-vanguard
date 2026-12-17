@@ -16,6 +16,7 @@ var logo_glow_label: Label
 var logo_label: Label
 const MOBILE_HOME := preload("res://scripts/ui/mobile_home.gd")
 const CAPTAIN_PATHS := preload("res://scripts/arena/captain_paths.gd")
+const MASTERY := preload("res://scripts/services/path_mastery.gd")
 var path_note := ""
 var mobile_home:MOBILE_HOME
 var _task_note:=""
@@ -770,6 +771,14 @@ func _home_action(key:String) -> void:
 		return
 	if side_panel.visible:
 		_close_side_panel()
+	if key.begins_with("role_"):
+		var role := key.trim_prefix("role_")
+		if role in MASTERY.ROLES and role != MetaProgress.captain_path and not MetaProgress.has_saved_run():
+			if MetaProgress.select_captain_path(role):
+				mobile_home.refresh()
+				return
+		_show_panel("paths")
+		return
 	match key:
 		"start":_on_start_pressed()
 		"resume":
@@ -790,6 +799,9 @@ func _home_action(key:String) -> void:
 		"map":_open_realm_shortcut("portal","maps")
 		"talent":_open_realm_shortcut("village","totem")
 		"echo":_show_panel("meta")
+		"skills", "legends":
+			path_note = ""
+			_show_panel(key)
 		"paths":
 			path_note = ""
 			_show_panel("paths")
@@ -841,6 +853,9 @@ func _home_grid() -> GridContainer:
 func _more_panel() -> void:
 	_home_line("角色養成",true)
 	_home_panel_button(side_content, "隊長職業　·　" + str(CAPTAIN_PATHS.PATHS[MetaProgress.captain_path][0]), "paths", true)
+	var train := _home_grid()
+	_home_panel_button(train, "職業技能樹", "skills")
+	_home_panel_button(train, "傳說套裝", "legends")
 	var g:=_home_grid()
 	for item in [["金幣強化","gold"],["殘響升級","echo"],["天賦與圖騰","talent"],["聖物與突破","growth"]]:
 		var b:=_home_panel_button(g,item[0],item[1])
@@ -858,22 +873,146 @@ func _more_panel() -> void:
 
 func _path_panel() -> void:
 	var fixed := MetaProgress.has_saved_run()
+	var wide := get_viewport().get_visible_rect().size.x >= 600 and get_viewport().get_visible_rect().size.x > get_viewport().get_visible_rect().size.y
 	_home_line("完成目前戰鬥後才能更換職業。" if fixed else "單人模式限定，點選職業即可換裝出擊。", true)
 	if not path_note.is_empty():
 		_home_line(path_note)
+	var cards := _home_grid()
+	cards.columns = 3 if wide else 1
 	for key in CAPTAIN_PATHS.PATHS:
 		var info: Array = CAPTAIN_PATHS.PATHS[key]
 		var chosen: bool = key == MetaProgress.captain_path
-		var button := _home_panel_button(side_content, str(info[0]) + ("　·　使用中" if chosen else ""), "", chosen)
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cards.add_child(column)
+		var button := _home_panel_button(column, str(info[0]) + ("　使用中" if chosen else ""), "", chosen)
 		button.name = "Path_" + str(key)
-		var frames := CAPTAIN_PATHS.FRAMES.get_sprite_frames(info[1])
-		button.icon = frames.get_frame_texture(&"idle", 0)
-		button.add_theme_constant_override("icon_max_width", 46)
+		button.icon = MASTERY.portrait(key)
+		button.add_theme_constant_override("icon_max_width", 72)
+		button.custom_minimum_size.y = 82
+		button.add_theme_constant_override("h_separation", 12)
+		button.add_theme_color_override("icon_disabled_color", Color.WHITE)
 		button.disabled = chosen or fixed
 		button.pressed.connect(_select_path.bind(str(key)))
-		_home_line(str(info[2]))
-	_home_line("拾取裝備會留下印記，每種最多三層。較弱的裝備拆解後，印記在這一場仍然有效。")
+		var note := _home_line(str(info[2]))
+		note.reparent(column)
+	var links := _home_grid()
+	_home_panel_button(links, "職業技能樹", "skills", true)
+	_home_panel_button(links, "傳說套裝", "legends")
 	_home_panel_button(side_content, "返回更多", "more")
+
+func _skill_panel() -> void:
+	var role: String = MetaProgress.captain_path
+	var fixed := MetaProgress.has_saved_run()
+	var data: Dictionary = MetaProgress.mastery
+	var ranks: Array = data.ranks.get(role, [0, 0])
+	var budget := MASTERY.points(data.pieces)
+	var left := budget - int(ranks[0]) - int(ranks[1])
+	if get_viewport().get_visible_rect().size.x >= 625 and get_viewport().get_visible_rect().size.x > get_viewport().get_visible_rect().size.y:
+		var head := _home_grid()
+		head.columns = 3
+		_home_panel_button(head, "%s · 剩餘 %d 點" % [CAPTAIN_PATHS.PATHS[role][0],left],"paths")
+		var refund := _home_panel_button(head, "免費重配", "")
+		refund.disabled = fixed or left == budget
+		refund.pressed.connect(_study.bind(0, 0, true))
+		_home_panel_button(head, "傳說套裝", "legends")
+		for line in 2:
+			var branch_data: Array = MASTERY.TREE[role][line]
+			var strip := _home_grid()
+			strip.columns = 3
+			for n in range(1, 4):
+				var known: bool = n <= ranks[line]
+				var ready_now: bool = not fixed and n == ranks[line]+1 and left > 0
+				var prefix := str(branch_data[0]) + " · " if n == 1 else ""
+				var state := "已學" if known else "+1" if ready_now else "未學"
+				var node := _home_panel_button(strip, "%s%s　%s\n%s" % [prefix,branch_data[n][0],state,branch_data[n][1]], "", ready_now)
+				node.disabled = not ready_now
+				node.custom_minimum_size.y = 74
+				node.add_theme_font_size_override("font_size", 14)
+				node.add_theme_color_override("font_disabled_color", Color("8df5cf") if known else Color("adbccc"))
+				node.set_meta("branch", line)
+				node.set_meta("step", n)
+				node.pressed.connect(_study.bind(line, n, false))
+		_home_line("本場結束後可重新配點。" if fixed else "由左至右學習。集滿 1、3、6 種首領掉落各得一點。　" + path_note)
+		return
+	var hero := _home_panel_button(side_content, "%s　剩餘 %d / %d 點" % [CAPTAIN_PATHS.PATHS[role][0], left, budget], "paths")
+	hero.icon = MASTERY.portrait(role)
+	hero.add_theme_constant_override("icon_max_width", 56)
+	_home_line("先完成目前的戰鬥才能改配點。" if fixed else "每條路線由上往下學。收集 1、3、6 種首領掉落各加一點。")
+	if not path_note.is_empty():
+		_home_line(path_note, true)
+	var grid := _home_grid()
+	for branch in 2:
+		var line: Array = MASTERY.TREE[role][branch]
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.add_theme_constant_override("separation", 6)
+		grid.add_child(column)
+		var title := Label.new()
+		title.text = line[0]
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_color_override("font_color", Color("7be5ca"))
+		column.add_child(title)
+		for step in range(1, 4):
+			var learned: bool = step <= ranks[branch]
+			var can_learn: bool = not fixed and step == ranks[branch] + 1 and left > 0
+			var state := "已學" if learned else "+1" if can_learn else "未學"
+			var b := _home_panel_button(column, "%s　%s\n%s" % [line[step][0], state, line[step][1]], "", can_learn)
+			b.custom_minimum_size.y = 92
+			b.add_theme_font_size_override("font_size", 14)
+			b.disabled = not can_learn
+			b.add_theme_color_override("font_disabled_color", Color("8df5cf") if learned else Color("adbccc"))
+			b.set_meta("branch", branch)
+			b.set_meta("step", step)
+			b.pressed.connect(_study.bind(branch, step, false))
+	var actions := _home_grid()
+	var reset := _home_panel_button(actions, "免費重配", "")
+	reset.disabled = fixed or budget == left
+	reset.pressed.connect(_study.bind(0, 0, true))
+	_home_panel_button(actions, "返回更多", "more")
+
+
+func _study(branch: int, step: int, reset: bool) -> void:
+	path_note = "點數已退回" if reset else "已學會 " + str(MASTERY.TREE[MetaProgress.captain_path][branch][step][0])
+	if not MetaProgress.change_mastery(branch, step, reset):
+		path_note = "無法變更技能，已保留原配點。"
+	_show_panel("skills")
+
+
+func _legend_panel() -> void:
+	var data: Dictionary = MetaProgress.mastery
+	_home_line("首領收藏　%d / 10" % data.pieces.size(), true)
+	_home_line("主線通關必得，重打可升至三階。選一套出戰，套內每階提高 2% 職業傷害。")
+	if not path_note.is_empty():
+		_home_line(path_note, true)
+	var groups := _home_grid()
+	groups.columns = 3 if get_viewport().get_visible_rect().size.x > get_viewport().get_visible_rect().size.y and get_viewport().get_visible_rect().size.x >= 740 else 1
+	for group in 3:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		groups.add_child(col)
+		var info: Array = MASTERY.SETS[group]
+		var count := MASTERY.count_set(data.pieces, group)
+		var active: bool = group == data.set_id and count > 0
+		var b := _home_panel_button(col, "%s　%d / 3　%s" % [info[0], count, "使用中" if active else "啟用" if count else "未取得"], "", active)
+		b.disabled = active or count == 0 or MetaProgress.has_saved_run()
+		b.pressed.connect(_wear_set.bind(group))
+		for key in MASTERY.DROPS:
+			if MASTERY.DROPS[key][0] != group:
+				continue
+			var stage := MASTERY.STAGES.get_stage(key)
+			_home_line("%s　%s　%d 階" % [stage.boss_name, MASTERY.DROPS[key][1], data.pieces.get(key, 0)], data.pieces.has(key)).reparent(col)
+		for n in [2, 3]:
+			_home_line("%d 件　%s" % [n, info[n-1]], count >= n).reparent(col)
+	_home_line("時輪收割者　時輪聖印　%d 階" % data.pieces.get("forge", 0), true)
+	_home_line("聖印對三套都有效，每階提高 2% 職業傷害。")
+	_home_panel_button(side_content, "返回更多", "more")
+
+
+func _wear_set(group: int) -> void:
+	path_note = "已啟用 " + str(MASTERY.SETS[group][0]) if MetaProgress.equip_legend(group) else "未能更換套裝"
+	_show_panel("legends")
+
 
 func _select_path(key: String) -> void:
 	if not MetaProgress.select_captain_path(key):
@@ -978,6 +1117,12 @@ func _show_panel(panel_id: String) -> void:
 		"paths":
 			side_title.text="隊長職業"
 			_path_panel()
+		"skills":
+			side_title.text="職業技能樹"
+			_skill_panel()
+		"legends":
+			side_title.text="傳說套裝"
+			_legend_panel()
 		"beacons":
 			side_title.text = "星燈接力"
 			var go := _make_menu_button("出擊，找第一盞燈")
@@ -1691,7 +1836,7 @@ func _refresh_active_panel() -> void:
 			return
 	if is_instance_valid(meta_button): meta_button.text="免費整備・殘響" if MetaProgress.starting_vouchers>0 else "編成・殘響"
 	if side_panel != null and side_panel.visible:
-		if active_panel_id in ["tasks", "paths"]:
+		if active_panel_id in ["tasks", "paths", "skills", "legends"]:
 			return
 		if active_panel_id == "realm" and realm_board != null and is_instance_valid(realm_board) and realm_board.has_method("refresh"):
 			realm_board.refresh()
@@ -2210,7 +2355,7 @@ func _apply_responsive_layout() -> void:
 	# Font/minimum notifications are deferred by containers. Apply the measured
 	# width after those notifications so a previous orientation cannot persist.
 	menu_box.set_deferred("size", Vector2(menu_width, menu_block_height))
-	var use_dock:=mobile or tablet or portrait or OS.has_feature("mobile")
+	var use_dock:=mobile or tablet or portrait or OS.has_feature("mobile") or OS.has_feature("web")
 	if use_dock:
 		menu_box.hide()
 		feature_strip.hide()

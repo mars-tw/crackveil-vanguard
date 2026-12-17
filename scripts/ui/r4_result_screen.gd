@@ -537,6 +537,8 @@ func _refresh() -> void:
 	if victory:
 		# R94 合併：過關方式已由 victory_outcome 寫在結果那一行；這裡只補封隙金幣，不重複寫過關方式。
 		var bonus_gold := int(displayed_summary.get("seal_bonus_gold", 0))
+		if not str(displayed_summary.get("legend", "")).is_empty():
+			summary_label.text += "\n首領掉落　" + str(displayed_summary.legend)
 		if bonus_gold > 0:
 			summary_label.text += "\n封隙金幣 +%d" % bonus_gold
 		var sr_info: Dictionary = displayed_summary.get("special_reward", {})
