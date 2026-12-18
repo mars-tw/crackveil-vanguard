@@ -146,15 +146,34 @@ func _check_menu_buttons(menu: Node, name: String, screen: Rect2, portrait: bool
 	_check(key_art != null, "%s: key art exists" % name)
 	if key_art == null:
 		return
-	var art := _drawn_art_rect(key_art)
-	var faces: Array = [["knight", _face(art, KNIGHT_FACE)]]
-	if not portrait:
-		faces.append(["swordsman", _face(art, SWORDSMAN_FACE)])
+	var faces: Array = []
+	var roster = menu.mobile_home.roster
+	if roster.is_visible_in_tree():
+		# The landscape portraits ARE the three interactive buttons. Measure
+		# each new face inside its own cropped image, including its title plate.
+		_check(roster.badges.size() == 3, name + ": three class portraits")
+		for i in 3:
+			var image: TextureRect = roster.art[i]
+			var bounds := image.get_global_rect()
+			var source := image.texture.get_size()
+			var ratio := maxf(bounds.size.x/source.x, bounds.size.y/source.y)
+			var drawn := Rect2(bounds.get_center() - source*ratio*0.5, source*ratio)
+			var face := _face(drawn, Rect2(0.39, 0.215, 0.22, 0.17))
+			_check(screen.encloses(bounds) and bounds.encloses(face), name + ": face fits its frame")
+			_check(not face.intersects(roster.labels[i].get_global_rect()), name + ": caption below face")
+			faces.append(["class %d" % i, face, roster.badges[i]])
+	else:
+		var art := _drawn_art_rect(key_art)
+		faces.append(["knight", _face(art, KNIGHT_FACE), null])
+		if not portrait:
+			faces.append(["swordsman", _face(art, SWORDSMAN_FACE), null])
 	for face in faces:
 		var face_rect: Rect2 = (face[1] as Rect2).intersection(screen)
 		if face_rect.size.x <= 0.0 or face_rect.size.y <= 0.0:
 			continue
 		for button in buttons:
+			if button == face[2]:
+				continue
 			_check(not button.get_global_rect().intersects(face_rect), "%s: %s does not cover the %s's face %s / %s" % [name, button.text, face[0], str(button.get_global_rect()), str(face_rect)])
 	if tablet:
 		var start := (menu.mobile_home.buttons.start if menu.mobile_home.visible else menu.get("start_button")) as Button
