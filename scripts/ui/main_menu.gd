@@ -2616,14 +2616,15 @@ func _publish_settled_reachability_probe() -> void:
 
 
 func _publish_reachability_probe(viewport_size: Vector2) -> void:
+	var dock := mobile_home != null and mobile_home.visible and not mobile_home.buttons.is_empty()
 	WEB_REACHABILITY_PROBE.publish("main_menu", viewport_size, {
-		"start": start_button,
-		"world_map": world_button,
+		"start": (mobile_home.buttons.get("start") as Control) if dock else start_button,
+		"world_map": (mobile_home.buttons.get("map") as Control) if dock else world_button,
 		"guide": guide_button,
-		"meta": meta_button,
-		"build_preparation": preparation_entry_button,
+		"meta": (mobile_home.buttons.get("echo") as Control) if dock else meta_button,
+		"build_preparation": (mobile_home.buttons.get("prepare") as Control) if dock else preparation_entry_button,
 		"achievements": achievements_button,
-		"settings": settings_button,
+		"settings": (mobile_home.buttons.get("settings") as Control) if dock else settings_button,
 		"ui_scale": ui_scale_slider,
 		"seed_row": seed_row,
 		"seed_input": seed_input,
@@ -2634,8 +2635,8 @@ func _publish_reachability_probe(viewport_size: Vector2) -> void:
 		"tactical_previous": tactical_previous_button,
 		"tactical_next": tactical_next_button,
 		# R94C：入口列與兩個新頁面的主要按鈕（網頁版自動測試與截圖用）。
-		"login_gift": login_gift_button,
-		"gold_upgrade": gold_upgrade_button,
+		"login_gift": (mobile_home.buttons.get("login") as Control) if dock else login_gift_button,
+		"gold_upgrade": (mobile_home.buttons.get("gold") as Control) if dock else gold_upgrade_button,
 		"login_gift_claim": login_gift_board.claim_button if login_gift_board != null and is_instance_valid(login_gift_board) else null,
 		"gold_buy_hp": gold_upgrade_board.buy_buttons.get("gold_hp") if gold_upgrade_board != null and is_instance_valid(gold_upgrade_board) else null,
 		"gold_buy_attack": gold_upgrade_board.buy_buttons.get("gold_attack") if gold_upgrade_board != null and is_instance_valid(gold_upgrade_board) else null,
