@@ -45,14 +45,19 @@ func _run() -> void:
 	var menu := menu_scene.instantiate()
 	root.add_child(menu)
 	await process_frame
-	_check(not menu.get("quick_hub_grid").visible, "Gacha is secondary on first entry")
-	var more := menu.find_child("OtherModes",true,false) as Button
-	_check(more!=null and more.is_visible_in_tree(), "Visible menu entry")
-	if more != null:
-		more.pressed.emit()
-	menu._process(0.2)
-	var qg := menu.find_child("QuickGachaBtn", true, false) as Button
-	_check(qg != null and qg.is_visible_in_tree() and qg.text.contains("自選3次") and qg.self_modulate != Color.WHITE, "Expanded menu shows optional limited pulls without a free-ad claim")
+	if menu.get("mobile_home") != null and menu.mobile_home.visible:
+		var qg: Button = menu.mobile_home.buttons.get("gacha") as Button
+		menu.mobile_home.refresh()
+		_check(qg != null and qg.is_visible_in_tree(), "Visible menu entry")
+	else:
+		_check(not menu.get("quick_hub_grid").visible, "Gacha is secondary on first entry")
+		var more: Button = menu.get("other_modes") as Button
+		_check(more != null and more.is_visible_in_tree(), "Visible menu entry")
+		if more != null:
+			more.pressed.emit()
+		menu._process(0.2)
+		var qg := (menu.get("quick_hub_grid") as Control).get_node_or_null("QuickGachaBtn") as Button
+		_check(qg != null and qg.is_visible_in_tree() and qg.text.contains("自選3次") and qg.self_modulate != Color.WHITE, "Expanded menu shows optional limited pulls without a free-ad claim")
 	menu.queue_free()
 
 	meta.debug_use_save_path("", false)

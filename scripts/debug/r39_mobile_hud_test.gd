@@ -219,7 +219,9 @@ func _test_pause_and_shop_input(size: Vector2i) -> void:
 	_check_reset("fresh touch release after resume")
 	await _click(hud.get("phone_equipment_button"))
 	_check(GameManager.manual_paused and hud.pause_active_tab == "run" and hud.pause_run_page.is_visible_in_tree(), "phone gear physical click did not open actual pause Run details")
-	_check(not hud.pause_run_stats_label.text.is_empty() and hud.pause_run_stats_label.text.contains("本局") and hud.pause_run_stats_label.text.contains("空槽"), "pause Run did not preserve actual empty gear summaries")
+	var run_gear := hud.get("run_gear") as Control
+	var has_empty_gear: bool = hud.pause_run_stats_label.text.contains("空槽") or (is_instance_valid(run_gear) and run_gear.is_visible_in_tree() and (run_gear.get("current") as Label).text.contains("尚未裝備"))
+	_check(not hud.pause_run_stats_label.text.is_empty() and hud.pause_run_stats_label.text.contains("本局") and has_empty_gear, "pause Run did not preserve actual empty gear summaries")
 	await _click(hud.pause_run_tab_button)
 	var toggle: Button = hud.get("pause_auto_button")
 	_check(toggle.is_visible_in_tree() and toggle.get_global_rect().size.y >= 44.0, "phone auto option missing44 target in pause Run")

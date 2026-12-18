@@ -587,7 +587,7 @@ func _check_battle(name: String, size: Vector2i, safe: Rect2) -> void:
 		_scan(screen.root, safe, "%s result" % name)
 		# 最下面一排讓開面板四角的角飾（48px）
 		var panel_rect := _rect(screen.panel)
-		var bottom_row: Array = [screen.ad_promo_button] if screen.ad_promo_button.is_visible_in_tree() and size.y > size.x else [screen.main_menu_button, screen.controls.primary, screen.copy_seed_button]
+		var bottom_row: Array = [screen.main_menu_button, screen.controls.primary, screen.copy_seed_button]
 		if size.x > size.y and screen.ad_promo_button.is_visible_in_tree():
 			bottom_row.append(screen.ad_promo_button)
 		for button in bottom_row:
@@ -632,7 +632,11 @@ func _check_menu(name: String, size: Vector2i, safe: Rect2) -> void:
 	var resume_menu: Node = load("res://scenes/ui/MainMenu.tscn").instantiate()
 	resume_view.add_child(resume_menu)
 	await _frames(8)
-	_check(resume_menu.continue_run_button.is_visible_in_tree(), "%s menu: the continue button shows with a saved run" % name)
+	if resume_menu.get("mobile_home") != null and resume_menu.mobile_home.visible:
+		var start_btn: Button = resume_menu.mobile_home.buttons.get("start") as Button
+		_check(start_btn != null and start_btn.is_visible_in_tree() and start_btn.text.contains("繼續"), "%s menu: the continue button shows with a saved run" % name)
+	else:
+		_check(resume_menu.continue_run_button.is_visible_in_tree(), "%s menu: the continue button shows with a saved run" % name)
 	_scan(resume_menu, safe, "%s menu with saved run" % name)
 	resume_view.queue_free()
 	meta.saved_run_snapshot = {}

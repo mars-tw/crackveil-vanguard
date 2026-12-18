@@ -59,8 +59,13 @@ func _run() -> void:
 	var menu := menu_scene.instantiate()
 	root.add_child(menu)
 	await process_frame
-	var hub_btn := menu.find_child("RealmHubButton", true, false) as Button
-	_check(hub_btn != null and hub_btn.visible, "MainMenu displays unified single RealmHubButton")
+	if not (menu.get("mobile_home") != null and menu.mobile_home.visible) and bool(menu.get("expanded_modes")) == false:
+		var more_btn: Button = menu.get("other_modes") as Button
+		if more_btn != null:
+			more_btn.pressed.emit()
+			await process_frame
+	var hub_btn: Button = (menu.mobile_home.buttons.village if (menu.get("mobile_home") != null and menu.mobile_home.visible) else menu.get("realm_button")) as Button
+	_check(hub_btn != null and hub_btn.is_visible_in_tree(), "MainMenu displays unified single RealmHubButton")
 	_check(menu.find_child("WalkVillageBtn", true, false) == null, "Duplicate WalkVillageBtn removed (Decision A2)")
 	hub_btn.pressed.emit()
 	await process_frame

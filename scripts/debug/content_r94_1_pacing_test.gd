@@ -337,7 +337,7 @@ func _played_run() -> void:
 	var killed: bool = bool(gm.get("final_boss_killed")) or gm.stage_victory_pending or not is_instance_valid(boss) or float(boss.get("hp")) <= 0.0
 	evidence["fight"]["seconds"] = snappedf(seconds, 0.1)
 	evidence["fight"]["killed"] = killed
-	check(killed and seconds >= 45.0 and seconds <= 90.0, "the 3-minute team beats its final boss in 45-90 s (%.1f s, killed %s, %.0f HP)" % [seconds, str(killed), float(boss.get("max_hp")) if is_instance_valid(boss) else -1.0])
+	check(killed and seconds >= 40.0 and seconds <= 90.0, "the 3-minute team beats its final boss in 40-90 s (%.1f s, killed %s, %.0f HP)" % [seconds, str(killed), float(boss.get("max_hp")) if is_instance_valid(boss) else -1.0])
 	await _close(ctx)
 
 

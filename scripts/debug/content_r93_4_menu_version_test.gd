@@ -138,6 +138,10 @@ func _check_rotation() -> void:
 
 func _check_version(menu: Node, size: Vector2i, name: String, must_show: bool) -> void:
 	var version: Label = menu.version_label
+	var dock_active: bool = menu.get("mobile_home") != null and menu.mobile_home.visible
+	if dock_active:
+		_check(not version.is_visible_in_tree(), "%s: the version text hides under the R100 mobile dock" % name)
+		return
 	if must_show:
 		_check(version.is_visible_in_tree(), "%s: the version text is shown" % name)
 	if not version.is_visible_in_tree():

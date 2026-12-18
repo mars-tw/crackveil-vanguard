@@ -366,25 +366,46 @@ func _test_main_menu_mobile_layout(size: Vector2) -> bool:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var portrait := size.y > size.x
-	if menu.settings_button == null or not menu.settings_button.visible:
-		_fail("main menu settings button missing")
-		return false
-	if not _control_inside_viewport(menu.settings_button, size, "main menu settings"):
-		return false
-	if not _control_inside_viewport(menu.menu_box, size, "main menu button stack"):
-		return false
-	if menu.seed_row.size.x > MOBILE_TUNING.SEED_ROW_MAX_WIDTH + 0.5:
-		_fail("main menu seed row exceeded max width: %.1f" % menu.seed_row.size.x)
-		return false
-	if menu.start_button.custom_minimum_size.y < 56.0:
-		_fail("main menu button height below 56px")
-		return false
-	if portrait and menu.start_button.custom_minimum_size.x < size.x * 0.84:
-		_fail("main menu portrait button width below 84 percent")
-		return false
-	if menu.start_button.get_theme_font_size("font_size") < 22:
-		_fail("main menu button font below 22px")
-		return false
+	if menu.get("mobile_home") != null and menu.mobile_home.visible:
+		var home: Node = menu.mobile_home
+		var settings_btn := home.buttons.get("settings") as Button
+		var start_btn := home.buttons.get("start") as Button
+		if settings_btn == null or not settings_btn.is_visible_in_tree():
+			_fail("main menu settings button missing")
+			return false
+		if not _control_inside_viewport(settings_btn, size, "main menu settings"):
+			return false
+		if not _control_inside_viewport(home, size, "main menu button stack"):
+			return false
+		if start_btn == null or start_btn.size.y < 56.0 - 0.5:
+			_fail("main menu button height below 56px")
+			return false
+		if portrait and home.nav_rect.size.x < size.x * 0.84:
+			_fail("main menu button width below 84 percent")
+			return false
+		if start_btn.get_theme_font_size("font_size") < 22:
+			_fail("main menu button font below 22px")
+			return false
+	else:
+		if menu.settings_button == null or not menu.settings_button.visible:
+			_fail("main menu settings button missing")
+			return false
+		if not _control_inside_viewport(menu.settings_button, size, "main menu settings"):
+			return false
+		if not _control_inside_viewport(menu.menu_box, size, "main menu button stack"):
+			return false
+		if menu.seed_row.size.x > MOBILE_TUNING.SEED_ROW_MAX_WIDTH + 0.5:
+			_fail("main menu seed row exceeded max width: %.1f" % menu.seed_row.size.x)
+			return false
+		if menu.start_button.custom_minimum_size.y < 56.0:
+			_fail("main menu button height below 56px")
+			return false
+		if portrait and menu.start_button.custom_minimum_size.x < size.x * 0.84:
+			_fail("main menu portrait button width below 84 percent")
+			return false
+		if menu.start_button.get_theme_font_size("font_size") < 22:
+			_fail("main menu button font below 22px")
+			return false
 	menu._show_panel("settings")
 	await get_tree().process_frame
 	if menu.force_joystick_check == null:
@@ -662,21 +683,36 @@ func _test_ui_spacing_at_size(spec: Dictionary) -> bool:
 	# R93：R69 起主選單只留「開始遊戲」、快捷 2×2（抽卡／補給／主線／天賦）與底列（前哨村莊／逛村莊／設定），
 	# 玩法、殘響、成就與種子列收進其他入口並隱藏。檢查對象改成畫面上真的看得到的按鈕：
 	# 上下相鄰的列間距 ≥8px、同列左右間距 ≥8px、每顆都在畫面內且 ≥44px，而且一定看得到「設定」。
-	var menu_rows := _visible_menu_rows(menu)
-	var menu_stack: Array = []
-	var menu_buttons: Array = []
-	for row in menu_rows:
-		menu_stack.append(row[0])
-		menu_buttons.append_array(row)
-		if not _assert_adjacent_gap(row, false, 8.0, "main menu row %s" % str(size)):
+	if menu.get("mobile_home") != null and menu.mobile_home.visible:
+		var home: Node = menu.mobile_home
+		var menu_buttons: Array = []
+		for key in home.buttons:
+			var button := home.buttons[key] as Button
+			if button != null and button.is_visible_in_tree():
+				menu_buttons.append(button)
+		if not menu_buttons.has(home.buttons.get("settings")) or not menu_buttons.has(home.buttons.get("start")):
+			_fail("main menu %s lost its start or settings button" % str(size))
 			return false
-	if not menu_buttons.has(menu.settings_button) or not menu_buttons.has(menu.start_button):
-		_fail("main menu %s lost its start or settings button" % str(size))
-		return false
-	if not _assert_adjacent_gap(menu_stack, true, 8.0, "main menu %s" % str(size)):
-		return false
-	if not _assert_reachable(menu_buttons, size, "main menu %s" % str(size)):
-		return false
+		if not _assert_no_control_overlaps(menu_buttons, "main menu %s" % str(size)):
+			return false
+		if not _assert_reachable(menu_buttons, size, "main menu %s" % str(size)):
+			return false
+	else:
+		var menu_rows := _visible_menu_rows(menu)
+		var menu_stack: Array = []
+		var menu_buttons: Array = []
+		for row in menu_rows:
+			menu_stack.append(row[0])
+			menu_buttons.append_array(row)
+			if not _assert_adjacent_gap(row, false, 8.0, "main menu row %s" % str(size)):
+				return false
+		if not menu_buttons.has(menu.settings_button) or not menu_buttons.has(menu.start_button):
+			_fail("main menu %s lost its start or settings button" % str(size))
+			return false
+		if not _assert_adjacent_gap(menu_stack, true, 8.0, "main menu %s" % str(size)):
+			return false
+		if not _assert_reachable(menu_buttons, size, "main menu %s" % str(size)):
+			return false
 	menu._show_panel("settings")
 	await get_tree().process_frame
 	var menu_settings_controls: Array[Control] = [menu.mute_check, menu.damage_numbers_check, menu.screen_shake_check, menu.high_contrast_check, menu.ui_scale_slider]

@@ -1218,7 +1218,6 @@ func _build_pause_run_page() -> void:
 	pause_run_page.add_child(pause_auto_button)
 	run_gear = preload("res://scripts/ui/run_gear.gd").new()
 	pause_run_page.add_child(run_gear)
-	pause_run_page.move_child(run_gear, 0)
 
 	pause_run_stats_label = Label.new()
 	pause_run_stats_label.name = "PauseRunStatsLabel"
