@@ -23,6 +23,7 @@ on:
           - tower-defense-skill
           - taiwan-train-school
           - taiwan-train-math
+          - ashes-convoy
 
 permissions:
   contents: read
@@ -140,6 +141,7 @@ jobs:
           PROFILE_TOWER_DEFENSE_SKILL: ${{ secrets.APPLE_PROFILE_TOWER_DEFENSE_SKILL_BASE64 }}
           PROFILE_TAIWAN_TRAIN_SCHOOL: ${{ secrets.APPLE_PROFILE_TAIWAN_TRAIN_SCHOOL_BASE64 }}
           PROFILE_TAIWAN_TRAIN_MATH: ${{ secrets.APPLE_PROFILE_TAIWAN_TRAIN_MATH_BASE64 }}
+          PROFILE_ASHES_CONVOY: ${{ secrets.APPLE_PROFILE_ASHES_CONVOY_BASE64 }}
         run: |
           set -euo pipefail
           case "$PROJECT_ID" in
@@ -150,6 +152,7 @@ jobs:
             tower-defense-skill) export APPLE_APPSTORE_PROFILE_BASE64="$PROFILE_TOWER_DEFENSE_SKILL" ;;
             taiwan-train-school) export APPLE_APPSTORE_PROFILE_BASE64="$PROFILE_TAIWAN_TRAIN_SCHOOL" ;;
             taiwan-train-math) export APPLE_APPSTORE_PROFILE_BASE64="$PROFILE_TAIWAN_TRAIN_MATH" ;;
+            ashes-convoy) export APPLE_APPSTORE_PROFILE_BASE64="$PROFILE_ASHES_CONVOY" ;;
             *) exit 2 ;;
           esac
           test -n "$APPLE_APPSTORE_PROFILE_BASE64"
