@@ -1,0 +1,91 @@
+name: QA measurement build (manual, unsigned, no secrets)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Same-repository draft release containing the measurement pack
+        required: true
+        type: string
+      sums_sha256:
+        description: Locally approved SHA-256 of SHA256SUMS
+        required: true
+        type: string
+
+# 只給實機量測包用：先在 Linux 用正式渲染器檢查著色器，再在 macOS 編出未簽章的 App。
+# 沒有任何簽章資料，不上傳商店。來源不存成 artifact，兩個工作各自讀草稿，讀完草稿就會被刪除。
+permissions:
+  contents: write
+
+concurrency:
+  group: qa-measure
+  cancel-in-progress: false
+
+jobs:
+  precheck:
+    if: github.repository == 'mars-tw/crackveil-vanguard' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - &fetch
+        name: Fetch draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          PIN: ${{ inputs.sums_sha256 }}
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/pack"
+          cd "$RUNNER_TEMP/pack"
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
+          python3 - <<'PY'
+          import hashlib,os,pathlib,re
+          s=pathlib.Path('SHA256SUMS')
+          if hashlib.sha256(s.read_bytes()).hexdigest()!=os.environ['PIN'].lower():raise SystemExit('SHA256SUMS differs from approved pin')
+          want={}
+          for line in s.read_text().splitlines():
+              m=re.fullmatch(r'([0-9a-f]{64})  ([A-Za-z0-9][A-Za-z0-9._-]{0,150})',line)
+              if not m:raise SystemExit('Invalid checksum record')
+              want[m[2]]=m[1]
+          have={p.name for p in pathlib.Path('.').iterdir()}-{'SHA256SUMS'}
+          if have!=set(want):raise SystemExit('Pack file set differs')
+          for n,h in want.items():
+              with open(n,'rb') as f:
+                  if hashlib.file_digest(f,'sha256').hexdigest()!=h:raise SystemExit('Pack bytes differ: '+n)
+          print('Verified',len(want),'files')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check shaders with the Mobile renderer on software Vulkan
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 xvfb xauth > /dev/null
+          curl --retry 4 -fsSL -o "$RUNNER_TEMP/editor.zip" https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/editor.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP"
+          export GODOT_BIN="$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64"
+          bash "$RUNNER_TEMP/pack/ci_mobile_precheck.sh" "$RUNNER_TEMP/pack" "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measure-precheck
+          retention-days: 1
+          path: out/
+
+  build:
+    if: github.repository == 'mars-tw/crackveil-vanguard' && github.ref == 'refs/heads/main'
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - *fetch
+      - name: Compile unsigned for physical iPhone
+        run: bash "$RUNNER_TEMP/pack/ci_g0_build_unsigned.sh" "$RUNNER_TEMP/pack" "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measure-unsigned
+          retention-days: 1
+          compression-level: 0
+          path: out/
