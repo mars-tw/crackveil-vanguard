@@ -84,7 +84,8 @@ jobs:
   sign:
     needs: fetch
     if: github.repository == 'mars-tw/crackveil-vanguard' && github.ref == 'refs/heads/main'
-    runs-on: macos-15
+    # Apple 晶片的代管機器常排不到，改用和 ios-sign.yml 相同的 Intel 機器。
+    runs-on: macos-15-intel
     timeout-minutes: 70
     environment: apple-release
     env:
