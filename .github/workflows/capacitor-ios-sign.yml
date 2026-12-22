@@ -24,6 +24,14 @@ on:
           - taiwan-train-school
           - taiwan-train-math
           - ashes-convoy
+      runner:
+        description: macOS image (Apple silicon queues longer but can run WebGL in the simulator)
+        required: false
+        default: macos-15-intel
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-15
 
 permissions:
   contents: read
@@ -85,7 +93,7 @@ jobs:
     needs: fetch
     if: github.repository == 'mars-tw/crackveil-vanguard' && github.ref == 'refs/heads/main'
     # Apple 晶片的代管機器常排不到，改用和 ios-sign.yml 相同的 Intel 機器。
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 70
     environment: apple-release
     env:
