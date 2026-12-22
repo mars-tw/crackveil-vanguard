@@ -171,7 +171,7 @@ jobs:
         env:
           APPLE_DISTRIBUTION_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
           APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
-          APPLE_APPSTORE_PROFILE_BASE64: ${{ secrets.APPLE_APPSTORE_PROFILE_BASE64 }}
+          APPLE_APPSTORE_PROFILE_BASE64: ${{ inputs.project_id == 'seven-district-reckoning' && secrets.APPLE_PROFILE_SEVEN_DISTRICT_RECKONING_BASE64 || secrets.APPLE_APPSTORE_PROFILE_BASE64 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bash "$GODOT_CI_TOOLS/ci_godot_ios_export.sh" sign "$GODOT_CI_SOURCE" "$GODOT_CI_PROJECT" "$GODOT_CI_OUTPUT" "$GODOT_CI_METADATA"
       - name: Remove only this job's extracted input/source temporary directories
