@@ -1,0 +1,64 @@
+name: QA device shell
+on:
+  push:
+    branches: [qa/v2-lab]
+permissions:
+  contents: read
+jobs:
+  shell:
+    if: github.event.repository.private == false
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    env:
+      GODOT: 4.7.2-stable
+      NAME: CrackveilVanguard
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install official Godot and templates
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP"
+          for file in "Godot_v${GODOT}_macos.universal.zip" "Godot_v${GODOT}_export_templates.tpz" SHA512-SUMS.txt; do
+            curl -fLsS --retry 5 --retry-all-errors -O "https://github.com/godotengine/godot/releases/download/${GODOT}/$file"
+          done
+          awk '$2=="Godot_v4.7.2-stable_macos.universal.zip" || $2=="Godot_v4.7.2-stable_export_templates.tpz"' SHA512-SUMS.txt > subset.txt
+          test "$(wc -l < subset.txt)" -eq 2
+          shasum -a 512 --check subset.txt
+          unzip -q "Godot_v${GODOT}_macos.universal.zip"
+          dest="$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable"
+          mkdir -p "$dest"
+          unzip -qj "Godot_v${GODOT}_export_templates.tpz" templates/ios.zip templates/version.txt -d "$dest"
+      - name: Export the empty project
+        run: |
+          set -euo pipefail
+          engine="$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot"
+          mkdir -p out
+          "$engine" --headless --path scaffold --editor --import > "$RUNNER_TEMP/import.log" 2>&1 || { tail -40 "$RUNNER_TEMP/import.log"; exit 1; }
+          "$engine" --headless --path scaffold --export-release "iOS Xcode unsigned" "../out/$NAME.ipa" > "$RUNNER_TEMP/export.log" 2>&1 || { tail -50 "$RUNNER_TEMP/export.log"; exit 1; }
+          test -d "out/$NAME.xcodeproj"
+          cp -R overlay/. out/
+      - name: Compile unsigned for a physical iPhone
+        run: |
+          set -euo pipefail
+          cd out
+          xcodebuild -project "$NAME.xcodeproj" -scheme "$NAME" -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= > "$RUNNER_TEMP/build.log" 2>&1 || {
+            grep -iE 'error:|failed|fatal' "$RUNNER_TEMP/build.log" | cut -c1-200 | tail -20
+            exit 1
+          }
+          app="$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/$NAME.app"
+          test ! -f "$app/embedded.mobileprovision"
+          test -f "$app/$NAME.pck"
+          mkdir Payload
+          ditto "$app" "Payload/$NAME.app"
+          ditto -c -k --keepParent Payload unsigned.zip
+          shasum -a 256 unsigned.zip > unsigned.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-v2-shell
+          retention-days: 1
+          compression-level: 0
+          path: |
+            out/unsigned.zip
+            out/unsigned.sha256
