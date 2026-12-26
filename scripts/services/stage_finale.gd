@@ -99,14 +99,14 @@ static func clock_text(seconds: float) -> String:
 static func objective_line(seconds_left: float, seals: int, final_up: bool, seals_done: bool, compact: bool = false, gate_boss: String = "") -> String:
 	if final_up:
 		var weak := roundi(weaken_ratio(seals) * 100.0)
-		return "打倒最終頭目就過關" + (("・已削弱 %d%%" if compact else "・封隙已削弱 %d%%") % weak if weak > 0 else "")
+		return "打倒最終頭目就過關" + (("，已經變弱 %d%%" if compact else "，封印石讓牠變弱 %d%%") % weak if weak > 0 else "")
 	if seals_done:
 		if gate_boss != "":
-			return ("封隙 3/3・打倒%s後出最終頭目" if compact else "封隙 3/3・打倒%s後，最終頭目提早出現") % gate_boss
-		return "封隙 3/3・最終頭目提早出現"
+			return ("封隙 3/3，先打倒%s" if compact else "封隙 3/3，打倒%s後，最終頭目就出現") % gate_boss
+		return "封隙 3/3，最終頭目要來了"
 	if compact:
-		return "最終頭目 %s 後・封隙 %d/3" % [clock_text(seconds_left), clampi(seals, 0, 3)]
-	return "最終頭目 %s 後・封隙 %d/3，封滿提早叫出" % [clock_text(seconds_left), clampi(seals, 0, 3)]
+		return "封隙 %d/3　最終頭目 %s" % [clampi(seals, 0, 3), clock_text(seconds_left)]
+	return "封隙 %d/3　最終頭目 %s 後出現" % [clampi(seals, 0, 3), clock_text(seconds_left)]
 
 
 static func route_text(route: String) -> String:
@@ -114,5 +114,5 @@ static func route_text(route: String) -> String:
 		ROUTE_FINAL:
 			return "打倒最終頭目過關"
 		ROUTE_SEALS:
-			return "三道封隙・提早叫出最終頭目"
+			return "封好三座封印石，提早叫出最終頭目"
 	return ""

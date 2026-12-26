@@ -58,6 +58,7 @@ const SPECIAL_TRIAL := preload("res://scripts/services/special_trial_catalog.gd"
 const ELITE_BOUNTY := preload("res://scripts/services/elite_bounty_catalog.gd")
 const EQUIP_ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const GACHA_REVEAL := preload("res://scripts/ui/gacha_reveal_overlay.gd")
+const SUMMON_PRIZES := preload("res://scripts/services/summon_prizes.gd")
 const LOGIN_GIFT := preload("res://scripts/services/login_gift_catalog.gd")
 const LOGIN_GIFT_BOARD := preload("res://scripts/ui/login_gift_board.gd")
 
@@ -86,7 +87,6 @@ var altar_sub: String = "pull"
 var honor_sub: String = "ads"
 var gacha_pool_filter: String = "all"
 var trial_view := false
-var leaderboard_filter: String = "total"
 var last_pull_results: Array = []
 var last_pull_note: String = ""
 var last_action_note: String = ""
@@ -310,7 +310,7 @@ func current_section_title() -> String:
 		"altar":
 			return "抽卡召喚" if altar_sub == "pull" else "英雄突破・裝備庫"
 		"honor":
-			return "補給領獎" if honor_sub == "ads" else "公會排行・賽季"
+			return "補給領獎" if honor_sub == "ads" else "賽季獎勵" if honor_sub == "season" else "討伐里程碑"
 		_:
 			return "前哨村莊"
 
@@ -422,11 +422,18 @@ func refresh() -> void:
 		if bool(res.get("ok", false)):
 			last_action_note = "一鍵全領 %d 項：殘響 +%d・券 +%d・核心 +%d" % [int(res.claimed), int(res.shards), int(res.tickets), int(res.cores)]
 		refresh())
-	var auto_eq_btn := _button("一鍵配裝", 38.0)
+	var loadout_locked := MetaProgress.gear_loadout_locked()
+	var auto_eq_btn := _button("戰後配裝" if loadout_locked else "一鍵配裝", 38.0)
 	auto_eq_btn.name = "AutoEquipBest"
+	auto_eq_btn.disabled = loadout_locked
+	if loadout_locked:
+		auto_eq_btn.tooltip_text = "完成冒險後才能換裝。"
 	auto_eq_btn.pressed.connect(func():
 		var res := MetaProgress.auto_equip_best_loadout()
-		last_action_note = "已自動裝備最強陣容：隨從 %d・技能 %d・神裝 %d・聖物 %d" % [int(res.followers), int(res.skills), int(res.gear), int(res.relics)]
+		if res.ok:
+			last_action_note = "已配裝　隨從 %d・技能 %d・神裝 %d・聖物 %d" % [int(res.followers), int(res.skills), int(res.gear), int(res.relics)]
+		else:
+			last_action_note = "完成冒險後才能換裝。" if res.reason == "run_locked" else "配裝未儲存，保留原本的裝備。"
 		refresh())
 	quick_row.add_child(walk_btn)
 	quick_row.add_child(claim_all_btn)
@@ -707,7 +714,7 @@ func _build_village_station(vprog: Dictionary) -> void:
 		var ebbox := VBoxContainer.new()
 		ebbox.add_theme_constant_override("separation", 5)
 		eb_card.add_child(ebbox)
-		ebbox.add_child(_text("★ 精英懸賞令（達成戰鬥挑戰即領殘響／契約券／核心）", 13, Color("ffe38a")))
+		ebbox.add_child(_text("★ 菁英懸賞令（達成戰鬥挑戰即領殘響／契約券／核心）", 13, Color("ffe38a")))
 		for eb in ELITE_BOUNTY.all_bounties():
 			var bid := str(eb.id)
 			var prog := MetaProgress.get_elite_bounty_progress(bid)
@@ -721,7 +728,7 @@ func _build_village_station(vprog: Dictionary) -> void:
 			bbtn.pressed.connect(func():
 				var r := MetaProgress.claim_elite_bounty(bid)
 				if bool(r.get("ok", false)):
-					last_action_note = "精英懸賞完成：殘響 +%d・券 +%d・核 +%d" % [int(r.shards), int(r.tickets), int(r.cores)]
+					last_action_note = "菁英懸賞完成：殘響 +%d・券 +%d・核 +%d" % [int(r.shards), int(r.tickets), int(r.cores)]
 				refresh())
 			ebbox.add_child(bbtn)
 		add_child(eb_card)
@@ -736,7 +743,7 @@ func _build_village_station(vprog: Dictionary) -> void:
 		afkb.add_child(_text("★ 離線掛機巡邏寶箱（已累積 %d 分鐘｜殘響 +%d・核心 +%d）" % [int(afk_prev.minutes), int(afk_prev.shards), int(afk_prev.cores)], 13, Color("ffe38a")))
 		var afk_row := HBoxContainer.new()
 		afk_row.add_theme_constant_override("separation", 6)
-		var afk_btn := _button("一鍵領取掛機", 40.0)
+		var afk_btn := _button("直接領取\n殘響 +%d、核心 +%d" % [int(afk_prev.shards), int(afk_prev.cores)], 54.0)
 		afk_btn.name = "ClaimAfkBtn"
 		afk_btn.pressed.connect(func():
 			var r := MetaProgress.claim_afk_patrol(false)
@@ -744,18 +751,19 @@ func _build_village_station(vprog: Dictionary) -> void:
 				last_action_note = "掛機寶箱入袋：殘響 +%d・核心 +%d" % [int(r.shards), int(r.cores)]
 			refresh())
 		var afk_ad_rem := MetaProgress.remaining_ad_quota("afk_2x")
-		var afk_ad := _button("雙倍領取（剩 %d/%d）" % [afk_ad_rem, AD_REWARDS.channel_cap("afk_2x")], 40.0)
+		var afk_ad := _button("看廣告，領雙倍\n殘響 +%d、核心 +%d" % [int(afk_prev.shards) * 2, int(afk_prev.cores) * 2], 54.0)
 		afk_ad.name = "DoubleAfkAdBtn"
 		afk_ad.disabled = afk_ad_rem <= 0 or int(afk_prev.shards) <= 0
 		afk_ad.pressed.connect(func():
 			AD_REWARDS.request_rewarded_ad(get_tree(), "afk_double", func(_id: String):
 				var r := MetaProgress.claim_afk_patrol(true)
 				if bool(r.get("ok", false)):
-					last_action_note = "雙倍掛機入袋：殘響 +%d・核心 +%d" % [int(r.shards), int(r.cores)]
+					last_action_note = "雙倍掛機入袋：殘響 +%d・核心 +%d%s" % [int(r.shards), int(r.cores), _unsaved_note(r)]
 				refresh()))
 		afk_row.add_child(afk_btn)
 		afk_row.add_child(afk_ad)
 		afkb.add_child(afk_row)
+		afkb.add_child(_text("看廣告領雙倍，今天還有 %d 次" % afk_ad_rem, 12, Color("b9d3e3")))
 		var fusable := MetaProgress.count_fusable_junk_pets()
 		var fuse_btn := _button("小廢物寵物 3 合 1 融合（可融合數 %d｜換 1 契約券 +150 殘響 +1%% 永傷）" % fusable, 42.0)
 		fuse_btn.name = "FuseJunkPetsBtn"
@@ -776,24 +784,16 @@ func _build_village_station(vprog: Dictionary) -> void:
 		wheel_card.add_child(wb)
 		wb.add_child(_text("★ 首領幸運轉盤（鑰匙 %d 把）＆ 超武覺醒合成（%d/4）" % [MetaProgress.boss_wheel_keys, MetaProgress.unlocked_evolutions.size()], 13, Color("ffe38a")))
 		var has_key := MetaProgress.boss_wheel_keys >= 1
-		var wheel_rem := MetaProgress.remaining_ad_quota("boss_wheel")
-		var can_ad_spin := (not has_key) and wheel_rem > 0
-		var spin_lbl := "轉動首領幸運轉盤（消耗 1 鑰匙・最高五連大獎！）" if has_key else ("★ 免費再轉 1 次幸運轉盤！（剩 %d/%d）" % [wheel_rem, AD_REWARDS.channel_cap("boss_wheel")])
-		var spin_btn := _button(spin_lbl, 42.0)
+		# 獎品是隨機的，只用打頭目拿到的鑰匙轉，不拿看廣告來換。
+		wb.add_child(_text(LUCKY_WHEEL_EVO.wheel_text(), 12, Color("d8eaf5")))
+		var spin_btn := _button("用 1 把鑰匙轉一次" if has_key else "沒有鑰匙，打倒頭目就會拿到", 42.0)
 		spin_btn.name = "SpinBossWheelBtn"
-		spin_btn.disabled = (not has_key) and (not can_ad_spin)
+		spin_btn.disabled = not has_key
 		spin_btn.pressed.connect(func():
-			if MetaProgress.boss_wheel_keys >= 1:
-				var r := MetaProgress.spin_boss_wheel(null, false)
-				if bool(r.get("ok", false)):
-					last_action_note = "%s 殘響 +%d・券 +%d・核心 +%d" % [str(r.label), int(r.shards), int(r.tickets), int(r.cores)]
-				refresh()
-			else:
-				AD_REWARDS.request_rewarded_ad(get_tree(), "boss_wheel_free_spin", func(_id: String):
-					var r := MetaProgress.spin_boss_wheel(null, true)
-					if bool(r.get("ok", false)):
-						last_action_note = "免費加轉：%s 殘響 +%d・券 +%d・核心 +%d" % [str(r.label), int(r.shards), int(r.tickets), int(r.cores)]
-					refresh()))
+			var r := MetaProgress.spin_boss_wheel()
+			if bool(r.get("ok", false)):
+				last_action_note = "轉到%s！殘響 +%d、契約券 +%d、核心 +%d%s" % [str(r.label), int(r.shards), int(r.tickets), int(r.cores), "、限定券 +%d" % int(r.ad_tokens) if int(r.ad_tokens) > 0 else ""]
+			refresh())
 		wb.add_child(spin_btn)
 		for evo in LUCKY_WHEEL_EVO.all_evolutions():
 			var eid := str(evo.id)
@@ -1074,7 +1074,7 @@ func _build_village_station(vprog: Dictionary) -> void:
 		skbox.add_theme_constant_override("separation", 4)
 		skin_card.add_child(skbox)
 		var cur_sk := MetaProgress.get_equipped_skin()
-		skbox.add_child(_text("★ 先鋒外觀塗裝（目前：%s｜實戰即時顯示光環）" % str(cur_sk.get("name", "原初藍焰")), 13, Color("ffe38a")))
+		skbox.add_child(_text("★ 先鋒外觀塗裝（目前：%s｜戰鬥中看得到）" % str(cur_sk.get("name", "原初藍焰")), 13, Color("ffe38a")))
 		for sk in SKINS.all_skins():
 			var skid := str(sk.id)
 			var owned: bool = MetaProgress.skins_owned.has(skid)
@@ -1503,7 +1503,7 @@ func _build_portal_station(vlv: int) -> void:
 	# portal_sub == "pvp"
 	var pvp_ok := STAGE_CATALOG.is_mode_unlocked("pvp", clears, MetaProgress.pvp_wins > 0 or MetaProgress.pvp_losses > 0)
 	if not pvp_ok:
-		add_child(_locked_mode_card("LockedMode_pvp", "先鋒極限對決 PvP", "pvp", "60 秒實戰競速對決與戰力積分排行。"))
+		add_child(_locked_mode_card("LockedMode_pvp", "對決試煉", "pvp", "跟電腦對手比 60 秒內誰打倒的怪多。"))
 	else:
 		_build_pvp_cards()
 
@@ -1644,6 +1644,17 @@ func _build_altar_station() -> void:
 	pull_row.add_child(pull1)
 	pull_row.add_child(pull10)
 	ibox.add_child(pull_row)
+	var special := _button("特殊連續十連抽　" + ("今日已領・回顧" if MetaProgress.series_done_today() else "看廣告 3 支，領 30 抽　%d / 3" % MetaProgress.series_step), 48.0)
+	special.name = "SpecialSeriesEntry"
+	special.pressed.connect(func(): preload("res://scripts/ui/series_summon.gd").present(get_tree()))
+	ibox.add_child(special)
+	var closet := _button("星契召喚　·　英雄與戰寵",46.0)
+	closet.pressed.connect(func(): preload("res://scripts/ui/oath_wardrobe.gd").present(get_tree()))
+	ibox.add_child(closet)
+	var party := _button("戰寵編隊",46.0)
+	party.name = "PetPartyEntry"
+	party.pressed.connect(_open_pet_party)
+	ibox.add_child(party)
 	var ticket_limit := 10 if gacha_pool_filter == "celestial" else GACHA.PITY_SSR
 	var guaranteed := maxi(1,ticket_limit - MetaProgress.gacha_pity_ssr)
 	var pity_bar_box := VBoxContainer.new()
@@ -1665,6 +1676,13 @@ func _build_altar_station() -> void:
 	var pool_heading := _text("目前卡池　%s" % str(pool_labels.get(gacha_pool_filter,"綜合")),16,Color("ffe38a"))
 	ibox.add_child(pool_heading)
 	ibox.move_child(pool_heading,0)
+	if gacha_pool_filter != "ad_limited":
+		var prize_odds:=_text(SUMMON_PRIZES.rate(),13,Color("ffdc91"))
+		prize_odds.name="SummonKeepsakeOdds"
+		ibox.add_child(prize_odds)
+		# Keep both prices and the pull buttons above the fold on 667×375.
+		# Put the bonus odds directly after the price row, before any ad offer.
+		ibox.move_child(prize_odds,2)
 	pity_bar_box.add_child(_text(pity_label,14,Color("c4f6ec")))
 	var pity_bar := ProgressBar.new()
 	pity_bar.name = "StandardPityProgressBar"
@@ -1718,6 +1736,8 @@ func _build_altar_station() -> void:
 		pill.add_child(_text("%s×%d" % [str(slot_info[1]), arr.size()], 12, Color("ffe38a") if not arr.is_empty() else Color("9db4c4")))
 		eq_strip.add_child(pill)
 	ibox.add_child(eq_strip)
+	if MetaProgress.gear_loadout_locked():
+		ibox.add_child(_text("冒險中仍可抽卡。神裝升星下局生效，完成冒險後才能換裝。", 13, Color("ffe38a")))
 	add_child(info)
 
 	# Core Banner #2: Ad-Exclusive Limited Top-Tier Pool (Independent 3/day quota + 5-pull SSR pity bar!)
@@ -1741,34 +1761,29 @@ func _build_altar_station() -> void:
 	ad_pity_bar.show_percentage = false
 	ad_pity_bar.custom_minimum_size = Vector2(0.0, 8.0)
 	ad_lim_box.add_child(ad_pity_bar)
+	ad_lim_box.add_child(_text("這 12 件用一般召喚也抽得到，能力和其他 SSR 一樣，不看廣告也不會少東西。\n每次領 1 抽，SSR 保底只算召喚卡。同一個稀有度裡，每一件的機率都一樣。"+SUMMON_PRIZES.rate(),13,Color("ffd993")))
 	var ad_pull_row := HBoxContainer.new()
 	ad_pull_row.add_theme_constant_override("separation", 6)
 	var rem_gacha_ad := MetaProgress.remaining_ad_quota("gacha_limited")
-	var gacha_ad_cap := AD_REWARDS.channel_cap("gacha_limited")
-	var ad_watch_label := ("觀看廣告限定抽（剩 %d/%d）" if AD_REWARDS.has_native_ad_sdk() else "免費限定抽（剩 %d/%d）") % [rem_gacha_ad, gacha_ad_cap]
-	var ad_watch_btn := _button(ad_watch_label, 44.0)
+	var ad_watch_label := "看廣告，抽 1 次\n今天剩 %d 次" % rem_gacha_ad
+	if MetaProgress.limited_ad_pending():ad_watch_label="重試領取，不用重看"
+	var ad_watch_btn := _button(ad_watch_label, 54.0)
 	ad_watch_btn.name = "AdLimitedWatchPullBtn"
-	ad_watch_btn.disabled = rem_gacha_ad <= 0
+	ad_watch_btn.disabled = MetaProgress.limited_ad_busy or (rem_gacha_ad <= 0 and not MetaProgress.limited_ad_pending())
 	ad_watch_btn.pressed.connect(func():
-		AD_REWARDS.request_rewarded_ad(get_tree(), "ad_limited_pull", func(_eid: String):
-			var res := MetaProgress.pull_ad_limited_gacha(1, null, true)
-			if bool(res.get("ok", false)):
-				last_pull_results = res.results
-				last_pull_note = "限定召喚・單抽"
-				last_action_note = "限定祈願完成！（今日自選剩 %d/%d 次）" % [int(res.get("remaining_today", 0)), gacha_ad_cap]
-				GACHA_REVEAL.present(get_tree(), last_pull_results, last_pull_note)
-			if is_instance_valid(self):
-				call_deferred("refresh")))
-	var ad_tok_btn := _button("限定券抽（%d 張）" % int(MetaProgress.ad_summon_tokens), 44.0)
+		ad_watch_btn.disabled=true
+		MetaProgress.request_limited_summon(_on_limited_summon))
+	var ad_tok_btn := _button("用限定券抽 1 次\n現有 %d 張" % int(MetaProgress.ad_summon_tokens), 54.0)
 	ad_tok_btn.name = "AdLimitedTokenPullBtn"
 	ad_tok_btn.disabled = int(MetaProgress.ad_summon_tokens) < 1
 	ad_tok_btn.pressed.connect(func():
 		var res := MetaProgress.pull_ad_limited_gacha(1, null, false)
 		if bool(res.get("ok", false)):
 			last_pull_results = res.results
-			last_pull_note = "限定券頂級池・單抽"
-			last_action_note = "限定券祈願完成！（剩 %d 張）" % int(res.get("ad_tokens_left", 0))
+			last_pull_note = "限定券・單抽"
+			last_action_note = "限定券抽完了！（剩 %d 張）" % int(res.get("ad_tokens_left", 0))
 			GACHA_REVEAL.present(get_tree(), last_pull_results, last_pull_note)
+		elif res.get("reason","")=="save_failed":last_action_note="儲存失敗，未扣限定券。"
 		if is_instance_valid(self):
 			call_deferred("refresh"))
 	ad_pull_row.add_child(ad_watch_btn)
@@ -1837,6 +1852,9 @@ func _build_altar_station() -> void:
 		rbox.add_theme_constant_override("separation", 4)
 		res_card.add_child(rbox)
 		rbox.add_child(_text("本次祈願結果（%s）" % last_pull_note, 13, Color("ffe38a")))
+		for item in last_pull_results:
+			var extra:=SUMMON_PRIZES.from_card(item)
+			if not extra.is_empty():SUMMON_PRIZES.present(rbox,extra)
 		var grid := GridContainer.new()
 		grid.columns = 2
 		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1875,6 +1893,7 @@ func _build_altar_station() -> void:
 		display_pool = GACHA.all_pool_items()
 	else:
 		display_pool = GACHA.all_relics()
+		display_pool.append_array(PET_JUNK_AD.all_ad_exclusive())
 	for def in display_pool:
 		var rid := str(def.id)
 		var lv := int(MetaProgress.relic_levels.get(rid, 0))
@@ -1901,30 +1920,43 @@ func _build_altar_station() -> void:
 		vbox.add_child(item_head)
 		var btn_row := HBoxContainer.new()
 		btn_row.add_theme_constant_override("separation", 6)
-		var eq := _button("已裝備" if equipped else "裝備", 36.0)
-		eq.pressed.connect(func():
-			MetaProgress.toggle_equip_relic(rid)
-			refresh())
+		var locked := cat == "gear" and MetaProgress.gear_loadout_locked()
+		if rid.begins_with("ad_pet_") or rid.begins_with("junk_pet_"):
+			var companion:=_button("至戰寵編隊配置",44.0)
+			companion.name="Party_"+rid
+			companion.pressed.connect(_open_pet_party)
+			btn_row.add_child(companion)
+		else:
+			var eq := _button(("已裝備" if equipped else "戰後裝備") if locked else ("卸下" if equipped else "裝備"), 36.0)
+			eq.name = "BagEquip_" + rid
+			eq.disabled = locked
+			eq.pressed.connect(func():
+				if MetaProgress.toggle_equip_relic(rid):
+					last_action_note = ("已裝備　" if MetaProgress.is_gacha_item_equipped(rid) else "已卸下　") + str(def.name)
+				else:
+					last_action_note = "完成冒險後才能換裝。" if cat == "gear" and MetaProgress.gear_loadout_locked() else "無法更新裝備。"
+				refresh())
+			btn_row.add_child(eq)
 		var rf_cost := "1 核心" if MetaProgress.forge_cores >= REFORGE.CORE_COST else ("%d 殘響" % REFORGE.SHARD_COST)
-		var rf := _button("精煉（%s）" % rf_cost, 36.0)
+		var rf := _button("戰後精煉" if locked and equipped else "精煉（%s）" % rf_cost, 36.0)
+		rf.name = "BagReforge_" + rid
 		rf.disabled = not MetaProgress.can_reforge_relic(rid)
 		rf.pressed.connect(func():
 			var res := MetaProgress.reforge_relic(rid)
 			if bool(res.get("ok", false)):
 				last_action_note = "精煉成功：%s" % str(res.affix.label)
 			refresh())
-		btn_row.add_child(eq)
 		btn_row.add_child(rf)
 		vbox.add_child(btn_row)
 		add_child(card)
 
 func _build_honor_station() -> void:
-	# Clean 3-pill switcher inside Honor & Supply: 補給中心 | 公會排行 | 賽季軌跡
+	# 三個分頁：補給中心、里程碑、賽季軌跡
 	var h_sub := HBoxContainer.new()
 	h_sub.name = "HonorSubTabs"
 	h_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_sub.add_theme_constant_override("separation", 6)
-	for entry in [["ads", "補給中心"], ["rank", "單機排行"], ["season", "賽季軌跡"]]:
+	for entry in [["ads", "補給中心"], ["rank", "里程碑"], ["season", "賽季軌跡"]]:
 		var hk := str(entry[0])
 		var hb := _tab_button(str(entry[1]), honor_sub == hk)
 		hb.name = "HonorSub_" + hk
@@ -1947,7 +1979,7 @@ func _build_honor_station() -> void:
 		var ms_box := VBoxContainer.new()
 		ms_box.add_theme_constant_override("separation", 5)
 		ms_card.add_child(ms_box)
-		ms_box.add_child(_text("★ 每日觀看累積里程碑（今日 %d／%d 次｜所有廣告管道皆計入）" % [watch_tot, AD_REWARDS.DAILY_MILESTONE_MAX], 13, Color("ffe38a")))
+		ms_box.add_child(_text("★ 今天看滿幾次再送獎勵（今天 %d／%d 次，看哪一種都算）" % [watch_tot, AD_REWARDS.DAILY_MILESTONE_MAX], 13, Color("ffe38a")))
 		var ms_bar := ProgressBar.new()
 		ms_bar.name = "AdMilestoneProgressBar"
 		ms_bar.min_value = 0.0
@@ -1998,7 +2030,7 @@ func _build_honor_station() -> void:
 				AD_REWARDS.request_rewarded_ad(get_tree(), oid, func(earned_id: String):
 					var res := MetaProgress.claim_ad_reward(earned_id)
 					if bool(res.get("ok", false)):
-						last_action_note = "✓ 補給入袋！%s（今日補給箱剩 %d/%d）" % [str(res.name), int(res.get("remaining_today", 0)), AD_REWARDS.DAILY_SUPPLY_CAP]
+						last_action_note = "✓ 補給入袋！%s（今日補給箱剩 %d/%d）" % [str(res.name), int(res.get("remaining_today", 0)), AD_REWARDS.DAILY_SUPPLY_CAP] + _unsaved_note(res)
 					elif str(res.get("reason", "")) in ["daily_cap", "claimed_today"]:
 						last_action_note = "今日此補給箱已領取，明日重置！"
 					if is_instance_valid(self):
@@ -2012,7 +2044,7 @@ func _build_honor_station() -> void:
 		var ch_box := VBoxContainer.new()
 		ch_box.add_theme_constant_override("separation", 4)
 		ch_card.add_child(ch_box)
-		ch_box.add_child(_text("今日全管道獨立配額（各管道互不排擠）", 13, Color("9fe3ff")))
+		ch_box.add_child(_text("每種獎勵今天還能領幾次（次數分開算）", 13, Color("9fe3ff")))
 		var ch_grid := GridContainer.new()
 		ch_grid.columns = 2
 		ch_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2047,7 +2079,7 @@ func _build_honor_station() -> void:
 		add_child(scard)
 		return
 
-	# honor_sub == "rank": Vanguard Co-op Raid (Real Combat Damage) + Leaderboard & Rank Rewards
+	# 里程碑：累計傷害和累計擊殺，都是玩家自己打出來的
 	var gcard := _card(Color("ffcf5c"))
 	gcard.name = "GuildRaidCard"
 	var gbox := VBoxContainer.new()
@@ -2062,7 +2094,7 @@ func _build_honor_station() -> void:
 	strike_btn.pressed.connect(func():
 		var res := MetaProgress.strike_guild_raid()
 		if bool(res.get("ok", false)):
-			last_action_note = "公會助戰命中！造成 %d 傷害・殘響 +%d" % [int(res.damage), int(res.shards)]
+			last_action_note = "助戰完成！造成 %d 傷害，殘響 +%d" % [int(res.damage), int(res.shards)]
 		refresh())
 	gbox.add_child(strike_btn)
 	var gs_row := HBoxContainer.new()
@@ -2077,7 +2109,7 @@ func _build_honor_station() -> void:
 		sbtn.pressed.connect(func():
 			var res := MetaProgress.claim_guild_raid_stage(sid)
 			if bool(res.get("ok", false)):
-				last_action_note = "公會階段寶箱：殘響 +%d・券 +%d・核心 +%d" % [int(res.shards), int(res.tickets), int(res.cores)]
+				last_action_note = "里程碑獎勵：殘響 +%d、券 +%d、核心 +%d" % [int(res.shards), int(res.tickets), int(res.cores)]
 			refresh())
 		gs_row.add_child(sbtn)
 	gbox.add_child(gs_row)
@@ -2087,20 +2119,7 @@ func _build_honor_station() -> void:
 	var lbox := VBoxContainer.new()
 	lbox.add_theme_constant_override("separation", 5)
 	lb_card.add_child(lbox)
-	lbox.add_child(_text("玩家刷怪榜（累計 %d｜單局最高 %d）" % [MetaProgress.total_lifetime_kills, MetaProgress.best_run_kills], 14, Color("ffe38a")))
-	var lb_tabs := HBoxContainer.new()
-	lb_tabs.add_theme_constant_override("separation", 6)
-	for entry in [["total", "累計刷怪"], ["best", "單局最高"], ["pvp", "PvP 積分"]]:
-		var b := _tab_button(entry[1], leaderboard_filter == entry[0])
-		b.pressed.connect(func():
-			leaderboard_filter = entry[0]
-			refresh())
-		lb_tabs.add_child(b)
-	lbox.add_child(lb_tabs)
-	var board := MetaProgress.get_leaderboard_data(leaderboard_filter)
-	for item in (board.entries as Array).slice(0, 8):
-		var is_p := bool(item.is_player)
-		lbox.add_child(_text("#%d　%s%s　—　%d" % [int(item.rank), str(item.name), "（你）" if is_p else "", int(item.score)], 12, Color("ffcf5c") if is_p else Color("d8eaf5")))
+	lbox.add_child(_text("累計打倒 %d 隻怪（單場最多 %d 隻）" % [MetaProgress.total_lifetime_kills, MetaProgress.best_run_kills], 14, Color("ffe38a")))
 	var total_rank := int(MetaProgress.get_leaderboard_data("total").player_rank)
 	var rw_row := HBoxContainer.new()
 	rw_row.add_theme_constant_override("separation", 4)
@@ -2108,13 +2127,13 @@ func _build_honor_station() -> void:
 		var rid := str(rw.id)
 		var claimed := MetaProgress.leaderboard_rewards_claimed.has(rid)
 		var ready := (not claimed) and total_rank <= int(rw.max_rank)
-		var rbtn := _button("已領" if claimed else ("前%d領%d券" % [int(rw.max_rank), int(rw.tickets)]), 38.0)
+		var rbtn := _button("已領" if claimed else ("%s隻領%d券" % [LEADERBOARD.kills_word(int(rw.max_rank)), int(rw.tickets)]), 38.0)
 		rbtn.name = "RankReward_" + rid
 		rbtn.disabled = not ready
 		rbtn.pressed.connect(func():
 			var res := MetaProgress.claim_leaderboard_reward(rid)
 			if bool(res.get("ok", false)):
-				last_action_note = "排行獎勵入袋：殘響 +%d・券 +%d" % [int(res.shards), int(res.tickets)]
+				last_action_note = "里程碑獎勵：殘響 +%d、券 +%d" % [int(res.shards), int(res.tickets)]
 			refresh())
 		rw_row.add_child(rbtn)
 	lbox.add_child(rw_row)
@@ -2124,7 +2143,7 @@ func _build_pvp_cards() -> void:
 	var power := MetaProgress.get_squad_combat_power()
 	var tier := PVP_ARENA.tier_for_rating(MetaProgress.pvp_rating)
 	var inst_rem := maxi(0, 3 - int(MetaProgress.daily_pvp_instant_count))
-	add_child(_banner("banner_world_boss", "emblem_boss", "先鋒 PvP・%s（積分 %d｜戰力 %d）" % [str(tier.name), MetaProgress.pvp_rating, power], "勝 %d／敗 %d｜即時對決今日剩 %d/3・60 秒實戰不限次" % [MetaProgress.pvp_wins, MetaProgress.pvp_losses, inst_rem], Color(str(tier.color))))
+	add_child(_banner("banner_world_boss", "emblem_boss", "對決試煉・%s（積分 %d｜戰力 %d）" % [str(tier.name), MetaProgress.pvp_rating, power], "勝 %d／敗 %d｜即時對決今日剩 %d/3・60 秒實戰不限次" % [MetaProgress.pvp_wins, MetaProgress.pvp_losses, inst_rem], Color(str(tier.color))))
 	for opp in PVP_ARENA.match_opponents(power, MetaProgress.pvp_rating):
 		var oid := str(opp.id)
 		var card := _card(Color("ff8a65"))
@@ -2139,7 +2158,7 @@ func _build_pvp_cards() -> void:
 		instant_btn.pressed.connect(func():
 			var res := MetaProgress.run_pvp_instant_duel(oid)
 			if bool(res.get("ok", false)):
-				last_action_note = "PvP %s！積分 %+d・殘響 +%d" % ["勝出" if bool(res.won) else "惜敗", int(res.rating_delta), int(res.shards)]
+				last_action_note = "%s！積分 %+d・殘響 +%d" % ["勝出" if bool(res.won) else "惜敗", int(res.rating_delta), int(res.shards)]
 			elif str(res.get("reason", "")) != "":
 				last_action_note = str(res.reason)
 			refresh())
@@ -2170,6 +2189,22 @@ func _add_campaign_quest_card(row: Dictionary, accent: Color) -> void:
 	box.add_child(btn)
 	add_child(card)
 
+func _open_pet_party() -> void:
+	load("res://scripts/ui/pet_party_board.gd").present(get_tree())
+
+func _on_limited_summon(res:Dictionary) -> void:
+	if not is_inside_tree():return
+	if bool(res.get("ok",false)):
+		last_pull_results=res.results
+		last_pull_note="限定召喚・單抽"
+		last_action_note="已領取 1 抽，今天還可領 %d 次。"%int(res.remaining_today)
+		GACHA_REVEAL.present(get_tree(),last_pull_results,last_pull_note)
+	elif MetaProgress.limited_ad_pending():
+		last_action_note="尚未儲存，請點重試領取，不用重看。"
+	else:
+		last_action_note="未完成領取，次數不變。"
+	call_deferred("refresh")
+
 func _do_pull(count: int) -> void:
 	if _pull_in_flight:
 		return
@@ -2177,6 +2212,9 @@ func _do_pull(count: int) -> void:
 	var res := MetaProgress.pull_gacha(count, null, gacha_pool_filter)
 	if not bool(res.get("ok", false)):
 		_pull_in_flight = false
+		if res.get("reason","")=="save_failed":
+			last_action_note="儲存失敗，未扣契約券或殘響。"
+			call_deferred("refresh")
 		return
 	last_pull_results = res.get("results", [])
 	var refund := int(res.get("refund_shards", 0))
@@ -2524,29 +2562,6 @@ func _build_stage_select() -> void:
 	add_child(list)
 
 
-## R94C：新手 100 抽改成 7 天登入禮。原本的「一鍵領取 100 抽新手大禮包」換成登入禮小卡（抽卡頁排在「單抽／十連」下面；
-## 突破頁照舊放最上面）：7 格進度、今天可領就有領取鈕，領取時播揭曉演出。7 天領完（或舊存檔一次領過 100 抽）就不顯示。
-func _add_newbie_pack_card() -> void:
-	var st: Dictionary = MetaProgress.login_gift_status()
-	if bool(st.complete):
-		return
-	var nb := _card(Color("ffcf5c"))
-	nb.name = "LoginGiftCard"
-	var nbox := VBoxContainer.new()
-	nbox.add_theme_constant_override("separation", 4)
-	nb.add_child(nbox)
-	nbox.add_child(_text("★ 新手登入禮　%d／7 天 ★" % int(st.claimed_days), 15, Color("ffe38a")))
-	nbox.add_child(_text("%s　7 天共送 100 抽，不用連續登入。" % LOGIN_GIFT.progress_marks(int(st.claimed_days)), 12, Color("e6f4ff")))
-	if bool(st.claimable):
-		var reward: Dictionary = st.reward
-		var nbtn := _button("領取第 %d 天：契約券 ×%d" % [int(st.next_day), int(reward.tickets)], 44.0)
-		nbtn.name = "LoginGiftCardClaimBtn"
-		nbtn.pressed.connect(func():
-			var res: Dictionary = LOGIN_GIFT_BOARD.claim_and_present(get_tree())
-			if bool(res.get("ok", false)):
-				last_action_note = "新手登入禮第 %d 天：契約券 +%d、殘響 +%d、鍛造核心 +%d。" % [int(res.day), int(res.tickets), int(res.shards), int(res.cores)]
-			refresh())
-		nbox.add_child(nbtn)
-	else:
-		nbox.add_child(_text(LOGIN_GIFT_BOARD.status_text(st), 12, Color("9fc3da")))
-	add_child(nb)
+## 看完廣告的獎勵已經給了、但還沒寫進手機。
+static func _unsaved_note(result: Dictionary) -> String:
+	return "\n手機空間不夠，這筆還沒存起來。清出空間後會自動存好，先別關掉遊戲。" if bool(result.get("unsaved", false)) else ""

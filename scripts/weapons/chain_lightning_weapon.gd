@@ -2,6 +2,7 @@ extends "res://scripts/weapons/base_weapon.gd"
 
 
 func _process(delta: float) -> void:
+	if not available():return
 	if owner_player == null or data == null or not GameManager.game_running:
 		return
 

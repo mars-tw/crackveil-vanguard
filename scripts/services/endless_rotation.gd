@@ -15,15 +15,15 @@ const POOL: Array[String] = ["vine_snare", "ember_ring", "storm_pylon", "frost_w
 # What to do, for the top bar's second line while no hazard of the rule is up
 # (a live tide, bloom or core replaces it with its own countdown).
 const HOW := {
-	"vine_snare": "腳下冒藤時散開站位",
-	"ember_ring": "火環包圍時往中心集合",
-	"storm_pylon": "隊長踩隊長柱、散兵接隊員柱",
-	"frost_wall": "霜牆推來時圓陣對準缺口穿過",
-	"veil_lance": "影槍鎖定隊員時，隊長走過去護住",
-	"sand_glyphs": "隊長先踩「先」再踩「後」",
-	"tide_sigil": "浪到前換成潮紋上的陣形",
-	"moon_bloom": "花蕾出現就走過去旋斬斬開",
-	"forge_core": "撿起齒核送進基座，遠座更強",
+	"vine_snare": "地上冒出荊棘就走開",
+	"ember_ring": "周圍燒起來時，站到中間沒燒的地方",
+	"storm_pylon": "兩根雷柱中間會劈下落雷，別站在中間",
+	"frost_wall": "冰牆推過來時，從中間的缺口穿過去",
+	"veil_lance": "黑影長槍瞄準時，離開裂開的地面",
+	"sand_glyphs": "地上的石印燒紅就離開",
+	"tide_sigil": "大浪捲過來時，往上或往下跑開",
+	"moon_bloom": "長出月花就過去把它砍掉",
+	"forge_core": "齒輪掉下來就去撿，附近的怪會變慢",
 }
 # The existing per-run counters of each rule (GameManager fields): how often
 # it was cast and how often the squad handled it.
@@ -40,20 +40,20 @@ const COUNTERS := {
 }
 # The verb for a handled cast, as each stage's result line already says it.
 const DONE := {
-	"vine_snare": "沒人被纏", "ember_ring": "全員躲過", "storm_pylon": "成功分流", "frost_wall": "全員穿過",
-	"veil_lance": "隊長護住", "sand_glyphs": "解開", "tide_sigil": "換對", "moon_bloom": "斬開", "forge_core": "送進基座",
+	"vine_snare": "沒人被纏", "ember_ring": "全員躲過", "storm_pylon": "沒被電到", "frost_wall": "全員穿過",
+	"veil_lance": "躲過", "sand_glyphs": "躲過", "tide_sigil": "躲過", "moon_bloom": "砍掉", "forge_core": "撿到",
 }
 # One thing to do next time, per rule.
 const TIPS := {
-	"vine_snare": "下次藤圈一冒出就換散兵，隊員別擠在圈裡",
-	"ember_ring": "下次火環圍上來就帶隊往中心走",
-	"storm_pylon": "下次隊長踩隊長柱，換散兵讓隊員接另一根",
-	"frost_wall": "下次霜牆推來前換圓陣，對準缺口穿過",
-	"veil_lance": "下次影槍鎖定誰，隊長就走到他身邊",
-	"sand_glyphs": "下次先踩亮著「先」的印記，再踩「後」",
-	"tide_sigil": "下次看潮紋上的陣形，浪到前換過去",
-	"moon_bloom": "下次留著能量，走到花蕾旁按住旋斬",
-	"forge_core": "下次齒核一掉下就去撿，直接送進基座",
+	"vine_snare": "下次地上一冒荊棘就往外走",
+	"ember_ring": "下次周圍一燒起來，就站到中間沒燒的地方",
+	"storm_pylon": "下次看到兩根雷柱，就從中間走開",
+	"frost_wall": "下次冰牆推來時，對準中間的缺口走過去",
+	"veil_lance": "下次地面裂開發紫光，就趕快離開",
+	"sand_glyphs": "下次石印一燒紅就離開",
+	"tide_sigil": "下次大浪過來，往上或往下跑開",
+	"moon_bloom": "下次月花一長出來就過去砍",
+	"forge_core": "下次齒輪一掉下來就去撿",
 }
 
 static func home_rule(stage_id: String) -> String:

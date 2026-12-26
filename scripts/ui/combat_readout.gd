@@ -134,7 +134,7 @@ func _refresh() -> void:
 				break
 	var guard_cycle_active: bool=guard!=null and int(guard.get("tactical_recoveries"))<2
 	if guard_cycle_active:
-		headline.text = "%s・攻防 %d/2 輪" % [_guard_name(guard),mini(2,guard.tactical_recoveries)]
+		headline.text = _guard_name(guard)
 		meter.value = float(guard.get("hp"))/maxf(1.0,float(guard.get("max_hp")))
 		detail.text = _guard_detail(guard)
 	elif boss != null:
@@ -143,13 +143,13 @@ func _refresh() -> void:
 		if bool(GameManager.get("final_boss_spawned")):
 			headline.text = "最終頭目・%s" % str(stage.get("boss_name","守關者"))
 		meter.value = clampf(float(boss.get("hp")) / maxf(1.0, float(boss.get("max_hp"))), 0.0, 1.0)
-		detail.text = "已完成攻防 %d/2 輪・%s" % [mini(2,boss.attack_impact_count), "半血增援" if boss.boss_phase_two_triggered else "躲預警再反擊"]
+		detail.text = "半血了，小心牠放大招" if boss.boss_phase_two_triggered else "地面裂開就閃，閃完再打"
 		if is_instance_valid(GameManager.tactical_director):
 			var pending_at: float=GameManager.tactical_director.boss_guard_at
 			if pending_at>GameManager.elapsed_time:
-				detail.text="增援 %.1f 秒・護甲維持" % (pending_at-GameManager.elapsed_time)
+				detail.text="牠的護衛 %d 秒後到" % ceili(pending_at-GameManager.elapsed_time)
 	elif guard != null:
-		headline.text = "%s・攻防 %d/2 輪" % [_guard_name(guard),mini(2,guard.tactical_recoveries)]
+		headline.text = _guard_name(guard)
 		meter.value = float(guard.get("hp"))/maxf(1.0,float(guard.get("max_hp")))
 		detail.text = _guard_detail(guard)
 	elif GameManager.combo_count >= 3:
@@ -159,34 +159,21 @@ func _refresh() -> void:
 	else:
 		var spawner := GameManager.arena.get_node_or_null("EnemySpawner") if is_instance_valid(GameManager.arena) else null
 		var encounter_time := 180.0
-		var encounter_name := "Boss"
+		var encounter_name := "首領"
 		if spawner != null and float(spawner.get("next_elite_time")) < encounter_time and GameManager.elapsed_time < 180.0:
 			encounter_time = float(spawner.get("next_elite_time"))
 			encounter_name = "菁英"
 		var seconds := maxi(0, ceili(encounter_time - GameManager.elapsed_time))
 		headline.text = "無盡作戰" if GameManager.boss_killed else "%s來襲 %d 秒" % [encounter_name, seconds]
 		meter.value = clampf(GameManager.elapsed_time / maxf(1.0, encounter_time), 0.0, 1.0)
-		detail.text = "移動回收裝備與經驗" if MOBILE_TUNING.has_confirmed_touch() else "空白鍵：旋斬　P：暫停"
+		detail.text = "走過去撿經驗和裝備"
 	_fit_headline()
 
 
-# R53: during the first-seal lesson the bar says 站進封隙; the guard line no
-# longer says the opposite (躲出紅框). The captain takes no damage then and the
-# guard's slam ring is kept clear of the seal (formation_relay.gd).
-const LESSON_GUARD_DETAIL := "教學中・站進封隙不扣血"
 func _guard_detail(guard: Node) -> String:
 	if int(guard.get("tactical_recoveries")) >= 2:
-		return "護甲已破・反擊"
-	if _seal_lesson_up():
-		return LESSON_GUARD_DETAIL
-	return "要出招了・躲出紅框" if guard.current_animation_name == &"attack" else "躲避後・等待下一輪"
-
-func _seal_lesson_up() -> bool:
-	var director: Node = GameManager.tactical_director
-	if not is_instance_valid(director):
-		return false
-	var relay: Node = director.get("relay")
-	return is_instance_valid(relay) and relay.has_method("lesson_active") and bool(relay.lesson_active())
+		return "護甲碎了，快打！"
+	return "要出招了，快走開！" if guard.current_animation_name == &"attack" else "躲過牠兩次攻擊，護甲就會碎"
 
 
 # R10: long guard titles shrink instead of touching the frame ornament.

@@ -12,8 +12,8 @@ var _offer_id: String = ""
 var _on_earned: Callable = Callable()
 var _on_closed: Callable = Callable()
 var _remaining: float = WATCH_DURATION_SEC
-const TITLE_COUNTING := "★ 激勵補給倒數中"
-const TITLE_DONE := "★ 激勵補給已完成"
+const TITLE_COUNTING := "★ 獎勵倒數中"
+const TITLE_DONE := "★ 看完了，領獎勵吧"
 const STATUS_FONT_SIZE := 22
 const STATUS_FONT_MIN := 12
 var _completed: bool = false
@@ -191,14 +191,10 @@ func _build_reward_preview(offer: Dictionary) -> String:
 			return "【結算雙倍獎勵】\n本局殘響＋金幣雙倍，再加贈 契約券 +1！\n倒數完成後點擊下方綠色按鈕即可入袋！"
 		"defeat_revive":
 			return "【戰場滿血復活】\n隊長立即滿血原地復活並獲得 3 秒無敵清場！\n倒數完成後點擊下方綠色按鈕繼續戰鬥！"
-		"level_up_take_all":
-			return "【升級三招全拿】\n本輪三個強化選項一次全部收入囊中！\n倒數完成後點擊下方綠色按鈕即可生效！"
 		"ad_limited_pull":
-			return "【每日免費限定召喚】\n免費抽取廣告限定頂級神裝池（5 抽必中 SSR+）！\n倒數完成後點擊下方綠色按鈕立即揭曉！"
+			return "【限定召喚】\n看完廣告，從限定池抽一次，5 抽內必中 SSR。\n這些裝備一般召喚也抽得到。\n倒數完成後點擊下方綠色按鈕立即揭曉！"
 		"afk_double":
 			return "【離線巡邏雙倍領取】\n本次掛機巡邏收益全部翻倍（×2）！\n倒數完成後點擊下方綠色按鈕立即入袋！"
-		"boss_wheel_free_spin":
-			return "【首領幸運轉盤免費轉】\n免消耗鑰匙轉動一次首領轉盤，必得殘響、核心或契約券！\n倒數完成後點擊下方綠色按鈕立即揭曉！"
 		_:
 			return "倒數完成後點擊下方綠色按鈕即可領取獎勵；提前關閉將無法獲得獎勵。"
 

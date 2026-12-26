@@ -12,7 +12,7 @@ const BOUNTIES: Array[Dictionary] = [
 	},
 	{
 		"id": "bounty_elite_3",
-		"name": "精英獵手",
+		"name": "菁英獵手",
 		"event": "elites",
 		"target": 3,
 		"shard_reward": 70,
@@ -39,12 +39,12 @@ const BOUNTIES: Array[Dictionary] = [
 	},
 	{
 		"id": "bounty_seal_2",
-		"name": "陣形封隙",
+		"name": "封好封印石",
 		"event": "seals",
 		"target": 2,
 		"shard_reward": 60,
 		"ticket_reward": 1,
-		"desc": "累積關閉 2 道裂隙。",
+		"desc": "封好 2 座封印石。",
 	},
 	{
 		"id": "bounty_gacha_3",

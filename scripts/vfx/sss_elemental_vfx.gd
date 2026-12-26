@@ -83,34 +83,11 @@ func _draw_slash_flash(t: float, fade: float) -> void:
 		var sz := reach * 1.55
 		var tint := Color(lerpf(1.0, _color.r, 0.42), lerpf(1.0, _color.g, 0.42), lerpf(1.0, _color.b, 0.42), 0.86 * fade)
 		draw_texture_rect(tex, Rect2(reach * 0.12 - sz * 0.45, -sz * 0.5, sz, sz), false, tint)
-	else:
-		draw_arc(Vector2.ZERO, reach, -0.58, 0.58, 16, Color(_color.r, _color.g, _color.b, 0.72 * fade), 6.0 * fade, true)
-	# Crisp tapered speed arc highlight
-	var segs := 8
-	for i in range(segs):
-		var u0 := float(i) / float(segs)
-		var u1 := float(i + 1) / float(segs)
-		var a0 := lerpf(-0.62, 0.62, u0)
-		var a1 := lerpf(-0.62, 0.62, u1)
-		var bell := sin(u1 * PI)
-		draw_line(Vector2.from_angle(a0) * (reach * 0.94), Vector2.from_angle(a1) * (reach * 0.94), Color(_accent.r, _accent.g, _accent.b, 0.88 * fade * bell), maxf(0.8, 3.0 * fade * bell), true)
 	draw_set_transform(Vector2.ZERO)
 
-func _draw_tapered_pillar(cx: float, base_y: float, height: float, half_w: float, col: Color) -> void:
-	var top_c := Color(col.r, col.g, col.b, 0.0)
-	var mid_c := Color(col.r, col.g, col.b, col.a * 0.78)
-	var bot_c := Color(col.r, col.g, col.b, 0.0)
-	var y_top := base_y - height
-	var y_mid := base_y - height * 0.22
-	var y_bot := base_y + 20.0
-	draw_polygon(
-		PackedVector2Array([Vector2(cx - half_w * 0.35, y_top), Vector2(cx + half_w * 0.35, y_top), Vector2(cx + half_w, y_mid), Vector2(cx - half_w, y_mid)]),
-		PackedColorArray([top_c, top_c, mid_c, mid_c])
-	)
-	draw_polygon(
-		PackedVector2Array([Vector2(cx - half_w, y_mid), Vector2(cx + half_w, y_mid), Vector2(cx + half_w * 0.75, y_bot), Vector2(cx - half_w * 0.75, y_bot)]),
-		PackedColorArray([mid_c, mid_c, bot_c, bot_c])
-	)
+# 從天上灑下來的一道柔光。
+func _light_shaft(cx: float, height: float, half_w: float, tone: Color) -> void:
+	draw_texture_rect(ART_RESOURCES.get_radial_glow(), Rect2(cx - half_w * 2.0, -height, half_w * 4.0, height * 1.25), false, tone)
 
 func _draw_dark_sss(t: float, fade: float) -> void:
 	var expand := _radius * (0.24 + 0.76 * (1.0 - pow(1.0 - t, 2.5)))
@@ -118,9 +95,6 @@ func _draw_dark_sss(t: float, fade: float) -> void:
 	if glow_tex != null:
 		var g_sz := expand * 2.35
 		draw_texture_rect(glow_tex, Rect2(-g_sz * 0.5, -g_sz * 0.5, g_sz, g_sz), false, Color(_color.r, _color.g, _color.b, 0.34 * fade))
-	# Singularity dark core + luminous magenta rim
-	draw_circle(Vector2.ZERO, expand * 0.28, Color(0.04, 0.01, 0.10, 0.72 * fade))
-	draw_arc(Vector2.ZERO, expand * 0.30, 0.0, TAU, 28, Color(_accent.r, _accent.g, _accent.b, 0.88 * fade), maxf(1.0, 3.6 * fade), true)
 	# Painted rotating void rift burst sprite
 	var void_tex := SPRITE_LOADER.get_texture(VOID_BURST_PATH)
 	if void_tex != null:
@@ -131,11 +105,6 @@ func _draw_dark_sss(t: float, fade: float) -> void:
 		var v_sz2 := expand * 1.45
 		draw_texture_rect(void_tex, Rect2(-v_sz2 * 0.5, -v_sz2 * 0.5, v_sz2, v_sz2), false, Color(_accent.r, _accent.g, _accent.b, 0.55 * fade))
 		draw_set_transform(Vector2.ZERO)
-	# Counter-rotating segmented abyssal rune ring & outer shockwave
-	draw_arc(Vector2.ZERO, expand, 0.0, TAU, 40, Color(_color.r, _color.g, _color.b, 0.78 * fade), maxf(1.2, 4.6 * fade), true)
-	for i in range(6):
-		var a0 := TAU * float(i) / 6.0 + t * 2.2
-		draw_arc(Vector2.ZERO, expand * 0.76, a0, a0 + 0.62, 10, Color(_accent.r, _accent.g, _accent.b, 0.72 * fade), maxf(1.0, 2.8 * fade), true)
 
 func _draw_light_sss(t: float, fade: float) -> void:
 	var expand := _radius * (0.20 + 0.80 * (1.0 - pow(1.0 - t, 2.2)))
@@ -148,8 +117,8 @@ func _draw_light_sss(t: float, fade: float) -> void:
 		var center_beam := absf(offset_x) < 1.0
 		var hw := (22.0 if center_beam else 13.0) * (0.45 + 0.55 * fade)
 		var h := (240.0 if center_beam else 190.0) * (1.0 - t * 0.18)
-		_draw_tapered_pillar(offset_x, 0.0, h, hw, Color(_color.r, _color.g, _color.b, 0.44 * fade))
-		_draw_tapered_pillar(offset_x, 0.0, h * 0.92, hw * 0.42, Color(_accent.r, _accent.g, _accent.b, 0.82 * fade))
+		_light_shaft(offset_x, h, hw, Color(_color.r, _color.g, _color.b, 0.44 * fade))
+		_light_shaft(offset_x, h * 0.92, hw * 0.42, Color(_accent.r, _accent.g, _accent.b, 0.82 * fade))
 	# Painted radiant golden crystal sunburst sprite
 	var light_tex := SPRITE_LOADER.get_texture(LIGHT_BURST_PATH)
 	if light_tex != null:
@@ -157,9 +126,3 @@ func _draw_light_sss(t: float, fade: float) -> void:
 		var l_sz := expand * 1.85
 		draw_texture_rect(light_tex, Rect2(-l_sz * 0.5, -l_sz * 0.5, l_sz, l_sz), false, Color(1.0, 1.0, 0.96, 0.92 * fade))
 		draw_set_transform(Vector2.ZERO)
-	# Twin sacred golden shockwave rings & segmented halo arcs
-	draw_arc(Vector2.ZERO, expand, 0.0, TAU, 40, Color(_color.r, _color.g, _color.b, 0.82 * fade), maxf(1.2, 4.4 * fade), true)
-	draw_arc(Vector2.ZERO, expand * 0.68, 0.0, TAU, 32, Color(_accent.r, _accent.g, _accent.b, 0.72 * fade), maxf(1.0, 2.2 * fade), true)
-	for i in range(8):
-		var a0 := TAU * float(i) / 8.0 - t * 1.6
-		draw_arc(Vector2.ZERO, expand * 0.84, a0, a0 + 0.42, 8, Color(_accent.r, _accent.g, _accent.b, 0.68 * fade), maxf(1.0, 2.4 * fade), true)

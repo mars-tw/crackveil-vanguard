@@ -39,8 +39,6 @@ const PREWARM_COUNTS: Dictionary = {
 }
 
 const DAMAGE_NUMBER_CAP := 48
-const DAMAGE_NUMBER_MERGE_RADIUS := 68.0
-const DAMAGE_NUMBER_MERGE_AGE := 0.32
 const EXPLOSION_CAP := 48
 const HAZARD_ZONE_CAP := 16
 const RIFT_CONSTRUCT_CAP := 6
@@ -501,28 +499,23 @@ func magnetize_xp_near(world_position: Vector2, radius: float) -> int:
 	return magnetized_count
 
 
-# priority numbers (damage the squad takes) bypass the readability budget;
-# minor numbers merge into a same-kind neighbour or are skipped once the
-# screen already carries the readable maximum. Display only, never damage.
-# R53: `source_id` (an enemy's instance id) puts every hit on one target into
-# one number, wherever on its body the hit lands; a critical hit promotes it.
+# 每個數字都是那一下真正的傷害，不把好幾下加在一起。
+# 同一隻怪同一瞬間（0.12 秒內）挨很多下時只留最大的那一下，畫面上的數字滿了也一樣，不然會疊成一團。
+# 自己人受傷的數字（priority）不受數量上限影響。只管顯示，不影響真正的傷害。
 func spawn_damage_number(value: Variant, world_position: Vector2, number_color: Color = Color.WHITE, font_size_override: int = 0, prefix: String = "", priority: bool = false, source_id: int = 0) -> Node:
 	if PlayerSettings != null and not bool(PlayerSettings.get("damage_numbers_enabled")):
 		return null
 	_compact_active_damage_numbers()
 	var viewport_size := _viewport_size_for_lod()
 	var effective_cap := MOBILE_TUNING.damage_number_cap(viewport_size, DAMAGE_NUMBER_CAP)
-	var same_target := _merge_same_target(value, world_position, number_color, viewport_size, font_size_override, prefix, source_id)
+	var same_target := _same_instant(value, number_color, viewport_size, font_size_override, prefix, source_id)
 	if same_target != null:
 		return same_target
-	var merged := _try_merge_damage_number(value, world_position, number_color, viewport_size, effective_cap, prefix)
-	if merged != null:
-		return merged
 	if active_damage_numbers.size() >= effective_cap:
 		return null
 	if not priority and active_damage_numbers.size() >= MOBILE_TUNING.readable_damage_number_cap(viewport_size):
 		readable_number_skips += 1
-		return _try_merge_damage_number(value, world_position, number_color, viewport_size, effective_cap, prefix, 2.6)
+		return null
 	var number := _acquire("damage_number")
 	if number == null:
 		return null
@@ -540,34 +533,19 @@ func spawn_damage_number(value: Variant, world_position: Vector2, number_color: 
 	return number
 
 
-# R53: same-target merge. A number still showing for this enemy (within
-# SAME_TARGET_MERGE_AGE of its last hit) takes the hit; a critical hit promotes
-# a plain one. Display only, never damage.
-const SAME_TARGET_MERGE_AGE := 0.5
-var same_target_merges: int = 0
-func _merge_same_target(value: Variant, world_position: Vector2, number_color: Color, viewport_size: Vector2, font_size_override: int, prefix: String, source_id: int) -> Node:
+const SAME_INSTANT := 0.12
+func _same_instant(value: Variant, number_color: Color, viewport_size: Vector2, font_size_override: int, prefix: String, source_id: int) -> Node:
 	if source_id == 0 or not (typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT):
 		return null
 	for number in active_damage_numbers:
-		if number == null or not is_instance_valid(number) or not number.has_method("can_merge_source"):
+		if number == null or not is_instance_valid(number) or not number.has_method("can_take"):
 			continue
-		if not number.can_merge_source(source_id, SAME_TARGET_MERGE_AGE):
+		if not number.can_take(source_id, SAME_INSTANT):
 			continue
-		var kept_color: Color = number_color
-		if prefix != "" and str(number.get("prefix")) != prefix:
-			number.promote(prefix, MOBILE_TUNING.damage_number_font_size(viewport_size, font_size_override), number_color)
-		elif prefix == "" and str(number.get("prefix")) != "":
-			kept_color = number.get("number_color")
-		number.merge_value(value, world_position, kept_color)
-		same_target_merges += 1
+		if absf(float(value)) > absf(float(number.numeric_total)):
+			number.show_hit(value, number_color, prefix, MOBILE_TUNING.damage_number_font_size(viewport_size, font_size_override))
 		return number
 	return null
-
-
-func spawn_combo_text(combo_count: int, world_position: Vector2) -> Node:
-	if combo_count < 2:
-		return null
-	return spawn_damage_number("COMBO ×%d" % combo_count, world_position, Color(0.72, 1.0, 0.92), 24)
 
 
 func spawn_death_burst(world_position: Vector2, burst_color: Color, burst_scale: float = 1.0, burst_style: String = "burst", custom_texture_path: String = "") -> Node:
@@ -985,10 +963,6 @@ func reset_debug_counters() -> void:
 	reset_spatial_query_count()
 
 
-func record_enemy_group_scan(_reason: String = "") -> void:
-	enemy_group_scan_count += 1
-
-
 func debug_clear_active_xp_gem_registry() -> void:
 	active_xp_gems.clear()
 
@@ -1000,30 +974,6 @@ func reclaim_regular_enemy_for_elite(reference_position: Vector2) -> bool:
 	elite_enemy_reclaims += 1
 	release_enemy(enemy)
 	return true
-
-
-func _try_merge_damage_number(value: Variant, world_position: Vector2, number_color: Color, viewport_size: Vector2, effective_cap: int, prefix: String = "", radius_scale: float = 1.0) -> Node:
-	if not (typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT):
-		return null
-	var merge_radius := MOBILE_TUNING.damage_number_merge_radius(viewport_size, DAMAGE_NUMBER_MERGE_RADIUS, active_damage_numbers.size(), effective_cap) * radius_scale
-	var merge_age := MOBILE_TUNING.damage_number_merge_age(viewport_size, DAMAGE_NUMBER_MERGE_AGE)
-	var merge_target: Node = null
-	var best_distance_squared := INF
-	for number in active_damage_numbers:
-		if number == null or not is_instance_valid(number):
-			continue
-		if str(number.get("prefix")) != prefix:
-			continue
-		if number.has_method("can_merge") and number.can_merge(world_position, merge_radius, merge_age):
-			var number_position := (number as Node2D).global_position if number is Node2D else world_position
-			var distance_squared := number_position.distance_squared_to(world_position)
-			if distance_squared < best_distance_squared:
-				best_distance_squared = distance_squared
-				merge_target = number
-	if merge_target != null and merge_target.has_method("merge_value"):
-		merge_target.merge_value(value, world_position, number_color)
-		return merge_target
-	return null
 
 
 func _compact_active_damage_numbers() -> void:

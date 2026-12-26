@@ -36,9 +36,5 @@ static func get_theme_name(theme_id: String) -> String:
 	return str(THEME_NAMES.get(theme_id, theme_id))
 
 
-static func get_theme_name_for_seed(run_seed: int) -> String:
-	return get_theme_name(select_theme_id(run_seed))
-
-
 static func get_theme_ids() -> Array:
 	return THEME_IDS.duplicate()

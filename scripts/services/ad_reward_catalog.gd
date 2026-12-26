@@ -3,44 +3,38 @@ extends RefCounted
 const DAILY_SUPPLY_CAP := 3
 const DAILY_CAP := 3
 const DAILY_MILESTONE_MAX := 10
-const ADMOB_PUBLISHER_ID := "pub-7093461193478903"
+const ADMOB_PUBLISHER_ID := "pub-3940256099942544"
 const REWARD_ITEM_NAME := "補給"
-const ADMOB_IOS_APP_ID := "ca-app-pub-7093461193478903~9609702526"
-const ADMOB_IOS_REWARDED_UNIT := "ca-app-pub-7093461193478903/9802816209"
-const ADMOB_ANDROID_APP_ID := "ca-app-pub-7093461193478903~3101676480"
-const ADMOB_ANDROID_REWARDED_UNIT := "ca-app-pub-7093461193478903/4223186465"
+const ADMOB_IOS_APP_ID := "ca-app-pub-3940256099942544~1458002511"
+const ADMOB_IOS_REWARDED_UNIT := "ca-app-pub-3940256099942544/1712485313"
+const ADMOB_ANDROID_APP_ID := "ca-app-pub-3940256099942544~3347511713"
+const ADMOB_ANDROID_REWARDED_UNIT := "ca-app-pub-3940256099942544/5224354917"
 const ADMOB_IOS_TEST_REWARDED_UNIT := "ca-app-pub-3940256099942544/1712485313"
 const ADMOB_ANDROID_TEST_REWARDED_UNIT := "ca-app-pub-3940256099942544/5224354917"
 
 # Independent daily quotas per commercial ad channel (no cross-channel cannibalization).
 const CHANNEL_CAPS := {
 	"revive": 5,
-	"level_up_all": 5,
 	"victory_2x": 5,
 	"gacha_limited": 3,
 	"afk_2x": 2,
 	"supply_box": 3,
-	"boss_wheel": 3,
 }
 
 const CHANNEL_ORDER: Array[String] = [
 	"revive",
-	"level_up_all",
 	"victory_2x",
 	"gacha_limited",
 	"afk_2x",
 	"supply_box",
-	"boss_wheel",
 ]
 
 const CHANNEL_LABELS := {
 	"revive": "戰敗復活",
-	"level_up_all": "升級全拿",
 	"victory_2x": "結算雙倍",
 	"gacha_limited": "限定召喚",
 	"afk_2x": "巡邏雙倍",
 	"supply_box": "每日補給箱",
-	"boss_wheel": "首領轉盤",
 }
 
 const LEGACY_OFFER_ALIASES := {
@@ -195,10 +189,6 @@ static func has_native_ad_sdk() -> bool:
 	return false
 
 
-static func is_production_ad_mode() -> bool:
-	return not OS.is_debug_build()
-
-
 static func active_rewarded_unit_id(use_test: bool = OS.is_debug_build()) -> String:
 	var os_name := OS.get_name()
 	if os_name == "iOS":
@@ -213,12 +203,31 @@ static func offer_button_label(remaining_today: int, claimed_this_box: bool = fa
 		return "✓ 今日已領取"
 	if remaining_today <= 0:
 		return "今日補給已領滿（%d/%d）" % [DAILY_SUPPLY_CAP, DAILY_SUPPLY_CAP]
-	if has_native_ad_sdk():
-		return "觀看廣告・領取補給（剩 %d/%d）" % [remaining_today, DAILY_SUPPLY_CAP]
-	return "領取每日進度補給（剩 %d/%d）" % [remaining_today, DAILY_SUPPLY_CAP]
+	return "看廣告，領這一箱（今天剩 %d 次）" % remaining_today
+
+
+## 打完第一場之前完全不碰廣告，也就不會跳出隱私同意視窗。
+const FIRST_BATTLE := "先打完第一場，就能看廣告領獎勵。"
+
+
+static func ads_open(tree: SceneTree) -> bool:
+	var meta: Node = tree.root.get_node_or_null("MetaProgress") if tree != null and tree.root != null else null
+	return meta == null or int(meta.get("total_lifetime_kills")) > 0 or not (tree.root.get_node("GameManager").get("campaign_clears") as Array).is_empty()
+
+
+## 每一個播廣告的入口都問這裡。結算畫面上的兩種（復活、再領一份）一定是打完一場才看得到，不用再擋。
+static func may_watch(tree: SceneTree, offer_id: String) -> bool:
+	if offer_id in ["defeat_revive", "victory_2x_loot"] or ads_open(tree):
+		return true
+	tree.root.get_node("GameManager").announce(FIRST_BATTLE)
+	return false
 
 
 static func request_rewarded_ad(tree: SceneTree, offer_id: String, on_earned: Callable, on_closed: Callable = Callable()) -> void:
+	if not may_watch(tree, offer_id):
+		if on_closed.is_valid():
+			on_closed.call()
+		return
 	# Route iOS & Android directly through Poing AdMob v5.1.0 native RewardedAd SDK.
 	if tree != null and tree.root != null:
 		var admob_svc := tree.root.get_node_or_null("AdMobService")
@@ -263,6 +272,4 @@ static func request_rewarded_ad(tree: SceneTree, offer_id: String, on_earned: Ca
 
 
 static func runtime_mode_label() -> String:
-	if has_native_ad_sdk():
-		return "激勵廣告已就緒・全管道獨立配額・累積觀看再送額外大獎"
-	return "每日進度補給（每日 %d 箱・全管道獨立配額・累積觀看再送好禮）" % DAILY_SUPPLY_CAP
+	return "看不看都可以。不看廣告，過關、任務和每日登入也拿得到金幣、殘響、核心和契約券"

@@ -1,75 +1,29 @@
-# Godot local/editor cache
 .godot/
 .import/
-.mono/
-
-# Export and build outputs
-export/
-exports/
-build/
-dist/
-*.pck
-*.exe
-*.apk
-*.aab
-*.ipa
-*.wasm
-*.html
-*.js
-!web/webgl_state_cache.js
-!web/mobile_startup.js
-*.worker.js
-*.zip
-*.dmg
-*.deb
-*.dSYM/
-
-# Temporary files and logs
-*.tmp
-*.temp
-*.bak
-*.log
-*.trace
-*.swp
-*.swo
-*~
-tools/asset_sources/
-
-# Hyper3D Rodin production sources are locally reproducible and excluded from
-# repository history; the shipped game consumes only the baked sprite atlas.
-assets/rodin/*.glb
-
-# Python tooling cache and reports
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-.coverage.*
-htmlcov/
-
-# Local secrets / machine-specific config
-.env
-.env.*
-!.env.example
-
-# OS/editor noise
-.DS_Store
-Thumbs.db
-desktop.ini
-.vscode/
-.idea/
-
-# Local coordination and raw playtest recordings are not release sources.
-.audit-tmp/
-docs/audit_openclose/
-docs/evidence/**/video/
-docs/evidence/**/*.webm
-
-# Generated mobile export intermediates; reproducible from official templates.
 android/
-
-# Native release binaries and generated signing reports.
+export/
+build/
 release/
+dist/
 output-ios-unsigned.zip
+*.pck
+*.aab
+*.apk
+*.ipa
+*.idsig
+*.jks
+*.keystore
+*.mobileprovision
+*.p8
+*.p12
+*.cer
+*.pem
+*.key
+*.pfx
+.env*
+__pycache__/
+*.pyc
+.DS_Store
+local.properties
+.idea/
+.vscode/

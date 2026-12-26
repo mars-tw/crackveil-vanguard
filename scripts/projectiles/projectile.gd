@@ -1,12 +1,11 @@
 class_name Projectile
 extends Area2D
 
+const FIELD := preload("res://scripts/services/field_art.gd")
 const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
 const ART_RESOURCES := preload("res://scripts/services/art_resources.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 
-const TRAIL_NODE_CAP := 160
-static var active_trail_nodes: int = 0
 const FRIENDLY_VISUAL_DESKTOP_CAP := 320
 const FRIENDLY_VISUAL_PHONE_CAP := 180
 const FRIENDLY_VISUAL_TABLET_CAP := 240
@@ -75,7 +74,6 @@ var fork_depth: int = 0
 var fork_stats_cache: Dictionary = {}
 var muzzle_flash_timer: float = 0.0
 var muzzle_flash_base_scale: Vector2 = Vector2.ONE
-var trail_registered: bool = false
 var mobile_readability_active: bool = false
 var visual_level: int = 0
 var evolved_visual: bool = false
@@ -85,15 +83,11 @@ var head_animation_clock: float = 0.0
 var readability_check_timer: float = 0.0
 var visual_redraw_timer: float = 0.0
 var cel_render_kind: int = 0
-var dart_outline: PackedVector2Array = PackedVector2Array()
-var dart_body: PackedVector2Array = PackedVector2Array()
-var dart_length: float = 13.0
 
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 
 var sprite: Sprite2D = null
 var glow: Sprite2D = null
-var trail: Line2D = null
 var trail_art: Sprite2D = null
 var muzzle_flash: Sprite2D = null
 
@@ -169,8 +163,6 @@ func pool_on_release() -> void:
 	readability_check_timer = 0.0
 	visual_redraw_timer = 0.0
 	cel_render_kind = 0
-	dart_outline = PackedVector2Array()
-	dart_body = PackedVector2Array()
 	rotation = 0.0
 	if sprite != null:
 		sprite.rotation = 0.0
@@ -178,20 +170,11 @@ func pool_on_release() -> void:
 	if glow != null:
 		glow.visible = false
 		glow.position = Vector2.ZERO
-	if trail != null:
-		trail.visible = false
-		trail.points = PackedVector2Array()
-		trail.gradient = null
-		trail.width_curve = null
-		trail.default_color = Color.TRANSPARENT
 	if trail_art != null:
 		trail_art.visible = false
 		trail_art.texture = null
 		trail_art.position = Vector2.ZERO
 		trail_art.scale = Vector2.ONE
-	if trail_registered:
-		active_trail_nodes = max(0, active_trail_nodes - 1)
-		trail_registered = false
 	if muzzle_flash != null:
 		muzzle_flash.visible = false
 	var shape_node := get_node_or_null("CollisionShape2D") as CollisionShape2D
@@ -383,7 +366,11 @@ func _on_body_entered(body: Node) -> void:
 
 	hit_bodies[hit_key] = true
 	if body.has_method("take_damage"):
-		var applied_damage: float = float(body.take_damage(_damage_for_current_hit(), global_position))
+		var applied_damage: float
+		if target_group=="heroes" and body.has_method("get_channel_debug_state"):
+			applied_damage=float(body.take_damage(_damage_for_current_hit(),global_position,false,"projectile",source if is_instance_valid(source) else null))
+		else:
+			applied_damage=float(body.take_damage(_damage_for_current_hit(), global_position))
 		if target_group == "enemies":
 			GameManager.record_weapon_damage(source if is_instance_valid(source) else null, source_weapon_id, applied_damage,"",body)
 			_apply_enemy_hit_feedback(body)
@@ -524,16 +511,6 @@ func _ensure_sprite() -> void:
 	glow.material = ART_RESOURCES.get_additive_material()
 	glow.z_index = -2
 
-	trail = get_node_or_null("Trail") as Line2D
-	if trail == null:
-		trail = Line2D.new()
-		trail.name = "Trail"
-		add_child(trail)
-	trail.width = 5.0
-	trail.material = ART_RESOURCES.get_additive_material()
-	trail.z_index = -3
-	trail.visible = false
-
 	trail_art = get_node_or_null("TrailArt") as Sprite2D
 	if trail_art == null:
 		trail_art = Sprite2D.new()
@@ -566,15 +543,10 @@ func _apply_sprite() -> void:
 	if cosmetic_suppressed:
 		for layer in [sprite, glow, trail_art, muzzle_flash]:
 			layer.visible = false
-		trail.visible = false
-		trail.points = PackedVector2Array()
 		return
 	if _uses_cel_weapon():
 		sprite.visible = false
 		glow.visible = false
-		trail.visible = false
-		trail.points = PackedVector2Array()
-		trail.gradient = null
 		trail_art.visible = false
 		muzzle_flash.visible = false
 		mobile_readability_active = MOBILE_TUNING.use_mobile_ui(_viewport_size_for_lod())
@@ -661,65 +633,6 @@ func _configure_projectile_vfx() -> void:
 			var glow_growth := _visual_growth(0.0225, 0.12)
 			var glow_size := radius * (9.6 if source_weapon_id == "boss_ring" else (8.6 if motion_mode == "boomerang" else 7.8)) * glow_growth
 			ART_RESOURCES.fit_sprite(glow, ART_RESOURCES.get_radial_glow(), glow_size)
-	if trail != null:
-		if not trail_registered and active_trail_nodes < TRAIL_NODE_CAP:
-			active_trail_nodes += 1
-			trail_registered = true
-		trail.visible = trail_registered
-		var trail_growth := _visual_growth(0.025, 0.14)
-		trail.width = clamp(radius * (1.65 if motion_mode == "boomerang" else 1.45) * trail_growth, 3.0, 14.0)
-		var alpha: float = 0.52 if target_group != "heroes" else 0.42
-		if fork_depth > 0:
-			alpha *= 0.62
-		if motion_mode == "homing":
-			alpha *= 1.18
-		if motion_mode == "boomerang":
-			alpha *= 1.25
-		if enemy_projectile and mobile_readability:
-			alpha = max(alpha, 0.66)
-		if source_weapon_id == "riftline_emitter":
-			var riftline_growth := 0.0 if mobile_readability else float(visual_level) * 0.21 + (1.1 if evolved_visual else 0.0)
-			trail.width = clamp(2.4 + riftline_growth, 2.4, 6.8)
-			alpha = 0.82
-		elif source_weapon_id == "rail_lance":
-			trail.width = clamp(radius * 0.92, 2.6, 5.2)
-			alpha = 0.92
-		elif source_weapon_id == "rift_seeker_missiles":
-			trail.width = clamp(radius * 1.9 * trail_growth, 5.0, 15.0)
-			vfx_color = Color(0.58, 0.66, 0.68, 1.0)
-			alpha = 0.52
-		elif source_weapon_id == "grenade_lob":
-			vfx_color = Color(1.0, 0.38, 0.08, 1.0)
-			alpha = 0.74
-		elif source_weapon_id == "rift_shield_boomerang":
-			trail.width = clamp(radius * 2.05 * trail_growth, 6.5, 16.0)
-			alpha = 0.64
-		elif source_weapon_id == "boss_ring":
-			trail.width = clamp(radius * 1.15, 4.0, 10.0)
-			alpha = 0.76
-		if not enemy_projectile:
-			# R10: dense fights keep player trails from netting over the squad.
-			alpha *= preload("res://scripts/vfx/lightning_arc.gd").crowd_alpha_for_count(EntityFactory.get_enemy_active_count())
-		trail.default_color = Color(vfx_color.r, vfx_color.g, vfx_color.b, alpha)
-		var t_grad := Gradient.new()
-		t_grad.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
-		t_grad.set_color(1, Color(1.0, 1.0, 1.0, 1.0))
-		t_grad.add_point(0.55, Color(1.0, 1.0, 1.0, 0.42 if enemy_projectile else 0.36))
-		trail.gradient = t_grad
-		var t_curve := Curve.new()
-		t_curve.add_point(Vector2(0.0, 0.08))
-		t_curve.add_point(Vector2(0.6, 0.58))
-		t_curve.add_point(Vector2(1.0, 1.0))
-		trail.width_curve = t_curve
-		var trail_time := 0.1 if source_weapon_id == "riftline_emitter" else (0.085 if source_weapon_id == "rift_seeker_missiles" else (0.072 if motion_mode == "boomerang" else 0.06))
-		var max_length := 72.0
-		if source_weapon_id == "riftline_emitter":
-			max_length = 72.0 if mobile_readability else 96.0
-		elif source_weapon_id == "rift_seeker_missiles":
-			max_length = 56.0 if mobile_readability else 72.0
-		var evolved_length_multiplier := 1.0 if mobile_readability else (1.09 if evolved_visual else 1.0)
-		var length: float = clamp(speed * trail_time * evolved_length_multiplier, 20.0, max_length)
-		trail.points = PackedVector2Array([Vector2(-length, 0.0), Vector2(-length * 0.32, 0.0), Vector2.ZERO])
 	if muzzle_flash != null:
 		muzzle_flash.visible = true
 		muzzle_flash.modulate = Color(vfx_color.r, vfx_color.g, vfx_color.b, 0.72)
@@ -733,10 +646,6 @@ func _visual_growth(level_step: float, evolved_bonus: float) -> float:
 	if MOBILE_TUNING.mobile_lod_enabled(_viewport_size_for_lod()):
 		return 1.0
 	return 1.0 + float(visual_level) * level_step + (evolved_bonus if evolved_visual else 0.0)
-
-
-func _uses_hard_dart() -> bool:
-	return source_weapon_id == "riftline_emitter" and target_group == "enemies"
 
 
 func _uses_cel_weapon() -> bool:
@@ -756,11 +665,6 @@ func _cache_cel_geometry() -> void:
 			cel_render_kind = 3
 		"grenade_lob":
 			cel_render_kind = 4
-	if cel_render_kind == 1:
-		var half_width := 2.1
-		dart_length = 13.0 + minf(3.0, float(visual_level) * 0.5)
-		dart_outline = PackedVector2Array([Vector2(10.0, 0.0), Vector2(-4.0, -half_width - 1.5), Vector2(-dart_length, -half_width * 0.65), Vector2(-dart_length - 4.0, 0.0), Vector2(-dart_length, half_width * 0.65), Vector2(-4.0, half_width + 1.5)])
-		dart_body = PackedVector2Array([Vector2(8.0, 0.0), Vector2(-5.0, -half_width), Vector2(-dart_length, 0.0), Vector2(-5.0, half_width)])
 
 
 const R95_FX_BLADE_WAVE := "res://assets/art/r95/attack_blade_wave.webp"
@@ -795,15 +699,8 @@ func _draw() -> void:
 		var glow_tex := ART_RESOURCES.get_radial_glow()
 		if glow_tex != null:
 			draw_texture_rect(glow_tex, Rect2(-bw * 0.62, -bh * 0.85, bw * 1.35, bh * 1.7), false, Color(0.42, 0.86, 1.0, 0.24))
-		draw_line(Vector2(-bw * 0.92, 0.0), Vector2(-bw * 0.12, 0.0), Color(0.48, 0.82, 1.0, 0.34), 3.6, true)
-		draw_line(Vector2(-bw * 0.65, 0.0), Vector2(bw * 0.16, 0.0), Color(0.88, 0.98, 1.0, 0.56), 1.6, true)
+		_draw_soft_tail(Vector2.ZERO, bw * 0.95, 5.0, Color(0.6, 0.88, 1.0, 0.5))
 		draw_texture_rect(bolt_tex, Rect2(-bw * 0.5, -bh * 0.5, bw, bh), false, Color(1.0, 1.0, 1.0, 0.98))
-		return
-	draw_colored_polygon(dart_outline, Color(0.08, 0.035, 0.015, 0.94))
-	draw_colored_polygon(dart_body, Color(1.0, 0.88, 0.58, 1.0))
-	draw_line(Vector2(-dart_length + 3.0, 0.0), Vector2(7.0, 0.0), Color(1.0, 1.0, 0.91), 1.8, true)
-	var head_size := 2.1 + sin(head_animation_clock * 34.0) * 0.45
-	draw_circle(Vector2(6.5, 0.0), head_size, Color(1.0, 1.0, 0.94, 0.96))
 
 
 func _draw_cel_blade_wave() -> void:
@@ -828,16 +725,6 @@ func _draw_cel_blade_wave() -> void:
 		# Crisp main painted crescent slash with subtle forward velocity stretch
 		var w := sz * 1.06
 		draw_texture_rect(tex, Rect2(-w * 0.48, -sz * 0.5, w, sz), false, Color(tint.r, tint.g, tint.b, tint.a * strength))
-		# Bright leading-edge energy glint
-		var glint_r := 2.4 + sin(head_animation_clock * 36.0) * 0.65
-		draw_circle(Vector2(w * 0.36, 0.0), glint_r, Color(0.92, 0.99, 1.0, 0.78 * strength))
-		return
-	var wave_r := clampf(13.5 * maxf(0.85, sprite_scale), 11.0, 26.0)
-	var c := projectile_color if projectile_color.a > 0.1 else Color(0.48, 0.92, 1.0)
-	var span := 1.48
-	draw_arc(Vector2(-wave_r * 0.55, 0.0), wave_r, -span * 0.5, span * 0.5, 16, Color(0.04, 0.05, 0.09, 0.92), 7.4, true)
-	draw_arc(Vector2(-wave_r * 0.55, 0.0), wave_r, -span * 0.48, span * 0.48, 16, Color(c.r, c.g, c.b, 0.96), 5.0, true)
-	draw_arc(Vector2(-wave_r * 0.52, 0.0), wave_r * 0.96, -span * 0.36, span * 0.36, 12, Color(1.0, 1.0, 0.95, 0.98), 2.1, true)
 
 
 # R94.2: 1.0 for a full crescent; the outer half of the fan fades to 0.12, the second half of the
@@ -904,34 +791,9 @@ func _exit_tree() -> void:
 	_release_blade_wave()
 
 
-func get_visual_budget_debug_state() -> Dictionary:
-	return {"cap": get_friendly_visual_cap(), "friendly_visible": active_friendly_visuals, "cosmetic_rejections": friendly_visual_rejections, "suppressed": cosmetic_suppressed, "logical_active": is_active, "physics": is_physics_processing(), "monitoring": monitoring}
-
-
-func _draw_tapered_wake(origin: Vector2, length: float, half_width: float, head_color: Color) -> void:
-	var tail_c := Color(head_color.r, head_color.g, head_color.b, 0.0)
-	var mid_c := Color(head_color.r, head_color.g, head_color.b, head_color.a * 0.45)
-	var tip := origin + Vector2(-length, 0.0)
-	var mid_top := origin + Vector2(-length * 0.35, -half_width * 0.62)
-	var mid_bot := origin + Vector2(-length * 0.35, half_width * 0.62)
-	var head_top := origin + Vector2(0.0, -half_width)
-	var head_bot := origin + Vector2(0.0, half_width)
-	draw_polygon(PackedVector2Array([tip, mid_top, mid_bot]), PackedColorArray([tail_c, mid_c, mid_c]))
-	draw_polygon(PackedVector2Array([mid_top, head_top, head_bot, mid_bot]), PackedColorArray([mid_c, head_color, head_color, mid_c]))
-
-
-func _draw_tapered_arc(arc_r: float, start_angle: float, sweep: float, max_width: float, color: Color) -> void:
-	var segs := 8
-	for i in range(segs):
-		var t0 := float(i) / float(segs)
-		var t1 := float(i + 1) / float(segs)
-		var a0 := start_angle + sweep * t0
-		var a1 := start_angle + sweep * t1
-		var p0 := Vector2(cos(a0), sin(a0)) * arc_r
-		var p1 := Vector2(cos(a1), sin(a1)) * arc_r
-		var w := maxf(0.8, max_width * t1)
-		var c := Color(color.r, color.g, color.b, color.a * t1 * t1)
-		draw_line(p0, p1, c, w, true)
+# 飛行物後面拖的一小團柔光，不是線。
+func _draw_soft_tail(origin: Vector2, length: float, half_width: float, tone: Color) -> void:
+	draw_texture_rect(ART_RESOURCES.get_radial_glow(), Rect2(origin + Vector2(-length, -half_width * 2.4), Vector2(length * 1.2, half_width * 4.8)), false, tone)
 
 
 func _draw_cel_boomerang() -> void:
@@ -943,12 +805,8 @@ func _draw_cel_boomerang() -> void:
 	if glow_tex != null:
 		draw_texture_rect(glow_tex, Rect2(-sz * 0.72, -sz * 0.72, sz * 1.44, sz * 1.44), false, Color(aura_c.r, aura_c.g, aura_c.b, 0.24))
 	# Sleek tapered wake behind spinning chakram
-	_draw_tapered_wake(Vector2(-sz * 0.12, 0.0), sz * 0.88, 3.8, Color(aura_c.r, aura_c.g, aura_c.b, 0.34))
+	_draw_soft_tail(Vector2(-sz * 0.12, 0.0), sz * 0.88, 3.8, Color(aura_c.r, aura_c.g, aura_c.b, 0.34))
 	draw_set_transform(Vector2.ZERO, spin_angle)
-	# Dual tapered rotational motion-blur slash arcs
-	var arc_r := sz * 0.44
-	_draw_tapered_arc(arc_r, -1.05, 1.35, 3.0, Color(aura_c.r, aura_c.g, aura_c.b, 0.56))
-	_draw_tapered_arc(arc_r, PI - 1.05, 1.35, 3.0, Color(aura_c.r, aura_c.g, aura_c.b, 0.56))
 	var tex := SPRITE_LOADER.get_texture(R98_FX_SHADOW_TWINBLADE if is_shadow else R95_FX_BOOMERANG)
 	if tex != null:
 		var tint := Color.WHITE
@@ -960,15 +818,9 @@ func _draw_cel_boomerang() -> void:
 		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, tint)
 		draw_set_transform(Vector2.ZERO)
 		return
-	var fallback_tint := Color(0.55, 0.95, 1.0) if boomerang_returning else Color(1.0, 0.82, 0.32)
-	for side in [-1.0, 1.0]:
-		var blade := PackedVector2Array([Vector2(22.0 * side, -2.0), Vector2(11.0 * side, -8.0), Vector2(0.0, -4.0), Vector2(-7.0 * side, 1.0), Vector2(8.0 * side, -1.0)])
-		var outline := PackedVector2Array([Vector2(24.0 * side, -2.0), Vector2(12.0 * side, -10.0), Vector2(-1.0 * side, -6.0), Vector2(-10.0 * side, 3.0), Vector2(9.0 * side, 1.0)])
-		draw_colored_polygon(outline, Color(0.03, 0.04, 0.06, 0.96))
-		draw_colored_polygon(blade, fallback_tint)
-		draw_line(Vector2(-2.0 * side, -4.0), Vector2(22.0 * side, -2.0), Color(1.0, 1.0, 0.9), 2.0, true)
-	draw_circle(Vector2.ZERO, 4.5, Color(0.06, 0.1, 0.13))
-	draw_circle(Vector2.ZERO, 2.2, Color(1.0, 1.0, 0.9))
+	var art := preload("res://scripts/services/equipment_icon_catalog.gd").part(15 if is_shadow else 12)
+	draw_set_transform(Vector2.ZERO,spin_angle+PI/2)
+	draw_texture_rect(art,Rect2(-sz*0.22,-sz*0.5,sz*0.44,sz),false)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -980,9 +832,9 @@ func _draw_cel_missile() -> void:
 		var h := w * 0.62
 		var tail_len := w * (0.95 + 0.18 * flicker)
 		# Layered needle-tapered golden plasma exhaust plume
-		_draw_tapered_wake(Vector2(-w * 0.26, 0.0), tail_len, 4.4, Color(1.0, 0.50, 0.14, 0.42))
-		_draw_tapered_wake(Vector2(-w * 0.24, 0.0), tail_len * 0.68, 2.4, Color(1.0, 0.84, 0.34, 0.68))
-		_draw_tapered_wake(Vector2(-w * 0.22, 0.0), tail_len * 0.40, 1.2, Color(1.0, 0.98, 0.88, 0.86))
+		_draw_soft_tail(Vector2(-w * 0.26, 0.0), tail_len, 4.4, Color(1.0, 0.50, 0.14, 0.42))
+		_draw_soft_tail(Vector2(-w * 0.24, 0.0), tail_len * 0.68, 2.4, Color(1.0, 0.84, 0.34, 0.68))
+		_draw_soft_tail(Vector2(-w * 0.22, 0.0), tail_len * 0.40, 1.2, Color(1.0, 0.98, 0.88, 0.86))
 		# Flickering thruster core flare
 		var glow_tex := ART_RESOURCES.get_radial_glow()
 		if glow_tex != null:
@@ -990,11 +842,6 @@ func _draw_cel_missile() -> void:
 			draw_texture_rect(glow_tex, Rect2(-w * 0.34 - g_sz * 0.5, -g_sz * 0.5, g_sz, g_sz), false, Color(1.0, 0.74, 0.26, 0.38))
 		draw_texture_rect(tex, Rect2(-w * 0.5, -h * 0.5, w, h), false, Color(1.0, 1.0, 1.0, 0.98))
 		return
-	var shell := PackedVector2Array([Vector2(13.0, 0.0), Vector2(1.0, -5.0), Vector2(-14.0, -5.0), Vector2(-8.0, 0.0), Vector2(-14.0, 5.0), Vector2(1.0, 5.0)])
-	var outline := PackedVector2Array([Vector2(15.0, 0.0), Vector2(1.0, -6.5), Vector2(-16.0, -6.5), Vector2(-10.0, 0.0), Vector2(-16.0, 6.5), Vector2(1.0, 6.5)])
-	draw_colored_polygon(outline, Color(0.05, 0.04, 0.02, 0.96))
-	draw_colored_polygon(shell, Color(1.0, 0.73, 0.28))
-	draw_line(Vector2(-9.0, 0.0), Vector2(12.0, 0.0), Color(1.0, 1.0, 0.9), 3.0, true)
 
 
 func _draw_cel_grenade() -> void:
@@ -1004,16 +851,11 @@ func _draw_cel_grenade() -> void:
 	# Dynamic ground shadow shrinks & softens as the ember orb climbs higher
 	var shadow_scale := 1.0 - arc_factor * 0.36
 	var shadow_alpha := 0.44 - arc_factor * 0.16
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.35 * shadow_scale, 0.48 * shadow_scale))
-	draw_circle(Vector2.ZERO, 7.2, Color(0.02, 0.02, 0.025, shadow_alpha))
-	if progress > 0.72:
-		var warn_a := (progress - 0.72) / 0.28 * 0.35
-		draw_arc(Vector2.ZERO, 9.5, 0.0, TAU, 16, Color(1.0, 0.48, 0.14, warn_a), 1.6, true)
-	draw_set_transform(Vector2.ZERO)
+	FIELD.shadow(self, Vector2(0, 4), 30.0 * shadow_scale, shadow_alpha * 1.6)
 	var local_lift := Vector2(0.0, -lift).rotated(-rotation)
-	# Sleek tapered ember trail behind the airborne orb
-	_draw_tapered_wake(local_lift, 26.0, 4.2, Color(1.0, 0.46, 0.12, 0.38))
-	_draw_tapered_wake(local_lift, 15.0, 2.0, Color(1.0, 0.86, 0.42, 0.60))
+	# 飛在空中的火球後面 the airborne orb
+	_draw_soft_tail(local_lift, 26.0, 4.2, Color(1.0, 0.46, 0.12, 0.38))
+	_draw_soft_tail(local_lift, 15.0, 2.0, Color(1.0, 0.86, 0.42, 0.60))
 	draw_set_transform(local_lift, traveled * 0.024)
 	var tex := SPRITE_LOADER.get_texture(R95_FX_GRENADE)
 	if tex != null:
@@ -1025,11 +867,6 @@ func _draw_cel_grenade() -> void:
 		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, Color(1.0, 1.0, 1.0, 0.98))
 		draw_set_transform(Vector2.ZERO)
 		return
-	draw_circle(Vector2.ZERO, 9.0, Color(0.08, 0.04, 0.025, 0.96))
-	draw_circle(Vector2.ZERO, 7.0, Color(1.0, 0.6, 0.19))
-	draw_circle(Vector2(-1.5, -1.5), 4.3, Color(1.0, 1.0, 0.86))
-	draw_line(Vector2(0.0, -11.0), Vector2(0.0, -16.0), Color(0.67, 0.96, 1.0, 0.8), 2.0, true)
-	draw_set_transform(Vector2.ZERO)
 
 
 func _projectile_display_color() -> Color:
@@ -1053,7 +890,6 @@ func get_mobile_readability_debug_state() -> Dictionary:
 		"mobile_readability": mobile_readability_active,
 		"sprite_color": sprite.modulate if sprite != null else Color.TRANSPARENT,
 		"glow_color": glow.modulate if glow != null else Color.TRANSPARENT,
-		"trail_color": trail.default_color if trail != null else Color.TRANSPARENT
 	}
 
 

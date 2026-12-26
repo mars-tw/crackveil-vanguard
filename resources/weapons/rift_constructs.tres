@@ -7,7 +7,7 @@
 script = ExtResource("1_data")
 id = "rift_constructs"
 display_name = "裂傀編制"
-description = "在敵群前方投放固定站位的短命裂傀，週期近距打擊最多 2 名敵人。"
+description = "在敵群前方放下短命裂傀，每隔一段時間打最多 2 名靠近的敵人。"
 behavior_id = "rift_construct"
 weapon_scene = ExtResource("2_scene")
 damage = 8.5

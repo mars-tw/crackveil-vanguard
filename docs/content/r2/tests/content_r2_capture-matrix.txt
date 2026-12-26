@@ -1,3 +1,0 @@
-matrix 844x390: captured
-matrix 390x844: captured
-matrix 1366x600: captured

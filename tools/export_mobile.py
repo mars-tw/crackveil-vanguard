@@ -240,7 +240,7 @@ def main():
             font = project / "assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf"
             if not font.is_file():
                 raise ValueError("UI font subset is missing from the project")
-            # Web deploy imports twice so the theme can load after font data exists.
+            # Load font data before validating the project theme.
             run([godot, "--headless", "--path", project, "--import"], output / "import-preload.log", tolerate_theme_preload=True)
             run([godot, "--headless", "--path", project, "--import"], output / "import.log")
             if args.target == "android":
@@ -255,7 +255,19 @@ def main():
                     raise ValueError("iOS export needs a fresh directory; existing files will not be erased")
                 target.mkdir(exist_ok=True)
                 name = config["xcodeProjectName"]
-                run([godot, "--headless", "--path", project, "--export-release", "iOS Xcode unsigned", target / (name + ".ipa")], output / "ios-export.log")
+                # Godot validates the team field even for project-only exports.
+                # Use an unsigned placeholder only during export. Select a team in Xcode.
+                presets = project / "export_presets.cfg"
+                original = presets.read_bytes()
+                blank = b'application/app_store_team_id=""'
+                transient = original.replace(blank, b'application/app_store_team_id="0000000000"')
+                try:
+                    if transient != original:
+                        presets.write_bytes(transient)
+                    run([godot, "--headless", "--path", project, "--export-release", "iOS Xcode unsigned", target / (name + ".ipa")], output / "ios-export.log")
+                finally:
+                    if transient != original and presets.read_bytes() == transient:
+                        presets.write_bytes(original)
                 xcode = target / (name + ".xcodeproj")
                 if not xcode.is_dir() or not (target / (name + ".pck")).is_file():
                     raise ValueError("Xcode project or packed Godot game is missing")

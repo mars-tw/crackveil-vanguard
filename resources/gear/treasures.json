@@ -1,0 +1,1552 @@
+{
+  "rare_tiers": [
+    {
+      "id": "gold",
+      "name": "耀金",
+      "affixes": 4,
+      "holes": 3,
+      "sand": 60
+    },
+    {
+      "id": "red",
+      "name": "赤曜",
+      "affixes": 5,
+      "holes": 3,
+      "sand": 120
+    }
+  ],
+  "relic_lines": {
+    "dawn": [
+      "日冕",
+      "同時穿兩件日冕，血量達八成時普攻傷害提高 8%。"
+    ],
+    "jade": [
+      "翡翠",
+      "同時穿兩件翡翠，移動時長按技能傷害提高 10%。"
+    ],
+    "ember": [
+      "赤獄",
+      "穿一件即可對剩餘生命低於三成的目標提高 10% 攻擊傷害，額外穿戴不疊加。"
+    ]
+  },
+  "treasures": [
+    {
+      "id": "base37",
+      "name": "舊堡衛劍",
+      "kind": "base",
+      "slot": "mainhand",
+      "role": "captain",
+      "source": "drop",
+      "effect": "普攻傷害 +1.5%。",
+      "innate": {
+        "aff01": 1.5
+      },
+      "line": "",
+      "cell": 0,
+      "rect": [
+        74,
+        2,
+        74,
+        217
+      ],
+      "grip": [
+        0.5,
+        0.85
+      ],
+      "inverted": false
+    },
+    {
+      "id": "base38",
+      "name": "鹿骨祭杖",
+      "kind": "base",
+      "slot": "mainhand",
+      "role": "necromancer",
+      "source": "drop",
+      "effect": "戰寵與守靈傷害 +3%。",
+      "innate": {
+        "aff08": 3
+      },
+      "line": "",
+      "cell": 1,
+      "rect": [
+        222,
+        2,
+        84,
+        217
+      ],
+      "grip": [
+        0.61,
+        0.82
+      ],
+      "inverted": false
+    },
+    {
+      "id": "base39",
+      "name": "冰紋電杖",
+      "kind": "base",
+      "slot": "mainhand",
+      "role": "storm",
+      "source": "drop",
+      "effect": "普攻爆擊率 +0.8%。",
+      "innate": {
+        "aff04": 0.8
+      },
+      "line": "",
+      "cell": 2,
+      "rect": [
+        398,
+        1,
+        69,
+        218
+      ],
+      "grip": [
+        0.5,
+        0.82
+      ],
+      "inverted": false
+    },
+    {
+      "id": "gold_01",
+      "name": "日冕聖刃",
+      "kind": "gold",
+      "slot": "mainhand",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "普攻傷害 +5%、首領傷害 +5%。",
+      "innate": {
+        "aff01": 5,
+        "aff06": 5
+      },
+      "line": "dawn",
+      "cell": 3,
+      "rect": [
+        556,
+        1,
+        81,
+        217
+      ],
+      "grip": [
+        0.5,
+        0.185
+      ],
+      "inverted": true
+    },
+    {
+      "id": "gold_02",
+      "name": "翡翠雙翼杖",
+      "kind": "gold",
+      "slot": "mainhand",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "長按傷害 +6%、能量上限 +8 點。",
+      "innate": {
+        "aff02": 6,
+        "aff21": 8
+      },
+      "line": "jade",
+      "cell": 4,
+      "rect": [
+        712,
+        3,
+        102,
+        216
+      ],
+      "grip": [
+        0.5,
+        0.79
+      ],
+      "inverted": false
+    },
+    {
+      "id": "red_01",
+      "name": "赤獄斷罪劍",
+      "kind": "red",
+      "slot": "mainhand",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "普攻傷害 +6%、普攻爆擊率 +3%、菁英傷害 +6%。",
+      "innate": {
+        "aff01": 6,
+        "aff04": 3,
+        "aff05": 6
+      },
+      "line": "ember",
+      "cell": 5,
+      "rect": [
+        881,
+        2,
+        79,
+        215
+      ],
+      "grip": [
+        0.5,
+        0.835
+      ],
+      "inverted": false
+    },
+    {
+      "id": "base40",
+      "name": "冷鐵扣盾",
+      "kind": "base",
+      "slot": "offhand",
+      "role": "captain",
+      "source": "drop",
+      "effect": "近戰減傷 +1%。",
+      "innate": {
+        "aff13": 1
+      },
+      "line": "",
+      "cell": 6,
+      "rect": [
+        36,
+        227,
+        131,
+        129
+      ]
+    },
+    {
+      "id": "base41",
+      "name": "漂泊巫典",
+      "kind": "base",
+      "slot": "offhand",
+      "role": "necromancer",
+      "source": "drop",
+      "effect": "能量上限 +4 點。",
+      "innate": {
+        "aff21": 4
+      },
+      "line": "",
+      "cell": 7,
+      "rect": [
+        206,
+        224,
+        124,
+        134
+      ]
+    },
+    {
+      "id": "base42",
+      "name": "幽藍占星球",
+      "kind": "base",
+      "slot": "offhand",
+      "role": "storm",
+      "source": "drop",
+      "effect": "長按傷害 +2%。",
+      "innate": {
+        "aff02": 2
+      },
+      "line": "",
+      "cell": 8,
+      "rect": [
+        375,
+        231,
+        120,
+        129
+      ]
+    },
+    {
+      "id": "gold_03",
+      "name": "金獅壁壘",
+      "kind": "gold",
+      "slot": "offhand",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "近戰減傷 +3%、生命上限 +10 點。",
+      "innate": {
+        "aff13": 3,
+        "aff09": 10
+      },
+      "line": "dawn",
+      "cell": 9,
+      "rect": [
+        530,
+        218,
+        135,
+        141
+      ]
+    },
+    {
+      "id": "gold_04",
+      "name": "翡翠禁典",
+      "kind": "gold",
+      "slot": "offhand",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "戰寵與守靈傷害 +6%、能量上限 +8 點。",
+      "innate": {
+        "aff08": 6,
+        "aff21": 8
+      },
+      "line": "jade",
+      "cell": 10,
+      "rect": [
+        692,
+        227,
+        136,
+        129
+      ]
+    },
+    {
+      "id": "red_02",
+      "name": "血荊心盾",
+      "kind": "red",
+      "slot": "offhand",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "飛彈減傷 +4%、首領傷害 +4%、能量上限 +8 點。",
+      "innate": {
+        "aff14": 4,
+        "aff06": 4,
+        "aff21": 8
+      },
+      "line": "ember",
+      "cell": 11,
+      "rect": [
+        859,
+        217,
+        134,
+        144
+      ]
+    },
+    {
+      "id": "base43",
+      "name": "斑駁戰盔",
+      "kind": "base",
+      "slot": "helm",
+      "role": "all",
+      "source": "drop",
+      "effect": "生命上限 +5 點。",
+      "innate": {
+        "aff09": 5
+      },
+      "line": "",
+      "cell": 12,
+      "rect": [
+        46,
+        370,
+        102,
+        127
+      ]
+    },
+    {
+      "id": "base44",
+      "name": "荒土風帽",
+      "kind": "base",
+      "slot": "helm",
+      "role": "all",
+      "source": "drop",
+      "effect": "受治療量 +2%。",
+      "innate": {
+        "aff10": 2
+      },
+      "line": "",
+      "cell": 13,
+      "rect": [
+        199,
+        368,
+        124,
+        133
+      ]
+    },
+    {
+      "id": "base45",
+      "name": "靛羽盔",
+      "kind": "base",
+      "slot": "helm",
+      "role": "all",
+      "source": "drop",
+      "effect": "飛彈減傷 +1%。",
+      "innate": {
+        "aff14": 1
+      },
+      "line": "",
+      "cell": 14,
+      "rect": [
+        373,
+        363,
+        100,
+        139
+      ]
+    },
+    {
+      "id": "gold_05",
+      "name": "日輪冠冕",
+      "kind": "gold",
+      "slot": "helm",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "生命上限 +16 點、近戰減傷 +2%。",
+      "innate": {
+        "aff09": 16,
+        "aff13": 2
+      },
+      "line": "dawn",
+      "cell": 15,
+      "rect": [
+        516,
+        359,
+        142,
+        142
+      ]
+    },
+    {
+      "id": "gold_06",
+      "name": "翠翼王冠",
+      "kind": "gold",
+      "slot": "helm",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "受治療量 +6%、拾取範圍 +10。",
+      "innate": {
+        "aff10": 6,
+        "aff17": 10
+      },
+      "line": "jade",
+      "cell": 16,
+      "rect": [
+        683,
+        361,
+        148,
+        140
+      ]
+    },
+    {
+      "id": "red_03",
+      "name": "紅蓮魔角",
+      "kind": "red",
+      "slot": "helm",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "生命上限 +20 點、飛彈減傷 +3%、菁英傷害 +4%。",
+      "innate": {
+        "aff09": 20,
+        "aff14": 3,
+        "aff05": 4
+      },
+      "line": "ember",
+      "cell": 17,
+      "rect": [
+        854,
+        361,
+        131,
+        139
+      ]
+    },
+    {
+      "id": "base46",
+      "name": "巡守鎖甲",
+      "kind": "base",
+      "slot": "guard",
+      "role": "all",
+      "source": "drop",
+      "effect": "近戰減傷 +1.2%。",
+      "innate": {
+        "aff13": 1.2
+      },
+      "line": "",
+      "cell": 18,
+      "rect": [
+        23,
+        501,
+        151,
+        150
+      ]
+    },
+    {
+      "id": "base47",
+      "name": "走私者皮衣",
+      "kind": "base",
+      "slot": "guard",
+      "role": "all",
+      "source": "drop",
+      "effect": "移速 +1%。",
+      "innate": {
+        "aff15": 1
+      },
+      "line": "",
+      "cell": 19,
+      "rect": [
+        199,
+        505,
+        133,
+        150
+      ]
+    },
+    {
+      "id": "base48",
+      "name": "北境鱗甲",
+      "kind": "base",
+      "slot": "guard",
+      "role": "all",
+      "source": "drop",
+      "effect": "飛彈減傷 +1.4%。",
+      "innate": {
+        "aff14": 1.4
+      },
+      "line": "",
+      "cell": 20,
+      "rect": [
+        358,
+        503,
+        148,
+        151
+      ]
+    },
+    {
+      "id": "gold_07",
+      "name": "天穹胸鎧",
+      "kind": "gold",
+      "slot": "guard",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "生命上限 +20 點、飛彈減傷 +2%。",
+      "innate": {
+        "aff09": 20,
+        "aff14": 2
+      },
+      "line": "dawn",
+      "cell": 21,
+      "rect": [
+        517,
+        502,
+        155,
+        152
+      ]
+    },
+    {
+      "id": "gold_08",
+      "name": "翠庭聖衣",
+      "kind": "gold",
+      "slot": "guard",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "受治療量 +5%、近戰減傷 +2.5%。",
+      "innate": {
+        "aff10": 5,
+        "aff13": 2.5
+      },
+      "line": "jade",
+      "cell": 22,
+      "rect": [
+        684,
+        504,
+        150,
+        150
+      ]
+    },
+    {
+      "id": "red_04",
+      "name": "赤龍逆鱗",
+      "kind": "red",
+      "slot": "guard",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "生命上限 +24 點、近戰減傷 +3%、飛彈減傷 +3%。",
+      "innate": {
+        "aff09": 24,
+        "aff13": 3,
+        "aff14": 3
+      },
+      "line": "ember",
+      "cell": 23,
+      "rect": [
+        849,
+        500,
+        153,
+        153
+      ]
+    },
+    {
+      "id": "base49",
+      "name": "霧港鐵手",
+      "kind": "base",
+      "slot": "gloves",
+      "role": "all",
+      "source": "drop",
+      "effect": "普攻傷害 +1%。",
+      "innate": {
+        "aff01": 1
+      },
+      "line": "",
+      "cell": 24,
+      "rect": [
+        59,
+        654,
+        86,
+        140
+      ]
+    },
+    {
+      "id": "base50",
+      "name": "斥候腕帶",
+      "kind": "base",
+      "slot": "gloves",
+      "role": "all",
+      "source": "drop",
+      "effect": "普攻爆擊率 +0.8%。",
+      "innate": {
+        "aff04": 0.8
+      },
+      "line": "",
+      "cell": 25,
+      "rect": [
+        220,
+        657,
+        90,
+        141
+      ]
+    },
+    {
+      "id": "base51",
+      "name": "星鋼拳甲",
+      "kind": "base",
+      "slot": "gloves",
+      "role": "all",
+      "source": "drop",
+      "effect": "長按傷害 +2%。",
+      "innate": {
+        "aff02": 2
+      },
+      "line": "",
+      "cell": 26,
+      "rect": [
+        384,
+        655,
+        88,
+        140
+      ]
+    },
+    {
+      "id": "gold_09",
+      "name": "旭日之握",
+      "kind": "gold",
+      "slot": "gloves",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "普攻傷害 +4%、普攻爆擊率 +1.5%。",
+      "innate": {
+        "aff01": 4,
+        "aff04": 1.5
+      },
+      "line": "dawn",
+      "cell": 27,
+      "rect": [
+        552,
+        654,
+        85,
+        141
+      ]
+    },
+    {
+      "id": "gold_10",
+      "name": "翠光護腕",
+      "kind": "gold",
+      "slot": "gloves",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "長按傷害 +5%、能量上限 +7 點。",
+      "innate": {
+        "aff02": 5,
+        "aff21": 7
+      },
+      "line": "jade",
+      "cell": 28,
+      "rect": [
+        712,
+        654,
+        85,
+        141
+      ]
+    },
+    {
+      "id": "red_05",
+      "name": "猩紅裂爪",
+      "kind": "red",
+      "slot": "gloves",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "普攻傷害 +5%、普攻爆擊率 +2%、長按傷害 +6%。",
+      "innate": {
+        "aff01": 5,
+        "aff04": 2,
+        "aff02": 6
+      },
+      "line": "ember",
+      "cell": 29,
+      "rect": [
+        870,
+        653,
+        94,
+        142
+      ]
+    },
+    {
+      "id": "base52",
+      "name": "舊軍束帶",
+      "kind": "base",
+      "slot": "belt",
+      "role": "all",
+      "source": "drop",
+      "effect": "能量上限 +4 點。",
+      "innate": {
+        "aff21": 4
+      },
+      "line": "",
+      "cell": 30,
+      "rect": [
+        21,
+        807,
+        155,
+        63
+      ]
+    },
+    {
+      "id": "base53",
+      "name": "遠行皮帶",
+      "kind": "base",
+      "slot": "belt",
+      "role": "all",
+      "source": "drop",
+      "effect": "拾取範圍 +8。",
+      "innate": {
+        "aff17": 8
+      },
+      "line": "",
+      "cell": 31,
+      "rect": [
+        191,
+        809,
+        148,
+        61
+      ]
+    },
+    {
+      "id": "base54",
+      "name": "風暴腰封",
+      "kind": "base",
+      "slot": "belt",
+      "role": "all",
+      "source": "drop",
+      "effect": "移速 +1.2%。",
+      "innate": {
+        "aff15": 1.2
+      },
+      "line": "",
+      "cell": 32,
+      "rect": [
+        352,
+        806,
+        154,
+        66
+      ]
+    },
+    {
+      "id": "gold_11",
+      "name": "烈日戰帶",
+      "kind": "gold",
+      "slot": "belt",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "生命上限 +10 點、能量上限 +8 點。",
+      "innate": {
+        "aff09": 10,
+        "aff21": 8
+      },
+      "line": "dawn",
+      "cell": 33,
+      "rect": [
+        517,
+        802,
+        155,
+        74
+      ]
+    },
+    {
+      "id": "gold_12",
+      "name": "永翠束腰",
+      "kind": "gold",
+      "slot": "belt",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "拾取範圍 +18、移速 +2%。",
+      "innate": {
+        "aff17": 18,
+        "aff15": 2
+      },
+      "line": "jade",
+      "cell": 34,
+      "rect": [
+        680,
+        805,
+        158,
+        69
+      ]
+    },
+    {
+      "id": "red_06",
+      "name": "獄火縛帶",
+      "kind": "red",
+      "slot": "belt",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "能量上限 +10 點、生命上限 +14 點、封隙速度 +4%。",
+      "innate": {
+        "aff21": 10,
+        "aff09": 14,
+        "aff19": 4
+      },
+      "line": "ember",
+      "cell": 35,
+      "rect": [
+        846,
+        803,
+        156,
+        69
+      ]
+    },
+    {
+      "id": "base55",
+      "name": "礦道鐵靴",
+      "kind": "base",
+      "slot": "boots",
+      "role": "all",
+      "source": "drop",
+      "effect": "移速 +1%。",
+      "innate": {
+        "aff15": 1
+      },
+      "line": "",
+      "cell": 36,
+      "rect": [
+        41,
+        878,
+        126,
+        120
+      ]
+    },
+    {
+      "id": "base56",
+      "name": "逐風短靴",
+      "kind": "base",
+      "slot": "boots",
+      "role": "all",
+      "source": "drop",
+      "effect": "衝刺冷卻縮短 +2%。",
+      "innate": {
+        "aff16": 2
+      },
+      "line": "",
+      "cell": 37,
+      "rect": [
+        202,
+        876,
+        130,
+        121
+      ]
+    },
+    {
+      "id": "base57",
+      "name": "蒼穹戰靴",
+      "kind": "base",
+      "slot": "boots",
+      "role": "all",
+      "source": "drop",
+      "effect": "封隙速度 +1.5%。",
+      "innate": {
+        "aff19": 1.5
+      },
+      "line": "",
+      "cell": 38,
+      "rect": [
+        371,
+        877,
+        127,
+        120
+      ]
+    },
+    {
+      "id": "gold_13",
+      "name": "曙光鐵騎",
+      "kind": "gold",
+      "slot": "boots",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "移速 +3%、衝刺冷卻縮短 +4%。",
+      "innate": {
+        "aff15": 3,
+        "aff16": 4
+      },
+      "line": "dawn",
+      "cell": 39,
+      "rect": [
+        536,
+        878,
+        126,
+        118
+      ]
+    },
+    {
+      "id": "gold_14",
+      "name": "翠林旅步",
+      "kind": "gold",
+      "slot": "boots",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "封隙速度 +4%、拾取範圍 +15。",
+      "innate": {
+        "aff19": 4,
+        "aff17": 15
+      },
+      "line": "jade",
+      "cell": 40,
+      "rect": [
+        705,
+        876,
+        128,
+        120
+      ]
+    },
+    {
+      "id": "red_07",
+      "name": "焦土魔履",
+      "kind": "red",
+      "slot": "boots",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "移速 +4%、衝刺冷卻縮短 +5%、封隙速度 +4%。",
+      "innate": {
+        "aff15": 4,
+        "aff16": 5,
+        "aff19": 4
+      },
+      "line": "ember",
+      "cell": 41,
+      "rect": [
+        876,
+        877,
+        126,
+        120
+      ]
+    },
+    {
+      "id": "base58",
+      "name": "荒原羅盤",
+      "kind": "base",
+      "slot": "amulet",
+      "role": "all",
+      "source": "drop",
+      "effect": "拾取範圍 +6。",
+      "innate": {
+        "aff17": 6
+      },
+      "line": "",
+      "cell": 42,
+      "rect": [
+        56,
+        1004,
+        83,
+        115
+      ]
+    },
+    {
+      "id": "base59",
+      "name": "獸牙墜飾",
+      "kind": "base",
+      "slot": "amulet",
+      "role": "all",
+      "source": "drop",
+      "effect": "戰寵與守靈傷害 +2%。",
+      "innate": {
+        "aff08": 2
+      },
+      "line": "",
+      "cell": 43,
+      "rect": [
+        222,
+        1004,
+        85,
+        122
+      ]
+    },
+    {
+      "id": "base60",
+      "name": "深海淚滴",
+      "kind": "base",
+      "slot": "amulet",
+      "role": "all",
+      "source": "drop",
+      "effect": "受治療量 +3%。",
+      "innate": {
+        "aff10": 3
+      },
+      "line": "",
+      "cell": 44,
+      "rect": [
+        388,
+        1004,
+        84,
+        122
+      ]
+    },
+    {
+      "id": "gold_15",
+      "name": "太陽之眼",
+      "kind": "gold",
+      "slot": "amulet",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "首領傷害 +4%、普攻傷害 +3%。",
+      "innate": {
+        "aff06": 4,
+        "aff01": 3
+      },
+      "line": "dawn",
+      "cell": 45,
+      "rect": [
+        548,
+        1002,
+        101,
+        124
+      ]
+    },
+    {
+      "id": "gold_16",
+      "name": "綠洲之心",
+      "kind": "gold",
+      "slot": "amulet",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "戰寵與守靈傷害 +7%、受治療量 +4%。",
+      "innate": {
+        "aff08": 7,
+        "aff10": 4
+      },
+      "line": "jade",
+      "cell": 46,
+      "rect": [
+        725,
+        1002,
+        78,
+        124
+      ]
+    },
+    {
+      "id": "red_08",
+      "name": "沸血吊墜",
+      "kind": "red",
+      "slot": "amulet",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "菁英傷害 +6%、首領傷害 +5%、戰寵與守靈傷害 +6%。",
+      "innate": {
+        "aff05": 6,
+        "aff06": 5,
+        "aff08": 6
+      },
+      "line": "ember",
+      "cell": 47,
+      "rect": [
+        888,
+        1003,
+        85,
+        123
+      ]
+    },
+    {
+      "id": "base61",
+      "name": "雨蝕銀環",
+      "kind": "base",
+      "slot": "ring1",
+      "role": "all",
+      "source": "drop",
+      "effect": "生命上限 +6 點。",
+      "innate": {
+        "aff09": 6
+      },
+      "line": "",
+      "cell": 48,
+      "rect": [
+        35,
+        1136,
+        118,
+        64
+      ]
+    },
+    {
+      "id": "base62",
+      "name": "琥珀花戒",
+      "kind": "base",
+      "slot": "ring1",
+      "role": "all",
+      "source": "drop",
+      "effect": "普攻傷害 +1.2%。",
+      "innate": {
+        "aff01": 1.2
+      },
+      "line": "",
+      "cell": 49,
+      "rect": [
+        205,
+        1131,
+        112,
+        69
+      ]
+    },
+    {
+      "id": "base63",
+      "name": "霜雪之約",
+      "kind": "base",
+      "slot": "ring1",
+      "role": "all",
+      "source": "drop",
+      "effect": "普攻爆擊率 +0.7%。",
+      "innate": {
+        "aff04": 0.7
+      },
+      "line": "",
+      "cell": 50,
+      "rect": [
+        367,
+        1127,
+        116,
+        73
+      ]
+    },
+    {
+      "id": "gold_17",
+      "name": "晨星之誓",
+      "kind": "gold",
+      "slot": "ring1",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "普攻傷害 +3%、首領傷害 +3%。",
+      "innate": {
+        "aff01": 3,
+        "aff06": 3
+      },
+      "line": "dawn",
+      "cell": 51,
+      "rect": [
+        539,
+        1126,
+        118,
+        74
+      ]
+    },
+    {
+      "id": "gold_18",
+      "name": "翠湖倒影",
+      "kind": "gold",
+      "slot": "ring1",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "飛彈減傷 +2%、受治療量 +4%。",
+      "innate": {
+        "aff14": 2,
+        "aff10": 4
+      },
+      "line": "jade",
+      "cell": 52,
+      "rect": [
+        708,
+        1127,
+        118,
+        72
+      ]
+    },
+    {
+      "id": "red_09",
+      "name": "紅晶誓約",
+      "kind": "red",
+      "slot": "ring1",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "普攻爆擊率 +2.5%、首領傷害 +4%、生命上限 +10 點。",
+      "innate": {
+        "aff04": 2.5,
+        "aff06": 4,
+        "aff09": 10
+      },
+      "line": "ember",
+      "cell": 53,
+      "rect": [
+        869,
+        1126,
+        125,
+        75
+      ]
+    },
+    {
+      "id": "base64",
+      "name": "灰狼印戒",
+      "kind": "base",
+      "slot": "ring2",
+      "role": "all",
+      "source": "drop",
+      "effect": "菁英傷害 +2%。",
+      "innate": {
+        "aff05": 2
+      },
+      "line": "",
+      "cell": 54,
+      "rect": [
+        32,
+        1200,
+        116,
+        81
+      ]
+    },
+    {
+      "id": "base65",
+      "name": "枯樹年輪",
+      "kind": "base",
+      "slot": "ring2",
+      "role": "all",
+      "source": "drop",
+      "effect": "受治療量 +2.4%。",
+      "innate": {
+        "aff10": 2.4
+      },
+      "line": "",
+      "cell": 55,
+      "rect": [
+        202,
+        1200,
+        114,
+        81
+      ]
+    },
+    {
+      "id": "base66",
+      "name": "船首星芒",
+      "kind": "base",
+      "slot": "ring2",
+      "role": "all",
+      "source": "drop",
+      "effect": "長按傷害 +2.5%。",
+      "innate": {
+        "aff02": 2.5
+      },
+      "line": "",
+      "cell": 56,
+      "rect": [
+        365,
+        1200,
+        118,
+        82
+      ]
+    },
+    {
+      "id": "gold_19",
+      "name": "烈陽君印",
+      "kind": "gold",
+      "slot": "ring2",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "長按傷害 +4%、菁英傷害 +4%。",
+      "innate": {
+        "aff02": 4,
+        "aff05": 4
+      },
+      "line": "dawn",
+      "cell": 57,
+      "rect": [
+        535,
+        1200,
+        120,
+        83
+      ]
+    },
+    {
+      "id": "gold_20",
+      "name": "翠龍指環",
+      "kind": "gold",
+      "slot": "ring2",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "封隙速度 +3%、戰寵與守靈傷害 +4%。",
+      "innate": {
+        "aff19": 3,
+        "aff08": 4
+      },
+      "line": "jade",
+      "cell": 58,
+      "rect": [
+        704,
+        1201,
+        121,
+        81
+      ]
+    },
+    {
+      "id": "red_10",
+      "name": "血狼吞月",
+      "kind": "red",
+      "slot": "ring2",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "長按傷害 +6%、普攻爆擊率 +2%、菁英傷害 +5%。",
+      "innate": {
+        "aff02": 6,
+        "aff04": 2,
+        "aff05": 5
+      },
+      "line": "ember",
+      "cell": 59,
+      "rect": [
+        869,
+        1201,
+        120,
+        83
+      ]
+    },
+    {
+      "id": "base67",
+      "name": "石英殘片",
+      "kind": "base",
+      "slot": "core",
+      "role": "all",
+      "source": "drop",
+      "effect": "能量上限 +3 點。",
+      "innate": {
+        "aff21": 3
+      },
+      "line": "",
+      "cell": 60,
+      "rect": [
+        46,
+        1284,
+        101,
+        101
+      ]
+    },
+    {
+      "id": "base68",
+      "name": "琥珀碎核",
+      "kind": "base",
+      "slot": "core",
+      "role": "all",
+      "source": "drop",
+      "effect": "生命上限 +7 點。",
+      "innate": {
+        "aff09": 7
+      },
+      "line": "",
+      "cell": 61,
+      "rect": [
+        211,
+        1283,
+        101,
+        105
+      ]
+    },
+    {
+      "id": "base69",
+      "name": "凝霜稜晶",
+      "kind": "base",
+      "slot": "core",
+      "role": "all",
+      "source": "drop",
+      "effect": "長按傷害 +2.3%。",
+      "innate": {
+        "aff02": 2.3
+      },
+      "line": "",
+      "cell": 62,
+      "rect": [
+        373,
+        1284,
+        109,
+        104
+      ]
+    },
+    {
+      "id": "gold_21",
+      "name": "輝日心核",
+      "kind": "gold",
+      "slot": "core",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "能量上限 +10 點、普攻傷害 +3%。",
+      "innate": {
+        "aff21": 10,
+        "aff01": 3
+      },
+      "line": "dawn",
+      "cell": 63,
+      "rect": [
+        530,
+        1283,
+        135,
+        105
+      ]
+    },
+    {
+      "id": "gold_22",
+      "name": "翡翠星髓",
+      "kind": "gold",
+      "slot": "core",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "受治療量 +4%、戰寵與守靈傷害 +6%。",
+      "innate": {
+        "aff10": 4,
+        "aff08": 6
+      },
+      "line": "jade",
+      "cell": 64,
+      "rect": [
+        713,
+        1284,
+        109,
+        104
+      ]
+    },
+    {
+      "id": "red_11",
+      "name": "赤炎命核",
+      "kind": "red",
+      "slot": "core",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "能量上限 +12 點、長按傷害 +5%、首領傷害 +5%。",
+      "innate": {
+        "aff21": 12,
+        "aff02": 5,
+        "aff06": 5
+      },
+      "line": "ember",
+      "cell": 65,
+      "rect": [
+        880,
+        1285,
+        104,
+        103
+      ]
+    },
+    {
+      "id": "base70",
+      "name": "舊城披布",
+      "kind": "base",
+      "slot": "cloak",
+      "role": "all",
+      "source": "drop",
+      "effect": "飛彈減傷 +1.2%。",
+      "innate": {
+        "aff14": 1.2
+      },
+      "line": "",
+      "cell": 66,
+      "rect": [
+        19,
+        1389,
+        144,
+        147
+      ]
+    },
+    {
+      "id": "base71",
+      "name": "風沙旅披",
+      "kind": "base",
+      "slot": "cloak",
+      "role": "all",
+      "source": "drop",
+      "effect": "拾取範圍 +7。",
+      "innate": {
+        "aff17": 7
+      },
+      "line": "",
+      "cell": 67,
+      "rect": [
+        189,
+        1389,
+        135,
+        146
+      ]
+    },
+    {
+      "id": "base72",
+      "name": "北風斗篷",
+      "kind": "base",
+      "slot": "cloak",
+      "role": "all",
+      "source": "drop",
+      "effect": "衝刺冷卻縮短 +1.5%。",
+      "innate": {
+        "aff16": 1.5
+      },
+      "line": "",
+      "cell": 68,
+      "rect": [
+        353,
+        1389,
+        141,
+        146
+      ]
+    },
+    {
+      "id": "gold_23",
+      "name": "白晝王袍",
+      "kind": "gold",
+      "slot": "cloak",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "飛彈減傷 +2.4%、生命上限 +12 點。",
+      "innate": {
+        "aff14": 2.4,
+        "aff09": 12
+      },
+      "line": "dawn",
+      "cell": 69,
+      "rect": [
+        523,
+        1388,
+        148,
+        147
+      ]
+    },
+    {
+      "id": "gold_24",
+      "name": "翠影長披",
+      "kind": "gold",
+      "slot": "cloak",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "移速 +2.5%、封隙速度 +3.5%。",
+      "innate": {
+        "aff15": 2.5,
+        "aff19": 3.5
+      },
+      "line": "jade",
+      "cell": 70,
+      "rect": [
+        691,
+        1389,
+        148,
+        143
+      ]
+    },
+    {
+      "id": "red_12",
+      "name": "煉獄血帷",
+      "kind": "red",
+      "slot": "cloak",
+      "role": "all",
+      "source": "keepsake",
+      "effect": "移速 +3.2%、飛彈減傷 +3%、拾取範圍 +20。",
+      "innate": {
+        "aff15": 3.2,
+        "aff14": 3,
+        "aff17": 20
+      },
+      "line": "ember",
+      "cell": 71,
+      "rect": [
+        857,
+        1388,
+        151,
+        146
+      ]
+    }
+  ]
+}

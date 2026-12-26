@@ -21,6 +21,8 @@ signal captain_ability_hit_flash_requested
 signal captain_hurt_requested(from_direction: Vector2, hp_ratio: float)
 signal dungeon_floor_blessing_requested(floor_cleared: int, options: Array, reward: Dictionary)
 
+const SAFE_CONFIG := preload("res://scripts/services/safe_config.gd")
+const SAVE_SHELF := preload("res://scripts/services/save_shelf.gd")
 const SHOP_FIRST_TIME := 75.0
 const SHOP_SECOND_TIME := 150.0
 const SHOP_INTERVAL := 90.0
@@ -51,6 +53,7 @@ const COMBO_MILESTONES: Array[int] = [25, 50, 100]
 const COMBO_FIRE_RATE_BUFF_DURATION := 5.0
 const STAGE_CATALOG := preload("res://scripts/services/stage_catalog.gd")
 var selected_stage_id: String = "moon"
+var _newly_cleared := ""
 var special_mode: String = ""
 var dungeon_floor: int = 1
 var abyss_tier: int = 1
@@ -66,7 +69,6 @@ var story_chapter_id: String = ""
 var story_choice_buff: String = ""
 var special_stage_settled: bool = false
 var run_revive_used: bool = false
-var run_take_all_used: bool = false
 const DUNGEON_CATALOG := preload("res://scripts/services/dungeon_catalog.gd")
 const BONUS_STAGE_CATALOG := preload("res://scripts/services/bonus_stage_catalog.gd")
 const WORLD_BOSS_CATALOG := preload("res://scripts/services/world_boss_catalog.gd")
@@ -118,42 +120,42 @@ const CONTRACT_POOL: Array = [
 	{
 		"id": "contract_blood_tax",
 		"name": "血稅",
-		"flavor": "裂隙低語：以你的血，換更利的刃。",
+		"flavor": "刀幫你磨利了。利息，從傷口收。",
 		"description": "全隊傷害 +12%，受擊傷害 +10%。",
 		"rule_change": false
 	},
 	{
 		"id": "contract_golden_famine",
 		"name": "金饑",
-		"flavor": "裂隙撒下金雨，先扣住你的選擇作抵。",
+		"flavor": "金幣儘管撿。選擇，我先保管。",
 		"description": "金幣掉落 +40%；90 秒前升級只給 2 張選項。",
 		"rule_change": true
 	},
 	{
 		"id": "contract_quiet_veil",
 		"name": "靜幕",
-		"flavor": "裂隙先借你寂靜，稍後連本帶利討回。",
-		"description": "前 60 秒敵潮較疏；60 秒後敵潮加快補回壓力。",
+		"flavor": "先借你一分鐘清靜。後面要還。",
+		"description": "前 60 秒怪比較少；60 秒後會加快補回來。",
 		"rule_change": true
 	},
 	{
 		"id": "contract_elite_beacon",
-		"name": "精英信標",
-		"flavor": "裂隙點亮信標，替強敵提前引路。",
-		"description": "首次精英提前到 35 秒；精英額外 +3 金幣。",
+		"name": "菁英信標",
+		"flavor": "我替你點了盞燈。牠們看得到。",
+		"description": "首隻菁英提前到 35 秒；每隻多 3 金幣。",
 		"rule_change": true
 	},
 	{
 		"id": "contract_glass_magnet",
 		"name": "玻璃磁界",
-		"flavor": "裂隙代你拾起一切，抵押是你的血肉。",
+		"flavor": "東西我幫你撿，骨頭我抽一點。",
 		"description": "開局即啟用磁暴回收；全隊最大 HP -8%。",
 		"rule_change": true
 	},
 	{
 		"id": "contract_single_thread",
 		"name": "單線協定",
-		"flavor": "裂隙只與隊長簽約，其餘皆是附註。",
+		"flavor": "只寫隊長的名字。其他人？誰？",
 		"description": "隊長傷害 +18%；隊員傷害 -10%。",
 		"rule_change": true
 	}
@@ -172,7 +174,7 @@ const SHOP_POOLS: Dictionary = {
 	],
 	"gamble": [
 		{"id": "refresh_shop", "name": "重整庫存", "description": "刷新本店商品。", "base_cost": 4, "weight": 2.0},
-		{"id": "elite_xp_lure", "name": "精英餌標", "description": "下一隻精英額外掉落一顆可見大型 XP。", "base_cost": 9, "weight": 1.6}
+		{"id": "elite_xp_lure", "name": "菁英餌標", "description": "下一隻菁英會多掉一大顆經驗。", "base_cost": 9, "weight": 1.6}
 	]
 }
 
@@ -226,30 +228,30 @@ const FALLBACK_UPGRADE_POOL: Array = [
 	{
 		"id": "fallback_heal",
 		"name": "緊急回血",
-		"description": "全隊回復 18 HP。升級池耗盡時的保底選項。",
+		"description": "全隊回復 18 HP。能升的都升滿了才會出現。",
 		"weight": 1,
 		"upgrade_category": "fallback"
 	},
 	{
 		"id": "fallback_gold",
 		"name": "裂隙拾荒",
-		"description": "立刻取得 8 金幣。升級池耗盡時的保底選項。",
+		"description": "立刻取得 8 金幣。能升的都升滿了才會出現。",
 		"weight": 1,
 		"upgrade_category": "fallback"
 	},
 	{
 		"id": "fallback_damage",
 		"name": "短路超載",
-		"description": "全隊傷害 +15%，持續 12 秒。升級池耗盡時的保底選項。",
+		"description": "全隊傷害 +15%，持續 12 秒。能升的都升滿了才會出現。",
 		"weight": 1,
 		"upgrade_category": "fallback"
 	}
 ]
 
 const AFFIX_TOASTS: Dictionary = {
-	"affix_split": "裂殖精英——死亡時分裂！",
-	"affix_field": "力場精英——靠近會緩速！",
-	"affix_swift": "迅捷精英——高速衝刺突入！"
+	"affix_split": "裂殖菁英：打死會再分出兩隻，旁邊先清乾淨",
+	"affix_field": "力場菁英：靠太近腳會變重，拉開再打",
+	"affix_swift": "迅捷菁英：會突然衝過來，看牠一頓就往旁邊閃"
 }
 
 var arena: Node = null
@@ -299,6 +301,9 @@ var last_boss_phase_two_hazard_stage: String = ""
 var next_shop_time: float = SHOP_FIRST_TIME
 var shop_schedule_index: int = 0
 var shop_refresh_count: int = 0
+var _open_stock: Array = []
+var _gear_milestone := 0
+var _gear_retry := {}
 var forced_run_seed: int = 0
 const STARTING_BUILD := preload("res://scripts/services/starting_build_catalog.gd")
 var pending_starting_formal := false
@@ -334,6 +339,7 @@ var combo_fire_rate_timer: float = 0.0
 var next_elite_bonus_xp: int = 0
 var echo_shards_awarded_this_run: int = 0
 var echo_shard_eligible_totals: Dictionary={}
+var _settled_counts: Dictionary = {}
 var seen_affix_toasts: Dictionary = {}
 var pending_toasts: Array[String] = []
 var run_token: int = 0
@@ -367,8 +373,16 @@ func _ready() -> void:
 	if not preload("res://scripts/services/qa_bridge.gd").qa_active():
 		if not preload("res://scripts/services/complete_save.gd").recover():
 			push_error("Cloud restore recovery incomplete")
+		# 先補救再留副本：存檔不見或壞掉時，用上次自動留的那份補回來。
+		elif SAVE_SHELF.rescue():
+			announce.call_deferred("存檔讀不出來，已經用手機自動留的那份補回來了。")
+		else:
+			SAVE_SHELF.stash()
 	campaign_save_path=preload("res://scripts/services/qa_bridge.gd").save_path(campaign_save_path)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var second_tap: GDScript = preload("res://scripts/ui/second_tap.gd")
+	second_tap.on = not preload("res://scripts/services/qa_bridge.gd").qa_active()
+	add_child(second_tap.new())
 	_load_campaign()
 
 
@@ -380,7 +394,7 @@ func _load_campaign() -> void:
 	wallet_gold = 0
 	wallet_dirty = false
 	wallet_timer = 0.0
-	if campaign.load(campaign_save_path) != OK:
+	if SAFE_CONFIG.fetch(campaign, campaign_save_path) != OK:
 		return
 	var saved_clears: Variant = campaign.get_value("campaign", "clears", [])
 	if saved_clears is Array or saved_clears is PackedStringArray:
@@ -398,6 +412,8 @@ func _load_campaign() -> void:
 	var saved_gold: Variant = campaign.get_value("campaign", "wallet_gold", 0)
 	if saved_gold is int or saved_gold is float or (saved_gold is String and saved_gold.is_valid_int()):
 		wallet_gold = maxi(0, int(saved_gold))
+	# 重新打開遊戲也從還沒打通的那一關開始，不會又回到第 1 關。
+	selected_stage_id = get_frontier_stage_id()
 
 
 func select_stage(stage_id: String) -> bool:
@@ -430,6 +446,13 @@ func mark_stage_cleared_from_story(chapter_id: String) -> void:
 
 
 var _pending_resume_snapshot: Dictionary = {}
+var run_gear_levels: Dictionary = {}
+const EXPEDITION_GROWTH := preload("res://scripts/services/expedition_growth.gd")
+var carry_speed := 1.0
+var dash_research := 1.0
+var gear_effects := preload("res://scripts/services/gear_modifiers.gd").new()
+var _pending_upgrade_keys: Array[String] = []
+var _dungeon_floor_reward: Dictionary = {}
 
 
 func start_selected_stage(mode: String = "campaign") -> bool:
@@ -439,18 +462,22 @@ func start_selected_stage(mode: String = "campaign") -> bool:
 func start_campaign_stage(stage_id: String = "") -> bool:
 	var target := selected_stage_id if stage_id == "" else stage_id
 	if not is_stage_unlocked(target):
-		queue_toast("尚未解鎖：%s" % STAGE_CATALOG.unlock_requirement_text(target))
+		announce("尚未解鎖：%s" % STAGE_CATALOG.unlock_requirement_text(target))
 		return false
 	return _start_stage(target, "campaign")
 
 
 func _start_stage(stage_id: String, mode: String, allow_locked: bool = false) -> bool:
+	_retry_gear_rewards()
+	if _pending_resume_snapshot.is_empty() and (not _gear_retry.is_empty() or not MetaProgress.armory.can_start()):
+		announce("軍械庫滿了。先到軍械庫領取或分解裝備，再出擊。")
+		return false
 	if STAGE_CATALOG.get_stage(stage_id).is_empty():
-		queue_toast("無法出擊：關卡資料不存在（%s）" % stage_id)
+		announce("這一關暫時打不開，請換一關試試。")
 		push_warning("Cannot start unknown stage: %s" % stage_id)
 		return false
 	if mode == "campaign" and not allow_locked and not is_stage_unlocked(stage_id):
-		queue_toast("尚未解鎖：%s" % STAGE_CATALOG.unlock_requirement_text(stage_id))
+		announce("尚未解鎖：%s" % STAGE_CATALOG.unlock_requirement_text(stage_id))
 		return false
 	# The new Arena enters the tree at the end of this frame. Commit the
 	# selection only after the scene request succeeds, before Arena._ready().
@@ -460,12 +487,15 @@ func _start_stage(stage_id: String, mode: String, allow_locked: bool = false) ->
 		return false
 	selected_stage_id = stage_id
 	special_mode = ""
+	story_chapter_id = ""
+	story_choice_buff = ""
+	dungeon_floor_blessing_pending = false
+	_dungeon_floor_reward = {}
 	abyss_tier = 1
 	boss_phase_two_hazards_triggered = 0
 	last_boss_phase_two_hazard_stage = ""
 	special_stage_settled = false
 	run_revive_used = false
-	run_take_all_used = false
 	forced_run_seed = 0
 	prepare_starting_build()
 	run_mode = "endless" if mode == "endless" else "campaign"
@@ -573,7 +603,7 @@ func start_pvp_duel_run(opp_id: String = "pvp_even") -> bool:
 	dungeon_blessings.clear()
 	world_boss_id = ""
 	special_stage_settled = false
-	queue_toast("PvP 60 秒刷怪競速：%s（目標 %d 擊殺）" % [str(opp.name), int(opp.target_kills)])
+	queue_toast("60 秒打怪競速，對手 %s（目標 %d 擊殺）" % [str(opp.name), int(opp.target_kills)])
 	return true
 
 
@@ -649,9 +679,9 @@ func start_campaign_with_story_choice(stage_id: String, choice_buff: String = ""
 		return false
 	story_choice_buff = choice_buff
 	if choice_buff == "dmg":
-		queue_toast("戰術抉擇生效：全隊傷害 +15%")
+		queue_toast("照你說的打：全隊傷害 +15%")
 	elif choice_buff == "hp":
-		queue_toast("戰術抉擇生效：最大生命 +25%・封隙 +20%")
+		queue_toast("照你說的打：最大生命 +25%・封隙 +20%")
 	return true
 
 
@@ -694,7 +724,7 @@ func revive_leader_in_place() -> bool:
 	leader.revive_in_place()
 	_sync_pause_state()
 	emit_stats()
-	queue_toast("滿血原地復活！無敵 3 秒清場！")
+	announce("滿血原地復活！3 秒內不會受傷！")
 	return true
 
 
@@ -708,34 +738,6 @@ func _revive_target() -> Node:
 		if tagged != null and is_instance_valid(tagged):
 			return tagged
 	return null
-
-
-func apply_all_level_up_options(options: Array) -> void:
-	if not waiting_for_upgrade or is_game_over or run_take_all_used:
-		return
-	if MetaProgress != null and MetaProgress.has_method("consume_ad_channel"):
-		MetaProgress.consume_ad_channel("level_up_all")
-	elif MetaProgress != null and MetaProgress.has_method("consume_ad_quota"):
-		MetaProgress.consume_ad_quota()
-	run_take_all_used = true
-	var valid_opts: Array[Dictionary] = []
-	for opt in options:
-		if opt is Dictionary:
-			valid_opts.append(opt)
-	if valid_opts.is_empty():
-		return
-	upgrade_entry_token += 1
-	clear_time_scale_owners()
-	for opt in valid_opts:
-		_apply_upgrade_effect_only(opt)
-	if AudioManager != null and AudioManager.has_method("play_sfx"):
-		AudioManager.play_sfx("upgrade")
-	waiting_for_upgrade = false
-	queue_toast("三個技能全部解鎖！")
-	if _try_request_pending_level_up():
-		return
-	_release_system_pause("upgrade")
-	emit_stats()
 
 
 func get_special_mode_damage_multiplier() -> float:
@@ -858,7 +860,7 @@ func get_special_mode_banner_text() -> String:
 		return "高塔 %d/%d 層・剩 %d 擊殺" % [spire_floor, SPIRE_TOWER_CATALOG.MAX_FLOOR, rem]
 	if special_mode == "pvp":
 		var left := maxf(0.0, PVP_ARENA_CATALOG.DUEL_TIME_LIMIT - elapsed_time)
-		return "PvP 對決試煉・剩 %.0f 秒・擊殺 %d" % [left, kills]
+		return "對決試煉・剩 %.0f 秒・擊殺 %d" % [left, kills]
 	if special_mode == "daily_rift":
 		var rdef := DAILY_RIFT_CATALOG.rift_by_id(daily_rift_id)
 		var left := maxf(0.0, DAILY_RIFT_CATALOG.DURATION_SEC - elapsed_time)
@@ -905,13 +907,23 @@ func endless_rule(ahead: int = 0) -> String:
 	return endless_order[segment]
 
 
+# Settlement screens and MetaProgress award wallet gold after recording the
+# clear. Persist that final balance even if the player quits on the result.
+func save_campaign_progress() -> bool:
+	return _save_campaign()
+
+
 func _save_campaign() -> bool:
 	var campaign := ConfigFile.new()
+	# 保留檔案裡不認得的欄位。主檔壞掉時先讓開，不然之後每一次都存不進去。
+	if FileAccess.file_exists(campaign_save_path) and campaign.load(campaign_save_path)!=OK:
+		SAFE_CONFIG.set_aside(campaign_save_path)
+		campaign.clear()
 	campaign.set_value("campaign", "clears", campaign_clears)
 	campaign.set_value("campaign", "endless_best", endless_best)
 	campaign.set_value("campaign", "endless_last_practice", endless_last_practice)
 	campaign.set_value("campaign", "wallet_gold", wallet_gold)
-	var saved := campaign.save(campaign_save_path) == OK
+	var saved := SAFE_CONFIG.store(campaign, campaign_save_path)
 	wallet_dirty = not saved
 	wallet_timer = 0.0
 	return saved
@@ -927,7 +939,15 @@ func start_next_stage() -> void:
 	_start_stage(next_id, "campaign")
 
 
+## 剛打通一關，回到首頁或地圖時，出擊鈕直接指到下一關。
+func _point_to_next_stage() -> void:
+	if _newly_cleared != "" and _newly_cleared == selected_stage_id:
+		selected_stage_id = get_frontier_stage_id()
+	_newly_cleared = ""
+
+
 func return_to_main_menu_route(panel: String = "", tab: String = "", sub: String = "") -> void:
+	_point_to_next_stage()
 	_pending_resume_snapshot.clear()
 	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
 		MetaProgress.clear_run_snapshot()
@@ -968,6 +988,7 @@ func restart_current_run_mode() -> bool:
 
 
 func return_to_world_map() -> void:
+	_point_to_next_stage()
 	_pending_resume_snapshot.clear()
 	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
 		MetaProgress.clear_run_snapshot()
@@ -981,6 +1002,8 @@ func return_to_world_map() -> void:
 
 
 func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null, reset_player: bool = true) -> void:
+	_open_stock.clear()
+	_gear_milestone=0
 	active_starting_formal = pending_starting_formal
 	active_starting_team = pending_starting_team if pending_starting_formal else "legacy"
 	active_starting_node = pending_starting_node if pending_starting_formal else ""
@@ -988,18 +1011,20 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	pending_starting_node=""
 	starting_run_id="%d-%d-%d" % [int(Time.get_unix_time_from_system()*1000000),Time.get_ticks_usec(),run_token+1]
 	starting_step_timer=0
-	starting_benefits={"healing":0.0,"shield_damage":0.0,"moving_hits":0,"counter_hits":0,"healing_forgone":0.0,"alternative_hold":0.0,"hymn_casts":0,"relay_blasts":0,"step_seconds":0.0}
+	starting_benefits={"healing":0.0,"shield_damage":0.0,"moving_hits":0,"counter_hits":0,"healing_forgone":0.0,"hymn_casts":0,"relay_blasts":0,"step_seconds":0.0}
 	tactical_director = null
 	clear_time_scale_owners()
 	arena = new_arena
 	player = new_player
 	squad_manager = new_squad_manager
 	loot_director = new_arena.get_node_or_null("LootDirector") if is_instance_valid(new_arena) else null
+	run_gear_levels = MetaProgress.gear_levels_for_run(_pending_resume_snapshot)
+	carry_speed = EXPEDITION_GROWTH.speed(MetaProgress.armory.equipped(),MetaProgress.captain_path)
+	dash_research = 0.95 if EXPEDITION_GROWTH.known("joint") else 1.0
 	game_running = true
 	is_game_over = false
 	# 每一局都從這裡開始（主選單、整備出擊、地圖關卡都會走到），廣告復活次數要在這裡歸零。
 	run_revive_used = false
-	run_take_all_used = false
 	waiting_for_upgrade = false
 	waiting_for_shop = false
 	waiting_for_contract = false
@@ -1028,6 +1053,7 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	stats_timer = 0.0
 	touch_move_vector = Vector2.ZERO
 	upgrade_counts.clear()
+	_pending_upgrade_keys.clear()
 	elites_spawned = 0
 	elites_killed = 0
 	elite_spawn_times.clear()
@@ -1053,11 +1079,11 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	final_boss_recal_factor = 1.0
 	clear_route = ""
 	seal_bonus_gold = 0
-	auto_seal_switches = 0
 	shop_schedule_index = 0
 	next_shop_time = _shop_time_for_index(shop_schedule_index)
 	shop_refresh_count = 0
 	magnetic_reclaim_enabled = false
+	bonus_magnet_until_elapsed = -1.0
 	active_contract_id = ""
 	active_contract_name = "無契約"
 	contract_modifiers.clear()
@@ -1113,6 +1139,8 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 	next_elite_bonus_xp = 0
 	echo_shards_awarded_this_run = 0
 	echo_shard_eligible_totals.clear()
+	_settled_counts.clear()
+	special_stage_settled = false
 	seen_affix_toasts.clear()
 	run_token += 1
 	camera_threat_zoom_timer = 0.0
@@ -1128,11 +1156,18 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 
 	if reset_player and player != null and player.has_method("reset_for_run"):
 		player.reset_for_run()
+	gear_effects.setup(self,MetaProgress,_pending_resume_snapshot.get("armory_effects",{}))
 	_apply_meta_progress_start_effects()
 	_apply_gacha_loadout_to_run()
+	var resume_choices: Array = []
 	if not _pending_resume_snapshot.is_empty():
 		var snap := _pending_resume_snapshot.duplicate(true)
 		_pending_resume_snapshot.clear()
+		# The relay is created by Arena after start_run has returned.
+		if is_instance_valid(new_arena) and snap.get("seals") is Dictionary:
+			new_arena.set_meta("saved_seals", snap.seals)
+		# Reusing the random seed of an ordinary expedition doesn't make it a seeded trial.
+		expedition_seeded = snap.get("expedition_seeded", false) == true
 		level = maxi(1, int(snap.get("level", level)))
 		xp = maxi(0, int(snap.get("xp", xp)))
 		xp_required = maxi(10, int(snap.get("xp_required", xp_required)))
@@ -1150,8 +1185,32 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 		gold = wallet_gold
 		gold_earned = maxi(0, int(snap.get("gold_earned", 0)))
 		elapsed_time = maxf(0.0, float(snap.get("elapsed_time", 0.0)))
+		_restore_run_settlement(snap)
+		shop_schedule_index = maxi(0, int(snap.get("shop_schedule_index", 0)))
+		next_shop_time = maxf(0.0, float(snap.get("next_shop_time", next_shop_time)))
+		xp_fraction = clampf(float(snap.get("xp_fraction", 0.0)), 0.0, 0.999999)
+		run_revive_used = snap.get("run_revive_used", false) == true
+		elites_killed = maxi(0, int(snap.get("elites_killed", 0)))
+		boss_kills_total = maxi(0, int(snap.get("boss_kills_total", 0)))
+		if special_mode == "boss_rush":
+			boss_rush_defeated = clampi(boss_kills_total, 0, boss_rush_target_bosses - 1)
+		elif special_mode == "world_boss":
+			world_boss_defeated_count = boss_kills_total
+		elif special_mode == "dungeon" and dungeon_floor < DUNGEON_CATALOG.MAX_FLOOR and snap.get("dungeon_floor_reward") is Dictionary:
+			dungeon_floor_blessing_pending = true
+			_dungeon_floor_reward = snap.dungeon_floor_reward.duplicate(true)
+		if tactical_launch:
+			var contract := _contract_definition(str(snap.get("active_contract_id", "")))
+			if not contract.is_empty():
+				active_contract_id = str(contract.id)
+				active_contract_name = str(contract.name)
+				contract_modifiers = _contract_modifiers_for(active_contract_id)
+				_apply_contract_start_effects()
+		resume_choices = _restore_run_upgrades(snap)
 		if is_instance_valid(loot_director) and snap.get("run_loot") is Dictionary:
 			loot_director.restore_snapshot(snap.run_loot)
+		if is_instance_valid(squad_manager) and squad_manager.has_method("restore_member_health") and snap.get("squad") is Dictionary:
+			squad_manager.restore_member_health(snap.squad)
 		var snap_hp := float(snap.get("hp", 0.0))
 		if snap_hp > 0.0 and player != null and is_instance_valid(player):
 			# R94 A2（A2 線加的最小一段）：上限也一起還原（含局內升級與等級血量），不再被重設後的上限夾掉。
@@ -1159,10 +1218,17 @@ func start_run(new_arena: Node, new_player: Node, new_squad_manager: Node = null
 				player.restore_run_hp(snap_hp, float(snap.get("max_hp", 0.0)))
 			else:
 				player.current_hp = clampf(snap_hp, 1.0, float(player.max_hp))
+		if is_instance_valid(loot_director) and snap.get("battle_purchase") is Dictionary:
+			loot_director.apply_paid_gear(snap.battle_purchase)
 		queue_toast("已恢復存檔進度：Lv.%d・擊殺 %d" % [level, kills])
 	_schedule_survival_achievement_timer(run_token)
 
-	if _should_request_contract():
+	if dungeon_floor_blessing_pending and special_mode == "dungeon":
+		_show_dungeon_blessings()
+	elif not resume_choices.is_empty():
+		waiting_for_upgrade = true
+		_show_upgrade_choices(resume_choices)
+	elif active_contract_id.is_empty() and _should_request_contract():
 		_request_contract()
 	else:
 		emit_stats()
@@ -1178,6 +1244,8 @@ func _process(delta: float) -> void:
 		if active_starting_node=="spec_step" and starting_step_timer>0 and is_instance_valid(player) and player.velocity.length()>10: starting_benefits.step_seconds+=minf(delta,starting_step_timer)
 		starting_step_timer=maxf(0,starting_step_timer-delta)
 		elapsed_time += delta
+		if gear_effects.enabled:
+			gear_effects.tick(delta)
 		critical_feedback_timer = maxf(0.0, critical_feedback_timer - delta)
 		if temporary_squad_damage_timer > 0.0:
 			temporary_squad_damage_timer = max(temporary_squad_damage_timer - delta, 0.0)
@@ -1190,12 +1258,12 @@ func _process(delta: float) -> void:
 		if camera_threat_zoom_timer > 0.0:
 			camera_threat_zoom_timer = max(camera_threat_zoom_timer - delta, 0.0)
 		_tick_combo_break()
-		_tick_auto_seal_formation()
 		_sample_squad_damage()
 		_tick_final_boss_recal()
 		stats_timer -= delta
 		if stats_timer <= 0.0:
 			stats_timer = 0.1
+			_check_gear_milestones()
 			emit_stats()
 		if elapsed_time >= next_shop_time:
 			if _request_shop("timed"):
@@ -1204,7 +1272,9 @@ func _process(delta: float) -> void:
 
 
 func _tick_special_mode() -> void:
-	if special_mode == "" or special_stage_settled or stage_victory_pending or is_game_over:
+	# A revived captain still needs a way to finish a timed or kill-based stage,
+	# even if its one-time payout was already granted at defeat.
+	if special_mode == "" or stage_victory_pending or is_game_over:
 		return
 	if special_mode == "bonus":
 		if elapsed_time >= BONUS_STAGE_CATALOG.TIME_LIMIT:
@@ -1256,13 +1326,19 @@ func _tick_special_mode() -> void:
 			return
 		if dungeon_floor < DUNGEON_CATALOG.MAX_FLOOR and floor_cleared:
 			dungeon_floor_blessing_pending = true
-			var reward := _settle_dungeon_floor_reward(dungeon_floor)
-			var rng := RandomNumberGenerator.new()
-			rng.seed = int(current_run_seed) + dungeon_floor * 7919
-			var picks := DUNGEON_CATALOG.pick_blessings(dungeon_blessings, rng, 3)
-			_request_system_pause("dungeon_blessing")
-			dungeon_floor_blessing_requested.emit(dungeon_floor, picks, reward)
-			emit_stats()
+			_dungeon_floor_reward = _settle_dungeon_floor_reward(dungeon_floor)
+			save_active_run_snapshot()
+			_show_dungeon_blessings()
+
+
+func _show_dungeon_blessings() -> void:
+	# Restoring this prompt must never settle the same floor a second time.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = current_run_seed + dungeon_floor * 7919
+	var picks := DUNGEON_CATALOG.pick_blessings(dungeon_blessings, rng, 3)
+	_request_system_pause("dungeon_blessing")
+	dungeon_floor_blessing_requested.emit(dungeon_floor, picks, _dungeon_floor_reward)
+	emit_stats()
 
 
 func _complete_special_mode_victory() -> void:
@@ -1273,8 +1349,6 @@ func _complete_special_mode_victory() -> void:
 	waiting_for_contract = false
 	system_pause_owners.clear()
 	stage_victory_pending = true
-	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
-		MetaProgress.clear_run_snapshot()
 	if MetaProgress != null and MetaProgress.has_method("clear_run_snapshot"):
 		MetaProgress.clear_run_snapshot()
 	_request_system_pause("stage_victory")
@@ -1411,6 +1485,22 @@ func is_camera_threat_zoom_requested() -> bool:
 	return camera_threat_zoom_timer > 0.0
 
 
+## 現在就要讓玩家看到的話：戰鬥中走戰鬥提示，其他畫面用蓋在最上面的提示。
+## queue_toast 只會寫進下一場的戰報，拿來講「為什麼按了沒反應」玩家根本看不到。
+var _announced: Dictionary = {}
+func announce(message: String) -> void:
+	if message == "" or not is_inside_tree():
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_announced.get(message, -20000)) < 4000:
+		return
+	_announced[message] = now
+	if game_running and not is_game_over and not stage_victory_pending:
+		show_toast(message, "general", true)
+	else:
+		preload("res://scripts/ui/screen_notice.gd").present.call_deferred(get_tree(), message)
+
+
 func queue_toast(message: String) -> void:
 	if message == "":
 		return
@@ -1444,15 +1534,6 @@ func seed_from_text(text: String) -> int:
 		return 0
 	var value := int(last_digits)
 	return value if value > 0 else 0
-
-
-func copy_current_run_seed_to_clipboard() -> bool:
-	if current_run_seed <= 0:
-		show_toast("本局種子尚未建立。")
-		return false
-	DisplayServer.clipboard_set(str(current_run_seed))
-	show_toast("已複製本局種子：%d" % current_run_seed)
-	return true
 
 
 func emit_stats() -> void:
@@ -1534,7 +1615,7 @@ func get_stats() -> Dictionary:
 		"is_game_over": is_game_over
 	}
 	stats["combo_count"] = combo_count
-	stats["combo_remaining"] = maxf(0.0, COMBO_WINDOW - (elapsed_time - combo_last_kill_time)) if combo_count > 0 else 0.0
+	stats["combo_remaining"] = maxf(0.0, COMBO_WINDOW + 0.2*gear_effects.v("u17") - (elapsed_time - combo_last_kill_time)) if combo_count > 0 else 0.0
 	if is_instance_valid(loot_director):
 		stats.merge(loot_director.get_stats(), true)
 	return stats
@@ -1560,18 +1641,19 @@ func _release_system_pause(owner: String) -> void:
 	_emit_pause_changed()
 
 
-func _clear_system_pauses() -> void:
-	system_pause_owners.clear()
-	_sync_pause_state()
-	_emit_pause_changed()
-
-
 func _has_system_pause_owner() -> bool:
 	return not system_pause_owners.is_empty()
 
 
 func _is_manual_pause_visible() -> bool:
-	return manual_paused and not _has_system_pause_owner()
+	if not manual_paused:
+		return false
+	# R110：新手提示卡也會讓戰鬥暫停，但它不是另一個視窗。以前這時按「選單」或「暫停」，
+	# 提示卡會收起來、暫停選單又不出現，畫面就停在那裡什麼都按不了。
+	for owner in system_pause_owners:
+		if owner != "first_coach":
+			return false
+	return true
 
 
 func _sync_pause_state() -> void:
@@ -1582,30 +1664,41 @@ func _emit_pause_changed() -> void:
 	pause_changed.emit(_is_manual_pause_visible())
 
 
-func add_kill(amount: int = 1, credit_owner: String = "") -> void:
+func first_moon_sortie() -> bool:
+	return run_mode=="campaign" and special_mode.is_empty() and selected_stage_id=="moon" and not campaign_clears.has("moon") and not MetaProgress.stage_first_clears_rewarded.has("moon")
+
+func add_kill(amount: int = 1, credit_owner: String = "", trigger_gear := true) -> void:
 	if not game_running:
 		return
 	kills += amount
 	var credit := contribution_row("unattributed" if credit_owner=="" else credit_owner)
 	credit.kills += amount
 	if credit_owner=="":credit["name"]="其他來源"
-	_record_combo_kill(amount)
+	_record_combo_kill(amount,trigger_gear)
+	# Fewer enemies mean fewer gems in the lesson. Only the first card
+	# gets a kill stipend; the normal XP multiplier and pickup rules stay.
+	if run_level_step()==1 and first_moon_sortie() and amount>0:
+		add_xp(5*amount)
 	if AchievementProgress != null and AchievementProgress.has_method("record_kills"):
 		AchievementProgress.record_kills(kills)
 	_tick_special_mode()
 	queue_stats_emit()
 
 
-func _record_combo_kill(amount: int) -> void:
+func _record_combo_kill(amount: int, trigger_gear := true) -> void:
 	if amount <= 0:
 		return
-	if elapsed_time - combo_last_kill_time <= COMBO_WINDOW:
+	var before := 0
+	if elapsed_time - combo_last_kill_time <= COMBO_WINDOW + 0.2*gear_effects.v("u17"):
+		before = combo_count
 		combo_count += amount
 	else:
 		combo_count = amount
 		last_combo_pulse_count = 0
 		last_combo_milestone_count = 0
 	combo_last_kill_time = elapsed_time
+	if trigger_gear and gear_effects.enabled:
+		gear_effects.on_combo(before,combo_count)
 	if combo_count >= 15 and MetaProgress != null and MetaProgress.has_method("record_combo_streak"):
 		MetaProgress.record_combo_streak(combo_count)
 	if combo_count < 3:
@@ -1649,7 +1742,7 @@ func _trigger_combo_milestone(milestone: int, world_position: Vector2) -> void:
 func _tick_combo_break() -> void:
 	if combo_count < 3:
 		return
-	if elapsed_time - combo_last_kill_time <= COMBO_WINDOW:
+	if elapsed_time - combo_last_kill_time <= COMBO_WINDOW + 0.2*gear_effects.v("u17"):
 		return
 	var broken_combo := combo_count
 	combo_count = 0
@@ -1715,6 +1808,7 @@ func purchase_summon(kind: String) -> void:
 	if kind == "pet":
 		complete_summon(str(result.get("draw_id", "")), 0)
 	else:
+		save_active_run_snapshot()
 		summon_screen.show_result(result)
 
 
@@ -1739,6 +1833,7 @@ func complete_summon(draw_id: String, index: int) -> void:
 		if not option.is_empty():
 			apply_summon_option(option)
 		show_toast(str(result.get("message", "召喚完成！")))
+	save_active_run_snapshot()
 	if is_instance_valid(summon_screen):
 		summon_screen.show_shop(summon_director)
 	emit_stats()
@@ -1808,6 +1903,13 @@ func _request_level_up() -> void:
 		apply_upgrade(chosen)
 		return
 	_spawn_level_up_ritual()
+	_show_upgrade_choices(choices)
+
+
+func _show_upgrade_choices(choices: Array) -> void:
+	_pending_upgrade_keys.clear()
+	for option in choices:
+		_pending_upgrade_keys.append(_upgrade_level_key(option))
 	_request_system_pause("upgrade")
 	emit_stats()
 	level_up_requested.emit(choices)
@@ -1817,20 +1919,6 @@ func _spawn_level_up_ritual() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	EntityFactory.spawn_death_burst(player.global_position, Color(0.68, 1.0, 0.88), 1.35, "level_column")
-
-
-func _finish_level_up_slowmo(local_token: int, choices: Array, time_scale_owner: String, time_scale_token: int) -> void:
-	await get_tree().create_timer(0.3, true, false, true).timeout
-	if local_token != upgrade_entry_token:
-		release_time_scale(time_scale_owner, time_scale_token)
-		return
-	if not waiting_for_upgrade or is_game_over or stage_victory_pending or not game_running:
-		release_time_scale(time_scale_owner, time_scale_token)
-		return
-	release_time_scale(time_scale_owner, time_scale_token)
-	_request_system_pause("upgrade")
-	emit_stats()
-	level_up_requested.emit(choices)
 
 
 func _build_upgrade_choices() -> Array:
@@ -2094,10 +2182,49 @@ func _request_shop(source: String = "timed") -> bool:
 		return false
 	waiting_for_shop = true
 	shop_refresh_count = 0
+	_open_stock=options.duplicate(true)
 	_request_system_pause("shop")
 	emit_stats()
 	shop_requested.emit(options)
 	return true
+
+
+func battle_gear_options() -> Array:
+	if not waiting_for_shop or not is_instance_valid(loot_director) or not loot_director.has_method("offered_gear"):
+		return []
+	var offered:=[]
+	for offer in MetaProgress.armory.shop("battle"):
+		var slot:String=offer.slot
+		var piece:Dictionary=loot_director.offered_gear(slot,offer.rarity)
+		if piece.is_empty():continue
+		var current:Dictionary=loot_director.slots.get(slot,{})
+		var better:=float(piece.power)>float(current.get("power",0.0))+0.001
+		offered.append({"id":"battle_gear","sku":offer.key,"slot":slot,"rarity":offer.rarity,
+			"mark":piece.mark,"level":piece.item_level,"cost":offer.gold,
+			"name":str(piece.rarity_name)+" "+str(piece.slot_name),"description":str(piece.name)+"\n本局立即換上",
+			"enabled":better,"disabled_reason":"已有同等或更強裝備" if not better else "",
+			"run":starting_run_id,"shelf":shop_schedule_index})
+	return offered
+
+
+func _buy_battle_gear(option:Dictionary) -> void:
+	if not game_running or option not in battle_gear_options() or not option.get("enabled",false):
+		return
+	var charge:=int(option.cost)
+	if charge>gold or charge>wallet_gold:return
+	# Move the payment and pending grant into the same verified transaction.
+	# A subsequent normal save replaces the pending grant with the actual item.
+	var snap:=_active_checkpoint()
+	snap.next_shop_time=maxf(next_shop_time,elapsed_time+SHOP_MIN_GAP)
+	snap["battle_purchase"]={"slot":option.slot,"rarity":option.rarity,"level":option.level,"mark":option.mark}
+	if not MetaProgress.armory.battle_purchase(snap,charge,option.sku):
+		announce("沒買成功，金幣沒有扣。請看看手機空間夠不夠。")
+		emit_stats()
+		return
+	if not loot_director.apply_paid_gear(snap.battle_purchase):
+		push_error("Validated purchase could not be equipped")
+		return
+	_close_shop()
 
 
 func _has_purchasable_shop_reward(options: Array) -> bool:
@@ -2186,7 +2313,7 @@ func _shop_option_disabled_reason(option_or_id: Variant) -> String:
 				return "沒有存活隊員"
 		"elite_xp_lure":
 			if next_elite_bonus_xp > 0:
-				return "下一隻精英已標記"
+				return "下一隻菁英已標記"
 		"premium_heal", "premium_damage":
 			if squad_manager == null or not is_instance_valid(squad_manager) or not squad_manager.has_method("get_member_count") or squad_manager.get_member_count() <= 0:
 				return "沒有存活隊員"
@@ -2207,13 +2334,21 @@ func apply_shop_purchase(option: Dictionary) -> void:
 	if option_id == "skip":
 		_close_shop()
 		return
+	if option_id=="battle_gear":
+		_buy_battle_gear(option)
+		return
+	if not _open_stock.is_empty() and option not in _open_stock:
+		return
 
 	if not _is_shop_option_meaningful(option):
 		emit_stats()
 		return
 
 	var cost := int(option.get("cost", 0))
-	if gold < cost:
+	if gold < cost or cost<=0:
+		emit_stats()
+		return
+	if not spend_gold(cost):
 		emit_stats()
 		return
 
@@ -2239,14 +2374,18 @@ func apply_shop_purchase(option: Dictionary) -> void:
 		"premium_heal", "premium_damage", "premium_upgrade":
 			success = _apply_premium_shop_item(option)
 
-	if success and spend_gold(cost):
+	if success:
 		if option_id == "refresh_shop":
 			shop_refresh_count += 1
-			shop_requested.emit(_build_shop_options())
+			_open_stock=_build_shop_options()
+			shop_requested.emit(_open_stock.duplicate(true))
 			emit_stats()
 		else:
 			_close_shop()
 	elif not success:
+		gold+=cost
+		wallet_gold=gold
+		_save_campaign()
 		emit_stats()
 
 
@@ -2405,8 +2544,10 @@ static func squad_catch_up(captain_total: float, member_total: float) -> float:
 	var ramp := clampf((total - SQUAD_CATCH_UP_START) / SQUAD_CATCH_UP_RAMP, 0.0, 1.0)
 	return 1.0 + (full - 1.0) * ramp
 
-func get_outgoing_damage_multiplier(source: Node = null) -> float:
+func get_outgoing_damage_multiplier(source: Node = null, include_armory := true) -> float:
 	var multiplier := float(contract_modifiers.get("damage_multiplier", 1.0))
+	if game_running:
+		multiplier *= EXPEDITION_GROWTH.starter_power(run_level_step(),first_moon_sortie())
 	if is_instance_valid(loot_director):
 		multiplier *= loot_director.get_outgoing_damage_multiplier()
 	if MetaProgress.has_method("get_damage_multiplier"):
@@ -2442,6 +2583,8 @@ func get_outgoing_damage_multiplier(source: Node = null) -> float:
 		if not cb.is_empty():
 			multiplier *= float(cb.get("dmg_mult", 1.0))
 	multiplier *= get_special_mode_damage_multiplier()
+	if include_armory and gear_effects.enabled:
+		multiplier *= 1.0+0.01*gear_effects.party_bonus(is_instance_valid(source) and source.get("is_leader")==false)
 	return multiplier
 
 func get_combo_fever_tier() -> int:
@@ -2464,8 +2607,8 @@ func get_combo_fever_damage_mult() -> float:
 		_:
 			return 1.0
 
-func get_melee_damage_multiplier(source: Node) -> float:
-	var multiplier := get_outgoing_damage_multiplier(source)
+func get_melee_damage_multiplier(source: Node, include_armory := true) -> float:
+	var multiplier := get_outgoing_damage_multiplier(source,include_armory)
 	if active_starting_node=="spec_collect" and is_instance_valid(source) and source.get("hero_id")=="rift_captain": multiplier*=0.8
 	return multiplier
 
@@ -2474,6 +2617,8 @@ func get_fire_rate_multiplier(_source: Node = null) -> float:
 	var multiplier := 1.1 if combo_fire_rate_timer > 0.0 else 1.0
 	if is_instance_valid(loot_director):
 		multiplier *= loot_director.get_fire_rate_multiplier()
+	if gear_effects.enabled:
+		multiplier *= gear_effects.attack_rate(is_instance_valid(_source) and _source.get("is_leader")==false)
 	return multiplier
 
 
@@ -2652,14 +2797,6 @@ func consume_next_elite_bonus_xp() -> int:
 	var amount := next_elite_bonus_xp
 	next_elite_bonus_xp = 0
 	return amount
-
-
-func get_contract_summary() -> Dictionary:
-	return {
-		"id": active_contract_id,
-		"name": active_contract_name,
-		"rule_change": bool(_contract_definition(active_contract_id).get("rule_change", false))
-	}
 
 
 func _request_contract() -> void:
@@ -2930,16 +3067,23 @@ func _apply_meta_progress_to_members(members: Array) -> void:
 		var hp_ratio: float = clamp(old_current_hp / old_max_hp, 0.0, 1.0)
 		var equipment_stats: Dictionary = member.get_meta("run_equipment_bonuses", {})
 		var equipment_hp: float = float(equipment_stats.get("max_hp", 0.0))
-		var base_max_hp: float = max(1.0, (old_max_hp - equipment_hp) / previous_hp_multiplier)
-		var new_max_hp: float = max(1.0, base_max_hp * hp_multiplier + equipment_hp)
+		var flat := gear_effects.flat_hp() if gear_effects.enabled and member==player else 0.0
+		if member==player and EXPEDITION_GROWTH.known("grip"):
+			flat += 4.0
+		var mult := hp_multiplier * (1.0-0.10*gear_effects.v("uniq_03") if member==player else 1.0)
+		var previous_flat := float(member.get_meta("armory_hp_flat",0.0))
+		var base_max_hp: float = max(1.0, (old_max_hp - equipment_hp - previous_flat) / previous_hp_multiplier)
+		var new_max_hp: float = max(1.0, base_max_hp * mult + flat + equipment_hp)
+		member.set_meta("armory_hp_flat",flat)
 		member.set("max_hp", new_max_hp)
 		member.set("current_hp", min(new_max_hp, new_max_hp * hp_ratio))
-		member.set_meta(META_HP_APPLIED_KEY, hp_multiplier)
+		member.set_meta(META_HP_APPLIED_KEY, mult)
 
 		var previous_pickup_bonus: float = _as_float(member.get_meta(META_PICKUP_APPLIED_KEY, 0.0), 0.0)
 		var base_pickup_radius: float = max(0.0, _as_float(member.get("pickup_radius"), 80.0) - previous_pickup_bonus)
-		member.set("pickup_radius", base_pickup_radius + pickup_bonus)
-		member.set_meta(META_PICKUP_APPLIED_KEY, pickup_bonus)
+		var total_pickup := pickup_bonus + (18.0 if member==player and EXPEDITION_GROWTH.known("magnet") else 0.0)
+		member.set("pickup_radius", base_pickup_radius + total_pickup)
+		member.set_meta(META_PICKUP_APPLIED_KEY, total_pickup)
 
 
 func _as_float(value: Variant, fallback: float = 0.0) -> float:
@@ -2950,14 +3094,83 @@ func _as_float(value: Variant, fallback: float = 0.0) -> float:
 			return fallback
 
 
+func _retry_gear_rewards() -> void:
+	for key in _gear_retry.keys():
+		var result:Dictionary=MetaProgress.armory.settle_event(_gear_retry[key])
+		if result.ok:_gear_retry.erase(key)
+
+
+func _gear_progress(finished:bool=false) -> Dictionary:
+	var kind:=special_mode if not special_mode.is_empty() else run_mode
+	var source:=selected_stage_id
+	var wave:=maxi(0,get_endless_wave()-1)
+	var grade:=""
+	if kind=="world_boss":
+		var raid:=WORLD_BOSS_CATALOG.evaluate_raid(world_boss_id,kills+world_boss_defeated_count*25,elites_killed+world_boss_defeated_count*2)
+		grade=raid.rank
+		source=str(WORLD_BOSS_CATALOG.boss_def(world_boss_id).stage_id)
+	elif kind=="boss_rush":
+		var maps:Array=preload("res://scripts/enemies/enemy_spawner.gd").BOSS_RUSH_HAZARD_STAGES
+		source=maps[clampi(boss_rush_defeated-1,0,maps.size()-1)]
+	return {"mode":kind,"run":starting_run_id,"stage":source,
+		"kills":maxi(0,kills-elites_killed-boss_kills_total),"elites":elites_killed,"seals":seals_completed(),
+		"bosses":maxi(0,boss_kills_total-int(final_boss_killed)),"final":final_boss_killed,
+		"win":finished,"floor":spire_floor if kind=="spire" else dungeon_floor,
+		"wave":wave,"grade":grade,"difficulty":boss_rush_id,"element":elemental_stage_id}
+
+
+func _post_gear_event(event:Dictionary) -> Dictionary:
+	var result:Dictionary=MetaProgress.armory.settle_event(event)
+	var key:=str(event.run)+"/"+str(event.mode)
+	if not result.ok:
+		_gear_retry[key]=event
+		return {"message":"裝備袋未能儲存，回到大廳後重試。","ok":false}
+	_gear_retry.erase(key)
+	return result
+
+
+func _check_gear_milestones() -> void:
+	if starting_run_id=="" or not special_mode.is_empty() or not game_running or is_game_over or stage_victory_pending:
+		return
+	var key:int
+	if run_mode=="endless":
+		key=100+clampi((get_endless_wave()-1)/5,0,2)
+	elif run_mode=="campaign":
+		key=clampi((kills-elites_killed-boss_kills_total)/300,0,2)+3*clampi(elites_killed/3,0,2)
+		if seals_completed()==3:key+=9
+		if boss_kills_total>int(final_boss_killed):key+=18
+	else:
+		return
+	if key==_gear_milestone:return
+	_gear_milestone=key
+	var result:=_post_gear_event(_gear_progress())
+	if result.get("added",0)>0:
+		queue_toast(result.message)
+
+
+func _gear_settlement(summary:Dictionary) -> String:
+	if starting_run_id=="":return ""
+	var won:=str(summary.get("settlement_reason",""))=="victory"
+	var event:=_gear_progress(won)
+	if event.mode not in ["campaign","endless","dungeon","spire","world_boss","boss_rush","daily_rift","special_trial","elemental"]:
+		return ""
+	var result:=_post_gear_event(event)
+	if not result.ok:return str(result.message)
+	if event.mode in ["campaign","endless"]:
+		var count:=MetaProgress.armory.earned_bags(starting_run_id,event.mode)
+		return "本局裝備袋 ×%d，回大廳開啟"%count if count>0 else ""
+	return result.message if result.changed else ""
+
+
 func _summary_with_echo(summary: Dictionary) -> Dictionary:
 	var enriched := summary.duplicate(true)
 	if active_starting_formal:
 		enriched["campaign_clear"] = stage_victory_pending and (final_boss_killed or (is_instance_valid(tactical_director) and tactical_director.relay.completed))
 		enriched["starting_progress_status"]=_record_starting_settlement(starting_run_id,enriched)
 	var run_total_dmg := int(round(captain_damage_total + member_damage_total))
-	if run_total_dmg > 0 and MetaProgress != null and MetaProgress.has_method("record_real_combat_raid_damage"):
-		MetaProgress.record_real_combat_raid_damage(run_total_dmg)
+	var new_damage := _uncredited_count("raid_damage", run_total_dmg)
+	if new_damage > 0 and MetaProgress != null and MetaProgress.has_method("record_real_combat_raid_damage"):
+		MetaProgress.record_real_combat_raid_damage(new_damage)
 	if is_instance_valid(loot_director):
 		enriched.merge(loot_director.get_stats(), true)
 	var total_eligible: int = 0
@@ -3016,7 +3229,7 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 	var director: Node = tactical_director if is_instance_valid(tactical_director) else null
 	var relay_node: Node = director.relay if director != null and is_instance_valid(director.relay) else null
 	if relay_node != null:
-		enriched["seal_state"] = {"step": int(relay_node.step), "completed": bool(relay_node.completed), "wrong": int(relay_node.wrong_penalties), "pressure_seconds": float(relay_node.pressure_seconds), "fast_seals": relay_node.history.filter(func(h): return not STARTING_BUILD.is_secondary(str(h.get("pressure","")), str(h.get("formation","")))).size(), "slow_seals": relay_node.history.filter(func(h): return STARTING_BUILD.is_secondary(str(h.get("pressure","")), str(h.get("formation","")))).size(), "matched_seconds": float(relay_node.matched_seconds), "synergy_damage": float(relay_node.synergy_damage), "catch_up_peak": catch_up_peak, "catch_up_damage": catch_up_damage, "vine_snares": vine_snares_cast, "vine_hits": vine_snare_hits, "ember_rings": ember_rings_cast, "ember_hits": ember_ring_hits, "ember_clean": ember_rings_clean, "storm_pylons": storm_pylons_cast, "storm_grounded": storm_pylons_grounded, "storm_hits": storm_pylon_hits, "frost_walls": frost_walls_cast, "frost_clean": frost_walls_clean, "frost_hits": frost_wall_hits, "veil_lances": veil_lances_cast, "veil_blocked": veil_lances_blocked, "veil_hits": veil_lance_hits, "sand_glyphs": sand_glyphs_cast, "sand_solved": sand_glyphs_solved, "sand_hits": sand_storm_hits, "tide_sigils": tide_sigils_cast, "tide_matched": tide_sigils_matched, "tide_hits": tide_wave_hits, "moon_blooms": moon_blooms_cast, "bloom_cut": moon_blooms_cut, "bloom_heals": moon_bloom_heals, "bloom_sprouts": moon_bloom_sprouts, "required": str(relay_node.required_formation()), "accepted": Array(relay_node.accepted_formations()), "formation": squad_manager.get_formation_id() if is_instance_valid(squad_manager) else ""}
+		enriched["seal_state"] = {"step": int(relay_node.step), "completed": bool(relay_node.completed), "wrong": int(relay_node.pressure.waves_resolved - relay_node.pressure.waves_answered), "pressure_seconds": float(relay_node.pressure_seconds), "matched_seconds": float(relay_node.matched_seconds), "synergy_damage": float(relay_node.synergy_damage), "catch_up_peak": catch_up_peak, "catch_up_damage": catch_up_damage, "vine_snares": vine_snares_cast, "vine_hits": vine_snare_hits, "ember_rings": ember_rings_cast, "ember_hits": ember_ring_hits, "ember_clean": ember_rings_clean, "storm_pylons": storm_pylons_cast, "storm_grounded": storm_pylons_grounded, "storm_hits": storm_pylon_hits, "frost_walls": frost_walls_cast, "frost_clean": frost_walls_clean, "frost_hits": frost_wall_hits, "veil_lances": veil_lances_cast, "veil_blocked": veil_lances_blocked, "veil_hits": veil_lance_hits, "sand_glyphs": sand_glyphs_cast, "sand_solved": sand_glyphs_solved, "sand_hits": sand_storm_hits, "tide_sigils": tide_sigils_cast, "tide_matched": tide_sigils_matched, "tide_hits": tide_wave_hits, "moon_blooms": moon_blooms_cast, "bloom_cut": moon_blooms_cut, "bloom_heals": moon_bloom_heals, "bloom_sprouts": moon_bloom_sprouts, "formation": squad_manager.get_formation_id() if is_instance_valid(squad_manager) else ""}
 	if relay_node != null: enriched["seal_state"]["vine_clean"] = vine_snares_clean
 	# R47: the forge's gear cores, carried to the result like the other stage rules.
 	if relay_node != null: enriched["seal_state"].merge({"forge_cores": forge_cores_cast, "forge_set": forge_cores_set, "forge_far": forge_cores_far, "forge_hits": forge_core_hits, "forge_lagged": forge_core_lagged, "forge_near": forge_cores_set - forge_cores_far, "forge_drops": forge_core_drops, "forge_overloads": forge_core_overloads, "forge_boss_delays": forge_boss_delays}, true)
@@ -3029,17 +3242,17 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 	enriched["stage_id"] = selected_stage_id
 	var expedition_eligible := active_starting_formal and run_mode == "campaign" and not expedition_seeded and not tactical_launch
 	enriched["expedition_result"] = _record_expedition_settlement(starting_run_id, enriched, expedition_eligible)
+	var new_kills := _uncredited_count("kills", kills)
 	if MetaProgress.has_method("record_bounty_event"):
-		MetaProgress.record_bounty_event("kills", kills)
-		MetaProgress.record_bounty_event("elites", elites_killed + boss_kills_total)
+		MetaProgress.record_bounty_event("kills", new_kills)
+		MetaProgress.record_bounty_event("elites", _uncredited_count("elites", elites_killed + boss_kills_total))
 		var seal_st: Dictionary = enriched.get("seal_state", {})
-		var seals_done := int(seal_st.get("fast_seals", 0)) + int(seal_st.get("slow_seals", 0))
+		var seals_done := int(seal_st.get("step", 0))
 		if seals_done > 0:
-			MetaProgress.record_bounty_event("seals", seals_done)
-	if MetaProgress != null and MetaProgress.has_method("record_leaderboard_run") and kills > 0:
-		MetaProgress.record_leaderboard_run(kills)
+			MetaProgress.record_bounty_event("seals", _uncredited_count("seals", seals_done))
+	if MetaProgress != null and MetaProgress.has_method("record_leaderboard_run") and new_kills > 0:
+		MetaProgress.record_leaderboard_run(kills, kills - new_kills)
 	if special_mode != "" and not special_stage_settled:
-		special_stage_settled = true
 		enriched["special_mode"] = special_mode
 		if special_mode == "dungeon":
 			var fdef := DUNGEON_CATALOG.floor_def(dungeon_floor)
@@ -3089,9 +3302,17 @@ func _summary_with_echo(summary: Dictionary) -> Dictionary:
 			var sch := STORY_CAMPAIGN_CATALOG.chapter_by_id(story_chapter_id)
 			if kills >= int(sch.target_kills) or stage_victory_pending:
 				enriched["special_reward"] = MetaProgress.record_story_chapter_clear(story_chapter_id, kills)
+		special_stage_settled = enriched.has("special_reward")
+	enriched["armory_reward"]=_gear_settlement(summary)
 	# Mission rewards use the same saved echo wallet; report the balance after both awards.
 	enriched["echo_progress"] = MetaProgress.get_progress_summary()
 	return enriched
+
+
+func _uncredited_count(key: String, total: int) -> int:
+	var previous := int(_settled_counts.get(key, 0))
+	_settled_counts[key] = maxi(total, previous)
+	return maxi(total - previous, 0)
 
 
 func _record_expedition_settlement(id: String, summary: Dictionary, eligible: bool) -> Dictionary:
@@ -3115,7 +3336,7 @@ func retry_expedition_settlements() -> bool:
 func _new_echo_source_awards(current: Dictionary, awarded: int) -> Dictionary:
 	var remaining:=maxi(0,awarded)
 	var result: Dictionary={}
-	var order: Array[String]=["金幣","擊殺","等級","菁英","Boss","出擊保底","驗證固定增量"]
+	var order: Array[String]=["金幣","擊殺","等級","菁英","Boss","出擊保底","先前收益"]
 	for key in order:
 		var eligible:=int(current.get(key,0))
 		var previous:=int(echo_shard_eligible_totals.get(key,0))
@@ -3158,16 +3379,15 @@ func record_support(id: String, healing: float, prevented: float) -> void:
 func starting_build_text() -> String:
 	if not active_starting_formal: return ""
 	var row := STARTING_BUILD.node(active_starting_node)
-	var text := "%s｜%s" % [STARTING_BUILD.TEAMS.get(active_starting_team,STARTING_BUILD.TEAMS.legacy).name,row.get("name","未裝備節點")]
+	var text := "%s｜%s" % [STARTING_BUILD.TEAMS.get(active_starting_team,STARTING_BUILD.TEAMS.legacy).name,row.get("name","沒帶開局加成")]
 	if MetaProgress.starting_vouchers>0: text+="\n免費選擇 %d 次，下局整備可換新打法" % MetaProgress.starting_vouchers
 	if not pending_starting_settlements.is_empty(): text+="\n選擇進度尚未保存，回出擊整備可重試"
-	if bool(row.get("campaign_only",false)) and run_mode=="endless": text+="\n無盡：封隙出擊專用，本模式不再觸發"
+	if bool(row.get("campaign_only",false)) and run_mode=="endless": text+="\n無盡模式沒有封印石，這項加成不會生效"
 	if not starting_benefits.is_empty():
 		match active_starting_node:
 			"crew_singer": text+="\n療唱施放 %d 次；歌者實際回復 %d" % [starting_benefits.hymn_casts,int(contribution_row("echo_singer").healing)]
-			"bond_harmony": text+="\n護圈額外回復 %d" % int(starting_benefits.healing)
+			"bond_harmony": text+="\n隊長身邊額外回復 %d" % int(starting_benefits.healing)
 			"spec_shield": text+="\n實際破盾增傷 %d" % int(starting_benefits.shield_damage)
-			"spec_escort","spec_collect": text+="\n替代陣形實際封隙 %.1f 秒" % float(starting_benefits.alternative_hold)
 			"spec_step": text+="\n借步實際移動 %.1f 秒" % float(starting_benefits.step_seconds)
 			"spec_prepare": text+="\n延長反擊命中 %d；放棄治療 %d" % [int(starting_benefits.counter_hits),int(starting_benefits.healing_forgone)]
 			"bond_rail": text+="\n機動命中 %d 次" % int(starting_benefits.moving_hits)
@@ -3196,6 +3416,7 @@ func _summary_for_echo_delta(summary: Dictionary, desired_delta: int) -> Diction
 
 
 func _close_shop() -> void:
+	_open_stock.clear()
 	waiting_for_shop = false
 	_release_system_pause("shop")
 	if _try_request_pending_level_up():
@@ -3220,7 +3441,10 @@ func set_manual_pause(value: bool) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		preload("res://scripts/services/back_key.gd").press.call_deferred(get_tree())
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_retry_gear_rewards()
 		if game_running and not is_game_over and not stage_victory_pending:
 			save_active_run_snapshot()
 
@@ -3228,29 +3452,86 @@ func _notification(what: int) -> void:
 func save_active_run_snapshot() -> void:
 	if not game_running or is_game_over or stage_victory_pending or MetaProgress == null or not MetaProgress.has_method("save_run_snapshot"):
 		return
+	_check_gear_milestones()
+	MetaProgress.save_run_snapshot(_active_checkpoint())
+	if wallet_dirty:
+		_save_campaign()
+
+
+func _active_checkpoint() -> Dictionary:
 	var snap := {
 		"stage_id": selected_stage_id,
 		"run_mode": run_mode,
 		"special_mode": special_mode,
+		"run_seed": current_run_seed,
+		"gear_levels": run_gear_levels.duplicate(),
+		"armory_effects": gear_effects.snapshot(),
+		"expedition_seeded": expedition_seeded,
+		"starting_run_id": starting_run_id,
+		"special_stage_settled": special_stage_settled,
+		"settled_counts": _settled_counts,
+		"captain_damage_total": captain_damage_total,
+		"member_damage_total": member_damage_total,
+		"echo_shards_awarded_this_run": echo_shards_awarded_this_run,
+		"echo_shard_eligible_totals": echo_shard_eligible_totals,
+		"shop_schedule_index": shop_schedule_index,
+		"next_shop_time": elapsed_time if waiting_for_shop else next_shop_time,
+		"boss_killed": boss_killed,
+		"tactical_launch": tactical_launch,
+		"active_contract_id": active_contract_id,
 		"story_chapter_id": story_chapter_id,
 		"story_choice_buff": story_choice_buff,
 		"level": level,
 		"xp": xp,
+		"xp_fraction": xp_fraction,
+		"run_revive_used": run_revive_used,
+		"upgrade_counts": upgrade_counts.duplicate(),
 		"xp_required": xp_required,
 		"run_start_level": run_start_level,
 		"kills": kills,
+		"elites_killed": elites_killed,
+		"boss_kills_total": boss_kills_total,
 		"gold": gold,
 		"gold_earned": gold_earned,
 		"elapsed_time": elapsed_time,
 		"hp": float(player.current_hp) if player != null and is_instance_valid(player) else 0.0,
 		"max_hp": float(player.max_hp) if player != null and is_instance_valid(player) else 0.0,
 	}
+	if run_mode == "endless":
+		snap["endless_start_time"] = endless_start_time
+		snap["endless_start_kills"] = endless_start_kills
+		var spawner := arena.get_node_or_null("EnemySpawner") if is_instance_valid(arena) else null
+		if is_instance_valid(spawner):
+			snap["endless_next_boss"] = elapsed_time if boss_active else spawner.next_endless_boss_time
+	match special_mode:
+		"bonus":
+			snap["bonus_magnet_until_elapsed"] = bonus_magnet_until_elapsed
+		"dungeon":
+			snap["dungeon_floor"] = dungeon_floor
+			snap["abyss_tier"] = abyss_tier
+			snap["dungeon_blessings"] = dungeon_blessings
+			if dungeon_floor_blessing_pending:
+				snap["dungeon_floor_reward"] = _dungeon_floor_reward
+		"spire": snap["spire_floor"] = spire_floor
+		"world_boss": snap["target_id"] = world_boss_id
+		"pvp": snap["target_id"] = pvp_opponent_id
+		"daily_rift": snap["target_id"] = daily_rift_id
+		"special_trial": snap["target_id"] = special_trial_id
+		"elemental": snap["target_id"] = elemental_stage_id
+		"boss_rush": snap["target_id"] = boss_rush_id
+	if waiting_for_upgrade:
+		snap["pending_upgrade"] = _pending_upgrade_keys
+	if is_instance_valid(squad_manager) and squad_manager.has_method("squad_snapshot"):
+		snap["squad"] = squad_manager.squad_snapshot(snap.upgrade_counts)
+	if is_instance_valid(summon_director) and summon_director.has_method("snapshot"):
+		snap["coin_summon"] = summon_director.snapshot()
 	if is_instance_valid(loot_director) and loot_director.has_method("snapshot"):
 		snap["run_loot"] = loot_director.snapshot()
-	MetaProgress.save_run_snapshot(snap)
-	# R94：錢包和戰鬥存檔一起存，繼續戰鬥時錢包就是最新的金幣。
-	if wallet_dirty:
-		_save_campaign()
+	if is_instance_valid(tactical_director):
+		var relay: Node = tactical_director.get("relay")
+		if is_instance_valid(relay) and relay.has_method("seal_snapshot"):
+			snap["seals"] = relay.seal_snapshot()
+	return snap
 
 
 func resume_saved_run() -> bool:
@@ -3258,15 +3539,133 @@ func resume_saved_run() -> bool:
 		return false
 	var snap: Dictionary = MetaProgress.saved_run_snapshot.duplicate(true)
 	_pending_resume_snapshot = snap
-	var ok := false
-	if str(snap.get("special_mode", "")) == "story" and str(snap.get("story_chapter_id", "")) != "":
-		ok = start_story_chapter_run(str(snap.get("story_chapter_id", "ch1_moon_alert")), str(snap.get("story_choice_buff", "dmg")))
-	else:
-		ok = _start_stage(str(snap.get("stage_id", "moon")), str(snap.get("run_mode", "campaign")))
-	if not ok:
+	if not _start_saved_stage(snap):
 		_pending_resume_snapshot.clear()
 		return false
+	forced_run_seed = int(snap.get("run_seed", 0))
+	tactical_launch = snap.get("tactical_launch", false) == true
+	story_choice_buff = str(snap.get("story_choice_buff", ""))
 	return true
+
+
+func _start_saved_stage(snap: Dictionary) -> bool:
+	# Use each mode's own entry point. Special maps can be locked in campaign.
+	var stage := str(snap.stage_id)
+	match str(snap.get("special_mode", "")):
+		"dungeon":
+			var floor_num := int(snap.get("dungeon_floor", 0))
+			if floor_num == 0:
+				for floor_def in DUNGEON_CATALOG.FLOORS:
+					if floor_def.stage_id == stage:
+						floor_num = int(floor_def.floor)
+			if not start_dungeon_run(floor_num, false, int(snap.get("abyss_tier", 1))):
+				return false
+			if snap.get("dungeon_blessings") is Array:
+				for id in snap.dungeon_blessings:
+					if not dungeon_blessings.has(id) and not DUNGEON_CATALOG.blessing_def(str(id)).is_empty():
+						dungeon_blessings.append(str(id))
+			return true
+		"spire":
+			var floor_num := int(snap.get("spire_floor", 0))
+			if floor_num == 0:
+				# Pre-R104 snapshots name the map but not the floor.
+				floor_num = mini(MetaProgress.spire_best_floor + 1, SPIRE_TOWER_CATALOG.MAX_FLOOR)
+				while floor_num > 1 and SPIRE_TOWER_CATALOG.floor_def(floor_num).stage_id != stage:
+					floor_num -= 1
+			return start_spire_run(floor_num)
+		"bonus":
+			return start_bonus_stage_run()
+		"world_boss":
+			return start_world_boss_run(_saved_target(snap, WORLD_BOSS_CATALOG.BOSSES))
+		"pvp":
+			return start_pvp_duel_run(_saved_target(snap, PVP_ARENA_CATALOG.match_opponents(1000, 1000)))
+		"daily_rift":
+			return start_daily_rift_run(_saved_target(snap, DAILY_RIFT_CATALOG.RIFTS))
+		"special_trial":
+			return start_special_trial_run(_saved_target(snap, SPECIAL_TRIAL_CATALOG.TRIALS))
+		"elemental":
+			return start_elemental_stage_run(_saved_target(snap, ELEMENTAL_STAGE_CATALOG.STAGES))
+		"boss_rush":
+			return start_boss_rush_run(_saved_target(snap, BOSS_RUSH_CATALOG.TIERS))
+		"story":
+			return start_story_chapter_run(str(snap.get("story_chapter_id", "ch1_moon_alert")), str(snap.get("story_choice_buff", "dmg")))
+		_:
+			return _start_stage(stage, str(snap.get("run_mode", "campaign")))
+
+
+func _saved_target(snap: Dictionary, catalog: Array) -> String:
+	# Before R104 some modes only saved their map. Prefer an exact target.
+	var fallback := ""
+	for entry in catalog:
+		if entry.stage_id != snap.stage_id:
+			continue
+		if entry.id == snap.get("target_id"):
+			return str(entry.id)
+		if fallback.is_empty():
+			fallback = str(entry.id)
+	return fallback
+
+
+func _restore_run_settlement(snap: Dictionary) -> void:
+	if not str(snap.get("starting_run_id", "")).is_empty():
+		starting_run_id = str(snap.starting_run_id)
+	special_stage_settled = snap.get("special_stage_settled", false) == true
+	echo_shards_awarded_this_run = maxi(0, int(snap.get("echo_shards_awarded_this_run", 0)))
+	if snap.get("echo_shard_eligible_totals") is Dictionary:
+		echo_shard_eligible_totals = snap.echo_shard_eligible_totals.duplicate()
+	if snap.get("settled_counts") is Dictionary:
+		_settled_counts = snap.settled_counts.duplicate()
+	captain_damage_total = maxf(float(snap.get("captain_damage_total", 0)), 0.0)
+	member_damage_total = maxf(float(snap.get("member_damage_total", 0)), 0.0)
+	boss_killed = snap.get("boss_killed", false) == true
+	if special_mode == "bonus":
+		bonus_magnet_until_elapsed = float(snap.get("bonus_magnet_until_elapsed", -1.0))
+	if run_mode == "endless":
+		endless_start_time = clampf(float(snap.get("endless_start_time", 0)), 0.0, elapsed_time)
+		endless_start_kills = clampi(int(snap.get("endless_start_kills", 0)), 0, kills)
+		var spawner := arena.get_node_or_null("EnemySpawner") if is_instance_valid(arena) else null
+		if is_instance_valid(spawner) and snap.has("endless_next_boss"):
+			spawner.boss_time = float(snap.endless_next_boss)
+			spawner.next_endless_boss_time = spawner.boss_time
+
+
+func _restore_run_upgrades(snap: Dictionary) -> Array:
+	# Only apply known upgrades, capped by the live catalog. Evolution becomes
+	# available after restoring the weapon's numeric and qualitative modifiers.
+	if snap.get("upgrade_counts") is Dictionary and not snap.upgrade_counts.is_empty():
+		for evolution in [false, true]:
+			for option in get_summon_skill_pool():
+				if (option.get("upgrade_category", "") == "evolution") != evolution:
+					continue
+				var key := _upgrade_level_key(option)
+				var count := clampi(str(snap.upgrade_counts.get(key, 0)).to_int(), 0, int(option.get("max_level", 0)))
+				if count <= 0:
+					continue
+				# Skip one-shot rewards and achievement callbacks. HP is restored separately.
+				upgrade_counts[key] = count
+				if option.id == "upgrade_hero_weapon":
+					var hero: Node = squad_manager.get_member_by_id(option.hero_id)
+					for i in count:
+						if hero.upgrade_weapon(option.weapon_id, option.upgrade_kind) and option.upgrade_kind == "magnetic_reclaim":
+							enable_magnetic_reclaim()
+				elif option.id in ["move_speed", "pickup_radius"] and is_instance_valid(player):
+					for i in count:
+						player.apply_personal_upgrade(option)
+	if not snap.get("pending_upgrade") is Array or snap.pending_upgrade.is_empty():
+		return []
+	# XP was already charged when these cards first appeared.
+	var available := {}
+	for option in get_summon_skill_pool():
+		available[_upgrade_level_key(option)] = option
+	if available.is_empty():
+		return _build_fallback_upgrade_choices()
+	var choices := []
+	for key in snap.pending_upgrade:
+		if not available.has(key):
+			return _build_upgrade_choices()
+		choices.append(available[key])
+		available.erase(key)
+	return choices
 
 
 func set_touch_move_vector(direction: Vector2) -> void:
@@ -3279,17 +3678,10 @@ func get_touch_move_vector() -> Vector2:
 	return auto_move_vector()
 
 
-# R94：自動戰鬥時，封隙開著就讓隊長自己走過去（玩家一動搖桿或鍵盤就交還）。
-# R94.1（體驗試玩手 064、066、088～096：自動戰鬥把隊長帶進陣形不對的封隙，一直被扣血到倒下）：
-# 封隙要的陣形和目前不同時，先自動換成可用的陣形（快封那個優先，見 _tick_auto_seal_formation），
-# 換好才走進去；換不了（陣形鈕冷卻中）就停在圈外 AUTO_SEAL_WAIT 的地方等，不走進去被反噬。
+# 自動戰鬥時，封印石出現了就讓隊長自己走過去（玩家一動搖桿或鍵盤就交還）。
 const AUTO_SEAL_STOP := 18.0
-const AUTO_SEAL_WAIT := 100.0
-const AUTO_SEAL_WAIT_BAND := 14.0
-const AUTO_SEAL_SPOT_STOP := 4.0
-var auto_seal_switches := 0
 
-# 自動戰鬥現在要帶隊長去的封隙；玩家在操作、沒開自動戰鬥、封隙沒開時是 null。
+# 自動戰鬥現在要帶隊長去的封印石；玩家在操作、沒開自動戰鬥、石頭還沒出現時是 null。
 func _auto_seal_relay() -> Node:
 	if not auto_battle_enabled or not game_running or run_mode != "campaign" or not is_instance_valid(player) or not is_instance_valid(tactical_director):
 		return null
@@ -3300,76 +3692,31 @@ func _auto_seal_relay() -> Node:
 		return null
 	return relay
 
-# 目前的陣形能不能站進這道封隙（第一道的帶領步驟不看陣形）。
-func auto_seal_formation_ok(relay: Node) -> bool:
-	if relay.has_method("guide_active") and bool(relay.guide_active()):
-		return true
-	if not relay.has_method("accepted_formations") or not is_instance_valid(squad_manager):
-		return true
-	var accepted: Array = relay.accepted_formations()
-	return accepted.is_empty() or accepted.has(str(squad_manager.get_formation_id()))
+# 自動戰鬥時，隊長腳下的地要爆了就自己走出去（玩家一動搖桿或鍵盤就交還）。
+func auto_dodge_vector() -> Vector2:
+	if not auto_battle_enabled or not game_running or not is_instance_valid(player):
+		return Vector2.ZERO
+	if InputMap.has_action("move_left") and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.1:
+		return Vector2.ZERO
+	for hazard in get_tree().get_nodes_in_group("auto_dodge"):
+		var way: Vector2 = hazard.escape((player as Node2D).global_position)
+		if way != Vector2.ZERO:
+			return way
+	return Vector2.ZERO
 
 func auto_move_vector() -> Vector2:
+	var dodge := auto_dodge_vector()
+	if dodge != Vector2.ZERO:
+		return dodge
 	var relay := _auto_seal_relay()
 	if relay == null:
 		return Vector2.ZERO
 	var anchor: Vector2 = relay.get("anchor")
 	var at: Vector2 = (player as Node2D).global_position
 	var offset: Vector2 = anchor - at
-	if not auto_seal_formation_ok(relay):
-		# 先退到圈外，再到圈外離自己最近、又不在這一波攻擊範圍裡的位置等。
-		if offset.length() < AUTO_SEAL_WAIT - AUTO_SEAL_WAIT_BAND:
-			return -offset.normalized() if offset.length() > 0.5 else Vector2.RIGHT
-		var spot := auto_seal_wait_spot(relay, at)
-		var to_spot := spot - at
-		if to_spot.length() <= AUTO_SEAL_SPOT_STOP:
-			return Vector2.ZERO
-		# 已經在圈邊：沿著圈外繞過去（直線會切進圈裡）。
-		if offset.length() <= AUTO_SEAL_WAIT + AUTO_SEAL_WAIT_BAND * 2.0:
-			var angle := (-offset).angle()
-			var step := clampf(angle_difference(angle, (spot - anchor).angle()), -0.4, 0.4)
-			var waypoint := anchor + Vector2.RIGHT.rotated(angle + step) * AUTO_SEAL_WAIT
-			return (waypoint - at).normalized() * 0.8
-		return to_spot.normalized() * clampf(to_spot.length() / 90.0, 0.35, 1.0)
 	if offset.length() <= AUTO_SEAL_STOP:
 		return Vector2.ZERO
 	return offset.normalized() * clampf(offset.length() / 90.0, 0.35, 1.0)
-
-# 圈外等待的位置：離封隙中心 AUTO_SEAL_WAIT，取離隊長最近、又不在這一波攻擊範圍（contains_danger）裡的一點。
-func auto_seal_wait_spot(relay: Node, from: Vector2) -> Vector2:
-	var anchor: Vector2 = relay.get("anchor")
-	var away := from - anchor
-	var best := anchor + (away.normalized() if away.length() > 0.5 else Vector2.RIGHT) * AUTO_SEAL_WAIT
-	var pressure: Node = relay.get("pressure")
-	var best_distance := INF
-	for i in range(24):
-		var spot := anchor + Vector2.RIGHT.rotated(TAU * float(i) / 24.0) * AUTO_SEAL_WAIT
-		if is_instance_valid(pressure) and pressure.has_method("contains_danger"):
-			var unsafe := false
-			for nudge in [Vector2.ZERO, Vector2(10, 0), Vector2(-10, 0), Vector2(0, 10), Vector2(0, -10)]:
-				if bool(pressure.contains_danger(spot + nudge)):
-					unsafe = true
-					break
-			if unsafe:
-				continue
-		var distance := spot.distance_squared_to(from)
-		if distance < best_distance:
-			best_distance = distance
-			best = spot
-	return best
-
-# 每格：自動戰鬥帶隊長去封隙、陣形又不對時，照可用陣形的順序（快封在前）換一次；冷卻中換不了就等。
-func _tick_auto_seal_formation() -> void:
-	if touch_move_vector.length() > 0.05:
-		return
-	var relay := _auto_seal_relay()
-	if relay == null or auto_seal_formation_ok(relay):
-		return
-	for id in relay.accepted_formations():
-		if squad_manager.set_formation(str(id)):
-			auto_seal_switches += 1
-			return
-
 
 # R94.1：最終頭目的血量照隊伍實際強度。每 SQUAD_DPS_SAMPLE 秒記一次隊伍（隊長＋隊員）累計傷害，
 # 留最近 SQUAD_DPS_WINDOW 秒；暫停中時間不走，也不會打出傷害。
@@ -3465,8 +3812,10 @@ func record_elite_spawn() -> void:
 	elite_spawn_times.append(elapsed_time)
 
 
-func record_elite_kill() -> void:
+func record_elite_kill(trigger_gear := true) -> void:
 	elites_killed += 1
+	if trigger_gear and gear_effects.enabled:
+		gear_effects.on_elite()
 	if is_instance_valid(tactical_director):
 		tactical_director.check_objectives()
 	elite_kill_times.append(elapsed_time)
@@ -3513,7 +3862,7 @@ func trigger_boss_phase_two_hazard(boss_name: String, stage_id: String, boss_pos
 	last_boss_phase_two_hazard_stage = stage_id
 	boss_phase_two_hazard_requested.emit(boss_name, stage_id, boss_pos)
 	var label := boss_name if boss_name != "" else "頭目"
-	show_toast("%s 狂暴！啟動地形衝擊！" % label, "battle", true)
+	show_toast("%s 發狂了！小心地上的機關！" % label, "battle", true)
 	return {
 		"boss_name": boss_name,
 		"stage_id": stage_id,
@@ -3597,7 +3946,7 @@ func record_boss_kill() -> void:
 		world_boss_defeated_count += 1
 		if MetaProgress != null and MetaProgress.has_method("grant_boss_wheel_key"):
 			MetaProgress.grant_boss_wheel_key(1)
-		show_toast("世界王討伐擊破！鑰匙 +1（狂暴再臨）", "verdict", true)
+		show_toast("世界王倒了！鑰匙 +1（牠還會站起來，而且更硬）", "verdict", true)
 		emit_stats()
 		return
 	if special_mode == "dungeon" and dungeon_floor >= DUNGEON_CATALOG.MAX_FLOOR:
@@ -3607,7 +3956,7 @@ func record_boss_kill() -> void:
 		_complete_special_mode_victory()
 		return
 	if run_mode == "endless":
-		show_toast("無盡守關者擊破！傳說裝備已回收，繼續迎戰下一波。")
+		show_toast("守關者倒了！傳說裝備收好了，下一波馬上到。")
 		emit_stats()
 		return
 	try_complete_campaign_victory()
@@ -3641,6 +3990,7 @@ func try_complete_campaign_victory() -> void:
 		MetaProgress.clear_run_snapshot()
 	var is_first_clear := not campaign_clears.has(selected_stage_id)
 	if is_first_clear:
+		_newly_cleared = selected_stage_id
 		campaign_clears.append(selected_stage_id)
 		_save_campaign()
 	var first_clear_reward: Dictionary = {}
@@ -3700,7 +4050,7 @@ func continue_after_stage_victory() -> void:
 	stage_victory_pending = false
 	run_mode = "endless"
 	if bool(STARTING_BUILD.node(active_starting_node).get("campaign_only",false)):
-		show_toast("封隙戰術：無盡不再觸發；護送移速代價解除，既有反擊照常到期")
+		show_toast("進入無盡：不再出現封印石，護送的減速也解除了")
 	endless_start_time = elapsed_time
 	endless_start_kills = kills
 	_start_endless_rotation()
@@ -3765,9 +4115,9 @@ func record_final_boss_spawn(boss: Node = null) -> void:
 	var weak := roundi(STAGE_FINALE.weaken_ratio(final_boss_seals) * 100.0)
 	if final_boss_early:
 		# 兩行各自不長，不會斷出行首的標點。
-		show_toast("三道封隙完成，最終頭目提早出現\n打倒它就過關（已削弱 %d%%）" % weak, "battle", true)
+		show_toast("最終頭目提早出現！打倒牠就過關\n封印石讓牠變弱 %d%%" % weak, "battle", true)
 		return
-	show_toast("最終頭目出現！打倒它就過關" + ("（封隙削弱 %d%%）" % weak if weak > 0 else ""), "battle", true)
+	show_toast("最終頭目出現！打倒牠就過關" + ("（已變弱 %d%%）" % weak if weak > 0 else ""), "battle", true)
 
 
 # R94.1：最終頭目開打後在 STAGE_FINALE.FINAL_RECAL_POINTS 各校正一次血量（見 stage_finale.gd）。
@@ -3817,8 +4167,10 @@ func objective_line(compact: bool = false) -> String:
 
 
 # R94：每道封隙的額外獎勵（回血沿用封隙原本的回血）：金幣 +SEAL_GOLD，最終頭目出現時再變弱。
-func award_seal_bonus(_seal_number: int) -> int:
-	if run_mode != "campaign" or not game_running:
+func award_seal_bonus(seal_number: int) -> int:
+	if run_mode != "campaign" or not game_running or seal_number < 1 or seal_number > 3:
+		return 0
+	if seal_bonus_gold >= seal_number * STAGE_FINALE.SEAL_GOLD:
 		return 0
 	add_gold(STAGE_FINALE.SEAL_GOLD)
 	seal_bonus_gold += STAGE_FINALE.SEAL_GOLD

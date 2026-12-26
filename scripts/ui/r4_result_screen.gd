@@ -12,6 +12,7 @@ const SUPPORT_MODEL:=preload("res://scripts/services/support_report_model.gd")
 const ANIMATION:=preload("res://scripts/animation/true_animation_library.gd")
 const TAB_STYLE:=preload("res://scripts/ui/tab_style.gd")
 const AD_REWARDS:=preload("res://scripts/services/ad_reward_catalog.gd")
+const RUN_LOOT:=preload("res://scripts/services/equipment_catalog.gd")
 # R51: the gold detail lines never go below 11 px and the summary below 12 px;
 # what still does not fit on the first page moves whole to a 紀錄 card.
 const GOLD_MIN_FONT:=11
@@ -52,6 +53,7 @@ var continue_button: Button
 var main_menu_button: Button
 var copy_seed_button: Button
 var ad_promo_button: Button
+var ad_words: Array = ["", ""]
 var _doubled_loot_claimed: bool = false
 var summary_tween: Tween
 var displayed_summary: Dictionary={}
@@ -104,9 +106,11 @@ const AD_ROW_H:=50.0
 
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and root != null and root.visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		if is_tap_guard_active():
+			return
 		# Result popup: Esc returns to the main menu (same as the on-screen button).
 		main_menu_requested.emit()
-		get_viewport().set_input_as_handled()
 
 
 func _ready() -> void:
@@ -263,10 +267,12 @@ func show_summary(summary: Dictionary) -> void:
 	# R27: the output tab reads top to bottom by damage dealt.
 	rows.sort_custom(func(a, b): return float(a.get("damage", 0.0)) > float(b.get("damage", 0.0)))
 	support_rows=SUPPORT_MODEL.build(rows)
-	tab=0
+	# Boss victory can pause the world in the very frame that the item
+	# drops. Open on its retained record, without inserting another modal.
+	tab=2 if not _trophies().is_empty() else 0
 	page=0
 	portrait_single_card=false
-	title_label.text=(str(summary.get("stage_name","封隙出擊"))+"・通關") if victory else "任務失敗"
+	title_label.text=(str(summary.get("stage_name","出擊"))+"・通關") if victory else "任務失敗"
 	# R52: endless opens only after the stage is cleared, so its end is not a
 	# failed mission: the title says 無盡結束, the frame drops the defeat red, and
 	# the first footer button goes back to the world map (where the practice
@@ -289,12 +295,13 @@ func show_summary(summary: Dictionary) -> void:
 			var v2x_rem: int = MetaProgress.remaining_ad_quota("victory_2x") if MetaProgress.has_method("remaining_ad_quota") else MetaProgress.remaining_ad_rewards_today()
 			ad_promo_button.visible = v2x_rem > 0
 			ad_promo_button.disabled = false
-			ad_promo_button.text = "看廣告領加倍獎勵"
+			var extra := _ad_bonus()
+			_set_ad_text("看廣告，再領一份", "殘響+%d 金幣+%d 券+1" % [extra.shards, extra.gold])
 		else:
 			var rev_rem: int = MetaProgress.remaining_ad_quota("revive") if MetaProgress.has_method("remaining_ad_quota") else MetaProgress.remaining_ad_rewards_today()
 			ad_promo_button.visible = (not endless_end) and (not GameManager.run_revive_used) and rev_rem > 0
 			ad_promo_button.disabled = false
-			ad_promo_button.text = "看廣告滿血復活"
+			_set_ad_text("看廣告，滿血復活")
 	root.show()
 	_apply_responsive_layout()
 	tap_guard.arm(TAP_GUARD_SECONDS)
@@ -319,6 +326,22 @@ func _footer_slots(left: float, width: float, weights: Array) -> Array[Vector2]:
 	return slots
 
 
+## 直拿時按鈕很寬，寫成一行；橫拿時按鈕窄，數量放第二行。
+func _set_ad_text(words: String, amounts := "") -> void:
+	ad_words = [words, amounts]
+	_layout_ad_text()
+
+
+func _layout_ad_text() -> void:
+	var view := get_viewport().get_visible_rect().size
+	ad_promo_button.text = ad_words[0] if ad_words[1] == "" else ("　" if view.y > view.x else "\n").join(ad_words)
+
+
+## 看廣告多拿的那一份。按鈕上寫的和實際給的用同一組數字。
+func _ad_bonus() -> Dictionary:
+	return {"shards": maxi(50, int(displayed_summary.get("echo_shards_earned", 50))), "gold": maxi(50, int(displayed_summary.get("gold_earned", 0)))}
+
+
 func _on_ad_promo_pressed() -> void:
 	if ad_promo_button == null or ad_promo_button.disabled:
 		return
@@ -333,12 +356,13 @@ func _on_ad_promo_pressed() -> void:
 			elif MetaProgress.has_method("consume_ad_quota"):
 				MetaProgress.consume_ad_quota()
 			_doubled_loot_claimed = true
-			var bonus_shards := maxi(50, int(displayed_summary.get("echo_shards_earned", 50)))
-			var bonus_gold := maxi(50, int(displayed_summary.get("gold_earned", 0)))
+			var extra := _ad_bonus()
+			var bonus_shards: int = extra.shards
+			var bonus_gold: int = extra.gold
 			MetaProgress.shards += bonus_shards
 			MetaProgress.lifetime_shards += bonus_shards
 			MetaProgress.summon_tickets += 1
-			MetaProgress.save_progress()
+			MetaProgress.save_or_retry()
 			if GameManager != null:
 				GameManager.wallet_gold = maxi(0, int(GameManager.wallet_gold) + bonus_gold)
 				GameManager.gold = maxi(int(GameManager.gold), int(GameManager.wallet_gold))
@@ -346,7 +370,7 @@ func _on_ad_promo_pressed() -> void:
 					GameManager.save_campaign_progress()
 			MetaProgress.progress_changed.emit()
 			ad_promo_button.disabled = true
-			ad_promo_button.text = "✓ 已領 殘響+%d 金幣+%d 券+1" % [bonus_shards, bonus_gold]
+			_set_ad_text("✓ 已領取", "殘響+%d 金幣+%d 券+1" % [bonus_shards, bonus_gold])
 			displayed_summary["echo_progress"] = MetaProgress.get_progress_summary()
 			_refresh())
 	else:
@@ -370,17 +394,31 @@ func _per_page() -> int:
 
 # R38: set by the landscape layout when the progress line moved to 紀錄.
 var progress_in_records:=false
+
+func _trophies() -> Array:
+	var ranked:=[]
+	for level in ["red","gold"]:
+		for item in displayed_summary.get("equipment_keepsakes",[]):
+			if item is Dictionary and item.get("tier","")==level:ranked.append(item)
+	return ranked
+
+func _salvage_records() -> String:
+	var gray:=int(displayed_summary.get("equipment_scrap",0))
+	var white:=int(displayed_summary.get("equipment_white_salvaged",0))
+	if gray+white==0:return ""
+	return "自動回收\n灰裝 %d 件　白裝 %d 件\n殘裝換得 %d 金幣"%[gray,white,displayed_summary.get("equipment_scrap_gold",0)]
+
 func _records(include_details: bool=true) -> Array[String]:
 	var data:=displayed_summary
 	var echo: Dictionary=data.get("echo_progress",MetaProgress.get_progress_summary())
 	var goal: Dictionary=echo.get("next_goal",MetaProgress.get_next_progress_goal())
 	var source_lines: Array[String]=[]
 	var sources: Dictionary=data.get("echo_shard_sources",{})
-	for source in ["金幣","擊殺","等級","菁英","Boss","出擊保底","驗證固定增量","其他已保存收益"]:
+	for source in ["金幣","擊殺","等級","菁英","Boss","出擊保底","先前收益","其他已保存收益"]:
 		var amount:=int(sources.get(source,0))
-		if amount>0:source_lines.append("%s +%d" % [source,amount])
+		if amount>0:source_lines.append("%s +%d" % ["首領" if source=="Boss" else source,amount])
 	var result: Array[String]=[
-		"戰利與成長\n金幣 %d・等級 %d\n殘響 +%d・裝備 %d 件\n來源：%s" % [data.get("gold",0),data.get("level",1),data.get("echo_shards_earned",0),data.get("equipment_collected",0),"／".join(source_lines) if not source_lines.is_empty() else "本局沒有已保存收入"],
+		"戰利與成長\n金幣 %d・等級 %d\n殘響 +%d・裝備 %d 件\n來源：%s" % [data.get("gold",0),data.get("level",1),data.get("echo_shards_earned",0),data.get("equipment_collected",0),"／".join(source_lines) if not source_lines.is_empty() else "這局還沒有收入"],
 		"關卡紀錄\n擊殺 %d・菁英 %d\n守門者：%s" % [data.get("kills",0),data.get("elites_killed",0),"已擊破" if data.get("boss_killed",false) else "尚未擊破"]]
 	# R51: an endless run's record card covers both parts; it says so.
 	if not (data.get("endless_rotation", {}) as Dictionary).is_empty():
@@ -393,9 +431,9 @@ func _records(include_details: bool=true) -> Array[String]:
 		for mission in MetaProgress.get_expedition_rows():
 			if expedition.get("completed", []).has(mission.id): mission_names.append(str(mission.name))
 		result.insert(0, "遠征任務完成\n%s\n殘響 +%d 已保存" % ["／".join(mission_names), int(expedition.reward)])
-	if goal.get("kind","")=="lifetime":result.append("局外目標\n%s：永久殘響 %d/%d\n還差 %d" % [goal.get("name","下一解鎖"),goal.get("current",0),goal.get("target",0),goal.get("remaining",0)])
-	elif goal.get("kind","")=="spendable":result.append("局外目標\n%s：可用殘響 %d/%d\n還差 %d" % [goal.get("name","下一強化"),goal.get("current",0),goal.get("target",0),goal.get("remaining",0)])
-	else:result.append("局外目標\n"+str(goal.get("name","目前強化已完成")))
+	if goal.get("kind","")=="lifetime":result.append("長期目標\n%s：永久殘響 %d/%d\n還差 %d" % [goal.get("name","下一解鎖"),goal.get("current",0),goal.get("target",0),goal.get("remaining",0)])
+	elif goal.get("kind","")=="spendable":result.append("長期目標\n%s：可用殘響 %d/%d\n還差 %d" % [goal.get("name","下一強化"),goal.get("current",0),goal.get("target",0),goal.get("remaining",0)])
+	else:result.append("長期目標\n"+str(goal.get("name","目前強化已完成")))
 	for achievement in data.get("achievement_unlocks",[]):result.append("本局新解鎖\n"+str(achievement.get("name","")))
 	# R38: the setup progress line when it had no room on the first page.
 	if progress_in_records:result.insert(0,"整備進度\n"+progress_label.text)
@@ -416,6 +454,14 @@ func _records(include_details: bool=true) -> Array[String]:
 	for index in range(rotation.get("rules", []).size() - 1, -1, -1):
 		var rule: Dictionary = rotation.rules[index]
 		result.insert(0, "無盡第 %s 波\n%s\n%s" % [rule.waves, rule.name, GameManager.ENDLESS_ROTATION.tally_text(rule.rule, rule)])
+	var recycling:=_salvage_records()
+	if recycling!="":result.append(recycling)
+	if int(data.get("loot_regular_drops",0))>0:
+		result.append("普通怪掉裝 %d 件\n連續白裝 %d／10\n菁英和首領不影響保底"%[data.loot_regular_drops,data.get("loot_white_streak",0)])
+	var trophies:=_trophies()
+	for index in range(trophies.size()-1,-1,-1):
+		var prize:Dictionary=trophies[index]
+		result.insert(0,"%s · %s\n永久裝備已保留\n回大廳查看軍械庫"%[RUN_LOOT.TROPHY_NAMES[prize.tier],prize.name])
 	return result
 
 func _hero_display_name(hero_id: String) -> String:
@@ -524,6 +570,16 @@ func _refresh() -> void:
 	summary_label.text="%s｜%s\n%s・%s\n擊殺 %d・存活 %d/%d\n羈絆收益（全隊加成）回%d／減%d HP\n殘響 +%d・現有 %d\n下一步 %s・%s" % [CATALOG.TEAMS.get(team,CATALOG.TEAMS.legacy).name,node.get("name","沒帶開局加成"),outcome,GameManager.format_time(float(displayed_summary.get("elapsed_time",0))),displayed_summary.get("kills",0),displayed_summary.get("squad_alive",0),displayed_summary.get("squad_total",rows.size()),bond.get("healing",0),bond.get("prevented",0),displayed_summary.get("echo_shards_earned",0),echo.get("shards",MetaProgress.shards),goal.get("name","強化完成"),("還差 %d" % int(goal.get("remaining",0))) if int(goal.get("remaining",0))>0 else ("可在整備兌換" if goal.get("kind","")=="spendable" else "已達成")]
 	if int(bond.get("healing",0)) == 0 and int(bond.get("prevented",0)) == 0:
 		summary_label.text = summary_label.text.replace("羈絆收益（全隊加成）回0／減0 HP", summary_bond_line())
+	var armory_message:=str(displayed_summary.get("armory_reward",""))
+	if armory_message!="":
+		summary_label.text+="\n"+armory_message
+	var trophies:=_trophies()
+	if not trophies.is_empty():
+		summary_label.text+="\n永久珍品 ×%d　詳見紀錄"%trophies.size()
+	var scrap:=int(displayed_summary.get("equipment_scrap",0))
+	var white:=int(displayed_summary.get("equipment_white_salvaged",0))
+	if scrap+white>0:
+		summary_label.text+="\n回收灰裝 %d、白裝 %d"%[scrap,white]
 	var expedition: Dictionary = displayed_summary.get("expedition_result", {})
 	if int(expedition.get("reward", 0)) > 0:
 		summary_label.text += "\n遠征任務完成・額外殘響 +%d" % int(expedition.reward)
@@ -559,15 +615,19 @@ func _refresh() -> void:
 			if int(fcr.get("shards", 0)) > 0: fc_parts.append("殘響+%d" % int(fcr.shards))
 			if int(fcr.get("tickets", 0)) > 0: fc_parts.append("券+%d" % int(fcr.tickets))
 			if int(fcr.get("cores", 0)) > 0: fc_parts.append("核心+%d" % int(fcr.cores))
+			var news := PackedStringArray()
 			if not fc_parts.is_empty():
-				summary_label.text += "\n★ 首通賞：%s" % "・".join(fc_parts)
+				news.append("★ 第一次過關獎勵：%s" % "・".join(fc_parts))
 			var unlock_parts: Array[String] = []
 			var nxt_st := str(displayed_summary.get("next_stage_name", ""))
 			var feat_lbl := str(displayed_summary.get("unlocked_feature_label", ""))
 			if nxt_st != "": unlock_parts.append("新關卡「%s」" % nxt_st)
 			if feat_lbl != "": unlock_parts.append(feat_lbl)
 			if not unlock_parts.is_empty():
-				summary_label.text += "\n★ 解鎖：%s" % "＋".join(unlock_parts)
+				news.append("★ 解鎖：%s" % "＋".join(unlock_parts))
+			# 放最上面。以前接在最後面，手機上要往下捲才看得到，還會被按鈕蓋住。
+			if not news.is_empty():
+				summary_label.text = "\n".join(news) + "\n" + summary_label.text
 	var rotation: Dictionary = displayed_summary.get("endless_rotation", {})
 	if not rotation.is_empty():
 		# R51: the endless result names the wave reached and splits the kills.
@@ -582,9 +642,9 @@ func _refresh() -> void:
 		var advice:=_defeat_advice(displayed_summary.get("seal_state",{}))
 		if advice!="":summary_label.text+="\n"+advice
 		if MetaProgress != null and (int(MetaProgress.summon_tickets) > 0 or (MetaProgress.has_method("remaining_ad_quota") and MetaProgress.remaining_ad_quota("gacha_limited") > 0)):
-			summary_label.text += "\n建議：可前往抽卡召喚提升戰力再戰"
+			summary_label.text += "\n歌者：沒事啦，先去抽卡找幾個幫手再來"
 		else:
-			summary_label.text += "\n建議：可用金幣強化隊伍再挑戰"
+			summary_label.text += "\n剛鐵：金幣拿去強化隊伍，磨利了再去"
 	gain_label.text=_measured_gain(node,build.get("benefits",{}))
 	var read_line := formation_read_line(displayed_summary.get("seal_state",{})) if rotation.is_empty() else campaign_segment_line(displayed_summary.get("seal_state",{}))
 	if read_line != "":gain_label.text += "\n" + read_line
@@ -604,11 +664,14 @@ func _refresh() -> void:
 	for number in range(2):
 		var i:=page*page_capacity+number
 		cards[number].text=""
+		cards[number].remove_theme_color_override("font_color")
 		card_data[number]={}
 		cards[number].visible=number<page_capacity
 		if number>=page_capacity:continue
 		if tab==2:
 			if i<records.size():cards[number].text=records[i]
+			if i<trophies.size():
+				cards[number].add_theme_color_override("font_color",RUN_LOOT.TROPHY_COLOR[trophies[i].tier])
 		else:
 			var displayed_rows: Array=support_rows if tab==1 else rows
 			if i>=displayed_rows.size():continue
@@ -743,7 +806,7 @@ static func defeat_cause(summary: Dictionary) -> String:
 	# R53: an endless run that ends is not a failed mission (the title says
 	# 無盡結束), so its first line says why it ended, not why it failed.
 	var head := "結束原因：" if is_endless_summary(summary) else "失敗原因："
-	var cause := head + ("隊長倒下" if bool(summary.get("captain_dead", false)) else "先鋒的殘響耗盡")
+	var cause := head + ("隊長倒下" if bool(summary.get("captain_dead", false)) else "先鋒隊撐不住了")
 	var seal: Dictionary = summary.get("seal_state", {})
 	if bool(summary.get("boss_active", false)):
 		return cause + "・首領戰"
@@ -756,42 +819,18 @@ static func defeat_cause(summary: Dictionary) -> String:
 
 func _defeat_advice(seal: Dictionary) -> String:
 	if seal.is_empty():return ""
-	var names:={"wedge":"楔形","ring":"圓陣","scatter":"散兵"}
-	var step:=int(seal.get("step",0))
-	if bool(seal.get("completed",false)):return "下次：三道已封，趁封隙後的反擊增傷集火守門者"
-	var need:=str(names.get(str(seal.get("required","")),""))
-	var held:=str(names.get(str(seal.get("formation","")),""))
-	# R23: only call the formation wrong when the one held at defeat really was;
-	# a run that held an accepted formation reads "陣形對了" instead of "需散兵，當時散兵".
-	var accepted: Array = seal.get("accepted", [seal.get("required","")])
-	var held_ok := accepted.has(str(seal.get("formation","")))
-	# R94.3B：白話（原本「錯陣反噬 N 次」）。
-	if int(seal.get("wrong",0))>0 and not held_ok:return "下次：倒在第 %d 道時需%s、當時%s，陣形不對扣血 %d 次；先看危險區上的陣形圖示" % [mini(step+1,3),need,held,int(seal.get("wrong",0))]
-	if int(seal.get("wrong",0))>0:return "下次：倒在第 %d 道時%s陣形對了，但之前陣形不對扣血 %d 次；攻擊空檔帶兩名隊友站進封隙" % [mini(step+1,3),held,int(seal.get("wrong",0))]
-	return "下次：倒在第 %d 道・封隙 %d/3，攻擊空檔帶兩名隊友站進封隙" % [mini(step+1,3),step]
+	if bool(seal.get("completed",false)):return "下次：最終頭目放大招前地面會先裂開，看到就閃，閃完再打"
+	if int(seal.get("wrong",0))>=3:return "下次：守在封印石旁時，地面一裂開就先走開，等火熄了再回來"
+	return "下次：封印石出現就先過去封，封好一座全隊會回血"
 
-# R13: how well the squad read the attack waves this run, from real timers:
-# share of attack-wave time spent in an accepted formation, and backlashes.
+# 守封印石的成績：守衛來了幾波、躲過幾波，還有隊員因此多打的傷害。
 static func formation_read_line(seal: Dictionary) -> String:
-	var total := float(seal.get("pressure_seconds", 0.0))
-	# R14: a run that met under ten seconds of attack waves has no read to report.
-	if total < 10.0:
+	var waves := int(seal.get("waves", 0))
+	if waves <= 0:
 		return ""
-	var share := roundi(100.0 * clampf(float(seal.get("matched_seconds", 0.0)) / total, 0.0, 1.0))
-	# R94.3B：白話，原本「攻勢中對陣 N%・錯陣反噬 N 次」，第三次試玩 P2-9 看不懂。
-	var line := "來襲時陣形對 %d%%・陣形不對扣血 %d 次" % [share, int(seal.get("wrong", 0))]
-	# R15: which answer each seal used, fast (primary) or slow (secondary).
-	var fast := int(seal.get("fast_seals", 0))
-	var slow := int(seal.get("slow_seals", 0))
-	if fast + slow > 0:
-		# R94.3B：白話，原本「快封 N・慢封 N」；和戰鬥中「最快的陣形／較慢的陣形」同一套說法。
-		line += "\n封隙：最快陣形 %d 道・較慢 %d 道" % [fast, slow]
-		# R20: how long the members fought with the formation synergy bonus.
-		# R94.3B：白話，原本「隊員協同 N 秒」；和戰鬥中「陣形正確・隊員增傷」同一個說法。
-		line += "・隊員增傷 %d 秒" % roundi(float(seal.get("matched_seconds", 0.0)))
-		# R21: and how much damage the synergy actually added.
-		if float(seal.get("synergy_damage", 0.0)) >= 1.0:
-			line += "，多打 %d 傷害" % roundi(float(seal.get("synergy_damage", 0.0)))
+	var line := "封印石 %d/3，守衛來襲 %d 波、躲過 %d 波" % [int(seal.get("step", 0)), waves, clampi(int(seal.get("waves_ok", 0)), 0, waves)]
+	if float(seal.get("synergy_damage", 0.0)) >= 1.0:
+		line += "\n守衛來襲時隊員多打 %d 傷害" % roundi(float(seal.get("synergy_damage", 0.0)))
 	return line
 
 # R51: the endless result's reach and kill lines. Kills split into the
@@ -806,19 +845,9 @@ static func endless_reach_lines(summary: Dictionary, alive: int, squad_total: in
 	var kill_line := ("擊殺 %d：關卡段 %d・無盡段 %d" % [total, campaign_kills, endless_kills]) if campaign_kills > 0 else ("擊殺 %d（無盡段）" % endless_kills)
 	return "到達第 %d 波・存活 %d/%d\n%s" % [wave, alive, squad_total, kill_line]
 
-# R51: in an endless result the seal waves belong to the campaign part before
-# 繼續無盡. The line says 關卡段 and counts waves the way the endless rules are
-# counted (處理成功 X/Y 次), so it never reads as contradicting the endless
-# line; the fast/slow seal detail stays on the campaign victory result.
 static func campaign_segment_line(seal: Dictionary) -> String:
-	if seal.has("waves"):
-		var waves := int(seal.get("waves", 0))
-		if waves <= 0:
-			return ""
-		return "關卡段：封隙攻勢處理成功 %d/%d 次・陣形不對 %d 次" % [clampi(int(seal.get("waves_ok", 0)), 0, waves), waves, int(seal.get("wrong", 0))]
-	# A summary without wave counts keeps the time share, labelled.
 	var line := formation_read_line(seal)
-	return ("關卡段：" + line.get_slice("\n", 0)) if line != "" else ""
+	return ("進無盡前：" + line.get_slice("\n", 0)) if line != "" else ""
 
 # R23: how the run's damage split between the captain and the members, so the
 # squad's share reads at a glance instead of only from page after page of cards.
@@ -857,7 +886,7 @@ static func key_contribution_parts(contribution_rows: Array) -> PackedStringArra
 	var parts := PackedStringArray()
 	# R34: support first (healers are rare), then seal time, then hits taken; each
 	# needs a real amount, so a token 8 HP never stands as a key contribution.
-	for spec in [["support", "回復減傷 %d", 30.0], ["seal", "封隙 %d 秒", 3.0], ["taken", "承傷 %d", 30.0]]:
+	for spec in [["support", "回復減傷 %d", 30.0], ["seal", "守封印石 %d 秒", 3.0], ["taken", "承傷 %d", 30.0]]:
 		var best: Dictionary = {}
 		var best_value := 0.0
 		for row in contribution_rows:
@@ -887,31 +916,28 @@ static func victory_outcome(summary: Dictionary, boss_name: String) -> String:
 static func victory_badges(summary: Dictionary) -> String:
 	var seal: Dictionary = summary.get("seal_state", {})
 	var out := PackedStringArray()
-	# R94.3B：白話（原本「零錯陣」「三道全快封」）。
-	if not seal.is_empty() and int(seal.get("wrong", 0)) == 0:
-		out.append("陣形全對")
-	if int(seal.get("fast_seals", 0)) >= 3 and int(seal.get("slow_seals", 0)) == 0:
-		out.append("三道都用最快陣形")
+	if int(seal.get("waves", 0)) > 0 and int(seal.get("wrong", 0)) == 0:
+		out.append("守衛的攻擊全躲過")
 	if int(summary.get("squad_total", 0)) > 0 and int(summary.get("squad_alive", 0)) >= int(summary.get("squad_total", 0)):
 		out.append("全員生還")
 	# R34: a hazard is a feat only when the squad beat it at least once.
 	if int(seal.get("ember_clean", 0)) > 0:
 		out.append("躲過熔火環 %d/%d" % [int(seal.get("ember_clean", 0)), int(seal.get("ember_rings", 0))])
 	if int(seal.get("storm_grounded", 0)) > 0:
-		out.append("雷柱分流 %d/%d" % [int(seal.get("storm_grounded", 0)), int(seal.get("storm_pylons", 0))])
+		out.append("躲過落雷 %d/%d" % [int(seal.get("storm_grounded", 0)), int(seal.get("storm_pylons", 0))])
 	if int(seal.get("frost_clean", 0)) > 0:
-		out.append("全員穿過霜牆 %d/%d" % [int(seal.get("frost_clean", 0)), int(seal.get("frost_walls", 0))])
+		out.append("全員穿過冰牆 %d/%d" % [int(seal.get("frost_clean", 0)), int(seal.get("frost_walls", 0))])
 	if int(seal.get("veil_blocked", 0)) > 0:
-		out.append("隊長護住影槍 %d/%d" % [int(seal.get("veil_blocked", 0)), int(seal.get("veil_lances", 0))])
+		out.append("躲過長槍 %d/%d" % [int(seal.get("veil_blocked", 0)), int(seal.get("veil_lances", 0))])
 	if int(seal.get("sand_solved", 0)) > 0:
-		out.append("解開王陵雙印 %d/%d" % [int(seal.get("sand_solved", 0)), int(seal.get("sand_glyphs", 0))])
+		out.append("躲過王陵石印 %d/%d" % [int(seal.get("sand_solved", 0)), int(seal.get("sand_glyphs", 0))])
 	if int(seal.get("tide_matched", 0)) > 0:
-		out.append("潮紋換陣 %d/%d" % [int(seal.get("tide_matched", 0)), int(seal.get("tide_sigils", 0))])
+		out.append("躲過大浪 %d/%d" % [int(seal.get("tide_matched", 0)), int(seal.get("tide_sigils", 0))])
 	if int(seal.get("bloom_cut", 0)) > 0:
-		out.append("斬開月華 %d/%d" % [int(seal.get("bloom_cut", 0)), int(seal.get("moon_blooms", 0))])
+		out.append("砍掉月花 %d/%d" % [int(seal.get("bloom_cut", 0)), int(seal.get("moon_blooms", 0))])
 	# R47: the forge's gear cores set in a socket.
 	if int(seal.get("forge_set", 0)) > 0:
-		out.append("校準時輪 %d/%d" % [int(seal.get("forge_set", 0)), int(seal.get("forge_cores", 0))])
+		out.append("撿到齒輪 %d/%d" % [int(seal.get("forge_set", 0)), int(seal.get("forge_cores", 0))])
 	if out.is_empty():
 		return ""
 	return "戰績：" + "・".join(out)
@@ -921,62 +947,40 @@ static func victory_badges(summary: Dictionary) -> String:
 static func vine_line(seal: Dictionary, skip_forge: bool = false) -> String:
 	var parts := PackedStringArray()
 	if int(seal.get("vine_snares", 0)) > 0:
-		parts.append("荊藤纏地 %d 次・隊員被纏 %d 下" % [int(seal.get("vine_snares", 0)), int(seal.get("vine_hits", 0))])
+		parts.append("荊棘 %d 次，被纏 %d 下" % [int(seal.get("vine_snares", 0)), int(seal.get("vine_hits", 0))])
 	# R31: the forge's ember ring, the same way.
 	if int(seal.get("ember_rings", 0)) > 0:
-		parts.append("熔火環爆 %d 次・全員躲過 %d 次・被燒 %d 人次" % [int(seal.get("ember_rings", 0)), int(seal.get("ember_clean", 0)), int(seal.get("ember_hits", 0))])
+		parts.append("周圍起火 %d 次，全員躲過 %d 次，被燒 %d 人次" % [int(seal.get("ember_rings", 0)), int(seal.get("ember_clean", 0)), int(seal.get("ember_hits", 0))])
 	# R33: the storm's pylons, the same way.
 	if int(seal.get("storm_pylons", 0)) > 0:
-		parts.append("雷柱分流 %d 次・成功分流 %d 次・被電 %d 人次" % [int(seal.get("storm_pylons", 0)), int(seal.get("storm_grounded", 0)), int(seal.get("storm_hits", 0))])
+		parts.append("落雷 %d 次，全員躲過 %d 次，被電 %d 人次" % [int(seal.get("storm_pylons", 0)), int(seal.get("storm_grounded", 0)), int(seal.get("storm_hits", 0))])
 	# R35: the frost wall, the same way.
 	if int(seal.get("frost_walls", 0)) > 0:
-		parts.append("霜牆穿縫 %d 次・全員穿過 %d 次・被凍 %d 人次" % [int(seal.get("frost_walls", 0)), int(seal.get("frost_clean", 0)), int(seal.get("frost_hits", 0))])
+		parts.append("冰牆 %d 次，全員穿過 %d 次，被凍 %d 人次" % [int(seal.get("frost_walls", 0)), int(seal.get("frost_clean", 0)), int(seal.get("frost_hits", 0))])
 	# R37: the veil's shadow lances, the same way.
 	if int(seal.get("veil_lances", 0)) > 0:
-		parts.append("影槍鎖定 %d 次・隊長護住 %d 次・隊員被刺 %d 次" % [int(seal.get("veil_lances", 0)), int(seal.get("veil_blocked", 0)), int(seal.get("veil_hits", 0))])
+		parts.append("黑影長槍 %d 次，躲過 %d 次，被刺中 %d 次" % [int(seal.get("veil_lances", 0)), int(seal.get("veil_blocked", 0)), int(seal.get("veil_hits", 0))])
 	# R38: the tomb glyphs, the same way.
 	if int(seal.get("sand_glyphs", 0)) > 0:
-		parts.append("王陵雙印 %d 次・解開 %d 次・砂暴打中 %d 人次" % [int(seal.get("sand_glyphs", 0)), int(seal.get("sand_solved", 0)), int(seal.get("sand_hits", 0))])
+		parts.append("王陵石印 %d 次，躲過 %d 次，被燙到 %d 人次" % [int(seal.get("sand_glyphs", 0)), int(seal.get("sand_solved", 0)), int(seal.get("sand_hits", 0))])
 	# R39: the tide sigils, the same way.
 	if int(seal.get("tide_sigils", 0)) > 0:
-		parts.append("潮紋換陣 %d 次・換對 %d 次・潮浪打中 %d 人次" % [int(seal.get("tide_sigils", 0)), int(seal.get("tide_matched", 0)), int(seal.get("tide_hits", 0))])
+		parts.append("大浪 %d 次，全員躲過 %d 次，被拍中 %d 人次" % [int(seal.get("tide_sigils", 0)), int(seal.get("tide_matched", 0)), int(seal.get("tide_hits", 0))])
 	# R40: the moon blooms, the same way.
 	if int(seal.get("moon_blooms", 0)) > 0:
-		parts.append("月華花蕾 %d 次・斬開 %d 次・長出靈花 %d 隻" % [int(seal.get("moon_blooms", 0)), int(seal.get("bloom_cut", 0)), int(seal.get("bloom_sprouts", 0))])
+		parts.append("月花 %d 朵，砍掉 %d 朵，長出花妖 %d 隻" % [int(seal.get("moon_blooms", 0)), int(seal.get("bloom_cut", 0)), int(seal.get("bloom_sprouts", 0))])
 	# R47: the forge's gear cores, the same way.
 	if int(seal.get("forge_cores", 0)) > 0 and not skip_forge:
-		parts.append("時輪齒核 %d 次・送進基座 %d 次（遠座 %d）・過載打中 %d 人次" % [int(seal.get("forge_cores", 0)), int(seal.get("forge_set", 0)), int(seal.get("forge_far", 0)), int(seal.get("forge_hits", 0))])
+		parts.append("大齒輪 %d 顆，撿到 %d 顆，爆開燙到 %d 人次" % [int(seal.get("forge_cores", 0)), int(seal.get("forge_set", 0)), int(seal.get("forge_hits", 0))])
 	return "\n".join(parts)
 
-# R48: the forge's gear cores on one card under 紀錄: cores dropped and knocked
-# loose, sets per socket, overload hits and delayed reaper volleys, then one
-# thing to do next time. Older summaries without the R48 keys read 0 there.
 static func forge_card(seal: Dictionary) -> String:
 	var cores := int(seal.get("forge_cores", 0))
 	if cores <= 0:
 		return ""
-	var far := int(seal.get("forge_far", 0))
-	var near := int(seal.get("forge_near", maxi(0, int(seal.get("forge_set", 0)) - far)))
-	var drops := int(seal.get("forge_drops", 0))
-	var head := "時輪齒核 %d 枚" % cores + ("・搬運脫手 %d 次" % drops if drops > 0 else "")
-	return "%s\n送進近座 %d 次・遠座 %d 次\n過載打中 %d 人次・彈幕延後 %d 次\n%s" % [head, near, far, int(seal.get("forge_hits", 0)), int(seal.get("forge_boss_delays", 0)), forge_tip(seal)]
-
-# R48: one concrete change for the next forge run, from the counts only.
-static func forge_tip(seal: Dictionary) -> String:
-	var set_count := int(seal.get("forge_set", 0))
-	var far := int(seal.get("forge_far", 0))
-	var drops := int(seal.get("forge_drops", 0))
-	if int(seal.get("forge_overloads", 0)) > 0:
-		if drops > 0:
-			return "下次：搬運時繞開敵群，被打中齒核會脫手"
-		return "下次：齒核一掉下就走過去撿，%d 秒內送進基座" % int(load("res://scripts/vfx/forge_core.gd").LIMIT_SECONDS)
-	if far < set_count:
-		return "下次：多送遠座，緩速更久還有易傷"
-	if drops > 0:
-		return "下次：搬運時繞開敵群，被打中齒核會脫手"
-	if int(seal.get("forge_boss_delays", 0)) == 0:
-		return "下次：首領進到遠座範圍再送，彈幕會延後"
-	return "下次：照樣送遠座，首領在範圍內時再送"
+	var picked := int(seal.get("forge_set", 0))
+	var tip := "下次：齒輪一掉下來就去撿，放太久會爆開" if picked < cores else "掉下來的齒輪全都撿到了"
+	return "大齒輪 %d 顆\n撿到 %d 顆，讓 %d 隻怪變慢\n爆開燙到 %d 人次\n%s" % [cores, picked, int(seal.get("forge_lagged", 0)), int(seal.get("forge_hits", 0)), tip]
 
 # R27: what the squad catch-up did this run (peak multiplier and added damage).
 static func catch_up_line(seal: Dictionary) -> String:
@@ -989,13 +993,14 @@ static func catch_up_line(seal: Dictionary) -> String:
 func _measured_gain(node: Dictionary,measured: Dictionary) -> String:
 	# R94.3B：白話（原本「未裝起始節點・本局無節點增益」等；起始節點在整備頁改叫「開局加成」）。
 	if node.is_empty():return "這局沒帶開局加成（在出擊整備選）"
-	if bool(node.get("campaign_only",false)) and str(displayed_summary.get("starting_mode",GameManager.run_mode))=="endless":return "只在封隙關卡有效，無盡不再觸發（代價也停用）"
-	var key: String={"crew_singer":"hymn_casts","bond_harmony":"healing","bond_rail":"moving_hits","bond_relay":"relay_blasts","spec_shield":"shield_damage","spec_escort":"alternative_hold","spec_step":"step_seconds","spec_prepare":"counter_hits"}.get(node.id,"")
+	if bool(node.get("campaign_only",false)) and str(displayed_summary.get("starting_mode",GameManager.run_mode))=="endless":return "無盡模式沒有封印石，加成和代價都不會生效"
+	var key: String={"crew_singer":"hymn_casts","bond_harmony":"healing","bond_rail":"moving_hits","bond_relay":"relay_blasts","spec_shield":"shield_damage","spec_step":"step_seconds","spec_prepare":"counter_hits"}.get(node.id,"")
 	if key!="":
 		var amount: float=float(measured.get(key,0))
 		if amount<=0:return "%s：這局未觸發" % node.name
-		return {"crew_singer":"療唱施放 %d 次","bond_harmony":"護圈額外回復 %d HP","bond_rail":"機動命中 %d 次","bond_relay":"延後範圍爆炸 %d 次","spec_shield":"實際破盾增傷 %d HP","spec_escort":"圓陣實際封正面封隙 %.1f 秒","spec_step":"借步實際移動 %.1f 秒","spec_prepare":"延長反擊命中 %d 次"}[node.id] % amount
-	if node.id=="spec_collect":return "散兵拾取 +35%%（選散兵時生效）\n散兵實際封包抄封隙 %.1f 秒" % float(measured.get("alternative_hold",0))
+		return {"crew_singer":"療唱施放 %d 次","bond_harmony":"隊長身邊額外回復 %d HP","bond_rail":"機動命中 %d 次","bond_relay":"延後範圍爆炸 %d 次","spec_shield":"實際破盾增傷 %d HP","spec_step":"借步實際移動 %.1f 秒","spec_prepare":"延長反擊命中 %d 次"}[node.id] % amount
+	if node.id=="spec_collect":return "用散兵時，撿東西的範圍 +35%"
+	if node.id=="spec_escort":return "用圓陣時，封印快 %d%%" % roundi((CATALOG.seal_rate("spec_escort","ring")-1.0)*100.0)
 	if node.id=="bond_construct":return "裂傀壽命 +40% 已生效・編隊上限 8 人"
 	if node.id=="bond_reserve":return "候補提前 1 級可招募・同系不重複"
 	if node.id in ["crew_guard","crew_scout","crew_gunner","crew_shepherd"]:
@@ -1038,6 +1043,7 @@ func _apply_responsive_layout() -> void:
 	# 橫向左欄與卡片都已經很擠，放在返回與次要操作之間，其他區塊不動。
 	var ad_shown:=ad_promo_button!=null and ad_promo_button.visible
 	var ad_row:=AD_ROW_H if ad_shown and portrait else 0.0
+	if ad_promo_button!=null:_layout_ad_text()
 	title_label.add_theme_font_size_override("font_size",roundi(23*scale))
 	summary_label.add_theme_font_size_override("font_size",roundi((12 if portrait and view.x<=360 else 14)*scale))
 	for label in [gain_label]:label.add_theme_font_size_override("font_size",roundi(14*scale))
@@ -1085,8 +1091,9 @@ func _apply_responsive_layout() -> void:
 		# R51: gold lines stop at 11 px, the summary at 12 px; then the progress
 		# line (R38) and then whole gold lines move to 紀錄 (see _fit_column).
 		_fit_column(left_w,left_w-8,column_bottom-56.0,2.0,INF,24.0)
-		var summary_h:=column_summary_h
 		var gain_h:=maxf(24.0,_gain_height(left_w-8)) if gain_label.text!="" else 0.0
+		# 小手機第一次過關字最多：框停在底下按鈕上面，放不下的往下捲
+		var summary_h:=minf(column_summary_h,maxf(60.0,column_bottom-56.0-gain_h))
 		var progress_line_h:=column_progress_h
 		var gain_y:=56+summary_h
 		_place(summary_scroll,20,50,left_w-8,summary_h)
@@ -1373,7 +1380,10 @@ func _text_height(label: Label,width: float) -> float:
 
 func _fit_button(button: Button,width: float) -> void:
 	var button_font:=roundi(14*PlayerSettings.get_ui_scale_multiplier())
-	while button_font>CARD_MIN_FONT and FONT.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button_font).x+BUTTON_PAD*2.0>width:
+	while button_font>CARD_MIN_FONT and FONT.get_multiline_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button_font).x+BUTTON_PAD*2.0>width:
+		button_font-=1
+	# 兩行的按鈕縮到和旁邊的一樣高
+	while button_font>11 and button.text.contains("\n") and FONT.get_height(button_font)*2.0+8.0>44.0:
 		button_font-=1
 	button.add_theme_font_size_override("font_size",button_font)
 
@@ -1461,6 +1471,3 @@ func _on_primary_pressed() -> void:
 
 func hide_screen() -> void:
 	root.hide()
-
-func _update_summary_count(_progress_ratio: float) -> void:
-	_refresh()

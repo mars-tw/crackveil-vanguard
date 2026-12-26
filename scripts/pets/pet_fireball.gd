@@ -53,6 +53,7 @@ func _physics_process(delta: float) -> void:
 				continue
 			if global_position.distance_to(enemy.global_position) <= 72.0 + float(enemy.get("radius")):
 				var actual := float(enemy.call("take_damage", damage, global_position))
+				if actual>0: GameManager.gear_effects.companion_hit()
 				if is_instance_valid(source_actor):
 					source_actor.call("report_fire_damage", actual)
 					GameManager.record_weapon_damage(source_actor, "pet_fire_fox", actual,"",enemy)

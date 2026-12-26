@@ -1,6 +1,14 @@
 class_name Hero
 extends CharacterBody2D
 
+signal spell_impact(origin:Vector2, target:Vector2, spirit:bool)
+
+func _reach() -> float:
+	match MetaProgress.captain_path:
+		"necromancer":return 480.0
+		"storm":return 420.0
+	return AUTO_CLEAVE_RANGE
+
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const HAPTICS := preload("res://scripts/services/haptics.gd")
 const COMBAT_FEEDBACK := preload("res://scripts/vfx/combat_feedback.gd")
@@ -264,7 +272,7 @@ func reset_for_run() -> void:
 	auto_channel_has_target = false
 	auto_channel_manual_guard = 0.0
 	if not auto_channel_user_override:
-		auto_channel_enabled = MOBILE_TUNING.use_mobile_ui(_camera_viewport_size())
+		auto_channel_enabled = false
 	reclaim_generation += 1
 	current_hp = max_hp
 	_sync_level_hp()
@@ -373,6 +381,8 @@ func _physics_process(delta: float) -> void:
 
 	_tick_movement_slow(delta)
 	var target_vel := desired_velocity.limit_length(move_speed * 1.35) * _movement_multiplier()
+	if GameManager.gear_effects.enabled:
+		target_vel *= GameManager.gear_effects.speed(is_leader)
 	# R68: Smooth velocity damping removes micro-twitching on mobile touch & follower arrival
 	# while remaining ultra-snappy (~0.06s full ramp).
 	var accel := maxf(move_speed * 16.0, 1800.0)
@@ -401,9 +411,13 @@ func _physics_process(delta: float) -> void:
 		dash_active_timer = maxf(0.0, dash_active_timer - delta)
 		velocity = dash_direction * move_speed * DASH_SPEED_MULT
 		move_and_slide()
+		if is_leader and dash_active_timer<=0.0:
+			GameManager.gear_effects.on_dash_end()
 	if temporary_shield_timer > 0.0:
 		temporary_shield_timer = max(temporary_shield_timer - delta, 0.0)
 		if temporary_shield_timer <= 0.0:
+			if temporary_shield_hp>0.0:
+				GameManager.gear_effects.on_shield_end(self)
 			temporary_shield_hp = 0.0
 
 
@@ -424,7 +438,8 @@ func set_move_direction(direction: Vector2) -> void:
 
 func get_dash_cooldown_duration() -> float:
 	var skill_red := float(MetaProgress.get_talent_skill_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_skill_cd_reduction") else 0.0
-	return maxf(1.0, DASH_COOLDOWN * (1.0 - clampf(skill_red, 0.0, 0.25)))
+	var seconds := maxf(1.0, DASH_COOLDOWN * (1.0 - clampf(skill_red, 0.0, 0.25)))
+	return GameManager.gear_effects.cooldown("dash",seconds * GameManager.dash_research) if is_leader else seconds
 
 
 func get_dash_invulnerability_duration() -> float:
@@ -435,7 +450,7 @@ func get_dash_invulnerability_duration() -> float:
 func get_dodge_shield_amount(perfect_dodge: bool) -> float:
 	var bonus := float(MetaProgress.get_talent_dodge_shield_bonus()) if MetaProgress != null and MetaProgress.has_method("get_talent_dodge_shield_bonus") else 0.0
 	if perfect_dodge:
-		return max_hp * 0.15 + bonus
+		return max_hp * 0.15 + bonus + (5*GameManager.gear_effects.v("base05")+8*GameManager.gear_effects.v("d12") if is_leader else 0.0)
 	return bonus
 
 
@@ -457,8 +472,9 @@ func try_dash_dodge() -> bool:
 					break
 	var shield_amount := get_dodge_shield_amount(perfect_dodge)
 	if perfect_dodge:
-		temporary_shield_hp = maxf(temporary_shield_hp, shield_amount)
-		temporary_shield_timer = maxf(temporary_shield_timer, 2.0)
+		add_temporary_shield(shield_amount,2.0)
+		if is_leader:
+			GameManager.gear_effects.on_dodge()
 		if MetaProgress != null and MetaProgress.has_method("record_perfect_dodge"):
 			MetaProgress.record_perfect_dodge()
 		if EntityFactory != null and EntityFactory.has_method("spawn_death_burst"):
@@ -469,8 +485,7 @@ func try_dash_dodge() -> bool:
 			AudioManager.play_sfx("combo", false, -3.0, 1.25)
 	else:
 		if shield_amount > 0.0:
-			temporary_shield_hp = maxf(temporary_shield_hp, shield_amount)
-			temporary_shield_timer = maxf(temporary_shield_timer, 2.0)
+			add_temporary_shield(shield_amount,2.0)
 		if EntityFactory != null and EntityFactory.has_method("spawn_death_burst"):
 			EntityFactory.spawn_death_burst(global_position, Color(0.45, 0.85, 1.0), 1.2)
 		if AudioManager != null and AudioManager.has_method("play_sfx"):
@@ -565,6 +580,8 @@ var pinned_until := 0
 func apply_movement_slow(duration: float, strength: float) -> void:
 	if not is_alive:
 		return
+	if is_leader:
+		duration *= 1.0-0.05*GameManager.gear_effects.v("base21")
 	movement_slow_timer = max(movement_slow_timer, duration)
 	movement_slow_strength = max(movement_slow_strength, clamp(strength, 0.0, 0.65))
 
@@ -591,7 +608,7 @@ func _movement_multiplier() -> float:
 			mode_speed = 1.0 + BONUS_STAGE_CATALOG.MOVE_SPEED_BONUS
 		elif GameManager.special_mode == "daily_rift" and GameManager.daily_rift_id == "rift_gale":
 			mode_speed = 1.25
-	return (1.0 - clamp(movement_slow_strength, 0.0, 0.65)) * formation_speed * meta_speed * mode_speed
+	return (1.0 - clamp(movement_slow_strength, 0.0, 0.65)) * formation_speed * meta_speed * mode_speed * (GameManager.carry_speed if is_leader else 1.0)
 
 
 func get_facing_direction() -> Vector2:
@@ -616,11 +633,11 @@ func get_visual_facing_direction() -> Vector2:
 	return get_locomotion_facing_direction()
 
 
-func begin_directional_attack(direction: Vector2, animation_name: StringName = &"attack") -> bool:
+func begin_directional_attack(direction: Vector2, animation_name: StringName = &"attack",variant:int=-1) -> bool:
 	if visual == null or not visual.has_method("play_attack"):
 		return false
 	var aim := direction.normalized() if direction.length_squared() > 0.001 else get_facing_direction()
-	if not bool(visual.call("play_attack", animation_name)):
+	if not bool(visual.call("play_attack",animation_name,variant)):
 		return false
 	# Commit once, only after the authored animation accepts this cast.
 	attack_direction_lock = aim
@@ -651,7 +668,7 @@ func _begin_active_ability() -> bool:
 	if visual == null or not visual.has_method("play_attack"):
 		push_error("Active ability requires the articulated attack animation")
 		return false
-	if not begin_directional_attack(forward, &"attack_combo_a"):
+	if not begin_directional_attack(forward, &"attack_combo_a",3):
 		return false
 	active_ability_cooldown_timer = get_active_ability_cooldown_duration()
 	active_ability_cast_count += 1
@@ -660,7 +677,8 @@ func _begin_active_ability() -> bool:
 	pending_active_ability_direction = forward
 	pending_ability_charge = momentum_charge
 	momentum_charge = 0.0
-	_begin_draw_cut_step(target, forward)
+	if MetaProgress.captain_path=="captain":
+		_begin_draw_cut_step(target, forward)
 	GameManager.emit_stats()
 	return true
 
@@ -719,8 +737,17 @@ func _on_visual_attack_impact() -> void:
 		channel_reserved_energy = 0.0
 		channel_energy_spent += CHANNEL_ENERGY_COST
 		channel_impacts += 1
-		var channel_hit_count := _damage_cleave(attack_direction_lock, CHANNEL_RANGE, PI, CHANNEL_DAMAGE, 54.0, 36, true)
+		var channel_hit_count := 0
+		match MetaProgress.captain_path:
+			"necromancer":
+				channel_hit_count = _damage_cleave(attack_direction_lock,520,deg_to_rad(32),CHANNEL_DAMAGE*1.18,12,8,true,"spin")
+			"storm":
+				channel_hit_count = _damage_cleave(attack_direction_lock,460,deg_to_rad(56),CHANNEL_DAMAGE,24,12,true,"spin")
+			_:
+				channel_hit_count = _damage_cleave(attack_direction_lock, CHANNEL_RANGE, PI, CHANNEL_DAMAGE, 54.0, 36, true, "spin")
 		channel_hits += channel_hit_count
+		if MetaProgress.captain_path!="captain":
+			return
 		if not channel_effect_started:
 			channel_effect_started = _set_channel_presentation(true)
 		if not channel_effect_started:
@@ -735,7 +762,8 @@ func _on_visual_attack_impact() -> void:
 		active_ability_hit_count += hit_count
 		if hit_count == 0:
 			active_ability_empty_impacts += 1
-		_spawn_rift_pulse_visuals(pending_active_ability_direction)
+		if MetaProgress.captain_path=="captain":
+			_spawn_rift_pulse_visuals(pending_active_ability_direction)
 		if hit_count > 0:
 			_request_cleave_impact(6.0 + minf(2.0, float(hit_count) * 0.2), 0.045)
 			EntityFactory.call_deferred("magnetize_xp_near", global_position, RIFT_PULSE_RANGE + 60.0)
@@ -750,10 +778,18 @@ func _on_visual_attack_impact() -> void:
 		var swing_damage: float = float([AUTO_CLEAVE_DAMAGE, 30.0, 44.0][pending_combo_index])
 		var swing_range := 260.0 if finisher else AUTO_CLEAVE_RANGE
 		var swing_angle := PI if finisher else (deg_to_rad(72.5) if pending_combo_index == 1 else AUTO_CLEAVE_HALF_ANGLE)
-		var count := _damage_cleave(pending_cleave_direction, swing_range, swing_angle, float(swing_damage), 62.0 if finisher else 36.0, 32 if finisher else 20)
+		var count := 0
+		match MetaProgress.captain_path:
+			"necromancer":
+				count = _damage_cleave(pending_cleave_direction,_reach(),deg_to_rad(22 if finisher else 12),swing_damage*1.1,10,4 if finisher else 2)
+			"storm":
+				count = _damage_cleave(pending_cleave_direction,_reach(),deg_to_rad(40 if finisher else 24),swing_damage,18,5 if finisher else 3)
+			_:
+				count = _damage_cleave(pending_cleave_direction, swing_range, swing_angle, swing_damage, 62.0 if finisher else 36.0, 32 if finisher else 20)
 		auto_cleave_hit_count += count
 		combo_impact_counts[pending_combo_index] += 1
 		combo_index = (pending_combo_index + 1) % 3
+		if MetaProgress.captain_path!="captain":return
 		_play_combat_presentation("cyclone" if finisher else ("slash_b" if pending_combo_index == 1 else "slash_a"), pending_cleave_direction, 3.15 if finisher else 2.65, swing_range, swing_angle, finisher)
 		if count > 0 and finisher:
 			_request_cleave_impact(2.5, 0.0)
@@ -783,21 +819,21 @@ func get_active_ability_cooldown_remaining() -> float:
 func get_active_ability_cooldown_duration() -> float:
 	var cleave_red := float(MetaProgress.get_talent_cleave_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_cleave_cd_reduction") else 0.0
 	var skill_red := float(MetaProgress.get_talent_skill_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_skill_cd_reduction") else 0.0
-	return maxf(0.8, RIFT_PULSE_COOLDOWN * (1.0 - clampf(cleave_red + skill_red, 0.0, 0.45)))
+	var seconds := maxf(0.8, RIFT_PULSE_COOLDOWN * (1.0 - clampf(cleave_red + skill_red, 0.0, 0.45)))
+	return GameManager.gear_effects.cooldown("draw",seconds) if is_leader else seconds
 
 
 func get_auto_cleave_cooldown_duration() -> float:
 	var cleave_red := float(MetaProgress.get_talent_cleave_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_cleave_cd_reduction") else 0.0
-	return maxf(0.20, AUTO_CLEAVE_COOLDOWN * (1.0 - clampf(cleave_red, 0.0, 0.30)))
+	var seconds := maxf(0.20, AUTO_CLEAVE_COOLDOWN * (1.0 - clampf(cleave_red, 0.0, 0.30)))
+	if is_leader and GameManager.gear_effects.enabled:
+		seconds *= (1.0+0.10*GameManager.gear_effects.v("uniq_05"))/GameManager.gear_effects.attack_rate(false)
+	return seconds
 
 
 func get_channel_interval_duration() -> float:
 	var cleave_red := float(MetaProgress.get_talent_cleave_cd_reduction()) if MetaProgress != null and MetaProgress.has_method("get_talent_cleave_cd_reduction") else 0.0
 	return maxf(0.18, CHANNEL_INTERVAL * (1.0 - clampf(cleave_red, 0.0, 0.30)))
-
-
-func get_active_ability_cooldown_ratio() -> float:
-	return clamp(active_ability_cooldown_timer / maxf(0.001, get_active_ability_cooldown_duration()), 0.0, 1.0)
 
 
 func get_active_ability_cast_count() -> int:
@@ -845,7 +881,7 @@ func _tick_captain_cleave(delta: float) -> void:
 	if auto_cleave_cooldown_timer > 0.0 or _captain_attack_busy() or active_ability_pending:
 		return
 	auto_cleave_target_queries += 1
-	var target := get_nearest_enemy(AUTO_CLEAVE_RANGE + 12.0)
+	var target := get_nearest_enemy(_reach() * GameManager.gear_effects.basic_range() + 12.0)
 	if target == null or not is_instance_valid(target) or visual == null or not visual.has_method("play_attack"):
 		auto_cleave_cooldown_timer = EMPTY_AUTO_CLEAVE_RETRY
 		return
@@ -900,7 +936,7 @@ func _tick_channel(delta: float) -> void:
 		auto_channel_scan_timer -= delta
 		if auto_channel_scan_timer <= 0.0:
 			auto_channel_scan_timer = 0.12
-			auto_channel_has_target = get_nearest_enemy(AUTO_CHANNEL_TRIGGER_RANGE) != null
+			auto_channel_has_target = get_nearest_enemy(maxf(AUTO_CHANNEL_TRIGGER_RANGE,_reach())) != null
 		if auto_channel_active:
 			if not auto_channel_has_target or (channel_energy <= AUTO_CHANNEL_STOP_ENERGY and not channel_pending):
 				_stop_channel()
@@ -909,7 +945,8 @@ func _tick_channel(delta: float) -> void:
 			channel_active = true
 			auto_channel_actions += 1
 	if not channel_active and not channel_pending and not held:
-		channel_energy = minf(CHANNEL_MAX_ENERGY, channel_energy + delta * CHANNEL_ENERGY_REGEN * (0.75 if GameManager.active_starting_node=="crew_gunner" else 1.0))
+		var gain := CHANNEL_ENERGY_REGEN * (0.75 if GameManager.active_starting_node=="crew_gunner" else 1.0)
+		channel_energy = minf(GameManager.gear_effects.capacity(), channel_energy + delta*(gain+GameManager.gear_effects.regen()))
 
 
 func _begin_channel_swing() -> void:
@@ -917,7 +954,7 @@ func _begin_channel_swing() -> void:
 		channel_exhausted = true
 		_stop_channel()
 		return
-	if not begin_directional_attack(_active_ability_direction(), &"attack_combo_finisher"):
+	if not begin_directional_attack(_active_ability_direction(), &"attack_combo_finisher" if MetaProgress.captain_path=="captain" else &"attack_combo_b",4):
 		return
 	channel_energy -= CHANNEL_ENERGY_COST
 	channel_reserved_energy = CHANNEL_ENERGY_COST
@@ -927,7 +964,7 @@ func _begin_channel_swing() -> void:
 
 func _cancel_channel_pending() -> void:
 	if channel_pending:
-		channel_energy = minf(CHANNEL_MAX_ENERGY, channel_energy + channel_reserved_energy)
+		channel_energy = minf(GameManager.gear_effects.capacity(), channel_energy + channel_reserved_energy)
 	channel_pending = false
 	channel_reserved_energy = 0.0
 
@@ -935,6 +972,8 @@ func _cancel_channel_pending() -> void:
 func _stop_channel(reset: bool = false) -> void:
 	var was_pending := channel_pending
 	var was_active := channel_active or channel_pending or channel_effect_started
+	if was_active and is_leader and GameManager.gear_effects.enabled:
+		GameManager.gear_effects.interrupt_spin()
 	_cancel_channel_pending()
 	channel_active = false
 	auto_channel_active = false
@@ -996,7 +1035,7 @@ func _play_combat_presentation(kind: String, direction: Vector2, strength: float
 
 
 func get_channel_debug_state() -> Dictionary:
-	return {"energy": channel_energy, "energy_max": CHANNEL_MAX_ENERGY, "energy_ratio": channel_energy / CHANNEL_MAX_ENERGY, "held": active_ability_touch_held or Input.is_action_pressed("active_ability"), "hold_seconds": active_ability_hold_timer, "active": channel_active, "pending": channel_pending, "exhausted": channel_exhausted, "impacts": channel_impacts, "hits": channel_hits, "energy_spent": channel_energy_spent, "combo_index": combo_index, "combo_impacts": combo_impact_counts.duplicate(), "auto_channel_enabled": auto_channel_enabled, "auto_channel_active": auto_channel_active, "auto_channel_actions": auto_channel_actions, "mode": "manual" if (active_ability_touch_held or Input.is_action_pressed("active_ability")) else ("automatic" if auto_channel_active else "idle"), "pose_name": str(visual.call("get_animation_state")) if visual != null else "missing", "effect_active": channel_effect_started}
+	return {"energy": channel_energy, "energy_max": GameManager.gear_effects.capacity(), "energy_ratio": channel_energy / GameManager.gear_effects.capacity(), "held": active_ability_touch_held or Input.is_action_pressed("active_ability"), "hold_seconds": active_ability_hold_timer, "active": channel_active, "pending": channel_pending, "exhausted": channel_exhausted, "impacts": channel_impacts, "hits": channel_hits, "energy_spent": channel_energy_spent, "combo_index": combo_index, "combo_impacts": combo_impact_counts.duplicate(), "auto_channel_enabled": auto_channel_enabled, "auto_channel_active": auto_channel_active, "auto_channel_actions": auto_channel_actions, "mode": "manual" if (active_ability_touch_held or Input.is_action_pressed("active_ability")) else ("automatic" if auto_channel_active else "idle"), "pose_name": str(visual.call("get_animation_state")) if visual != null else "missing", "effect_active": channel_effect_started}
 
 
 func get_debug_state() -> Dictionary:
@@ -1024,16 +1063,7 @@ func _reclaim_draw_cut_drops(cut_origin: Vector2, generation: int) -> void:
 	EntityFactory.magnetize_xp_near(cut_origin, RIFT_PULSE_RANGE + 60.0)
 
 
-func _draw() -> void:
-	if not is_leader or hero_id != "rift_captain" or not is_alive or momentum_charge < 0.06:
-		return
-	var feet := Vector2(0.0, 11.0)
-	var tint := Color(1.0, 0.72, 0.26, 0.72)
-	draw_arc(feet, 23.0, PI * 0.15, PI * 0.15 + PI * 1.7 * momentum_charge, 24, Color(0.02, 0.025, 0.025, 0.88), 5.0, true)
-	draw_arc(feet, 23.0, PI * 0.15, PI * 0.15 + PI * 1.7 * momentum_charge, 24, tint, 2.4, true)
-	if momentum_charge >= 0.99 and active_ability_cooldown_timer <= 0.0:
-		draw_circle(feet + Vector2(0.0, 23.0), 2.6, Color(1.0, 0.96, 0.68))
-
+# Momentum is shown in the combat HUD. No permanent selection circle.
 
 func _active_ability_direction() -> Vector2:
 	var target := get_nearest_enemy(RIFT_PULSE_RANGE + 120.0)
@@ -1045,17 +1075,27 @@ func _active_ability_direction() -> Vector2:
 
 
 func _cast_rift_pulse_damage(forward: Vector2) -> int:
-	var count := _damage_cleave(forward, RIFT_PULSE_RANGE, RIFT_PULSE_HALF_ANGLE, RIFT_PULSE_DAMAGE * (1.0 + pending_ability_charge * 0.5), RIFT_PULSE_KNOCKBACK, RIFT_PULSE_MAX_TARGETS, true)
+	var power := RIFT_PULSE_DAMAGE * (1.0 + pending_ability_charge * 0.5)
+	if MetaProgress.captain_path=="necromancer":
+		return _damage_cleave(forward,560,deg_to_rad(20),power*1.40,14,6,true)
+	if MetaProgress.captain_path=="storm":
+		return _damage_cleave(forward,540,deg_to_rad(36),power*1.12,22,10,true)
+	var count := _damage_cleave(forward, RIFT_PULSE_RANGE, RIFT_PULSE_HALF_ANGLE, power, RIFT_PULSE_KNOCKBACK, RIFT_PULSE_MAX_TARGETS, true)
 	if count > 0 and GameManager.has_method("request_captain_ability_hit_flash"):
 		GameManager.request_captain_ability_hit_flash()
 	return count
 
 
-func _damage_cleave(forward: Vector2, cleave_range: float, half_angle: float, base_damage: float, knockback: float, target_cap: int, heavy: bool = false) -> int:
+func _damage_cleave(forward: Vector2, cleave_range: float, half_angle: float, base_damage: float, knockback: float, target_cap: int, heavy: bool = false, attack_kind := "") -> int:
 	var damaged_count := 0
 	var killed_count := 0
-	var pulse_damage := base_damage * GameManager.get_melee_damage_multiplier(self)
+	var pulse_damage := base_damage * GameManager.get_melee_damage_multiplier(self,false)
 	var forward_normalized := forward.normalized()
+	var effects := GameManager.gear_effects
+	var strike := {}
+	if effects.enabled:
+		strike = effects.begin(attack_kind if not attack_kind.is_empty() else "draw" if heavy else "basic",pending_combo_index,forward_normalized)
+		cleave_range *= float(strike.radius)
 	var cosine := cos(half_angle)
 	var cosine_squared := cosine * cosine
 	for enemy in EntityFactory.get_enemies_in_radius(global_position, cleave_range + 42.0):
@@ -1084,10 +1124,15 @@ func _damage_cleave(forward: Vector2, cleave_range: float, half_angle: float, ba
 				if projection < sqrt(distance_squared) * cosine:
 					continue
 		if enemy.has_method("take_damage"):
-			var actual_damage := float(enemy.take_damage(pulse_damage, global_position))
+			var actual_damage := effects.strike(strike,enemy,pulse_damage,global_position) if effects.enabled else float(enemy.take_damage(pulse_damage, global_position))
 			if actual_damage <= 0.0:
 				continue
-			GameManager.record_weapon_damage(self, "captain_blade", actual_damage, "draw_cut" if heavy else "auto_cut",enemy)
+			var source_id := "captain_blade"
+			if MetaProgress.captain_path!="captain":
+				var soul := MetaProgress.captain_path=="necromancer"
+				source_id = "spirit_guard" if soul else "storm_arc"
+				spell_impact.emit(global_position,enemy.global_position,soul)
+			GameManager.record_weapon_damage(self,source_id,actual_damage,"draw_cut" if heavy else "auto_cut",enemy)
 			damaged_count += 1
 			if enemy.get("is_dying") == true:
 				killed_count += 1
@@ -1095,6 +1140,8 @@ func _damage_cleave(forward: Vector2, cleave_range: float, half_angle: float, ba
 			enemy.apply_knockback(global_position, knockback)
 		if enemy.has_method("apply_status_effect"):
 			enemy.apply_status_effect("slow", RIFT_PULSE_SLOW_DURATION, RIFT_PULSE_SLOW_STRENGTH)
+	if effects.enabled:
+		effects.finish(strike)
 	last_cleave_hit_count = damaged_count
 	last_cleave_kill_count = killed_count
 	cleave_kills_total += killed_count
@@ -1113,17 +1160,6 @@ func get_cleave_debug_state() -> Dictionary:
 func _update_facing(_delta: float) -> void:
 	if visual != null and visual.has_method("set_facing_direction"):
 		visual.set_facing_direction(get_visual_facing_direction())
-
-
-func _is_cached_facing_enemy_valid() -> bool:
-	if cached_facing_enemy == null or not is_instance_valid(cached_facing_enemy):
-		return false
-	var active_value: Variant = cached_facing_enemy.get("is_active")
-	if active_value != null and not bool(active_value):
-		return false
-	if cached_facing_enemy.has_method("get_hit_token") and int(cached_facing_enemy.get_hit_token()) != cached_facing_token:
-		return false
-	return true
 
 
 func _hit_key_for(body: Node) -> int:
@@ -1145,24 +1181,15 @@ func _update_flash() -> void:
 		visual.modulate = Color.WHITE
 
 
-func _first_lesson_shield() -> bool:
-	var director: Node = GameManager.tactical_director
-	if not is_instance_valid(director):
-		return false
-	var relay: Node = director.get("relay")
-	return is_instance_valid(relay) and relay.has_method("lesson_shield_active") and bool(relay.lesson_shield_active())
-
-
-func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO, force_heavy_reaction: bool = false) -> bool:
+func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO, force_heavy_reaction: bool = false, kind := "area", attacker: Node = null) -> bool:
 	if invulnerability_timer > 0.0 or current_hp <= 0.0 or not is_alive:
-		return false
-	# R52: the captain is not hurt while the first-seal lesson is up (6 s, the
-	# first seal wave of a new save only; see formation_relay.lesson_shield_active).
-	if is_leader and _first_lesson_shield():
 		return false
 	_end_draw_cut_step("hurt")
 
 	var final_incoming := amount * (GameManager.get_incoming_damage_multiplier(self) if GameManager.has_method("get_incoming_damage_multiplier") else 1.0)
+	var health_before := current_hp
+	if GameManager.gear_effects.enabled:
+		final_incoming = GameManager.gear_effects.incoming(self,final_incoming,kind,attacker,source_position)
 	var remaining_damage := final_incoming
 	var shield_before := temporary_shield_hp
 	if temporary_shield_hp > 0.0:
@@ -1183,6 +1210,10 @@ func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO, force_h
 		GameManager.record_support("orbit_guard",0,maxf(0,hp_without_guard-hp_with_guard))
 		GameManager.bond_benefits.triggers += 1
 	current_hp = max(current_hp - remaining_damage, 0.0)
+	if is_leader and GameManager.gear_effects.enabled:
+		if shield_before>0 and temporary_shield_hp<=0:
+			GameManager.gear_effects.on_shield_end(self)
+		GameManager.gear_effects.hurt(health_before,kind,attacker)
 	invulnerability_timer = invulnerability_time
 
 	var number_position := global_position + Vector2(0.0, -30.0)
@@ -1315,6 +1346,8 @@ func _update_camera_shake(delta: float) -> void:
 func heal(amount: float) -> bool:
 	if not is_alive or amount <= 0.0:
 		return false
+	if is_leader and GameManager.gear_effects.enabled:
+		amount *= GameManager.gear_effects.healing_multiplier()
 	var before := current_hp
 	current_hp = min(max_hp, current_hp + amount)
 	GameManager.emit_stats()
@@ -1324,6 +1357,9 @@ func heal(amount: float) -> bool:
 func add_temporary_shield(amount: float, duration: float) -> void:
 	if not is_alive:
 		return
+	if is_leader and GameManager.gear_effects.enabled:
+		amount *= GameManager.gear_effects.shield_multiplier()
+		duration += GameManager.gear_effects.v("aff12")
 	temporary_shield_hp = max(temporary_shield_hp, amount)
 	temporary_shield_timer = max(temporary_shield_timer, duration)
 
@@ -1538,9 +1574,10 @@ func _sync_level_hp() -> void:
 
 
 func get_pickup_radius() -> float:
+	var radius := GameManager.gear_effects.pickup(pickup_radius,is_leader)
 	if squad_manager != null and is_instance_valid(squad_manager) and squad_manager.has_method("get_formation_pickup_multiplier"):
-		return pickup_radius * float(squad_manager.get_formation_pickup_multiplier())
-	return pickup_radius
+		return radius * float(squad_manager.get_formation_pickup_multiplier())
+	return radius
 
 
 func get_hit_radius() -> float:

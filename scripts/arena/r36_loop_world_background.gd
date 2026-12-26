@@ -193,17 +193,6 @@ func get_landmarks() -> Array[Dictionary]:
 	return result
 
 
-func get_ring_waypoints() -> Array[Vector2]:
-	var result: Array[Vector2] = []
-	for landmark in get_landmarks():
-		result.append(landmark["position"])
-	return result
-
-
-func get_paths() -> Array[Dictionary]:
-	return [{"id": "main_ring", "kind": "ellipse", "center": Vector2.ZERO, "radii": RADII, "width": 240.0, "closed": true}, {"id": "east_west_spoke", "kind": "ground_path", "from": Vector2(-1400, 0), "to": Vector2(1400, 0), "width": 170.0}, {"id": "north_south_spoke", "kind": "ground_path", "from": Vector2(0, -1000), "to": Vector2(0, 1000), "width": 170.0}, {"id": "central_hub", "kind": "plaza", "center": Vector2.ZERO, "radius": 270.0}]
-
-
 func get_loop_period() -> Vector2:
 	return PERIOD
 
@@ -214,10 +203,6 @@ func get_map_world_rect() -> Rect2:
 
 func get_playable_rect() -> Rect2:
 	return get_map_world_rect()
-
-
-func get_theme_id() -> String:
-	return current_theme_id
 
 
 func get_theme_name() -> String:

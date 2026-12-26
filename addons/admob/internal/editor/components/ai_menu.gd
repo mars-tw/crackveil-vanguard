@@ -45,7 +45,7 @@ func _on_install_ai_skills() -> void:
 
 	var err := _copy_directory_recursive(src_dir, dest_dir)
 	if err == OK:
-		_dialog_service.show_message("AdMob AI Copilot skills installed successfully in project root (.skills/)!\nYou can now use them in Cursor, Antigravity, Claude, etc.")
+		_dialog_service.show_message("AdMob AI Copilot skills installed successfully in project root (.skills/)!")
 	else:
 		_dialog_service.show_message("Failed to copy AI skills. Error code: " + str(err))
 

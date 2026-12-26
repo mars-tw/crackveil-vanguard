@@ -4,6 +4,7 @@ const GACHA := preload("res://scripts/services/gacha_catalog.gd")
 const EQUIP_ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
+const PRIZES := preload("res://scripts/services/summon_prizes.gd")
 const HEADLINE_SIZE := 20
 const HEADLINE_MIN_SIZE := 14
 
@@ -94,10 +95,6 @@ func _set_headline(text: String, size: int) -> void:
 	_phase_label.add_theme_font_size_override("font_size", size)
 
 
-func headline_probe() -> Dictionary:
-	return {"text": _phase_label.text if _phase_label != null else "", "width": _phase_label.size.x if _phase_label != null else 0.0, "size": _phase_label.get_theme_font_size("font_size") if _phase_label != null else 0, "parts": _headline_parts.duplicate()}
-
-
 func _highest_rarity() -> String:
 	var best := "N"
 	var order := {"N": 1, "R": 2, "SR": 3, "SSR": 4, "SSS": 5}
@@ -112,6 +109,8 @@ func _ready() -> void:
 	layer = 55
 	var best_r := _highest_rarity()
 	var accent := GACHA.rarity_color(best_r)
+	var prize:=PRIZES.best(_results)
+	if not prize.is_empty():accent=PRIZES.color(prize.grade)
 
 	_root_ctrl = Control.new()
 	_root_ctrl.name = "RevealRoot"
@@ -139,6 +138,8 @@ func _ready() -> void:
 	_phase_label = Label.new()
 	if _options.has("headline"):
 		headline = str(_options.headline)
+	elif not prize.is_empty():
+		headline="額外裝備　"+PRIZES.title(prize)
 	_phase_label.name = "RevealHeadline"
 	_headline_parts = [headline, ("（%s）" % _note) if _note != "" else ""]
 	_phase_label.text = "".join(_headline_parts)
@@ -176,6 +177,7 @@ func _ready() -> void:
 	_portal_ring.add_theme_stylebox_override("panel", pstyle)
 	var portal_txt := Label.new()
 	portal_txt.text = str(_options.get("portal_text", "SSR" if best_r == "SSR" else best_r))
+	if not prize.is_empty():portal_txt.text=PRIZES.LABELS[prize.grade]
 	portal_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	portal_txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	portal_txt.add_theme_font_size_override("font_size", 32)
@@ -198,7 +200,17 @@ func _ready() -> void:
 	_cards_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cards_grid.add_theme_constant_override("h_separation", 8)
 	_cards_grid.add_theme_constant_override("v_separation", 8)
-	_cards_scroll.add_child(_cards_grid)
+	if prize.is_empty():
+		_cards_scroll.add_child(_cards_grid)
+	else:
+		var stack:=VBoxContainer.new()
+		stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		stack.add_theme_constant_override("separation",8)
+		_cards_scroll.add_child(stack)
+		for item in _results:
+			var extra:=PRIZES.from_card(item)
+			if not extra.is_empty():PRIZES.present(stack,extra)
+		stack.add_child(_cards_grid)
 
 	for item in _results:
 		var r := str(item.get("rarity", "N"))
@@ -230,7 +242,7 @@ func _ready() -> void:
 		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		# R94B：每張卡用自己的圖（原本小廢物與小廢物寵物全是同一張綠色小怪頭，手 072）。
 		icon_rect.texture = EQUIP_ICONS.get_item_icon_for(item)
-		if str(item.get("icon_path", "")) != "" and ResourceLoader.exists(str(item.icon_path)):
+		if not EQUIP_ICONS.WEARABLES.has(str(item.get("id",""))) and str(item.get("icon_path", "")) != "" and ResourceLoader.exists(str(item.icon_path)):
 			icon_rect.texture = load(str(item.icon_path)) as Texture2D
 		row.add_child(icon_rect)
 		var lbl := Label.new()
@@ -251,7 +263,7 @@ func _ready() -> void:
 
 	_auto_equip_btn = Button.new()
 	_auto_equip_btn.name = "AutoEquipRevealBtn"
-	_auto_equip_btn.text = "★ 一鍵換上最強配裝"
+	_auto_equip_btn.text = "一鍵配裝"
 	_auto_equip_btn.custom_minimum_size = Vector2(0.0, 46.0)
 	_auto_equip_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_auto_equip_btn.add_theme_font_size_override("font_size", 16)
@@ -333,7 +345,7 @@ func _play_summon_sequence(best_r: String) -> void:
 			return
 		_portal_ring.visible = false
 		_cards_scroll.visible = true
-		if best_r in ["SSS", "SSR"]:
+		if best_r in ["SSS", "SSR"] or not PRIZES.best(_results).is_empty():
 			_play_sfx("gacha_ssr", -2.0)
 		elif best_r == "SR":
 			_play_sfx("gacha_sr", -3.0)
@@ -379,11 +391,14 @@ func _finish_reveal() -> void:
 			node.modulate.a = 1.0
 			node.scale = Vector2.ONE
 	if is_instance_valid(_action_btn):
-		_action_btn.text = "收下全部（關閉）"
+		_action_btn.text = "下一輪十連抽" if not _options.get("series_next", []).is_empty() else "收下全部（關閉）"
 	if is_instance_valid(_auto_equip_btn) and not _options.has("headline"):
 		var mp := get_node_or_null("/root/MetaProgress")
 		if mp != null and mp.has_method("has_better_loadout_upgrade") and bool(mp.has_better_loadout_upgrade()):
 			_auto_equip_btn.visible = true
+			if mp.gear_loadout_locked():
+				_auto_equip_btn.disabled = true
+				_auto_equip_btn.text = "完成冒險後才能換裝"
 	# R93.2：卡片區出現後重排一次，整欄維持在畫面內，卡片多出來的部分在卡片區裡捲動。
 	call_deferred("_apply_layout")
 
@@ -393,12 +408,17 @@ func _on_auto_equip_pressed() -> void:
 	if mp == null or not mp.has_method("auto_equip_best_loadout"):
 		return
 	var before_pwr: int = int(mp.get_squad_combat_power()) if mp.has_method("get_squad_combat_power") else 0
-	mp.auto_equip_best_loadout()
+	var result: Dictionary = mp.auto_equip_best_loadout()
+	if not result.ok:
+		if is_instance_valid(_auto_equip_btn):
+			_auto_equip_btn.disabled = result.reason == "run_locked"
+			_auto_equip_btn.text = "完成冒險後才能換裝" if _auto_equip_btn.disabled else "未儲存，點此重試"
+		return
 	var after_pwr: int = int(mp.get_squad_combat_power()) if mp.has_method("get_squad_combat_power") else before_pwr
 	var gain := maxi(0, after_pwr - before_pwr)
 	if is_instance_valid(_auto_equip_btn):
 		_auto_equip_btn.disabled = true
-		_auto_equip_btn.text = "✓ 已換上最強配裝（戰力 +%d）" % gain if gain > 0 else "✓ 已換上最強配裝"
+		_auto_equip_btn.text = "已配裝（戰力 +%d）" % gain if gain > 0 else "已配裝"
 	_play_sfx("gacha_sr", -4.0)
 
 func _on_action_pressed() -> void:
@@ -408,7 +428,19 @@ func _on_action_pressed() -> void:
 		return
 	if Time.get_ticks_msec() < _close_unlock_msec:
 		return
+	if is_queued_for_deletion():
+		return
+	var more: Array = _options.get("series_next", [])
+	if not more.is_empty():
+		var part := int(_options.series_part)+1
+		var tree := get_tree()
+		name = "FinishedSeriesPart"
+		root_next(tree, more, part)
 	queue_free()
+
+
+static func root_next(tree: SceneTree, more: Array, part: int) -> void:
+	present(tree,more.slice(0,10),"特殊連抽 · %d / 3" % part,{"series_next":more.slice(10),"series_part":part})
 
 
 # ---------- R94B：寵物揭曉 ----------
@@ -431,6 +463,7 @@ func _pick_spotlight_pet() -> Dictionary:
 
 
 class PetRays extends Control:
+	const BURST := preload("res://assets/art/r95/vfx_light_burst.webp")
 	var color := Color.WHITE
 	var spin := 0.0
 	var strength := 0.0
@@ -438,12 +471,9 @@ class PetRays extends Control:
 	func _draw() -> void:
 		var center := size * 0.5
 		var radius := minf(size.x, size.y) * 0.5
-		for i in range(12):
-			var angle := spin + TAU * float(i) / 12.0
-			var half := 0.11
-			var points := PackedVector2Array([center, center + Vector2.from_angle(angle - half) * radius, center + Vector2.from_angle(angle + half) * radius])
-			draw_colored_polygon(points, Color(color, 0.16 * strength))
-		draw_circle(center, radius * 0.42, Color(color, 0.22 * strength))
+		draw_set_transform(center, spin)
+		draw_texture_rect(BURST, Rect2(-Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, Color(color.lerp(Color.WHITE, 0.4), 0.8 * strength))
+		draw_set_transform(Vector2.ZERO)
 
 
 func _build_pet_stage(item: Dictionary) -> void:

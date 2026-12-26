@@ -1,0 +1,518 @@
+{
+  "legendary": [
+    {
+      "id": "leg_01",
+      "name": "缺月斷脊刀",
+      "slot": "mainhand",
+      "role": "captain",
+      "source": "moon",
+      "effect": "普攻第三斬命中時，向前送出一道月刃，對直線上最多 4 名敵人各造成第三斬基礎傷害的 45%。冷卻 4 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_02",
+      "name": "喚雷骨笛",
+      "slot": "mainhand",
+      "role": "necromancer",
+      "source": "storm",
+      "effect": "兩名不同的守靈在 2 秒內普攻命中同一目標時，該目標受到的守靈普攻傷害提高 18%，持續 4 秒，不疊加。冷卻 8 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_03",
+      "name": "鳴砂分流杖",
+      "slot": "mainhand",
+      "role": "storm",
+      "source": "dunes",
+      "effect": "連鎖閃電首次命中菁英或首領時，從該處分出兩道電弧，各攻擊 1 名不同的附近敵人，傷害為首擊的 40%。電弧不再跳躍，冷卻 5 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_04",
+      "name": "狼王棘背盾",
+      "slot": "offhand",
+      "role": "captain",
+      "source": "garden",
+      "effect": "切換至圓陣後，隊長獲得相當於最大生命 10% 的護盾，持續 3 秒。護盾不疊加，冷卻 9 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_05",
+      "name": "霜燈引魂冊",
+      "slot": "offhand",
+      "role": "necromancer",
+      "source": "frost",
+      "effect": "守靈普攻累計命中 5 次後，下一擊使目標和附近最多 2 名普通敵人移速降低 25%，持續 2 秒。所有守靈共用計數，冷卻 6 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_06",
+      "name": "聽潮電輪",
+      "slot": "offhand",
+      "role": "storm",
+      "source": "tide",
+      "effect": "連鎖閃電一次命中至少 4 名不同敵人後，隊長獲得相當於最大生命 7% 的護盾，持續 3 秒，不疊加。冷卻 6 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_07",
+      "name": "餘燼獅盔",
+      "slot": "helm",
+      "role": "captain",
+      "source": "ember",
+      "effect": "旋斬一次擊倒至少 3 名敵人時，隊長回復最大生命的 4%。同次旋斬只結算一次，冷卻 7 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_08",
+      "name": "幕後司夜冠",
+      "slot": "helm",
+      "role": "necromancer",
+      "source": "veil",
+      "effect": "隊長普攻命中首領時，所有守靈優先攻擊該首領，且對它的傷害提高 15%，持續 4 秒。期間不刷新，冷卻 8 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_09",
+      "name": "映雨花蕊冠",
+      "slot": "helm",
+      "role": "storm",
+      "source": "bloom",
+      "effect": "連鎖閃電首擊爆擊時，下一次連鎖閃電的首擊傷害提高 25%。效果保留 5 秒，最多 1 次，冷卻 6 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_10",
+      "name": "逆風列陣甲",
+      "slot": "guard",
+      "role": "captain",
+      "source": "storm",
+      "effect": "隊長開始封印時，隊員各獲得相當於自身最大生命 8% 的護盾，持續 4 秒。每座封印石限 1 次。",
+      "cost": ""
+    },
+    {
+      "id": "leg_11",
+      "name": "沙陵鎮魂袍",
+      "slot": "guard",
+      "role": "necromancer",
+      "source": "dunes",
+      "effect": "隊長生命首次降至 40% 以下時，每名在場守靈提供相當於隊長最大生命 3% 的護盾，合計上限 12%，持續 4 秒。生命回到 60% 以上後可再次觸發，冷卻 18 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_12",
+      "name": "銅脈蓄電衣",
+      "slot": "guard",
+      "role": "storm",
+      "source": "forge",
+      "effect": "隊長受到直接傷害後 4 秒內，下一次連鎖閃電首擊命中時回復最大生命的 5%。最多儲存 1 次，冷卻 10 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_13",
+      "name": "碎霜握刃手甲",
+      "slot": "gloves",
+      "role": "captain",
+      "source": "frost",
+      "effect": "普攻前兩斬都命中同一目標時，第三斬對該目標的傷害提高 30%。每段連擊限 1 名目標，冷卻 3 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_14",
+      "name": "沉歌繫魂手套",
+      "slot": "gloves",
+      "role": "necromancer",
+      "source": "tide",
+      "effect": "隊長旋斬命中時，所有守靈的普攻間隔縮短 15%，持續 3 秒。多重命中不延長時間，冷卻 7 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_15",
+      "name": "銀弧引線手套",
+      "slot": "gloves",
+      "role": "storm",
+      "source": "moon",
+      "effect": "連鎖閃電的第二、第三跳各提高 20% 傷害。每次施法最多強化 2 跳，增加的傷害不傳給後續跳躍。",
+      "cost": ""
+    },
+    {
+      "id": "leg_16",
+      "name": "穿幕扣帶",
+      "slot": "belt",
+      "role": "captain",
+      "source": "veil",
+      "effect": "衝刺結束後 2 秒內，下一次旋斬的攻擊距離增加 20%。最多儲存 1 次，冷卻 5 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_17",
+      "name": "暮花渡魂結",
+      "slot": "belt",
+      "role": "necromancer",
+      "source": "bloom",
+      "effect": "守靈擊倒敵人後，為生命比例最低的存活隊員回復該隊員最大生命的 6%。每次限 1 人，所有守靈共用 6 秒冷卻。",
+      "cost": ""
+    },
+    {
+      "id": "leg_18",
+      "name": "翠晶導流帶",
+      "slot": "belt",
+      "role": "storm",
+      "source": "garden",
+      "effect": "連鎖閃電命中已減速的敵人時，衝刺剩餘冷卻縮短 0.5 秒。每次施法限 1 次，冷卻 4 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_19",
+      "name": "逐沙鐵履",
+      "slot": "boots",
+      "role": "captain",
+      "source": "dunes",
+      "effect": "連續步行 2 秒後，下一次普攻命中時使旋斬剩餘冷卻縮短 0.6 秒。停步後保留 1 秒，不疊加，冷卻 5 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_20",
+      "name": "齒輪巡墓靴",
+      "slot": "boots",
+      "role": "necromancer",
+      "source": "forge",
+      "effect": "衝刺結束後 3 秒內，每名守靈的首次普攻傷害提高 20%。每次最多強化 5 名守靈，冷卻 6 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_21",
+      "name": "踏火疾電靴",
+      "slot": "boots",
+      "role": "storm",
+      "source": "ember",
+      "effect": "衝刺後 2 秒內施放連鎖閃電，首擊搜尋距離提高 25%。每次衝刺限 1 次，冷卻 4 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_22",
+      "name": "潮痕護心墜",
+      "slot": "amulet",
+      "role": "captain",
+      "source": "tide",
+      "effect": "旋斬命中菁英或首領時，隊長獲得相當於最大生命 8% 的護盾，持續 3 秒。單次旋斬只計一次，冷卻 7 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_23",
+      "name": "月庭送行鈴",
+      "slot": "amulet",
+      "role": "necromancer",
+      "source": "moon",
+      "effect": "守靈普攻命中生命低於 30% 的敵人時，該次傷害提高 35%。所有守靈合計每秒最多觸發 2 次。",
+      "cost": ""
+    },
+    {
+      "id": "leg_24",
+      "name": "雲海雷鳴石",
+      "slot": "amulet",
+      "role": "storm",
+      "source": "storm",
+      "effect": "連鎖閃電只命中 1 名敵人時，0.5 秒後對該目標追加首擊基礎傷害的 45%。追加傷害不再連鎖，冷卻 4 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_25",
+      "name": "百蕊連斬戒",
+      "slot": "ring1",
+      "role": "captain",
+      "source": "bloom",
+      "effect": "連擊數首次達到 15 時，接下來 4 秒普攻傷害提高 16%。每段連擊限 1 次，冷卻 10 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_26",
+      "name": "青棘銘戒",
+      "slot": "ring1",
+      "role": "necromancer",
+      "source": "garden",
+      "effect": "守靈普攻命中時，對目標附近最多 2 名其他敵人造成該擊基礎傷害的 35%。濺射不會再次觸發，所有守靈共用 4 秒冷卻。",
+      "cost": ""
+    },
+    {
+      "id": "leg_27",
+      "name": "霜晶餘電戒",
+      "slot": "ring1",
+      "role": "storm",
+      "source": "frost",
+      "effect": "連鎖閃電最後一跳命中普通敵人時，使其移速降低 35%，持續 2 秒。每次施法限 1 名，冷卻 3 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_28",
+      "name": "校時齒戒",
+      "slot": "ring2",
+      "role": "captain",
+      "source": "forge",
+      "effect": "普攻第三斬命中時，主印剩餘冷卻縮短 0.5 秒。一次揮擊只計一次，冷卻 3 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_29",
+      "name": "熔火招魂戒",
+      "slot": "ring2",
+      "role": "necromancer",
+      "source": "ember",
+      "effect": "本局首次拾取史詩或傳說裝備後，所有守靈的普攻傷害提高 15%，持續 12 秒。每局限 1 次。",
+      "cost": ""
+    },
+    {
+      "id": "leg_30",
+      "name": "夜幕散電戒",
+      "slot": "ring2",
+      "role": "storm",
+      "source": "veil",
+      "effect": "切換至散兵陣後 4 秒內，下一次連鎖閃電可多跳 1 名未命中的敵人，額外一跳造成首擊基礎傷害的 35%。冷卻 8 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_31",
+      "name": "石鬼裂月核",
+      "slot": "core",
+      "role": "captain",
+      "source": "moon",
+      "effect": "封好一座封印石時，下一次旋斬的傷害提高 35%，範圍半徑增加 15%。效果保留 10 秒，不疊加，每座限 1 次。",
+      "cost": ""
+    },
+    {
+      "id": "leg_32",
+      "name": "獸皇鳴魂核",
+      "slot": "core",
+      "role": "necromancer",
+      "source": "storm",
+      "effect": "守靈累計命中 8 次後，對下次普攻的目標追加該擊基礎傷害的 80%。追加傷害不計次，所有守靈共用 5 秒冷卻。",
+      "cost": ""
+    },
+    {
+      "id": "leg_33",
+      "name": "曜砂聚雷核",
+      "slot": "core",
+      "role": "storm",
+      "source": "dunes",
+      "effect": "封印滿 1 秒後，下一次連鎖閃電對封印石旁的敵人的傷害提高 25%。最多強化 4 名敵人，效果保留 5 秒，每座封印石限 1 次。",
+      "cost": ""
+    },
+    {
+      "id": "leg_34",
+      "name": "狼群退路披肩",
+      "slot": "cloak",
+      "role": "captain",
+      "source": "garden",
+      "effect": "成功閃避攻擊後，隊長移速提高 18%，持續 2 秒。期間首次普攻命中回復最大生命的 3%，冷卻 8 秒。",
+      "cost": ""
+    },
+    {
+      "id": "leg_35",
+      "name": "雪葬守夜披風",
+      "slot": "cloak",
+      "role": "necromancer",
+      "source": "frost",
+      "effect": "封好一座封印石後，守靈攻擊間隔縮短 20%，持續 6 秒。每座限 1 次，不疊加。",
+      "cost": ""
+    },
+    {
+      "id": "leg_36",
+      "name": "遺都雨幕披風",
+      "slot": "cloak",
+      "role": "storm",
+      "source": "tide",
+      "effect": "隊長連續移動 2 秒後，下一次連鎖閃電每命中 1 名不同敵人回復最大生命的 1%，單次上限 4%。冷卻 8 秒。",
+      "cost": ""
+    }
+  ],
+  "unique": [
+    {
+      "id": "uniq_01",
+      "name": "夜半雙刃",
+      "slot": "mainhand",
+      "role": "all",
+      "source": "moon",
+      "effect": "普攻首次命中後 2 秒內，下一次普攻傷害提高 50%。每次只強化 1 名目標，冷卻 4 秒。",
+      "cost": "裝備期間，旋斬傷害降低 18%。"
+    },
+    {
+      "id": "uniq_02",
+      "name": "棘刺倒鉤盾",
+      "slot": "offhand",
+      "role": "all",
+      "source": "garden",
+      "effect": "隊長受到近戰直接傷害時，對攻擊者造成隊長最大生命 12% 的傷害。每次上限 80 點，反擊不觸發其他裝備，冷卻 3 秒。",
+      "cost": "裝備期間，隊長移速降低 8%。"
+    },
+    {
+      "id": "uniq_03",
+      "name": "餘火空眼盔",
+      "slot": "helm",
+      "role": "all",
+      "source": "ember",
+      "effect": "生命低於 50% 時，普攻爆擊率提高 18 個百分點，最多強化 5 次普攻，持續 6 秒。冷卻 16 秒。",
+      "cost": "裝備期間，隊長最大生命降低 10%。"
+    },
+    {
+      "id": "uniq_04",
+      "name": "困雷重甲",
+      "slot": "guard",
+      "role": "all",
+      "source": "storm",
+      "effect": "站定 2 秒後，隊長獲得相當於最大生命 15% 的護盾，持續 4 秒。再次觸發前需移動，冷卻 10 秒。",
+      "cost": "裝備期間，衝刺冷卻延長 0.6 秒。"
+    },
+    {
+      "id": "uniq_05",
+      "name": "凍裂匠手",
+      "slot": "gloves",
+      "role": "all",
+      "source": "frost",
+      "effect": "普攻命中減速目標時，該擊傷害提高 30%。同一目標每 2 秒限 1 次。",
+      "cost": "裝備期間，普攻間隔延長 10%。"
+    },
+    {
+      "id": "uniq_06",
+      "name": "藏影束帶",
+      "slot": "belt",
+      "role": "all",
+      "source": "veil",
+      "effect": "衝刺結束後，移速提高 25%，持續 2 秒。期間不疊加，冷卻 4 秒。",
+      "cost": "裝備期間，經驗與掉落物拾取半徑縮小 25%。"
+    },
+    {
+      "id": "uniq_07",
+      "name": "流沙逆行靴",
+      "slot": "boots",
+      "role": "all",
+      "source": "dunes",
+      "effect": "隊長走到封印石旁後，封印速度提高 25%，持續 4 秒。每座封印石限 1 次。",
+      "cost": "裝備期間，隊長離開封印石時移速降低 10%。"
+    },
+    {
+      "id": "uniq_08",
+      "name": "沉鐘換血墜",
+      "slot": "amulet",
+      "role": "all",
+      "source": "tide",
+      "effect": "擊倒菁英時，回復全隊存活成員各自最大生命的 8%。同時擊倒多名只計 1 次，冷卻 12 秒。",
+      "cost": "裝備期間，隊長對首領造成的傷害降低 12%。"
+    },
+    {
+      "id": "uniq_09",
+      "name": "寄生花戒",
+      "slot": "ring1",
+      "role": "all",
+      "source": "bloom",
+      "effect": "旋斬每命中 1 名不同敵人，回復隊長最大生命的 1.5%。單次上限 6%，冷卻 6 秒。",
+      "cost": "裝備期間，旋斬冷卻延長 0.5 秒。"
+    },
+    {
+      "id": "uniq_10",
+      "name": "錯齒分針戒",
+      "slot": "ring2",
+      "role": "all",
+      "source": "forge",
+      "effect": "主印發動時，旋斬剩餘冷卻縮短 0.8 秒。每次主印限 1 次，冷卻 4 秒。",
+      "cost": "裝備期間，主印冷卻延長 25%。"
+    },
+    {
+      "id": "uniq_11",
+      "name": "焚印熔爐",
+      "slot": "core",
+      "role": "all",
+      "source": "ember",
+      "effect": "取得本局第一件帶印記的裝備後，主印造成的傷害提高 32%，持續至本局結束。每局限 1 次，護盾數值不變。",
+      "cost": "裝備期間，隊長普攻傷害降低 12%。"
+    },
+    {
+      "id": "uniq_12",
+      "name": "拒光帷衣",
+      "slot": "cloak",
+      "role": "all",
+      "source": "veil",
+      "effect": "連續 5 秒未受傷後，下一次旋斬傷害提高 40%。受傷時失去效果，最多儲存 1 次，冷卻 8 秒。",
+      "cost": "裝備期間，隊長獲得的護盾量減少 20%。"
+    }
+  ],
+  "sets": [
+    {
+      "id": "set_01",
+      "name": "白狼破圍",
+      "role": "captain",
+      "two": "普攻第三斬命中時，旋斬剩餘冷卻縮短 0.4 秒。一次揮擊限 1 次，冷卻 3 秒。",
+      "four": "旋斬一次命中至少 3 名不同敵人後，接下來 3 次普攻的攻擊距離增加 20%，第三斬傷害再提高 30%。持續 5 秒，不疊加，冷卻 8 秒。",
+      "pieces": [
+        {"id":"set_01_1","name":"白狼斬棘刀","slot":"mainhand","source":"garden"},
+        {"id":"set_01_2","name":"白狼巡林盔","slot":"helm","source":"moon"},
+        {"id":"set_01_3","name":"白狼破陣手甲","slot":"gloves","source":"ember"},
+        {"id":"set_01_4","name":"白狼追風靴","slot":"boots","source":"storm"}
+      ]
+    },
+    {
+      "id": "set_02",
+      "name": "沉城守誓",
+      "role": "captain",
+      "two": "隊長切換陣形時，為生命比例最低的存活隊員提供相當於其最大生命 8% 的護盾，持續 3 秒。冷卻 7 秒。",
+      "four": "封好一座封印石時，全隊存活成員回復各自最大生命的 6%，普攻傷害提高 18%，持續 6 秒。每座限 1 次，不疊加。",
+      "pieces": [
+        {"id":"set_02_1","name":"沉城門衛盾","slot":"offhand","source":"tide"},
+        {"id":"set_02_2","name":"沉城石壘甲","slot":"guard","source":"dunes"},
+        {"id":"set_02_3","name":"沉城繫旗帶","slot":"belt","source":"veil"},
+        {"id":"set_02_4","name":"沉城誓言墜","slot":"amulet","source":"frost"}
+      ]
+    },
+    {
+      "id": "set_03",
+      "name": "幽徑引燈",
+      "role": "necromancer",
+      "two": "隊長普攻命中菁英或首領時，守靈對該目標的普攻傷害提高 12%，持續 4 秒。最多標記 1 名，冷卻 5 秒。",
+      "four": "兩名不同守靈在 3 秒內命中同一目標時，於其腳下引爆魂火，對最多 4 名敵人各造成第二擊基礎傷害的 70%。魂火不再計次，冷卻 5 秒。",
+      "pieces": [
+        {"id":"set_03_1","name":"幽徑照骨杖","slot":"mainhand","source":"bloom"},
+        {"id":"set_03_2","name":"幽徑浮燈冊","slot":"offhand","source":"moon"},
+        {"id":"set_03_3","name":"幽徑引路戒","slot":"ring1","source":"garden"},
+        {"id":"set_03_4","name":"幽徑凝魂核","slot":"core","source":"forge"}
+      ]
+    },
+    {
+      "id": "set_04",
+      "name": "雪原送葬",
+      "role": "necromancer",
+      "two": "守靈擊倒敵人時，裝備者移速提高 12%，持續 3 秒。多次觸發不疊加，共用 5 秒冷卻。",
+      "four": "隊長連續封印 2 秒後，所有守靈的下一次普攻使目標減速 25%，持續 2 秒，並替隊長回復最大生命的 1%。每座最多觸發 5 次，減速不疊加。",
+      "pieces": [
+        {"id":"set_04_1","name":"雪原哀歌冠","slot":"helm","source":"frost"},
+        {"id":"set_04_2","name":"雪原斂魂袍","slot":"guard","source":"veil"},
+        {"id":"set_04_3","name":"雪原回聲戒","slot":"ring2","source":"tide"},
+        {"id":"set_04_4","name":"雪原長夜披風","slot":"cloak","source":"bloom"}
+      ]
+    },
+    {
+      "id": "set_05",
+      "name": "雷池逐浪",
+      "role": "storm",
+      "two": "衝刺結束後 3 秒內，下一次連鎖閃電的跳躍距離提高 20%。每次衝刺限 1 次，冷卻 5 秒。",
+      "four": "連鎖閃電命中至少 4 名不同敵人時，從末位目標向首位目標送回 1 道雷光，造成首擊基礎傷害的 55%。雷光不再連鎖，冷卻 5 秒。",
+      "pieces": [
+        {"id":"set_05_1","name":"雷池握電手套","slot":"gloves","source":"storm"},
+        {"id":"set_05_2","name":"雷池渡浪靴","slot":"boots","source":"tide"},
+        {"id":"set_05_3","name":"雷池潮眼戒","slot":"ring1","source":"dunes"},
+        {"id":"set_05_4","name":"雷池雨雲披肩","slot":"cloak","source":"ember"}
+      ]
+    },
+    {
+      "id": "set_06",
+      "name": "工坊避雷針",
+      "role": "storm",
+      "two": "站定 1.5 秒後，下一次連鎖閃電首擊傷害提高 15%。移動後保留 1 秒，最多儲存 1 次，冷卻 4 秒。",
+      "four": "連鎖閃電只命中 1 名敵人時，在該處留下電場 3 秒。每秒對範圍內最多 3 名敵人各造成首擊基礎傷害的 20%，共 3 次。電場不觸發連鎖，冷卻 7 秒。",
+      "pieces": [
+        {"id":"set_06_1","name":"工坊絕緣腰帶","slot":"belt","source":"forge"},
+        {"id":"set_06_2","name":"工坊引雷墜","slot":"amulet","source":"garden"},
+        {"id":"set_06_3","name":"工坊穩流戒","slot":"ring2","source":"frost"},
+        {"id":"set_06_4","name":"工坊蓄電核","slot":"core","source":"forge"}
+      ]
+    }
+  ]
+}

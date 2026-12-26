@@ -5,7 +5,7 @@ extends RefCounted
 const BOUNTIES: Array[Dictionary] = [
 	{
 		"id": "eb_first_blood",
-		"title": "精英懸賞：初露鋒芒",
+		"title": "菁英懸賞：初露鋒芒",
 		"desc": "累計擊殺至少 50 隻裂隙魔物",
 		"metric": "kills",
 		"target": 50,
@@ -15,7 +15,7 @@ const BOUNTIES: Array[Dictionary] = [
 	},
 	{
 		"id": "eb_combo_master",
-		"title": "精英懸賞：連擊狂潮",
+		"title": "菁英懸賞：連擊狂潮",
 		"desc": "戰鬥中達成 30 連擊狂熱",
 		"metric": "best_combo",
 		"target": 30,
@@ -25,7 +25,7 @@ const BOUNTIES: Array[Dictionary] = [
 	},
 	{
 		"id": "eb_perfect_dodge",
-		"title": "精英懸賞：極限身法",
+		"title": "菁英懸賞：極限身法",
 		"desc": "累計觸發 3 次極限閃避護盾",
 		"metric": "perfect_dodges",
 		"target": 3,
@@ -35,7 +35,7 @@ const BOUNTIES: Array[Dictionary] = [
 	},
 	{
 		"id": "eb_story_pioneer",
-		"title": "精英懸賞：破曉先鋒",
+		"title": "菁英懸賞：破曉先鋒",
 		"desc": "通關至少 2 章主線劇情戰役",
 		"metric": "story_clears",
 		"target": 2,
@@ -45,7 +45,7 @@ const BOUNTIES: Array[Dictionary] = [
 	},
 	{
 		"id": "eb_talent_adept",
-		"title": "精英懸賞：天賦覺醒",
+		"title": "菁英懸賞：天賦覺醒",
 		"desc": "先鋒天賦樹總等級達 5 級",
 		"metric": "talent_total",
 		"target": 5,
@@ -55,7 +55,7 @@ const BOUNTIES: Array[Dictionary] = [
 	},
 	{
 		"id": "eb_village_hero",
-		"title": "精英懸賞：村莊守護者",
+		"title": "菁英懸賞：村莊守護者",
 		"desc": "完成至少 2 項橫向村莊 NPC 委託",
 		"metric": "npc_quests",
 		"target": 2,

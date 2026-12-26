@@ -1,5 +1,12 @@
 extends CanvasLayer
 
+const ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
+const SHOP_ART := {
+	"heal_30": "shop_heal_30", "heal_55": "shop_heal_55", "temporary_shield": "shop_shield",
+	"random_qualitative": "shop_random", "targeted_qualitative": "shop_targeted", "squad_damage_boost": "shop_overload",
+	"refresh_shop": "shop_refresh", "elite_xp_lure": "shop_lure",
+	"premium_heal": "shop_heal_55", "premium_damage": "shop_order", "premium_upgrade": "shop_random",
+}
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const QA_BRIDGE := preload("res://scripts/services/qa_bridge.gd")
 const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
@@ -14,6 +21,9 @@ var gold_label: Label
 var card_scroll: ScrollContainer
 var card_grid: GridContainer
 var skip_button: Button
+var gear_button: Button
+var gear_page := false
+var stock: Array = []
 var option_buttons: Array[Button] = []
 var pending_mobile_purchase_button: Button = null
 var card_box := Vector2.ZERO
@@ -86,11 +96,34 @@ func _build_ui() -> void:
 	skip_button.text = "離開"
 	skip_button.pressed.connect(_on_skip_pressed)
 	panel.add_child(skip_button)
+	gear_button=Button.new()
+	gear_button.name="BattleGear"
+	gear_button.text="本局裝備"
+	gear_button.hide()
+	gear_button.pressed.connect(_switch_page)
+	panel.add_child(gear_button)
 	_apply_responsive_layout()
 
 
 func show_options(options: Array) -> void:
+	stock=options.duplicate(true)
+	gear_page=false
+	gear_button.visible=not GameManager.battle_gear_options().is_empty()
+	_show_stock(stock)
+
+
+func _switch_page() -> void:
+	if not GameManager.waiting_for_shop:return
+	gear_page=not gear_page
+	_show_stock(GameManager.battle_gear_options() if gear_page else stock)
+
+
+func _show_stock(options:Array) -> void:
+	title_label.text="本局裝備" if gear_page else "裂隙商亭"
+	gear_button.text="回商亭" if gear_page else "本局裝備"
+	card_scroll.scroll_vertical=0
 	for child in card_grid.get_children():
+		card_grid.remove_child(child)
 		child.queue_free()
 	option_buttons.clear()
 	pending_mobile_purchase_button = null
@@ -110,6 +143,7 @@ func show_options(options: Array) -> void:
 		button.mouse_filter = Control.MOUSE_FILTER_PASS
 		DRAG_GUARD.watch(button)
 		button.pressed.connect(_on_purchase_pressed.bind(option))
+		ICONS.corner_art(button, str(SHOP_ART.get(str(option.get("id", "")), "")))
 		card_grid.add_child(button)
 		option_buttons.append(button)
 
@@ -263,6 +297,7 @@ func _apply_responsive_layout() -> void:
 
 	# R94.3：多了高階商品（四張）時橫拿排成一列四張，不用捲動；直拿照舊兩欄（兩列剛好）。
 	var card_columns: int = 2 if portrait else (4 if option_buttons.size() >= 4 else 3)
+	if gear_page:card_columns=2 if portrait or panel_width<520 else 3
 	card_grid.columns = card_columns
 	if card_scroll != null:
 		var scroll_left: float = 20.0 if mobile else 26.0
@@ -315,6 +350,14 @@ func _apply_responsive_layout() -> void:
 			card_scroll.position.y += shift
 			card_scroll.size.y = maxf(1.0, card_scroll.size.y - shift)
 	# R93.4：卡片寬高和字級定下來後，從原文重新斷行；放不進卡片就縮字（最小 12px）。
+	# The mobile theme increases the separation. Use that final gap for both
+	# pages, including refreshes and narrow devices with side insets.
+	var gap_x:=float(card_grid.get_theme_constant("h_separation"))
+	var reserve:=card_scroll.get_v_scroll_bar().get_combined_minimum_size().x+4.0 if gear_page else 2.0
+	card_width=floorf((card_scroll.size.x-gap_x*(card_columns-1)-reserve)/card_columns)
+	card_grid.custom_minimum_size.x=card_scroll.size.x-reserve
+	if gear_page:
+		card_height=152.0 if mobile else 160.0
 	card_box = Vector2(card_width, card_height)
 	card_font = 15 if mobile and portrait else 16 if mobile else 18 if portrait else 19
 	for button in option_buttons:
@@ -330,6 +373,14 @@ func _apply_responsive_layout() -> void:
 	var skip_h := maxf(skip_button.custom_minimum_size.y, skip_button.get_combined_minimum_size().y)
 	skip_button.size.y = skip_h
 	skip_button.position.y = panel_height - skip_h - (12.0 if compact_landscape else 18.0 if mobile else 24.0)
+	if gear_button.visible:
+		var half:=minf(200.0,floorf((panel_width-44.0)/2.0))
+		gear_button.add_theme_font_size_override("font_size",16)
+		gear_button.custom_minimum_size=Vector2.ZERO
+		gear_button.size=Vector2(half,skip_h)
+		gear_button.position=Vector2(panel_width*0.5-half-5,skip_button.position.y)
+		skip_button.position.x=panel_width*0.5+5
+		skip_button.size.x=half
 	if card_scroll != null and card_scroll.position.y + card_scroll.size.y > skip_button.position.y - 8.0:
 		card_scroll.size.y = maxf(1.0, skip_button.position.y - 8.0 - card_scroll.position.y)
 	# R94.3：直拿時照實際的列距（通用倍率會把列距放大）和最後的捲動區高度再算一次卡片高度，

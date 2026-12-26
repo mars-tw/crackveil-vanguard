@@ -48,23 +48,23 @@ static func required_level(portal_id: String) -> int:
 
 static func next_objective(meta: Node) -> Dictionary:
 	if meta == null:
-		return {"text": "前往冒險地圖開始主線遠征！", "station": "portal", "sub": "maps"}
+		return {"text": "先去冒險地圖，主線從那邊開始打。", "station": "portal", "sub": "maps"}
 	if not bool(meta.newbie_pack_claimed) and int(meta.get("login_gift_days")) < 1:
-		return {"text": "先領「新手登入禮」第 1 天：送 20 張契約券，立即強化小隊。", "station": "altar", "sub": "pull"}
+		return {"text": "先去領「新手登入禮」第 1 天，有 20 張契約券，領完剛好去抽。", "station": "altar", "sub": "pull"}
 	if int(meta.gacha_total_pulls) < 10:
-		return {"text": "前往抽卡召喚完成 10 連祈願，並一鍵換上最強配裝！", "station": "altar", "sub": "pull"}
+		return {"text": "去抽卡召喚抽一次 10 連，抽完按「一鍵配裝」，好東西別放著生灰塵。", "station": "altar", "sub": "pull"}
 	var gm := meta.get_node_or_null("/root/GameManager")
 	var clears: int = (gm.get("campaign_clears") as Array).size() if (gm != null and gm.get("campaign_clears") is Array) else 0
 	if clears < 1:
-		return {"text": "前往冒險地圖通關第 1 關「蒼月空庭」，領取首通賞並解鎖前哨村莊！", "station": "portal", "sub": "maps"}
+		return {"text": "去冒險地圖打第 1 關「蒼月空庭」，過了有首通賞，前哨村莊也會開。", "station": "portal", "sub": "maps"}
 	if clears < 2:
-		return {"text": "前往冒險地圖挑戰第 2 關「翠晶花園」，解鎖深淵三層地城！", "station": "portal", "sub": "maps"}
+		return {"text": "再來是第 2 關「翠晶花園」，過了就能下深淵三層地城。", "station": "portal", "sub": "maps"}
 	if int(meta.dungeon_best_floor) < 1:
-		return {"text": "已解鎖深淵三層地城！前往挑戰 3 層地貌與裂隙賜福。", "station": "portal", "sub": "dungeon"}
+		return {"text": "深淵三層地城開了。三層長得都不一樣，路上的裂隙賜福記得挑。", "station": "portal", "sub": "dungeon"}
 	if clears < 4:
-		return {"text": "繼續推進主線至第 4 關「雷霆浮島」，解鎖首領連戰與世界王！", "station": "portal", "sub": "maps"}
+		return {"text": "主線繼續打，過了第 4 關「雷霆浮島」，首領連戰和世界王就開了。", "station": "portal", "sub": "maps"}
 	if int(meta.world_boss_clears) < 1 and (meta.boss_rush_clears as Dictionary).is_empty():
-		return {"text": "前往首領連戰與世界王討伐，贏取首領轉盤鑰匙與核心！", "station": "portal", "sub": "tower"}
+		return {"text": "去打首領連戰或世界王，贏了有首領轉盤鑰匙，還有核心。", "station": "portal", "sub": "tower"}
 	if int(meta.ascension_rank) < 1:
-		return {"text": "前往抽卡突破頁進行「先鋒轉生」，覺醒戰力並領契約券！", "station": "altar", "sub": "upgrade"}
-	return {"text": "挑戰全 10 關主線精通、無盡遠征與契約極限試煉，制霸 338 全圖鑑！", "station": "portal", "sub": "maps"}
+		return {"text": "去抽卡的突破頁做一次「先鋒轉生」，人會變強，還有契約券領。", "station": "altar", "sub": "upgrade"}
+	return {"text": "該講的都講完啦。10 關主線精通、無盡遠征、契約極限試煉，還有 338 張圖鑑，慢慢來，湯我溫著。", "station": "portal", "sub": "maps"}

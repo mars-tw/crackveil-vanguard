@@ -7,7 +7,7 @@
 script = ExtResource("1_data")
 id = "echo_hymn"
 display_name = "迴響頌歌"
-description = "週期治療全隊，並以短暫光環提升隊伍輸出。"
+description = "週期治療全隊，並讓隊伍短暫增傷。"
 behavior_id = "echo_hymn"
 weapon_scene = ExtResource("2_scene")
 damage = 12.0

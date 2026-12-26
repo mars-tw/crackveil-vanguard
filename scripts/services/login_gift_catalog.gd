@@ -20,7 +20,7 @@ const REWARDS: Array[Dictionary] = [
 const ICON_TICKET := "res://assets/art/r58/icon_gacha.webp"
 const ICON_SHARD := "res://assets/art/icon_xp.png"
 const ICON_CORE := "res://assets/art/r47/forge_core.png"
-const ICON_GIFT := "res://assets/art/r86/icon_supply.webp"
+const ICON_GIFT := "res://assets/art/r111/icons/up_supply.webp"
 
 
 static func reward(day: int) -> Dictionary:

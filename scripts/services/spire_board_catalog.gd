@@ -5,11 +5,11 @@ extends RefCounted
 const MAX_FLOOR := 10
 
 const NODE_DEFS: Dictionary = {
-	"battle": {"label": "普通戰鬥節點", "shards": 140, "tickets": 0, "cores": 0, "buff": 0.02},
-	"elite": {"label": "菁英強敵節點", "shards": 240, "tickets": 1, "cores": 1, "buff": 0.04},
-	"campfire": {"label": "營火鍛鍊節點", "shards": 80, "tickets": 0, "cores": 1, "buff": 0.06},
-	"mystery": {"label": "神秘奇遇節點", "shards": 200, "tickets": 1, "cores": 0, "buff": 0.03},
-	"boss": {"label": "終極棋盤首領", "shards": 800, "tickets": 5, "cores": 5, "buff": 0.0},
+	"battle": {"label": "普通戰鬥", "shards": 140, "tickets": 0, "cores": 0, "buff": 0.02},
+	"elite": {"label": "菁英強敵", "shards": 240, "tickets": 1, "cores": 1, "buff": 0.04},
+	"campfire": {"label": "營火鍛鍊", "shards": 80, "tickets": 0, "cores": 1, "buff": 0.06},
+	"mystery": {"label": "神秘奇遇", "shards": 200, "tickets": 1, "cores": 0, "buff": 0.03},
+	"boss": {"label": "棋盤首領", "shards": 800, "tickets": 5, "cores": 5, "buff": 0.0},
 }
 
 static func floor_choices(floor_num: int) -> Array[Dictionary]:

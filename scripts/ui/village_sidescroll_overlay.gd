@@ -2,6 +2,9 @@ extends CanvasLayer
 
 # R83: Playable Side-Scrolling Outpost Village with Walkable Captain, Camera Follow, and 5 Quest NPCs.
 
+const FIELD := preload("res://scripts/services/field_art.gd")
+const ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
+const GLOW := preload("res://assets/art/radial_glow.png")
 const NPC_CATALOG := preload("res://scripts/services/village_npc_catalog.gd")
 const VILLAGE_STORY := preload("res://scripts/services/village_story_link_catalog.gd")
 const PET_CATALOG := preload("res://scripts/services/pet_catalog.gd")
@@ -19,12 +22,12 @@ const PET_PATROL_LANES: Array[Dictionary] = [
 ]
 
 const PET_BUBBLE_LINES := {
-	"fire_fox": "焰尾靈狐搖尾向隊長打招呼！",
-	"thunder_bird": "星雷羽鷹在營火旁盤旋巡邏！",
-	"spirit_rabbit": "翠玉靈兔送來暖意與祝福！",
+	"fire_fox": ["（尾巴掃過你的手，假裝是風吹的。）", "誰跟著你了。我要去顧火，剛好同一邊。", "營火是我點的，記得謝我。"],
+	"thunder_bird": ["報告，屋頂巡過三圈，沒有狀況。", "那隻鴿子很可疑，我繼續盯。", "（翅膀一張，你的頭髮全站起來了。）"],
+	"spirit_rabbit": ["（把啃一半的菜葉推到你面前。）", "坐下。你有黑眼圈，我幫你補一點。", "耳朵不能摸。好啦，三秒。"],
 }
 
-const PET_BUBBLE_FALLBACK := "戰寵開心地陪伴隊長巡邏！"
+const PET_BUBBLE_FALLBACK := "（跟著你巡村，聞到湯的味道就先跑了。）"
 
 const NPC_SPRITE_IDS := {
 	"npc_chief": "hero_orbit_guard",
@@ -57,6 +60,8 @@ var active_npc_id: String = ""
 var active_pet_bubble_id: String = ""
 var active_pet_bubble_text: String = ""
 var active_pet_bubble_timer: float = 0.0
+# 每隻戰寵輪到第幾句，連點會換話講。
+var _pet_bubble_turn: Dictionary = {}
 
 var _root_ctrl: Control
 var _world_canvas: Control
@@ -183,7 +188,7 @@ func _ready() -> void:
 	_hint_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_hint_lbl.add_theme_font_size_override("font_size", 13)
 	_hint_lbl.add_theme_color_override("font_color", Color("d8efff"))
-	_hint_lbl.text = "點擊地面或左右鍵探索，找 NPC 與戰寵互動！"
+	_hint_lbl.text = "點地面或按左移、右移走動，村民和戰寵都可以點。"
 	bottom_box.add_child(_hint_lbl)
 
 	var ctrl_row := HBoxContainer.new()
@@ -323,7 +328,7 @@ func _ready() -> void:
 	_campfire_panel.add_theme_stylebox_override("panel", dst)
 	_root_ctrl.add_child(_campfire_panel)
 	_campfire_box = VBoxContainer.new()
-	_campfire_box.add_theme_constant_override("separation", 8)
+	_campfire_box.add_theme_constant_override("separation", 6)
 	_campfire_panel.add_child(_campfire_box)
 
 	if get_viewport() != null and not get_viewport().size_changed.is_connected(_apply_layout):
@@ -484,7 +489,10 @@ func interact_with_pet(pet_id: String) -> String:
 		var patrolling := get_patrolling_pet_ids()
 		target_id = patrolling[0] if not patrolling.is_empty() else "fire_fox"
 	active_pet_bubble_id = target_id
-	active_pet_bubble_text = str(PET_BUBBLE_LINES.get(target_id, PET_BUBBLE_FALLBACK))
+	var lines: Array = PET_BUBBLE_LINES.get(target_id, [PET_BUBBLE_FALLBACK])
+	var turn := int(_pet_bubble_turn.get(target_id, 0))
+	_pet_bubble_turn[target_id] = turn + 1
+	active_pet_bubble_text = str(lines[turn % lines.size()])
 	active_pet_bubble_timer = 3.2
 	if is_instance_valid(_world_canvas):
 		_world_canvas.queue_redraw()
@@ -589,7 +597,8 @@ func _open_campfire_panel() -> void:
 	var cleared: Array = mp.story_chapters_cleared if mp != null else []
 	var tier := VILLAGE_STORY.current_reconstruction_tier(cleared)
 	var title := Label.new()
-	title.text = "★ 前哨營火祝福（村莊復興 Lv.%d/4・%s）" % [int(tier.level), str(tier.name)]
+	title.text = "★ 營火祝福（村莊復興 Lv.%d/4・%s）" % [int(tier.level), str(tier.name)]
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", Color("ffe38a"))
 	_campfire_box.add_child(title)
@@ -606,8 +615,9 @@ func _open_campfire_panel() -> void:
 		var btn := Button.new()
 		btn.name = "CampfireBuff_" + bid
 		btn.custom_minimum_size = Vector2(0.0, 42.0)
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.disabled = not unlocked
-		btn.text = ("✓ 生效中：%s" % str(b.name)) if active else ("%s（%s）" % [str(b.name), str(b.desc)])
+		btn.text = ("✓ 生效中：%s" % str(b.name)) if active else ("%s：%s" % [str(b.name), str(b.desc)])
 		btn.pressed.connect(func():
 			if mp != null and mp.has_method("select_campfire_buff"):
 				mp.select_campfire_buff(bid)
@@ -709,14 +719,14 @@ func _process(delta: float) -> void:
 	if not nearest.is_empty():
 		_interact_btn.disabled = false
 		_interact_btn.text = "對話：%s" % str(nearest.name)
-		_hint_lbl.text = "已靠近【%s】（%s）— 點擊對話接取任務！" % [str(nearest.name), str(nearest.role)]
+		_hint_lbl.text = "【%s】%s，點「對話」聊聊。" % [str(nearest.name), str(nearest.role)]
 	else:
 		_interact_btn.disabled = true
 		_interact_btn.text = "對話互動"
 		if active_pet_bubble_timer > 0.0 and active_pet_bubble_text != "":
 			_hint_lbl.text = active_pet_bubble_text
 		else:
-			_hint_lbl.text = "點擊地面或左右鍵探索，找 NPC 與戰寵互動！"
+			_hint_lbl.text = "點地面或按左移、右移走動，村民和戰寵都可以點。"
 	_world_canvas.queue_redraw()
 
 func _find_nearest_npc() -> Dictionary:
@@ -751,11 +761,11 @@ func open_npc_dialogue(npc_id: String) -> void:
 	var cleared_ch: Array = mp.story_chapters_cleared if mp != null else []
 	_dlg_body.text = VILLAGE_STORY.dynamic_npc_greeting(active_npc_id, str(npc.greeting), cleared_ch)
 	var rw_txt := "獎勵：殘響+%d・券+%d・核+%d" % [int(q.get("shards", 0)), int(q.get("tickets", 0)), int(q.get("cores", 0))]
-	var status_txt := "✓ 任務已完成（獎勵已領取）" if claimed else ("★ 任務達成！點擊下方領取獎勵" if ready else "進行中：%s" % str(q.get("desc", "")))
+	var status_txt := "✓ 任務已完成（獎勵已領取）" if claimed else ("★ 做完了！按下面領獎勵" if ready else "進行中：%s" % str(q.get("desc", "")))
 	_dlg_quest_lbl.text = "%s\n%s\n%s" % [str(q.get("title", "")), status_txt, rw_txt]
 	_dlg_claim_btn.visible = not claimed
 	_dlg_claim_btn.disabled = not ready
-	_dlg_claim_btn.text = "✓ 完成任務・領取獎勵" if ready else "任務進行中（達成後可領）"
+	_dlg_claim_btn.text = "✓ 完成任務・領取獎勵" if ready else "任務進行中（做完就能領）"
 	# R87: Story-Linked Side Quest per NPC (supports multiple chapters per NPC)
 	var sq_claimed_arr: Array = mp.story_side_quests_claimed if mp != null else []
 	var sq := VILLAGE_STORY.side_quest_for_npc(active_npc_id, sq_claimed_arr, cleared_ch)
@@ -768,7 +778,7 @@ func open_npc_dialogue(npc_id: String) -> void:
 			var sq_ready: bool = mp != null and mp.has_method("is_story_side_quest_ready") and bool(mp.is_story_side_quest_ready(sqid))
 			_dlg_side_quest_btn.visible = not sq_claimed
 			_dlg_side_quest_btn.disabled = not sq_ready
-			_dlg_side_quest_btn.text = "★ 領取%s（殘響+%d・券+%d）" % [str(sq.title), int(sq.shards), int(sq.tickets)] if sq_ready else "%s（需通關對應主線）" % str(sq.title)
+			_dlg_side_quest_btn.text = "★ 領取「%s」（殘響+%d・券+%d）" % [str(sq.title), int(sq.shards), int(sq.tickets)] if sq_ready else "%s（打完這章就能領）" % str(sq.title)
 	_dlg_action_btn.text = str(npc.get("action_label", "前往功能 ▶"))
 	if is_instance_valid(_campfire_panel):
 		_campfire_panel.visible = false
@@ -827,7 +837,7 @@ func _draw_world() -> void:
 		for lx in [340.0, 740.0, 1140.0, 1540.0]:
 			var sx: float = float(lx) - camera_x
 			if sx > -120.0 and sx < sz.x + 120.0:
-				_world_canvas.draw_circle(Vector2(sx, ground_y - 96.0), 48.0, Color(1.0, 0.78, 0.36, lantern_glow))
+				_world_canvas.draw_texture_rect(FIELD.GLOW, Rect2(sx - 90.0, ground_y - 186.0, 180.0, 180.0), false, Color(1.0, 0.78, 0.36, lantern_glow * 2.4))
 	var ally_pool: Array[String] = ["hero_blade_dancer", "hero_rail_lancer", "hero_prism_mage", "hero_frost_warden"]
 	var ally_count := clampi(1 + cleared_ch.size() / 2, 1, ally_pool.size())
 	for ai in range(ally_count):
@@ -836,7 +846,7 @@ func _draw_world() -> void:
 		var ax := patrol_x - camera_x
 		if ax < -100.0 or ax > sz.x + 100.0:
 			continue
-		_world_canvas.draw_circle(Vector2(ax, ground_y + 1.0), 16.0, Color(0.0, 0.0, 0.0, 0.35))
+		FIELD.shadow(_world_canvas, Vector2(ax, ground_y + 2.0), 46.0, 1.2)
 		var atex := _get_anim_frame(ally_pool[ai], &"walk", anim_time * 0.8 + float(ai))
 		if atex != null:
 			_world_canvas.draw_texture_rect(atex, Rect2(Vector2(ax - 36.0, ground_y - 72.0 + 8.0), Vector2(72.0, 72.0)), false)
@@ -849,9 +859,10 @@ func _draw_world() -> void:
 		var col := Color(str(npc.color))
 		var near := absf(player_x - float(npc.x)) <= INTERACT_RANGE
 		# Soft ground shadow & proximity glow ring
-		_world_canvas.draw_circle(Vector2(nx, ground_y + 2.0), 22.0, Color(0.0, 0.0, 0.0, 0.45))
+		FIELD.shadow(_world_canvas, Vector2(nx, ground_y + 4.0), 64.0, 1.4)
 		if near:
-			_world_canvas.draw_circle(Vector2(nx, ground_y - 34.0), 42.0 + sin(anim_time * 5.0) * 3.0, Color(col.r, col.g, col.b, 0.24))
+			var halo := 150.0 + sin(anim_time * 5.0) * 8.0
+			_world_canvas.draw_texture_rect(GLOW, Rect2(Vector2(nx - halo * 0.5, ground_y - 34.0 - halo * 0.5), Vector2.ONE * halo), false, Color(col.r, col.g, col.b, 0.5))
 		# Painted animated NPC sprite
 		var nid := str(npc.id)
 		var sid := str(NPC_SPRITE_IDS.get(nid, "hero_orbit_guard"))
@@ -874,17 +885,18 @@ func _draw_world() -> void:
 		if (not claimed) or sq_ready:
 			var any_ready := ready or sq_ready
 			var bob := sin(anim_time * 4.5) * 4.0
-			var badge_col := Color("ffcf5c") if any_ready else Color("6fd4ff")
-			var mark := "!" if any_ready else "?"
-			_world_canvas.draw_circle(Vector2(nx, ground_y - 98.0 + bob), 13.0, badge_col)
-			_world_canvas.draw_string(FONT, Vector2(nx - 4.0, ground_y - 93.0 + bob), mark, HORIZONTAL_ALIGNMENT_CENTER, -1, 15, Color(0.05, 0.08, 0.14))
+			# 金色驚嘆號＝可以領了，藍水晶問號＝任務還在進行
+			var mark: Texture2D = ICONS.painted("mark_ready" if any_ready else "mark_quest")
+			var tall := 36.0
+			var wide := tall * mark.get_width() / mark.get_height()
+			_world_canvas.draw_texture_rect(mark, Rect2(Vector2(nx - wide * 0.5, ground_y - 170.0 + bob), Vector2(wide, tall)), false)
 		# Readable Nameplate pill
-		_world_canvas.draw_rect(Rect2(Vector2(nx - 50.0, ground_y - 126.0), Vector2(100.0, 20.0)), Color(0.04, 0.07, 0.14, 0.82))
+		_world_canvas.draw_texture_rect(ICONS.painted("name_wood"), Rect2(Vector2(nx - 58.0, ground_y - 131.0), Vector2(116.0, 30.0)), false)
 		_world_canvas.draw_string(FONT, Vector2(nx - 48.0, ground_y - 112.0), str(npc.name), HORIZONTAL_ALIGNMENT_CENTER, 96.0, 12, Color("ffe38a"))
 
 	# 3. Walkable Captain Avatar (TrueAnimationLibrary 8-frame walk / 4-frame idle sprite!)
 	var px := player_x - camera_x
-	_world_canvas.draw_circle(Vector2(px, ground_y + 3.0), 22.0, Color(0.0, 0.0, 0.0, 0.48))
+	FIELD.shadow(_world_canvas, Vector2(px, ground_y + 4.0), 66.0, 1.4)
 	var cap_anim: StringName = &"walk" if _is_moving else &"idle"
 	var cap_tex := _get_anim_frame("hero_captain", cap_anim, anim_time)
 	if cap_tex != null:
@@ -897,8 +909,8 @@ func _draw_world() -> void:
 			_world_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			_world_canvas.draw_texture_rect(cap_tex, dst_rect, false)
-	_world_canvas.draw_rect(Rect2(Vector2(px - 36.0, ground_y - 102.0), Vector2(72.0, 18.0)), Color(0.06, 0.16, 0.30, 0.85))
-	_world_canvas.draw_string(FONT, Vector2(px - 34.0, ground_y - 89.0), "先鋒隊長", HORIZONTAL_ALIGNMENT_CENTER, 68.0, 12, Color("ffffff"))
+	_world_canvas.draw_texture_rect(ICONS.painted("name_ribbon"), Rect2(Vector2(px - 66.0, ground_y - 129.0), Vector2(132.0, 41.0)), false)
+	_world_canvas.draw_string(FONT, Vector2(px - 44.0, ground_y - 103.0), "先鋒隊長", HORIZONTAL_ALIGNMENT_CENTER, 88.0, 12, Color("ffffff"))
 
 	# 4. Patrolling Combat Pets (real high-res atlas via PET_CATALOG.get_frames, zero SVG)
 	var bubble_anchor := Vector2.ZERO
@@ -915,9 +927,7 @@ func _draw_world() -> void:
 		var pcol: Color = pstate.color
 		var slot_idx := int(pstate.slot)
 		# Soft ground shadow ellipse
-		_world_canvas.draw_set_transform(Vector2(psx, p_ground_y + 2.0), 0.0, Vector2(1.0, 0.36))
-		_world_canvas.draw_circle(Vector2.ZERO, draw_size * 0.28, Color(0.0, 0.0, 0.0, 0.38))
-		_world_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		FIELD.shadow(_world_canvas, Vector2(psx, p_ground_y + 2.0), draw_size * 0.56, 1.0)
 		# Animated combat pet sprite frame
 		var ptex := _get_pet_anim_frame(pid, StringName(pstate.get("anim", &"walk")), anim_time + float(slot_idx) * 0.7)
 		var sprite_top := p_ground_y - draw_size + 10.0 - bob_y

@@ -5,7 +5,14 @@ extends RefCounted
 const SLOTS: Array[String] = ["core", "guard", "boots"]
 const SLOT_NAMES := {"core": "武裝核心", "guard": "護甲", "boots": "戰靴"}
 const RARITY_NAMES: Array[String] = ["精良", "稀有", "史詩", "傳說"]
-const RARITY_COLORS: Array[Color] = [Color(0.48, 0.94, 0.62), Color(0.32, 0.72, 1.0), Color(0.78, 0.48, 1.0), Color(1.0, 0.72, 0.22)]
+# Reserve yellow and red nameplates for the persistent armory. Run-bound
+# legendary marks keep their powers but have a brighter violet silhouette.
+const RARITY_COLORS: Array[Color] = [Color("e2e7ee"), Color("70c5ff"), Color("be8aff"), Color("f1a5ff")]
+const SCRAP_COLOR := Color("a6b3c4")
+const SCRAP_PER_GOLD := 12
+const SCRAP_GOLD_CAP := 10
+const TROPHY_COLOR := {"gold":Color("ffd447"),"red":Color("ff574f")}
+const TROPHY_NAMES := {"gold":"耀金","red":"赤曜"}
 const ITEM_NAMES := {
 	"core": ["裂刃晶核", "雷鑄晶核", "虛界晶核", "弒帷之心"],
 	"guard": ["裂隙護甲", "雷鑄護甲", "虛界護甲", "守門者甲冑"],

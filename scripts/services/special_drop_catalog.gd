@@ -23,12 +23,6 @@ const DROPS: Array[Dictionary] = [
 static func all_drops() -> Array[Dictionary]:
 	return DROPS.duplicate(true)
 
-static func drop_by_id(drop_id: String) -> Dictionary:
-	for d in DROPS:
-		if str(d.id) == drop_id:
-			return d.duplicate(true)
-	return {}
-
 static func drop_for_source(source_id: String) -> Dictionary:
 	for d in DROPS:
 		if str(d.source) == source_id:

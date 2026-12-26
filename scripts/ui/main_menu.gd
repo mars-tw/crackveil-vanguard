@@ -1,6 +1,6 @@
 extends Node
 
-const ARENA_SCENE_PATH := "res://scenes/arena/Arena.tscn"
+const ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const BACKGROUND_SCRIPT := preload("res://scripts/arena/arena_background.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const WEB_REACHABILITY_PROBE := preload("res://scripts/services/qa_bridge.gd")
@@ -11,7 +11,6 @@ var background: Node2D
 var ui_layer: CanvasLayer
 var root: Control
 var key_art: TextureRect
-var rift_accent: TextureRect
 var logo_glow_label: Label
 var logo_label: Label
 const MOBILE_HOME := preload("res://scripts/ui/mobile_home.gd")
@@ -31,7 +30,6 @@ var bottom_row: HBoxContainer
 var continue_run_button: Button
 var quick_hub_grid: GridContainer
 var other_modes: Button
-var online_button: Button
 var beacon_progress: Button
 var expanded_modes := false
 var realm_button: Button
@@ -120,6 +118,8 @@ func _ready() -> void:
 	GameManager.game_running = false
 	GameManager.is_game_over = false
 	GameManager.system_pause_owners.clear()
+	# 不管從哪裡回到首頁，剛第一次過關的話，出擊鈕就指到下一關
+	GameManager._point_to_next_stage()
 	if GameManager.has_method("ensure_unlocked_selected_stage"):
 		GameManager.ensure_unlocked_selected_stage()
 	_build_background()
@@ -184,7 +184,7 @@ func _process(delta: float) -> void:
 			var qg := quick_hub_grid.get_node_or_null("QuickGachaBtn") as Button
 			if qg != null:
 				if gacha_free > 0:
-					_set_quick_text(qg, "召喚 · 自選%d次" % gacha_free)
+					_set_quick_text(qg, "召喚 · 廣告抽%d次" % gacha_free)
 					qg.self_modulate = Color(1.0 + 0.22 * p, 0.96 + 0.16 * p, 0.78 + 0.14 * p, 1.0)
 				elif ad_tok > 0:
 					_set_quick_text(qg, "★ 抽卡召喚(%d限)" % ad_tok)
@@ -370,14 +370,6 @@ func _build_ui() -> void:
 	tw.tween_property(entry_fade, "modulate:a", 0.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(entry_fade.queue_free)
 
-	rift_accent = TextureRect.new()
-	rift_accent.name = "PortraitRiftAccent"
-	rift_accent.texture = SPRITE_LOADER.get_texture("res://assets/art/rift_cracks.png")
-	rift_accent.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rift_accent.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rift_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(rift_accent)
-
 	logo_glow_label = Label.new()
 	logo_glow_label.text = "CRACKVEIL VANGUARD"
 	logo_glow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -507,11 +499,6 @@ func _build_ui() -> void:
 	realm_button.clip_text = true
 	realm_button.pressed.connect(_open_sidescroll_village)
 	bottom_row.add_child(realm_button)
-	online_button = _make_menu_button("真人連線")
-	online_button.name = "OnlineEntry"
-	online_button.clip_text = true
-	online_button.pressed.connect(_open_online)
-	bottom_row.add_child(online_button)
 
 	settings_button = _make_menu_button("設定")
 	settings_button.clip_text = true
@@ -521,6 +508,13 @@ func _build_ui() -> void:
 	other_modes.clip_text = true
 	other_modes.pressed.connect(_toggle_other_modes)
 	bottom_row.add_child(other_modes)
+	var inventory_button:=_make_menu_button("軍械庫")
+	inventory_button.name="DesktopArmory"
+	inventory_button.clip_text=true
+	inventory_button.custom_minimum_size=Vector2(60,44)
+	inventory_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	inventory_button.pressed.connect(_home_action.bind("armory"))
+	bottom_row.add_child(inventory_button)
 	bottom_row.add_child(settings_button)
 
 	_build_feature_strip()
@@ -531,13 +525,13 @@ func _build_ui() -> void:
 	root.add_child(seed_row)
 
 	seed_input = LineEdit.new()
-	seed_input.placeholder_text = "輸入種子"
+	seed_input.placeholder_text = "輸入地圖代碼"
 	seed_input.text_submitted.connect(_on_seed_submitted)
 	seed_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	seed_row.add_child(seed_input)
 
 	seed_start_button = Button.new()
-	seed_start_button.text = "種子出擊"
+	seed_start_button.text = "代碼出擊"
 	seed_start_button.pressed.connect(_on_seed_start_pressed)
 	seed_row.add_child(seed_start_button)
 
@@ -773,13 +767,17 @@ func _home_action(key:String) -> void:
 		_close_side_panel()
 	if key.begins_with("role_"):
 		var role := key.trim_prefix("role_")
+		path_note = ""
 		if role in MASTERY.ROLES and role != MetaProgress.captain_path and not MetaProgress.has_saved_run():
 			if MetaProgress.select_captain_path(role):
 				mobile_home.refresh()
 				return
+			path_note = "無法儲存，本次保留原職業。"
 		_show_panel("paths")
 		return
 	match key:
+		"wardrobe":preload("res://scripts/ui/oath_wardrobe.gd").present(get_tree())
+		"armory":load("res://scripts/ui/armory_board.gd").present(get_tree())
 		"start":_on_start_pressed()
 		"resume":
 			if MetaProgress.has_saved_run():
@@ -788,7 +786,6 @@ func _home_action(key:String) -> void:
 			else:
 				_apply_responsive_layout()
 		"prepare":_open_build_preparation()
-		"online":_open_online()
 		"profile","achievements":
 			journal_section="achievements"
 			_show_panel("achievements")
@@ -851,24 +848,40 @@ func _home_grid() -> GridContainer:
 	return grid
 
 func _more_panel() -> void:
+	var home:=mobile_home
+	var clears: Array=GameManager.campaign_clears
+	var grown: bool=home.opened("prepare")
 	_home_line("角色養成",true)
-	_home_panel_button(side_content, "隊長職業　·　" + str(CAPTAIN_PATHS.PATHS[MetaProgress.captain_path][0]), "paths", true)
-	var train := _home_grid()
-	_home_panel_button(train, "職業技能樹", "skills")
-	_home_panel_button(train, "傳說套裝", "legends")
-	var g:=_home_grid()
-	for item in [["金幣強化","gold"],["殘響升級","echo"],["天賦與圖騰","talent"],["聖物與突破","growth"]]:
-		var b:=_home_panel_button(g,item[0],item[1])
-		if item[1]=="talent":
-			b.name="QuickTalentBtn"
+	if home.opened("armory"):
+		_home_panel_button(side_content, "軍械庫　·　背包、商店、符文與成長", "armory", true)
+	if home.opened("wardrobe"):
+		_home_panel_button(side_content, "造型　·　英雄與戰寵召喚", "wardrobe")
+	_home_panel_button(side_content, "隊長職業　·　" + str(CAPTAIN_PATHS.PATHS[MetaProgress.captain_path][0]), "paths", not grown)
+	if grown:
+		var g:=_home_grid()
+		for item in [["職業技能樹","skills"],["傳說套裝","legends"],["金幣強化","gold"],["殘響升級","echo"],["天賦與圖騰","talent"],["聖物與突破","growth"]]:
+			var b:=_home_panel_button(g,item[0],item[1])
+			if item[1]=="talent":
+				b.name="QuickTalentBtn"
 	_home_line("挑戰與收藏",true)
-	g=_home_grid()
-	for item in [["遠征任務","journal"],["成就收藏","achievements"],["地宮","dungeon"],["高塔","tower"],["單人世界王","boss"],["戰術收藏","tactical"]]:
-		_home_panel_button(g,item[0],item[1])
+	var grid:=_home_grid()
+	_home_panel_button(grid,"遠征任務","journal")
+	_home_panel_button(grid,"成就收藏","achievements")
+	var stages:=preload("res://scripts/services/stage_catalog.gd")
+	var waiting:=false
+	for mode in [["地宮","dungeon","dungeon",MetaProgress.dungeon_best_floor>0],["高塔","tower","tower",MetaProgress.spire_best_floor>0],["世界王","boss","world_boss",MetaProgress.world_boss_clears>0]]:
+		if stages.is_mode_unlocked(mode[2],clears,mode[3]):
+			_home_panel_button(grid,mode[0],mode[1])
+		else:
+			waiting=true
+	if grown:
+		_home_panel_button(grid,"戰術收藏","tactical")
+	if waiting:
+		_home_line("再打過幾關，這裡會多出新的玩法。")
 	_home_line("其他",true)
-	g=_home_grid()
-	_home_panel_button(g,"玩法說明","guide")
-	_home_panel_button(g,"補給・自選廣告","ads").name="QuickAdBtn"
+	grid=_home_grid()
+	_home_panel_button(grid,"玩法說明","guide")
+	_home_panel_button(grid,"補給・自選廣告","ads").name="QuickAdBtn"
 	_home_line(_build_version_text())
 
 func _path_panel() -> void:
@@ -906,7 +919,7 @@ func _skill_panel() -> void:
 	var fixed := MetaProgress.has_saved_run()
 	var data: Dictionary = MetaProgress.mastery
 	var ranks: Array = data.ranks.get(role, [0, 0])
-	var budget := MASTERY.points(data.pieces)
+	var budget := MASTERY.budget(data)
 	var left := budget - int(ranks[0]) - int(ranks[1])
 	if get_viewport().get_visible_rect().size.x >= 625 and get_viewport().get_visible_rect().size.x > get_viewport().get_visible_rect().size.y:
 		var head := _home_grid()
@@ -938,7 +951,7 @@ func _skill_panel() -> void:
 	var hero := _home_panel_button(side_content, "%s　剩餘 %d / %d 點" % [CAPTAIN_PATHS.PATHS[role][0], left, budget], "paths")
 	hero.icon = MASTERY.portrait(role)
 	hero.add_theme_constant_override("icon_max_width", 56)
-	_home_line("先完成目前的戰鬥才能改配點。" if fixed else "每條路線由上往下學。收集 1、3、6 種首領掉落各加一點。")
+	_home_line("先完成目前的戰鬥才能改配點。" if fixed else "依序學習。收集 1、2、3、5、8 種首領掉落各得 1 點。")
 	if not path_note.is_empty():
 		_home_line(path_note, true)
 	var grid := _home_grid()
@@ -1001,7 +1014,14 @@ func _legend_panel() -> void:
 			if MASTERY.DROPS[key][0] != group:
 				continue
 			var stage := MASTERY.STAGES.get_stage(key)
-			_home_line("%s　%s　%d 階" % [stage.boss_name, MASTERY.DROPS[key][1], data.pieces.get(key, 0)], data.pieces.has(key)).reparent(col)
+			var piece_row := HBoxContainer.new()
+			piece_row.add_theme_constant_override("separation", 8)
+			col.add_child(piece_row)
+			_legend_art(piece_row, key, data.pieces.has(key))
+			var piece_line := _home_line("%s　%s　%d 階" % [stage.boss_name, MASTERY.DROPS[key][1], data.pieces.get(key, 0)], data.pieces.has(key))
+			piece_line.reparent(piece_row)
+			piece_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			piece_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		for n in [2, 3]:
 			_home_line("%d 件　%s" % [n, info[n-1]], count >= n).reparent(col)
 	_home_line("時輪收割者　時輪聖印　%d 階" % data.pieces.get("forge", 0), true)
@@ -1044,7 +1064,7 @@ func _task_panel() -> void:
 		if q.tickets>0:prizes.append("%d 張券" % q.tickets)
 		if q.cores>0:prizes.append("%d 核心" % q.cores)
 		var dest:=MOBILE_HOME.task_dest(q)
-		var verb:String={"login":"前往登入禮","gacha":"前往召喚","growth":"前往聖物與突破","dungeon":"前往地宮","tower":"前往高塔","boss":"前往單人世界王"}.get(dest,"查看")
+		var verb:String={"login":"前往登入禮","gacha":"前往召喚","growth":"前往聖物與突破","dungeon":"前往地宮","tower":"前往高塔","boss":"前往世界王"}.get(dest,"查看")
 		_home_line("%s　%d / %d" % [desc,q.progress,q.target])
 		var caption:=("領取獎勵" if q.claimable else verb)+"\n"+" · ".join(prizes)
 		var b:=_home_panel_button(side_content,caption,"" if q.claimable else dest,q.claimable)
@@ -1096,8 +1116,8 @@ func _show_panel(panel_id: String) -> void:
 	ui_scale_label = null
 	ui_scale_slider = null
 	for child in side_content.get_children():
-		if child.name.begins_with("Path_"):
-			child.name = "OldPath_" + str(child.get_instance_id())
+		# 舊的要到下一格才真的消失，先讓出名字，新的按鈕才拿得到原本的名字
+		child.name = "Old_" + str(child.get_instance_id())
 		child.queue_free()
 	meta_buttons.clear()
 	achievements_grid = null
@@ -1129,7 +1149,7 @@ func _show_panel(panel_id: String) -> void:
 			go.pressed.connect(_on_start_pressed)
 			go.custom_minimum_size.y = 54.0
 			side_content.add_child(go)
-			for line in ["看箭頭移動，走進金色光圈。", "第二盞可選一條路，兩種效果都持續 18 秒。", "青色護盾　吸收 35 點傷害", "金色強攻　全隊傷害提高 15%", "第三盞亮起就存檔。每條路線首次完成得 18 殘響，可以先強化生命或拾取範圍。"]:
+			for line in ["出擊後附近會亮起一盞星燈，走過去就點亮。", "第二盞可選一條路，兩種效果都持續 18 秒。", "青色護盾　吸收 35 點傷害", "橘色強攻　全隊傷害提高 15%", "第三盞亮起就存檔。每條路線首次完成得 18 殘響，可以先強化生命或拾取範圍。"]:
 				var label := Label.new()
 				label.text = line
 				label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1233,10 +1253,10 @@ func _build_tactical_panel() -> void:
 	text.add_theme_font_size_override("font_size", 14)
 	var mask := int(MetaProgress.tactical_medals.get(str(stage.id),0))
 	text.text = "%d/10 %s　%d/3\n" % [tactical_page+1, stage.name, MetaProgress.get_tactical_medal_count(str(stage.id))]
-	text.text += "三陣封隙：%s（首取 +4 殘響）\n" % ("已完成" if MetaProgress.formation_seals.get(str(stage.id), false) else "未完成")
+	text.text += "封印石：%s（第一次封完 +4 殘響）\n" % ("已完成" if MetaProgress.formation_seals.get(str(stage.id), false) else "未完成")
 	for medal in catalog.MEDALS:
 		text.text += "%s %s　首取 +%d 殘響\n" % ["[已]" if mask & int(medal.bit) else "[未]", medal.name, medal.reward]
-	text.text += str(catalog.RECORDS[str(stage.id)]) if mask == 7 else "走位 160 並用過三陣／擊敗兩菁英／Boss。集齊一關傷害 +1%（上限 5%）。"
+	text.text += str(catalog.RECORDS[str(stage.id)]) if mask == 7 else "三枚徽記這樣拿：\n・在戰場上多走動\n・打倒兩隻菁英\n・打倒守關首領\n集齊一關，全隊傷害 +1%（最多 5%）。"
 	side_content.add_child(text)
 
 
@@ -1270,7 +1290,7 @@ func _unlock_text() -> String:
 	for unlock in MetaProgress.get_unlock_definitions():
 		var unlock_id := str(unlock.get("id", ""))
 		var unlocked := MetaProgress.has_unlock(unlock_id)
-		lines.append("%s %s（累積 %d 碎片解鎖）" % [
+		lines.append("%s %s（累積 %d 殘響解鎖）" % [
 			"✓" if unlocked else "鎖",
 			str(unlock.get("name", "")),
 			int(unlock.get("required_lifetime_shards", 0))
@@ -1391,16 +1411,6 @@ func _build_achievements_panel() -> void:
 	_refresh_achievement_grid()
 
 
-func _build_achievements_panel_legacy_unused() -> void:
-	var label := RichTextLabel.new()
-	label.bbcode_enabled = true
-	label.fit_content = true
-	label.scroll_active = true
-	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	label.text = _achievement_text()
-	side_content.add_child(label)
-
-
 func _refresh_achievement_grid() -> void:
 	if achievements_grid == null or AchievementProgress == null or not AchievementProgress.has_method("get_display_rows"):
 		return
@@ -1414,7 +1424,8 @@ func _refresh_achievement_grid() -> void:
 func _make_achievement_badge(row: Dictionary) -> Button:
 	var unlocked := bool(row.get("unlocked", false))
 	var button := Button.new()
-	button.text = "%s\n%s" % ["✓" if unlocked else "鎖", str(row.get("name", ""))]
+	button.text = " \n" + str(row.get("name", ""))
+	ICONS.top_art(button, "medal" if unlocked else "locked")
 	button.tooltip_text = str(row.get("description", ""))
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size = Vector2(104.0, 64.0)
@@ -1461,21 +1472,19 @@ func _on_achievement_badge_pressed(row: Dictionary) -> void:
 	achievement_dialog.popup_centered(dialog_size)
 
 
-func _achievement_text() -> String:
-	if AchievementProgress == null or not AchievementProgress.has_method("get_display_rows"):
-		return ""
-	var lines: Array[String] = []
-	for row in AchievementProgress.get_display_rows():
-		var unlocked := bool(row.get("unlocked", false))
-		var color := "#f1f5f0" if unlocked else "#777f86"
-		var mark := "已" if unlocked else "未"
-		lines.append("[color=%s]%s %s[/color]\n%s" % [
-			color,
-			mark,
-			str(row.get("name", "")),
-			str(row.get("description", ""))
-		])
-	return "\n\n".join(lines)
+## 首領掉落的手繪圖；還沒拿到的壓暗，看得出缺哪一件。
+func _legend_art(parent: Control, stage_id: String, owned: bool) -> void:
+	var art := TextureRect.new()
+	art.name = "LegendArt"
+	art.texture = ICONS.painted("drop_" + stage_id)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.custom_minimum_size = Vector2(40, 40)
+	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.modulate = Color.WHITE if owned else Color(0.42, 0.48, 0.58, 0.85)
+	parent.add_child(art)
 
 
 func _build_settings_panel() -> void:
@@ -1612,26 +1621,24 @@ func _build_settings_panel() -> void:
 	guide_open_btn.pressed.connect(_show_panel.bind("guide"))
 	side_content.add_child(guide_open_btn)
 
-	var reset_btn := _make_menu_button("重置殘響")
-	reset_btn.name = "SettingsResetMetaBtn"
-	reset_btn.clip_text = true
-	reset_btn.custom_minimum_size = Vector2(0.0, 44.0)
-	reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	reset_btn.set_meta("confirm_pending", false)
-	reset_btn.pressed.connect(func():
-		if not bool(reset_btn.get_meta("confirm_pending", false)):
-			reset_btn.set_meta("confirm_pending", true)
-			reset_btn.text = "再按一次確認重置"
-		else:
-			reset_btn.set_meta("confirm_pending", false)
-			reset_btn.text = "重置殘響"
-			MetaProgress.reset_progress()
-			preload("res://scripts/services/first_run_flags.gd").reset()
-			GameManager.campaign_clears.clear()
-			GameManager.selected_stage_id = "moon"
-			if GameManager.has_method("save_campaign_progress"):
-				GameManager.save_campaign_progress())
-	side_content.add_child(reset_btn)
+	for entry in [["SettingsBackupBtn", "存檔備份（換手機用）", _open_backup.bind("home")], ["SettingsPrivacyBtn", "隱私說明", _open_privacy_page], ["SettingsEraseBtn", "刪除雲端資料", _open_backup.bind("erase")]]:
+		if entry[0] == "SettingsEraseBtn" and preload("res://scripts/services/backup_account.gd").saved_token() == "":
+			continue
+		var backup_btn := _make_menu_button(str(entry[1]))
+		backup_btn.name = str(entry[0])
+		backup_btn.clip_text = true
+		backup_btn.custom_minimum_size = Vector2(0.0, 44.0)
+		backup_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		backup_btn.pressed.connect(entry[2])
+		side_content.add_child(backup_btn)
+
+	var version_line := Label.new()
+	version_line.name = "SettingsVersion"
+	version_line.text = _build_version_text()
+	version_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	version_line.add_theme_font_size_override("font_size", 13)
+	version_line.add_theme_color_override("font_color", Color("9fb4c8"))
+	side_content.add_child(version_line)
 
 	_sync_privacy_options_button(false)
 	_sync_audio_controls()
@@ -1678,13 +1685,13 @@ func _build_guide_panel() -> void:
 	# R29 P1-4＋文案潤飾：整段長文改逐則列表、字級基準 15（手機縮放後約 29px），
 	# 數字改中文（九人／等級七）、ASCII 詞移離斷行孤兒位，消除「擊敗 Boss／後可繼續」式硬拆。
 	var guide_rows := [
-		["三陣封隙", ("拖左下搖桿移動，按住「旋斬」攻擊、放開回能。點按陣形輪換，長按直選。" if MOBILE_TUNING.has_confirmed_touch() else "WASD 移動，按住空白鍵旋斬、放開回能。Q 換陣，P 暫停。") + "重盾正推、兩翼包抄、遠射落點各有不同解法。觀察敵況換陣，躲過兩輪攻勢；攻擊空檔讓隊長走進發光的圈、兩名隊友排在身邊，站滿 6 秒完成封隙。陣形不對會扣血；陣形對了，封隙回血 8 點並加強反擊 5 秒。時間到會出現最終頭目，打倒就過關；三道封隙都完成，最終頭目會提早出現。每關首次全封得四枚殘響。"],
+		["封印石", ("拖左下搖桿移動，按住「旋斬」攻擊、放開回能。" if MOBILE_TUNING.has_confirmed_touch() else "WASD 移動，按住空白鍵旋斬、放開回能。P 暫停。") + "每一關會依序升起三座封印石。走到石頭旁邊就開始封印，隊員會自己跟上；中間走開，進度會慢慢退，回來可以接著封。封好一座，全隊回血、增傷 5 秒，最終頭目也會變弱。封印時守衛會打過來，地面裂開發紅就先閃。時間到或三座都封好，最終頭目就會出現，打倒牠就過關。每關第一次全部封完有四枚殘響。"],
 		["無盡", "打倒最終頭目之後可續戰無盡敵潮，衝擊更高紀錄。"],
-		["契約", "從種子出擊進場可先選契約，改變本局風險與獎勵；一般出擊直接開始封隙。"],
+		["契約", "用地圖代碼出擊，或打「契約高難」試煉，進場前會先選一張契約，風險和獎勵一起變大；一般出擊直接開打。"],
 		["隊伍", "十三位隊員可招募，隊伍最多九人。新隊員包括貫槍突擊的星焰槍騎、緩速與回復的潮汐魔導，以及返場雙刀的影刃遊俠。隊長倒下，全隊撤退。"],
 		["新魔物", "新境會出現曜砂甲蟲、沙境獵將、潮汐海妖、珊瑚巨像、月花靈與機械收割者；留意砂彈、衝鋒、範圍重擊與敵方治療。"],
 		["羈絆", "特定成員同隊會啟用羈絆，改變武器、治療或防禦。"],
-		["裝備", "彩色光柱是裝備。靠近即可拾取，較強的同槽裝備會自動換上，較弱的拆成金幣；菁英必掉稀有以上，頭目必掉傳說。"],
+		["裝備", "靠近白、藍、紫字裝備即可拾取。較強的自動換上，較弱的拆成金幣。灰字殘裝自動回收。菁英必掉本局稀有以上，首領必掉本局傳說。耀金與赤曜會永久保留。"],
 		["進化", "武器進化需要本局等級七、指定的新效果等級與傷害強化等級。"],
 		["召喚", "點按「召喚」可花金幣抽技能與隊友升級卡、抽永久寵物。技能卡的招募選項需有空位；重複寵物會升星。"],
 	]
@@ -1704,12 +1711,12 @@ func _build_guide_panel() -> void:
 	side_content.add_child(tip_label)
 
 
-func _open_online() -> void:
-	if get_tree().root.has_node("OnlineLobby"):
-		return
-	var lobby := preload("res://scripts/ui/online_lobby.gd").new()
-	lobby.name = "OnlineLobby"
-	get_tree().root.add_child(lobby)
+func _open_backup(first_page: String) -> void:
+	preload("res://scripts/ui/save_backup.gd").present(get_tree(), first_page)
+
+
+func _open_privacy_page() -> void:
+	OS.shell_open(preload("res://scripts/ui/save_backup.gd").PRIVACY)
 
 
 func _toggle_other_modes() -> void:
@@ -1726,33 +1733,25 @@ func _on_beacon_progress() -> void:
 
 
 func _on_start_pressed() -> void:
-	GameManager.tactical_launch = false
 	_start_run("")
 
 
 func _on_seed_submitted(text_value: String) -> void:
-	_start_run(text_value)
+	_start_run(text_value, true)
 
 
 func _on_seed_start_pressed() -> void:
-	GameManager.tactical_launch = true
-	_start_run(seed_input.text if seed_input != null else "")
+	_start_run(seed_input.text if seed_input != null else "", true)
 
 
-func _start_run(seed_text: String, _preparation_confirmed := false) -> void:
+func _start_run(seed_text: String, tactical := false) -> void:
 	GameManager.retry_starting_settlements()
-	GameManager.prepare_starting_build()
-	GameManager.run_mode = "campaign"
-	# R33: the review bot may open a later stage directly (web QA builds only).
-	var qa_stage: String = WEB_REACHABILITY_PROBE.start_stage()
-	if qa_stage != "":
-		GameManager.select_stage(qa_stage)
-	elif GameManager.has_method("ensure_unlocked_selected_stage"):
-		GameManager.ensure_unlocked_selected_stage()
+	var stage := GameManager.ensure_unlocked_selected_stage()
 	var selected_seed := GameManager.seed_from_text(seed_text) if seed_text.strip_edges() != "" else 0
-	GameManager.forced_run_seed = selected_seed
-	get_tree().paused = false
-	get_tree().change_scene_to_file(ARENA_SCENE_PATH)
+	# Use the same reset path as the map. Seed settings apply to this run only.
+	if GameManager._start_stage(stage, "campaign"):
+		GameManager.forced_run_seed = selected_seed
+		GameManager.tactical_launch = tactical
 
 func _open_build_preparation() -> void:
 	_close_side_panel()
@@ -1761,7 +1760,7 @@ func _open_build_preparation() -> void:
 		preparation=preload("res://scripts/ui/build_preparation.gd").new()
 		preparation.name="BuildPreparation"
 		add_child(preparation)
-		preparation.launch_requested.connect(func():GameManager.tactical_launch=false;_start_run("",true))
+		preparation.launch_requested.connect(_on_start_pressed)
 		# R32: the menu's version string would show half-cut under the page frame.
 		preparation.root.visibility_changed.connect(func():
 			version_label.visible=not preparation.root.visible
@@ -1792,7 +1791,8 @@ func _has_blocking_top_overlay() -> bool:
 	var tree := get_tree()
 	if tree == null or tree.root == null:
 		return false
-	for ov_name in ["OnlineLobby","AdWatchOverlay", "AdMobLoadingOverlay", "DungeonBlessingOverlay", "GachaRevealOverlay", "VillageSideScrollOverlay", "StoryDialogueOverlay"]:
+	if tree.root.has_node("PetPartyBoard"):return true
+	for ov_name in ["ExpeditionArmory", "OathWardrobe", "SaveBackup","AdWatchOverlay", "AdMobLoadingOverlay", "DungeonBlessingOverlay", "GachaRevealOverlay", "VillageSideScrollOverlay", "StoryDialogueOverlay"]:
 		if tree.root.get_node_or_null(ov_name) != null:
 			return true
 	return false
@@ -1954,6 +1954,9 @@ func _key_art_alpha() -> float:
 
 
 func _apply_responsive_layout() -> void:
+	# 換場景的那一刻存檔訊號還會進來，頁面已經離開畫面就不用再排
+	if not is_inside_tree():
+		return
 	call_deferred("_fit_menu_texts")
 	if root == null:
 		return
@@ -1985,13 +1988,6 @@ func _apply_responsive_layout() -> void:
 		key_art.texture = SPRITE_LOADER.get_texture(key_art_path)
 		key_art.set_offsets_preset(Control.PRESET_FULL_RECT)
 		key_art.modulate = Color(1.0, 1.0, 1.0, _key_art_alpha())
-	if rift_accent != null:
-		# R24 key art contains its own identity-locked rift; the legacy procedural
-		# accent stays hidden so it cannot double the focal point on portrait crop.
-		rift_accent.visible = false
-		rift_accent.position = Vector2(-22.0, 74.0)
-		rift_accent.size = Vector2(viewport_size.x + 44.0, min(690.0, viewport_size.y - 96.0))
-		rift_accent.modulate = Color(0.26, 0.84, 1.0, 0.24)
 
 	logo_glow_label.anchor_left = 0.0
 	logo_glow_label.anchor_right = 1.0
@@ -2320,7 +2316,6 @@ func _apply_responsive_layout() -> void:
 	quick_hub_grid.visible = not focused
 	feature_strip.visible = not focused
 	realm_button.visible = not focused
-	online_button.visible = focused
 	other_modes.text = "收起" if expanded_modes else "更多玩法"
 	beacon_progress.visible = focused
 	beacon_progress.custom_minimum_size = Vector2(0, bottom_h)
@@ -2328,7 +2323,7 @@ func _apply_responsive_layout() -> void:
 	var lamps: int = MetaProgress.beacon_routes
 	var stars := int(lamps & 1) + int((lamps >> 1) & 1) + int((lamps >> 2) & 1)
 	if lamps == 0 and MetaProgress.shards < 16:
-		beacon_progress.text = "循箭頭點亮三盞燈 · 首次 +18 殘響"
+		beacon_progress.text = "點亮三盞星燈 · 首次 +18 殘響"
 	else:
 		beacon_progress.text = "星燈 %d/3　強化 · %d 殘響" % [stars,MetaProgress.shards]
 	if focused and not has_resume and lamps == 0 and not preload("res://scripts/services/first_run_flags.gd").returning_player():
@@ -2617,7 +2612,14 @@ func _publish_settled_reachability_probe() -> void:
 
 func _publish_reachability_probe(viewport_size: Vector2) -> void:
 	var dock := mobile_home != null and mobile_home.visible and not mobile_home.buttons.is_empty()
+	var cards := dock and mobile_home.roster.visible
 	WEB_REACHABILITY_PROBE.publish("main_menu", viewport_size, {
+		"wardrobe": mobile_home.buttons.wardrobe if dock else null,
+		"captain": mobile_home.roster.badges[0] if cards else null,
+		"necromancer": mobile_home.roster.badges[1] if cards else null,
+		"storm": mobile_home.roster.badges[2] if cards else null,
+		"skills": mobile_home.roster.skills if cards else null,
+		"sets": mobile_home.roster.sets if cards else null,
 		"start": (mobile_home.buttons.get("start") as Control) if dock else start_button,
 		"world_map": (mobile_home.buttons.get("map") as Control) if dock else world_button,
 		"guide": guide_button,
@@ -2693,9 +2695,7 @@ func _apply_label_contrast(label: Label, high_contrast: bool) -> void:
 
 
 func _build_version_text() -> String:
-	var version := str(ProjectSettings.get_setting("application/config/version", "dev"))
-	var build_date := str(ProjectSettings.get_setting("application/config/build_date", "local"))
-	return "v%s  %s" % [version, build_date]
+	return "版本 " + str(ProjectSettings.get_setting("application/config/version", "")).get_slice("-", 0)
 
 
 # --- R94C：主選單入口列（新手登入禮、金幣強化） ---

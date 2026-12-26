@@ -40,9 +40,6 @@ const BLESSINGS: Array[Dictionary] = [
 	},
 ]
 
-static func all_blessings() -> Array[Dictionary]:
-	return BLESSINGS.duplicate(true)
-
 static func blessing_by_id(bid: String) -> Dictionary:
 	for b in BLESSINGS:
 		if str(b.id) == bid:

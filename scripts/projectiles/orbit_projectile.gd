@@ -18,7 +18,6 @@ var spark_cooldown: float = 0.0
 
 var sprite: Sprite2D = null
 var glow: Sprite2D = null
-var trail: Line2D = null
 var trail_art: Sprite2D = null
 
 
@@ -56,11 +55,6 @@ func pool_on_release() -> void:
 		sprite.rotation = 0.0
 	if glow != null:
 		glow.visible = false
-	if trail != null:
-		trail.visible = false
-		trail.points = PackedVector2Array()
-		trail.gradient = null
-		trail.width_curve = null
 	if trail_art != null:
 		trail_art.visible = false
 		trail_art.texture = null
@@ -236,18 +230,6 @@ func _ensure_sprite() -> void:
 	glow.material = ART_RESOURCES.get_additive_material()
 	glow.z_index = -2
 
-	trail = get_node_or_null("Trail") as Line2D
-	if trail == null:
-		trail = Line2D.new()
-		trail.name = "Trail"
-		add_child(trail)
-	trail.material = ART_RESOURCES.get_additive_material()
-	trail.z_index = -3
-	trail.width = 5.0
-	trail.begin_cap_mode = Line2D.LINE_CAP_ROUND
-	trail.end_cap_mode = Line2D.LINE_CAP_ROUND
-	trail.joint_mode = Line2D.LINE_JOINT_ROUND
-
 	trail_art = get_node_or_null("TrailArt") as Sprite2D
 	if trail_art == null:
 		trail_art = Sprite2D.new()
@@ -271,12 +253,6 @@ func _apply_sprite() -> void:
 		sprite.visible = false
 		glow.visible = false
 		trail_art.visible = false
-		trail.visible = false
-		trail.material = null
-		trail.width = 2.5
-		trail.default_color = Color(0.66, 0.95, 1.0, 0.42)
-		trail.gradient = null
-		trail.points = PackedVector2Array()
 		queue_redraw()
 		return
 	var sprite_path: String = str(stats.get("orbit_sprite_path", R96_FX_ORBIT_BLADE))
@@ -310,28 +286,6 @@ func _apply_sprite() -> void:
 		glow.visible = true
 		glow.modulate = Color(color.r, color.g, color.b, 0.28 if is_r96_saber else 0.34)
 		ART_RESOURCES.fit_sprite(glow, ART_RESOURCES.get_radial_glow(), projectile_radius * (7.2 if is_r96_saber else 8.8))
-	if trail != null:
-		trail.visible = true
-		trail.width = clamp(projectile_radius * (0.72 if is_r96_saber else 0.82), 3.0, 8.0)
-		trail.default_color = Color.WHITE
-		var gradient := Gradient.new()
-		gradient.set_color(0, Color(color.r, color.g, color.b, 0.0))
-		gradient.set_color(1, Color(color.r, color.g, color.b, 0.48 if is_r96_saber else 0.42))
-		gradient.add_point(0.58, Color(color.r, color.g, color.b, 0.18))
-		trail.gradient = gradient
-		var t_curve := Curve.new()
-		t_curve.add_point(Vector2(0.0, 0.08))
-		t_curve.add_point(Vector2(0.6, 0.55))
-		t_curve.add_point(Vector2(1.0, 1.0))
-		trail.width_curve = t_curve
-		var length := projectile_radius * 4.0
-		var arc_height := projectile_radius * 0.42
-		trail.points = PackedVector2Array([
-			Vector2(-length, -arc_height),
-			Vector2(-length * 0.58, -arc_height * 0.52),
-			Vector2(-length * 0.18, 0.0),
-			Vector2.ZERO
-		])
 
 
 const R96_FX_ORBIT_BLADE := "res://assets/art/r95/attack_orbit_blade.webp"
@@ -354,26 +308,11 @@ func _draw() -> void:
 		var glow_tex := ART_RESOURCES.get_radial_glow()
 		if glow_tex != null:
 			draw_texture_rect(glow_tex, Rect2(-bw * 0.62, -bh * 0.9, bw * 1.24, bh * 1.8), false, Color(aura_c.r, aura_c.g, aura_c.b, 0.24 + hit_ratio * 0.26))
-		# Smooth tapered orbital energy wake behind the saber
-		var wake_tip := Vector2(-bw * 0.96, -bh * 0.24)
-		var wake_head_top := Vector2(-bw * 0.16, -bh * 0.14)
-		var wake_head_bot := Vector2(-bw * 0.16, bh * 0.10)
-		var wake_tail_c := Color(aura_c.r, aura_c.g, aura_c.b, 0.0)
-		var wake_head_c := Color(aura_c.r, aura_c.g, aura_c.b, 0.44)
-		draw_polygon(PackedVector2Array([wake_tip, wake_head_top, wake_head_bot]), PackedColorArray([wake_tail_c, wake_head_c, wake_head_c]))
-		var core_tip := Vector2(-bw * 0.68, -bh * 0.14)
-		var core_top := Vector2(-bw * 0.12, -bh * 0.05)
-		var core_bot := Vector2(-bw * 0.12, bh * 0.04)
-		var core_tail_c := Color(0.92, 0.99, 1.0, 0.0)
-		var core_head_c := Color(0.92, 0.99, 1.0, 0.62)
-		draw_polygon(PackedVector2Array([core_tip, core_top, core_bot]), PackedColorArray([core_tail_c, core_head_c, core_head_c]))
+		if glow_tex != null:
+			draw_texture_rect(glow_tex, Rect2(-bw * 1.05, -bh * 0.5, bw, bh), false, Color(aura_c, 0.42))
 		var tint := Color(1.0, 1.0, 1.0, 0.98).lerp(Color(1.0, 0.94, 0.68, 1.0), hit_ratio)
 		draw_texture_rect(tex, Rect2(-bw * 0.5, -bh * 0.5, bw, bh), false, tint)
 		return
-	var blade := PackedVector2Array([Vector2(19.0, -1.0), Vector2(7.0, -5.0), Vector2(-10.0, -3.0), Vector2(-15.0, 3.0), Vector2(0.0, 2.0), Vector2(13.0, 4.0)])
-	var outline := PackedVector2Array([Vector2(21.0, -1.0), Vector2(8.0, -6.5), Vector2(-11.0, -4.5), Vector2(-18.0, 4.0), Vector2(0.0, 3.5), Vector2(14.0, 5.5)])
-	draw_colored_polygon(outline, Color(0.03, 0.06, 0.08, 0.97))
-	draw_colored_polygon(blade, Color(0.73, 0.96, 1.0) if hit_flash_timer <= 0.0 else Color(1.0, 0.94, 0.61))
-	draw_line(Vector2(-10.0, -2.5), Vector2(19.0, -1.0), Color(1.0, 1.0, 0.98), 1.8, true)
-	draw_line(Vector2(-22.0, 3.0), Vector2(-14.0, 1.0), Color(0.04, 0.045, 0.04), 5.2, true)
-	draw_line(Vector2(-22.0, 3.0), Vector2(-14.0, 1.0), Color(1.0, 0.71, 0.25), 2.5, true)
+	draw_set_transform(Vector2.ZERO,PI/2)
+	draw_texture_rect(preload("res://scripts/services/equipment_icon_catalog.gd").part(12),Rect2(-9,-21,18,42),false)
+	draw_set_transform(Vector2.ZERO)

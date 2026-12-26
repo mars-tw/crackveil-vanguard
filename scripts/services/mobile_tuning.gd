@@ -18,8 +18,6 @@ const FORCE_MOBILE_LOD_SETTING := "crackveil/debug/force_mobile_lod"
 const MOBILE_LOD_PARTICLE_MULTIPLIER := 0.6
 const MOBILE_BACKGROUND_DYNAMIC_MULTIPLIER := 0.6
 const MOBILE_BACKGROUND_DECOR_MULTIPLIER := 0.72
-const MOBILE_DAMAGE_NUMBER_MERGE_RADIUS := 104.0
-const MOBILE_DAMAGE_NUMBER_MERGE_AGE := 0.40
 const MOBILE_DAMAGE_NUMBER_CAP := 30
 # Readability budget: how many minor world numbers may be on screen together.
 const READABLE_DAMAGE_NUMBERS := 8
@@ -62,6 +60,7 @@ const TABLET_SAFE_BOTTOM := 20.0
 
 static func invalidate_web_cache() -> void:
 	_cached_web_size_msec = -10000
+	_cached_web_safe_msec = -10000
 	_cached_web_hints_msec = -10000
 
 
@@ -149,11 +148,18 @@ static func apply_web_canvas_scale(layer: CanvasLayer, viewport_size: Vector2, r
 	# Layout/orientation events force fresh CSS dimensions; the hot combat
 	# path shares a short cache instead of thousands of JS bridge calls.
 	_cached_web_size_msec = -10000
+	_cached_web_safe_msec = -10000
 	var layout_size := ui_layout_size(viewport_size)
 	if layer == null or (not OS.has_feature("web") and not bool(_runtime_device_hints().get("mobile_os", false))):
 		return layout_size
 	var safe_viewport := _safe_viewport_size(viewport_size)
+	# A rotation can deliver the new window dimensions one frame before the
+	# viewport. Keep both axes in the same orientation until they agree.
+	if (safe_viewport.x > safe_viewport.y) != (layout_size.x > layout_size.y):
+		layout_size = Vector2(layout_size.y, layout_size.x)
 	var scale_factor: float = safe_viewport.x / maxf(1.0, layout_size.x)
+	# Use the whole drawable area even during split-window resizes.
+	layout_size.y = safe_viewport.y / scale_factor
 	layer.scale = Vector2.ONE * scale_factor
 	layer.offset = Vector2.ZERO
 	if root != null:
@@ -426,31 +432,8 @@ static func lod_particle_multiplier(viewport_size: Vector2, force_mobile: bool =
 	return MOBILE_LOD_PARTICLE_MULTIPLIER if mobile_lod_enabled(viewport_size, force_mobile) else 1.0
 
 
-static func background_dynamic_multiplier(viewport_size: Vector2, force_mobile: bool = false) -> float:
-	return MOBILE_BACKGROUND_DYNAMIC_MULTIPLIER if mobile_lod_enabled(viewport_size, force_mobile) else 1.0
-
-
-static func background_decor_multiplier(viewport_size: Vector2, force_mobile: bool = false) -> float:
-	return MOBILE_BACKGROUND_DECOR_MULTIPLIER if mobile_lod_enabled(viewport_size, force_mobile) else 1.0
-
-
 static func battlefield_color_modulate(viewport_size: Vector2, force_mobile: bool = false) -> Color:
 	return Color(0.82, 0.86, 0.98, 1.0) if use_mobile_ui(viewport_size, force_mobile) else Color.WHITE
-
-
-static func damage_number_merge_radius(viewport_size: Vector2, base_radius: float, active_count: int, cap: int, force_mobile: bool = false) -> float:
-	var radius := base_radius
-	if active_count >= cap:
-		radius *= 2.4
-	if mobile_lod_enabled(viewport_size, force_mobile):
-		radius = max(radius, MOBILE_DAMAGE_NUMBER_MERGE_RADIUS)
-		if active_count >= MOBILE_DAMAGE_NUMBER_CAP:
-			radius *= 1.45
-	return radius
-
-
-static func damage_number_merge_age(viewport_size: Vector2, base_age: float, force_mobile: bool = false) -> float:
-	return max(base_age, MOBILE_DAMAGE_NUMBER_MERGE_AGE) if mobile_lod_enabled(viewport_size, force_mobile) else base_age
 
 
 static func readable_damage_number_cap(viewport_size: Vector2, force_mobile: bool = false) -> int:
@@ -655,7 +638,7 @@ static func _runtime_device_hints() -> Dictionary:
 	if OS.has_feature("web"):
 		# JSON crosses the Web bridge reliably in release builds; direct property
 		# reads from JavaScriptObject have returned false negatives in Chromium.
-		var web_hints_json: Variant = JavaScriptBridge.eval("(()=>{const ua=navigator.userAgent||'';const mm=window.matchMedia?window.matchMedia.bind(window):null;return JSON.stringify({ua_mobile:/Android|webOS|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(ua),ua_phone:/iPhone|iPod|IEMobile|Opera Mini|Android.+Mobile|webOS.+Mobile/i.test(ua),ua_tablet:/iPad|Tablet|Android(?!.*Mobile)/i.test(ua),touch:(navigator.maxTouchPoints||0)>0,primary_coarse:!!(mm&&mm('(pointer: coarse)').matches),mouse:!!(mm&&mm('(any-pointer: fine)').matches)})})()", true)
+		var web_hints_json: Variant = JavaScriptBridge.eval("(()=>{const ua=navigator.userAgent||'';const tabletMac=/Macintosh/i.test(ua)&&(navigator.maxTouchPoints||0)>1;const mm=window.matchMedia?window.matchMedia.bind(window):null;return JSON.stringify({ua_mobile:tabletMac||/Android|webOS|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(ua),ua_phone:/iPhone|iPod|IEMobile|Opera Mini|Android.+Mobile|webOS.+Mobile/i.test(ua),ua_tablet:tabletMac||/iPad|Tablet|Android(?!.*Mobile)/i.test(ua),touch:(navigator.maxTouchPoints||0)>0,primary_coarse:!!(mm&&mm('(pointer: coarse)').matches),mouse:!!(mm&&mm('(any-pointer: fine)').matches)})})()", true)
 		var parsed_hints: Variant = JSON.parse_string(str(web_hints_json))
 		if parsed_hints is Dictionary:
 			var web_hints := parsed_hints as Dictionary

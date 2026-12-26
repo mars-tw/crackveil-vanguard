@@ -7,20 +7,40 @@
   "bannerEnabled": false,
   "ios": {
     "testAppId": "ca-app-pub-3940256099942544~1458002511",
-    "testRewardedUnitId": "ca-app-pub-3940256099942544/1712485313",
-    "productionAppId": "ca-app-pub-7093461193478903~9609702526",
-    "productionRewardedUnitId": "ca-app-pub-7093461193478903/9802816209"
+    "testRewardedUnitId": "ca-app-pub-3940256099942544/1712485313"
   },
   "android": {
     "testAppId": "ca-app-pub-3940256099942544~3347511713",
-    "testRewardedUnitId": "ca-app-pub-3940256099942544/5224354917",
-    "productionAppId": "ca-app-pub-7093461193478903~3101676480",
-    "productionRewardedUnitId": "ca-app-pub-7093461193478903/4223186465"
+    "testRewardedUnitId": "ca-app-pub-3940256099942544/5224354917"
   },
   "offers": [
-    { "id": "ad_shards_100x", "shards": 10000, "tickets": 0, "cores": 0, "season_xp": 150 },
-    { "id": "ad_tickets_100x", "shards": 0, "tickets": 100, "cores": 0, "season_xp": 150 },
-    { "id": "ad_cores_100x", "shards": 0, "tickets": 0, "cores": 100, "season_xp": 150 },
-    { "id": "ad_mega_bundle_100x", "shards": 5000, "tickets": 50, "cores": 50, "season_xp": 500 }
+    {
+      "id": "ad_shards_100x",
+      "shards": 10000,
+      "tickets": 0,
+      "cores": 0,
+      "season_xp": 150
+    },
+    {
+      "id": "ad_tickets_100x",
+      "shards": 0,
+      "tickets": 100,
+      "cores": 0,
+      "season_xp": 150
+    },
+    {
+      "id": "ad_cores_100x",
+      "shards": 0,
+      "tickets": 0,
+      "cores": 100,
+      "season_xp": 150
+    },
+    {
+      "id": "ad_mega_bundle_100x",
+      "shards": 5000,
+      "tickets": 50,
+      "cores": 50,
+      "season_xp": 500
+    }
   ]
 }

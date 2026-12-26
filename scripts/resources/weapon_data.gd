@@ -97,7 +97,7 @@ const EVOLUTION_DEFINITIONS: Dictionary = {
 	"riftline_emitter": {
 		"evolution_id": "evo_rift_fan",
 		"name": "裂隙扇編",
-		"description": "裂線改為扇形編織；命中後裂片角度展開，受 fork cap 保護。",
+		"description": "彈線改成扇形掃出去，打中後裂片往兩旁散開。",
 		"required_modifier": "riftline_fork",
 		"required_level": 2,
 		"required_damage_level": 3,
@@ -106,7 +106,7 @@ const EVOLUTION_DEFINITIONS: Dictionary = {
 	"orbit_blades": {
 		"evolution_id": "evo_shear_halo",
 		"name": "剪界星環",
-		"description": "星環半徑脈動，命中時附加短暫 slow，迫使敵群被切開。",
+		"description": "飛刀繞得忽遠忽近，被劃到的敵人會慢下來。",
 		"required_modifier": "orbit_resonance",
 		"required_level": 1,
 		"required_damage_level": 3,
@@ -133,7 +133,7 @@ const EVOLUTION_DEFINITIONS: Dictionary = {
 	"rift_shield_boomerang": {
 		"evolution_id": "evo_razor_bulwark",
 		"name": "剃界盾輪",
-		"description": "迴旋鏢返場時重置命中表，刃體加寬，穿透與航程提升。",
+		"description": "盾輪飛回來時還能再打一次，刃更寬、飛更遠、貫穿更多。",
 		"required_modifier": "boomerang_rebound",
 		"required_level": 2,
 		"required_damage_level": 3,
@@ -187,7 +187,7 @@ const EVOLUTION_DEFINITIONS: Dictionary = {
 	"rift_constructs": {
 		"evolution_id": "evo_mirror_flock",
 		"name": "鏡裂群牧",
-		"description": "裂傀碎裂時釋放裂片波；相距 120 內的裂傀共享 +12% 傷害（不疊層）。",
+		"description": "裂傀碎裂時釋放裂片波；靠在一起的裂傀傷害 +12%（不疊加）。",
 		"required_modifier": "construct_anchor",
 		"required_level": 2,
 		"required_damage_level": 3,

@@ -290,12 +290,12 @@ func _refresh() -> void:
 		var owned: bool=MetaProgress.starting_owned.has(row.id)
 		var active: bool=MetaProgress.starting_equipped==row.id
 		title.text=("%s・首次免費・之後 %d 殘響" % [row.name,row.cost]) if not MetaProgress.starting_owned.has(row.id) and MetaProgress.starting_vouchers>0 else ("%s・已解鎖" % row.name) if MetaProgress.starting_owned.has(row.id) else "%s・成本 %d 殘響" % [row.name,row.cost]
-		var cost: String=str(row.cost_text).replace("和聲回復僅限護圈 96 內","只回復淡藍護圈內隊友").replace("改 390 範圍槍","改用中距離直線貫槍")
+		var cost: String=str(row.cost_text)
 		detail.text="收益：%s\n代價：%s" % ["護盾＋星焰直線貫槍" if row.id=="crew_guard" else row.benefit,"少電弧連鎖，換中距離貫槍" if row.id=="crew_guard" else cost]
 		controls.action.text="已裝備" if active else "裝備這個加成" if owned else "免費解鎖" if MetaProgress.starting_vouchers>0 else "解鎖 %d 殘響" % row.cost
 		controls.action.disabled=active or (not owned and MetaProgress.starting_vouchers<=0 and MetaProgress.shards<int(row.cost))
 		state_label.text=notice if notice!="" else "已裝備・本局生效" if active else "已解鎖・尚未裝備" if owned else "未解鎖・首次免費（之後 %d 殘響）" % row.cost if MetaProgress.starting_vouchers>0 else "未解鎖・殘響不足" if MetaProgress.shards<int(row.cost) else "未解鎖・可購買"
-		if bool(row.get("campaign_only",false)):state_label.text+="・封隙專用（無盡停用）"
+		if bool(row.get("campaign_only",false)):state_label.text+="（無盡模式沒有）"
 	for number in range(5):
 		var button:=overview_buttons[number]
 		var available: bool=number<(3 if tab==0 else 5)
@@ -614,7 +614,7 @@ func _draw_lineup() -> void:
 	lineup.draw_rect(box,Color("355a6e"),false,1.0)
 	var scale:=PlayerSettings.get_ui_scale_multiplier()
 	var font_size:=roundi(12*scale)
-	lineup.draw_string(FONT,Vector2(10,8+font_size),"選後站位（隊長在前，下一場實際先發）",HORIZONTAL_ALIGNMENT_LEFT,box.size.x-20,font_size,Color("9fc6d4"))
+	lineup.draw_string(FONT,Vector2(10,8+font_size),"選好後的隊伍（隊長在最前，下一場就這樣出發）",HORIZONTAL_ALIGNMENT_LEFT,box.size.x-20,font_size,Color("9fc6d4"))
 	# R53: beside the lineup the heroes it replaces are named on its last line.
 	var replaced_room:=float(font_size)+8.0 if not lineup_replaced.is_empty() else 0.0
 	var cell:=lineup_cell(box.size,font_size)

@@ -3,6 +3,42 @@ extends RefCounted
 # R88: Zero-Omission Equipment, Backpack & Loadout Icon Resolver (100% painted/shaded WebP + TrueAnimationLibrary portraits).
 
 const TRUE_ANIM := preload("res://scripts/animation/true_animation_library.gd")
+const SHEET := preload("res://assets/art/r105/equipment.png")
+# One original transparent image. Store UVs only; no generated copies or
+# painted fallbacks. The fourth row has intentionally narrow weapon cells.
+const REGIONS := [
+	Rect2(36,1,260,294),Rect2(329,1,284,294),Rect2(650,3,267,292),Rect2(955,1,285,294),
+	Rect2(27,314,279,287),Rect2(337,314,275,287),Rect2(646,311,281,293),Rect2(950,313,287,294),
+	Rect2(48,618,240,268),Rect2(362,618,243,268),Rect2(664,618,250,268),Rect2(951,618,275,268),
+	Rect2(81,897,151,338),Rect2(401,897,141,338),Rect2(691,897,186,338),Rect2(1024,897,148,338)
+]
+const WEARABLES := {
+	"gacha_gear_core_ssr":1, "gacha_gear_thunder_sr":0, "abyss_gear_crown_ssr":2,
+	"abyss_gear_reactor_sr":3, "celestial_gear_scepter_ssr":1, "celestial_gear_prism_sr":0,
+	"ad_gear_blade_genesis":3, "sss_dark_reaper":2,
+	"gacha_gear_guard_ssr":6, "gacha_gear_void_r":4, "abyss_gear_plate_ssr":5,
+	"celestial_gear_mantle_ssr":7, "ad_gear_aegis_celestial":5, "sss_light_paladin":7,
+	"gacha_gear_stride_n":8, "abyss_gear_greaves_sr":9, "gacha_gear_boots_sr":10,
+	"celestial_gear_wings_sr":11, "ad_gear_wings_horizon":11
+}
+const DROP_VARIANTS := {"core":[0,2,3,1],"guard":[5,4,6,7],"boots":[8,9,10,11]}
+static var _atlas_cache: Dictionary = {}
+
+static func part(index: int) -> AtlasTexture:
+	if not _atlas_cache.has(index):
+		var sprite := AtlasTexture.new()
+		sprite.atlas = SHEET
+		sprite.region = REGIONS[index]
+		sprite.filter_clip = true
+		_atlas_cache[index] = sprite
+	return _atlas_cache[index]
+
+static func worn(slot: String, id: String) -> Texture2D:
+	if WEARABLES.has(id):
+		return part(WEARABLES[id])
+	return get_slot_icon(slot,0)
+## R111：聖物、祈願技能、首領掉落、升級卡、商亭與契約，每一件都有自己的手繪圖，檔名就是物品代號。
+const ICON_DIR := "res://assets/art/r111/icons/"
 const FOLLOWER_SPRITES: Array[String] = [
 	"hero_echo_singer", "hero_shepherd", "hero_ember_grenadier",
 	"hero_rift_sniper", "hero_void_weaver", "hero_orbit_guard",
@@ -21,10 +57,50 @@ static func _load_tex(path: String) -> Texture2D:
 			return t
 	return null
 
+static func painted(icon_id: String) -> Texture2D:
+	return _load_tex(ICON_DIR + icon_id + ".webp") if icon_id != "" else null
+
+
+## 卡片左上角的手繪圖。文字置中、頭兩行很短，角落放得下。
+static func corner_art(button: Button, icon_id: String, side := 48.0) -> void:
+	var texture := painted(icon_id)
+	if texture == null:
+		return
+	var art := TextureRect.new()
+	art.name = "CornerArt"
+	art.texture = texture
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.position = Vector2(7, 7)
+	art.size = Vector2.ONE * side
+	button.add_child(art)
+
+
+## 徽章按鈕上方置中的圖；按鈕的字第一行留空，圖就放在那一行。
+static func top_art(button: Button, icon_id: String, side := 26.0) -> void:
+	var texture := painted(icon_id)
+	if texture == null:
+		return
+	var art := TextureRect.new()
+	art.name = "TopArt"
+	art.texture = texture
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	art.offset_left = -side * 0.5
+	art.offset_right = side * 0.5
+	art.offset_top = 5.0
+	art.offset_bottom = 5.0 + side
+	button.add_child(art)
+
+
 static func get_slot_icon(slot_id: String, rarity_tier: int) -> Texture2D:
-	var s := slot_id if slot_id in ["core", "guard", "boots"] else "core"
-	var suffix := "empty" if rarity_tier < 0 else str(clampi(rarity_tier, 0, 3))
-	return _load_tex("res://assets/art/r88/slot_%s_%s.webp" % [s, suffix])
+	var row: Array = DROP_VARIANTS.get(slot_id,DROP_VARIANTS.core)
+	return part(row[clampi(rarity_tier,0,3)])
 
 static func get_item_icon(category: String, rarity: String = "R", item_id: String = "") -> Texture2D:
 	var cat := category.to_lower()
@@ -35,12 +111,14 @@ static func get_item_icon(category: String, rarity: String = "R", item_id: Strin
 		if sf != null and sf.has_animation(&"idle") and sf.get_frame_count(&"idle") > 0:
 			return sf.get_frame_texture(&"idle", 0)
 	if cat == "gear":
-		return _load_tex("res://assets/art/r88/bag_gear_sss.webp" if is_high else "res://assets/art/r88/bag_gear_std.webp")
+		return part(WEARABLES.get(item_id,1 if is_high else 0))
 	if cat == "skill":
-		return _load_tex("res://assets/art/r88/bag_skill_sss.webp" if is_high else "res://assets/art/r88/bag_skill_std.webp")
+		var spell := painted(item_id)
+		return spell if spell != null else painted("gacha_skill_orbs_ssr" if is_high else "star_orbs")
 	if cat == "trash" or cat == "pet_junk":
 		return _load_tex("res://assets/art/r88/bag_pet_junk.webp")
-	return _load_tex("res://assets/art/r88/bag_relic_sss.webp" if is_high else "res://assets/art/r88/bag_relic_std.webp")
+	var relic := painted(item_id)
+	return relic if relic != null else painted("moon_crown" if is_high else "strider_compass")
 
 
 # ---------- R94B：每件抽卡結果用自己的圖 ----------
@@ -64,6 +142,8 @@ static var _def_cache: Dictionary = {}
 ## 抽卡結果（或卡池裡的一件）的圖示。
 static func get_item_icon_for(item: Dictionary) -> Texture2D:
 	var item_id := str(item.get("id", ""))
+	if WEARABLES.has(item_id):
+		return part(WEARABLES[item_id])
 	var summon_frames := get_item_frames(item) if str(item.get("pet_id", "")) != "" else null
 	if summon_frames != null and summon_frames.has_animation(&"idle") and summon_frames.get_frame_count(&"idle") > 0:
 		return summon_frames.get_frame_texture(&"idle", 0)
@@ -88,10 +168,10 @@ static func get_item_icon_for(item: Dictionary) -> Texture2D:
 			"boots", "guard", "core":
 				return get_slot_icon(kind, tier)
 			"gear":
-				return _load_tex("res://assets/art/r88/bag_gear_std.webp")
+				return part(12)
 			"relic":
-				return _load_tex("res://assets/art/r88/bag_relic_std.webp")
-		return _load_tex("res://assets/art/r88/bag_relic_std.webp")
+				return painted("strider_compass")
+		return painted("strider_compass")
 	return get_item_icon(category, rarity, item_id)
 
 

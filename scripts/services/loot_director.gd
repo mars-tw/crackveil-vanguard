@@ -3,11 +3,17 @@ extends Node
 signal equipment_changed(stats: Dictionary)
 signal loot_collected(item: Dictionary, replaced: Dictionary, equipped: bool)
 signal loot_dropped(item: Dictionary, position: Vector2)
+signal keepsake_found(item: Dictionary)
+signal loot_reset
 
 const CATALOG := preload("res://scripts/services/equipment_catalog.gd")
 const PICKUP := preload("res://scripts/pickups/equipment_pickup.gd")
+const SCATTER := preload("res://scripts/pickups/loot_scatter.gd")
+const ARMORY := preload("res://scripts/services/armory_catalog.gd")
+const ARMORY_ART := preload("res://scripts/services/armory_art.gd")
 const FIRST_DROP_PITY := 12
 const REGULAR_DROP_PITY := 28
+const REGULAR_WHITE_LIMIT := 10
 const MAX_WORLD_DROPS := 10
 const RNG_SALT := 32452843
 
@@ -24,10 +30,17 @@ var slots: Dictionary = {}
 var bonuses: Dictionary = CATALOG.empty_bonuses()
 var kills_since_drop: int = 0
 var regular_kills: int = 0
+var regular_drops:=0
 var common_streak: int = 0
 var drop_count: int = 0
 var collected_count: int = 0
 var salvaged_count: int = 0
+var white_salvaged:=0
+var scrap_collected:=0
+var scrap_gold:=0
+var keepsakes:Array[Dictionary]=[]
+var _scrap_defs:Array[String]=[]
+var _sprays:Array[Node2D]=[]
 var serial: int = 0
 var run_generation: int = 0
 var claimed_items: Dictionary = {}
@@ -64,10 +77,19 @@ func reset_run(run_seed: int) -> void:
 	bonuses = CATALOG.empty_bonuses()
 	kills_since_drop = 0
 	regular_kills = 0
+	regular_drops=0
 	common_streak = 0
 	drop_count = 0
 	collected_count = 0
 	salvaged_count = 0
+	white_salvaged=0
+	scrap_collected=0
+	scrap_gold=0
+	keepsakes.clear()
+	for s in _sprays:
+		if is_instance_valid(s):s.queue_free()
+	_sprays.clear()
+	loot_reset.emit()
 	serial = 0
 	run_generation += 1
 	claimed_items.clear()
@@ -83,6 +105,13 @@ func on_enemy_defeated(position: Vector2, is_elite: bool = false, is_boss: bool 
 	if item.is_empty():
 		return {}
 	item["source"] = "boss" if is_boss else "elite" if is_elite else type_id
+	var debris:=_roll_scrap(is_boss,is_elite)
+	if not debris.is_empty():
+		# Salvage before the fan plays. Full pickup pools, a pause and the
+		# victory overlay can never lose or grant these pieces again.
+		var paid:=_recycle(debris.size())
+		item["scrap_count"]=debris.size()
+		call_deferred("_scatter",position,debris,item if is_boss else {},paid,run_generation)
 	if is_boss:
 		# The stage-clear modal immediately pauses the world. Claim the reward now
 		# and retain a visible burst, rather than strand it beneath that modal.
@@ -96,11 +125,78 @@ func on_enemy_defeated(position: Vector2, is_elite: bool = false, is_boss: bool 
 	return item
 
 
+# Broken gear contributes scrap only. It is never a mark, an armory item, an
+# equipment comparison or a way of invoking extra on-loot abilities.
+func _roll_scrap(boss:bool,elite:bool) -> Array[String]:
+	var result:Array[String]=[]
+	var salt:=absi(hash(str(run_rng.seed)+"/salvage/"+str(drop_count)))
+	if not boss and not elite and salt%5!=0:return result
+	var amount:=5+salt%3 if boss else 2+salt%2 if elite else 1
+	if _scrap_defs.is_empty():
+		for entry in ARMORY.all_items():
+			if entry.get("kind")=="base":_scrap_defs.append(entry.id)
+		if _scrap_defs.is_empty():return result
+	for i in amount:
+		var id:=_scrap_defs[(salt+i*7)%_scrap_defs.size()]
+		result.append(id)
+	return result
+
+
+func _recycle(amount:int) -> int:
+	scrap_collected+=amount
+	var paid:=mini(CATALOG.SCRAP_GOLD_CAP,scrap_collected/CATALOG.SCRAP_PER_GOLD)-scrap_gold
+	if paid>0 and GameManager.game_running:
+		scrap_gold+=paid
+		GameManager.add_gold(paid)
+	return paid if GameManager.game_running else 0
+
+
+func _scatter(pos:Vector2,debris:Array[String],boss_reward:Dictionary,paid:int,generation:int,trophy:Dictionary={}) -> void:
+	if generation!=run_generation or not is_instance_valid(arena) or arena.is_queued_for_deletion():return
+	for i in range(_sprays.size()-1,-1,-1):
+		if not is_instance_valid(_sprays[i]) or _sprays[i].is_queued_for_deletion():_sprays.remove_at(i)
+	# Cull transient decorations first. This never despawns a real pickup.
+	if _sprays.size()>=6:
+		var old:Node2D=null
+		for node in _sprays:
+			if not node.is_keepsake:
+				old=node
+				break
+		if not old and trophy.is_empty():return
+		if not old:old=_sprays[0]
+		_sprays.erase(old)
+		old.queue_free()
+	var spray:=SCATTER.new()
+	arena.add_child(spray)
+	spray.global_position=pos
+	spray.setup(debris,boss_reward,paid,trophy)
+	_sprays.append(spray)
+
+
+# The caller has already persisted the keep. UID is for presentation
+# deduplication only. Nothing in this path may create or collect an item.
+func show_keepsake(position:Vector2,item:Dictionary) -> void:
+	var tier:=str(item.get("tier",""))
+	var id:=str(item.get("definition_id",""))
+	if not CATALOG.TROPHY_NAMES.has(tier) or id.is_empty() or not ARMORY_ART.icon(id):return
+	var uid:=str(item.get("uid",item.get("source_event_id","")))
+	if uid!="":
+		for row in keepsakes:
+			if row.uid==uid:return
+	var entry:={"uid":uid,"tier":tier,"definition_id":id,"name":str(item.get("name",ARMORY.label(id))),"slot":str(item.get("slot",""))}
+	keepsakes.append(entry)
+	var empty:Array[String]=[]
+	call_deferred("_scatter",position,empty,{},0,run_generation,entry)
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx("gacha_ssr" if tier=="red" else "gacha_sr",true,-2.0,0.98 if tier=="red" else 1.08)
+	keepsake_found.emit(entry.duplicate())
+
+
 func roll_drop(is_elite: bool = false, is_boss: bool = false, run_level: int = -1) -> Dictionary:
 	if not is_elite and not is_boss:
 		regular_kills += 1
 		kills_since_drop += 1
-		var pity := FIRST_DROP_PITY if drop_count == 0 else REGULAR_DROP_PITY
+		var pity := FIRST_DROP_PITY if regular_drops==0 else REGULAR_DROP_PITY
 		var chance := 0.035 + minf(float(kills_since_drop) * 0.0025, 0.09)
 		if kills_since_drop < pity and run_rng.randf() >= chance:
 			return {}
@@ -111,9 +207,13 @@ func roll_drop(is_elite: bool = false, is_boss: bool = false, run_level: int = -
 	var item := CATALOG.make_item(slot, rarity, level, serial)
 	CATALOG.inscribe(item, mark_rng.randi_range(0, CATALOG.MARKS.size() - 1))
 	item["generation"] = run_generation
-	kills_since_drop = 0
 	drop_count += 1
-	common_streak = common_streak + 1 if rarity == 0 else 0
+	# Elite packs, bosses, recycled debris and shop purchases do not affect
+	# either regular-monster mercy counter.
+	if not is_elite and not is_boss:
+		regular_drops+=1
+		kills_since_drop=0
+		common_streak = common_streak + 1 if rarity == 0 else 0
 	drop_history.append(item.duplicate(true))
 	if drop_history.size() > 64:
 		drop_history.pop_front()
@@ -126,10 +226,10 @@ func _roll_rarity(is_elite: bool, is_boss: bool) -> int:
 		return 3
 	var roll := run_rng.randf()
 	if is_elite:
-		return 3 if roll < 0.06 else 2 if roll < 0.40 else 1
-	if common_streak >= 3:
+		return 3 if roll < 0.01 else 2 if roll < 0.13 else 1
+	if common_streak >= REGULAR_WHITE_LIMIT:
 		return 1
-	return 3 if roll < 0.015 else 2 if roll < 0.09 else 1 if roll < 0.34 else 0
+	return 2 if roll < 0.002 else 1 if roll < 0.032 else 0
 
 
 func _roll_slot() -> String:
@@ -166,7 +266,7 @@ func _spawn_world_drop(item: Dictionary, position: Vector2, generation: int) -> 
 	world_drops.append(drop)
 
 
-func collect_item(item: Dictionary) -> bool:
+func collect_item(item: Dictionary, purchased: bool = false) -> bool:
 	var uid := int(item.get("uid", 0))
 	if uid <= 0 or claimed_items.has(uid) or int(item.get("generation", -1)) != run_generation:
 		return false
@@ -186,7 +286,7 @@ func collect_item(item: Dictionary) -> bool:
 	var reserve: bool = compare_mode and not old.is_empty() and (equipped or item.get("mark") != old.get("mark"))
 	if reserve and offers.has(slot):
 		reserve = float(item.power) > float(offers[slot].power)
-	if compare_mode and not old.is_empty():
+	if compare_mode and not old.is_empty() and not purchased:
 		equipped = false
 	if equipped:
 		slots[slot] = item.duplicate(true)
@@ -213,12 +313,40 @@ func collect_item(item: Dictionary) -> bool:
 	if AudioManager != null:
 		AudioManager.play_sfx("upgrade" if equipped else "pickup", false, -1.0, 0.88 + float(int(item.get("rarity", 0))) * 0.1)
 	loot_collected.emit(item.duplicate(true), old.duplicate(true), equipped)
+	if GameManager.loot_director==self:
+		GameManager.gear_effects.on_loot(item)
 	_emit_changed()
 	return equipped
 
 
+func offered_gear(slot: String, rarity: int) -> Dictionary:
+	if slot not in CATALOG.SLOTS or rarity not in [1,2]:
+		return {}
+	var item:=CATALOG.make_item(slot,rarity,GameManager.level,serial+1)
+	var mark:=absi(("%d/%s/%d/%d"%[GameManager.current_run_seed,slot,rarity,GameManager.shop_schedule_index]).hash())%CATALOG.MARKS.size()
+	CATALOG.inscribe(item,mark)
+	return item
+
+
+func apply_paid_gear(grant: Dictionary) -> bool:
+	var slot:=str(grant.get("slot",""))
+	var rarity:=int(grant.get("rarity",-1))
+	var mark:=int(grant.get("mark",-1))
+	if slot not in CATALOG.SLOTS or rarity not in [1,2] or mark<0 or mark>=CATALOG.MARKS.size():
+		return false
+	var item:=CATALOG.make_item(slot,rarity,int(grant.get("level",1)),serial+1)
+	if float(slots.get(slot,{}).get("power",0.0))+0.001>=float(item.power):
+		return false
+	serial+=1
+	CATALOG.inscribe(item,mark)
+	item["source"]="battle_shop"
+	item["generation"]=run_generation
+	return collect_item(item,true)
+
+
 func _salvage(item: Dictionary) -> void:
 	salvaged_count += 1
+	if item.get("rarity")==0:white_salvaged+=1
 	var gold := int(item.get("salvage_gold", 2))
 	GameManager.add_gold(gold)
 	last_message = "裝備已拆解：%s · +%d 金幣" % [str(item.get("name", "")), gold]
@@ -332,7 +460,13 @@ func get_stats() -> Dictionary:
 		"equipment_drop_count": drop_count,
 		"equipment_collected": collected_count,
 		"equipment_salvaged": salvaged_count,
-		"loot_pity_remaining": maxi(0, (FIRST_DROP_PITY if drop_count == 0 else REGULAR_DROP_PITY) - kills_since_drop),
+		"equipment_white_salvaged":white_salvaged,
+		"equipment_scrap":scrap_collected,
+		"equipment_scrap_gold":scrap_gold,
+		"equipment_keepsakes":keepsakes.duplicate(true),
+		"loot_pity_remaining": maxi(0, (FIRST_DROP_PITY if regular_drops==0 else REGULAR_DROP_PITY) - kills_since_drop),
+		"loot_white_streak": common_streak,
+		"loot_regular_drops":regular_drops,
 		"loot_last_message": last_message
 	}
 
@@ -352,7 +486,10 @@ func snapshot() -> Dictionary:
 	return {"gear": equipped, "marks": count, "peak": best_rarity,
 		"compare": compare_mode, "focus": focus, "hunt": hunt_elites, "pending": pending,
 		"collected": collected_count, "salvaged": salvaged_count, "drops": drop_count,
+		"white_recycled":white_salvaged,"scrap":scrap_collected,
+		"keepsakes":keepsakes.duplicate(true),
 		"dry": kills_since_drop, "common": common_streak,
+		"regular_drops":regular_drops,"regular_kills":regular_kills,
 		"rng": str(run_rng.state), "mark_rng": str(mark_rng.state)}
 
 
@@ -401,9 +538,21 @@ func restore_snapshot(data: Dictionary) -> void:
 	best_rarity = clampi(str(data.get("peak", 0)).to_int(), 0, 3)
 	collected_count = clampi(str(data.get("collected", 0)).to_int(), slots.size(), 1000000)
 	salvaged_count = clampi(str(data.get("salvaged", 0)).to_int(), 0, collected_count)
+	white_salvaged=clampi(str(data.get("white_recycled",0)).to_int(),0,salvaged_count)
+	scrap_collected=clampi(str(data.get("scrap",0)).to_int(),0,7000000)
+	scrap_gold=mini(CATALOG.SCRAP_GOLD_CAP,scrap_collected/CATALOG.SCRAP_PER_GOLD)
+	# Display history only. Do not play or award on restore.
+	if data.get("keepsakes") is Array:
+		for row in data.keepsakes:
+			if not row is Dictionary or not CATALOG.TROPHY_NAMES.has(row.get("tier","")):continue
+			var def:=ARMORY.item(str(row.get("definition_id","")))
+			if def.is_empty():continue
+			keepsakes.append({"uid":str(row.get("uid","")),"tier":str(row.tier),"definition_id":str(def.id),"name":str(row.get("name",def.name)).left(40),"slot":str(def.slot)})
 	drop_count = clampi(str(data.get("drops", 0)).to_int(), collected_count, 1000000)
 	kills_since_drop = clampi(str(data.get("dry", 0)).to_int(), 0, REGULAR_DROP_PITY)
-	common_streak = clampi(str(data.get("common", 0)).to_int(), 0, 3)
+	common_streak = clampi(str(data.get("common", 0)).to_int(), 0, REGULAR_WHITE_LIMIT)
+	regular_drops=clampi(str(data.get("regular_drops",drop_count)).to_int(),0,drop_count)
+	regular_kills=clampi(str(data.get("regular_kills",regular_drops)).to_int(),regular_drops,100000000)
 	if str(data.get("rng", "")).is_valid_int():
 		run_rng.state = str(data.rng).to_int()
 	if str(data.get("mark_rng", "")).is_valid_int():

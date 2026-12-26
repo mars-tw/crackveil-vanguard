@@ -2,7 +2,7 @@ extends RefCounted
 
 const STAGES := preload("res://scripts/services/stage_catalog.gd")
 const MEDALS: Array[Dictionary] = [
-	{"id": "maneuver", "bit": 1, "reward": 3, "name": "三陣演練"},
+	{"id": "maneuver", "bit": 1, "reward": 3, "name": "戰場走動"},
 	{"id": "hunt", "bit": 2, "reward": 5, "name": "雙菁追獵"},
 	{"id": "clear", "bit": 4, "reward": 8, "name": "守關突破"}
 ]

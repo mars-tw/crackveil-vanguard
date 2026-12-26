@@ -2,7 +2,6 @@ extends Node
 
 # Per-sortie goals use real movement, successful formation changes and combat events.
 const CATALOG := preload("res://scripts/services/tactical_catalog.gd")
-var formations: Dictionary = {"wedge": true}
 var distance_walked := 0.0
 var last_position := Vector2.ZERO
 var claimed: Dictionary = {}
@@ -33,8 +32,6 @@ func _process(delta: float) -> void:
 		if step < 100.0:
 			distance_walked += step
 		last_position = current
-	if is_instance_valid(GameManager.squad_manager):
-		formations[GameManager.squad_manager.get_formation_id()] = true
 	tick_timer -= delta
 	if tick_timer > 0.0:
 		return
@@ -45,7 +42,7 @@ func _process(delta: float) -> void:
 		return
 	if GameManager.elapsed_time >= 32.0 and not hunt_announced:
 		hunt_announced = true
-		GameManager.show_toast("追獵預告：6 秒後菁英抵達。圓陣護衛，楔形反擊。", "hunt", false)
+		GameManager.show_toast("6 秒後有菁英怪來襲", "hunt", false)
 	if GameManager.elapsed_time >= 38.0 and not hunt_spawned and not GameManager.boss_active:
 		hunt_spawned = _spawn_guard("hunt")
 	if boss_guard_at >= 0.0 and GameManager.elapsed_time >= boss_guard_at and GameManager.boss_active and not boss_guard_spawned:
@@ -54,7 +51,7 @@ func _process(delta: float) -> void:
 func check_objectives() -> void:
 	if GameManager.run_mode != "campaign":
 		return
-	if distance_walked >= 160.0 and formations.size() == 3:
+	if distance_walked >= 160.0:
 		_claim("maneuver")
 	if GameManager.elites_killed >= 2:
 		_claim("hunt")
@@ -77,7 +74,7 @@ func _on_boss_phase() -> void:
 	if boss_guard_at >= 0.0 or GameManager.run_mode != "campaign":
 		return
 	boss_guard_at = GameManager.elapsed_time + 2.0
-	GameManager.show_toast("守關者呼叫護衛！2 秒後抵達，留出退路。", "battle", true)
+	GameManager.show_toast("頭目叫護衛來了！", "battle", true)
 
 func _spawn_guard(reason: String) -> bool:
 	var spawner := get_parent().get_node_or_null("EnemySpawner")
@@ -122,23 +119,23 @@ func current_hint() -> String:
 	if not claimed.has("maneuver"):
 		if distance_walked < 160.0:
 			var move := "拖搖桿移動" if MobileTuning.has_confirmed_touch() else "WASD 移動"
-			return "%s・自動攻擊｜走位 %d/160" % [move,mini(160, int(distance_walked))]
-		return "演練紀錄待保存" if formations.size()==3 else "演練：再試其他陣形"
+			return "%s，會自動攻擊（%d%%）" % [move,mini(100, int(distance_walked / 1.6))]
+		return "紀錄存檔中"
 	if not claimed.has("hunt"):
-		return "雙菁追獵 %d/2｜首取殘響 +5" % mini(2, GameManager.elites_killed)
+		return "打倒菁英怪 %d/2，第一次有殘響 +5" % mini(2, GameManager.elites_killed)
 	if not claimed.has("clear"):
 		var stage: Dictionary=CATALOG.STAGES.get_stage(GameManager.selected_stage_id)
 		var boss_name:=str(stage.get("boss_name","守關者"))
-		if GameManager.run_mode=="endless":return "首領 %s・無盡第 %d 波" % [boss_name,GameManager.get_endless_wave()]
-		if GameManager.boss_active:return "守關・首領 %s 已出現・首取 +8" % boss_name
+		if GameManager.run_mode=="endless":return "頭目 %s，無盡第 %d 波" % [boss_name,GameManager.get_endless_wave()]
+		if GameManager.boss_active:return "頭目 %s 出現了，打倒牠" % boss_name
 		var boss_time:=float(stage.get("boss_time",90))
-		if GameManager.elapsed_time<boss_time:return "首領 %s・%s 後登場・首取 +8" % [boss_name,GameManager.format_time(boss_time-GameManager.elapsed_time)]
-		return "首領 %s・正在入場・首取 +8" % boss_name
+		if GameManager.elapsed_time<boss_time:return "頭目 %s，%s 後登場" % [boss_name,GameManager.format_time(boss_time-GameManager.elapsed_time)]
+		return "頭目 %s 正要出場" % boss_name
 	# R94.3：三道封隙叫出的最終頭目還沒倒時，不說「本關目標完成」（打倒它才算過關）。
 	if GameManager.run_mode == "campaign" and float(GameManager.stage_time_limit()) > 0.0 and bool(GameManager.get("final_boss_spawned")) and not bool(GameManager.get("final_boss_killed")) and not GameManager.stage_victory_pending:
-		return "最終頭目已出現・打倒它才算過關"
-	return "本關目標完成！回主選單查看收藏"
+		return "最終頭目出現了，打倒牠就過關"
+	return "這一關的目標都完成了！"
 
 func progress_text() -> String:
-	var seal: String = relay.hint() if is_instance_valid(relay) else "三陣封隙"
-	return seal + "\n三陣演練：走位 %d/160・%s\n雙菁追獵：%d/2　守關突破：%s\n徽記 %d/3（首取 +3／+5／+8 殘響）" % [mini(160,int(distance_walked)), "三陣皆用過" if formations.size()==3 else "尚待試用其他陣形", mini(2,GameManager.elites_killed), "完成" if claimed.has("clear") else "未完成", MetaProgress.get_tactical_medal_count(GameManager.selected_stage_id)]
+	var seal: String = relay.hint() if is_instance_valid(relay) else ""
+	return "%s\n戰場走動：%d%%\n打倒菁英怪：%d/2　打倒頭目：%s\n收藏 %d/3（第一次完成各有殘響 +3、+5、+8）" % [seal, mini(100, int(distance_walked / 1.6)), mini(2, GameManager.elites_killed), "完成" if claimed.has("clear") else "還沒", MetaProgress.get_tactical_medal_count(GameManager.selected_stage_id)]

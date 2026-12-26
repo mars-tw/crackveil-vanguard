@@ -13,16 +13,22 @@ var magnetized: bool = false
 var collected: bool = false
 var rarity_color := Color.WHITE
 var name_label: Label = null
+var icon: Sprite2D
 var glow: Sprite2D = null
 var shadow: Sprite2D = null
+var echo:Sprite2D
+var tier:=0
+var lift:=0.0
+var distance_from_start:=0.0
 
 
 func setup(loot_director: Node, equipment: Dictionary, angle: float = 0.0) -> void:
 	director = loot_director
 	item = equipment.duplicate(true)
+	tier=clampi(int(item.get("rarity",0)),0,3)
 	rarity_color = item.get("color", Color.WHITE)
 	start_angle = angle
-	drift = Vector2.RIGHT.rotated(angle) * 95.0
+	drift=Vector2(cos(angle),sin(angle)*.55)*(29.0 if tier==0 else 48.0)
 	z_index = 4
 	add_to_group("equipment_drops")
 	shadow = Sprite2D.new()
@@ -37,33 +43,60 @@ func setup(loot_director: Node, equipment: Dictionary, angle: float = 0.0) -> vo
 	glow.material = ART_RESOURCES.get_additive_material()
 	glow.modulate = Color(rarity_color, 0.3)
 	glow.z_index = -1
-	ART_RESOURCES.fit_sprite(glow, glow.texture, 67.0)
+	ART_RESOURCES.fit_sprite(glow, glow.texture, 48.0+16.0*tier)
 	add_child(glow)
+	icon = Sprite2D.new()
+	icon.texture = preload("res://scripts/services/equipment_icon_catalog.gd").get_slot_icon(str(item.slot),int(item.rarity))
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ART_RESOURCES.fit_sprite(icon,icon.texture,25.0+3*tier)
+	icon.position.y = -7
+	add_child(icon)
 	name_label = Label.new()
-	name_label.visible = false
-	name_label.text = "%s · %s" % [str(item.get("rarity_name", "")), str(item.get("name", ""))]
-	name_label.position = Vector2(-110.0, 14.0)
-	name_label.size = Vector2(220.0, 28.0)
+	var title:=str(item.get("name",""))
+	name_label.text = title.get_slice("·",1) if tier==0 and title.contains("·") else title
+	name_label.position = Vector2(-92.0, 7.0)
+	name_label.size = Vector2(184.0, 26.0)
+	name_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.add_theme_font_size_override("font_size", 12)
-	name_label.add_theme_color_override("font_color", rarity_color.lightened(0.18))
+	name_label.add_theme_font_size_override("font_size", 13 if tier<2 else 15)
+	name_label.add_theme_color_override("font_color", rarity_color)
 	name_label.add_theme_color_override("font_outline_color", Color(0.015, 0.02, 0.04))
-	name_label.add_theme_constant_override("outline_size", 1)
+	name_label.add_theme_constant_override("outline_size", 4)
 	add_child(name_label)
-	queue_redraw()
+	if tier>=1:
+		echo=Sprite2D.new()
+		echo.texture=icon.texture
+		echo.texture_filter=icon.texture_filter
+		echo.scale=icon.scale*Vector2(1,.28)
+		echo.flip_v=true
+		echo.position.y=10
+		echo.z_index=-1
+		echo.modulate=Color(rarity_color,.19)
+		add_child(echo)
+	# Nameplates stay below all HUD layers and never intercept a touch.
+	name_label.visible=false
 
 
 func _physics_process(delta: float) -> void:
 	if collected or item.is_empty():
 		return
-	# Details live in the equipment panel. No all-drop scan for hidden text.
-	name_label.visible = false
 	age += delta
 	animation_timer += delta
-	if age < 0.32:
-		global_position += drift * delta
-		drift = drift.move_toward(Vector2.ZERO, 330.0 * delta)
-	else:
+	if age-delta < .43:
+		# Ballistic rise and a softer landing bounce. Do not feed any of
+		# this movement or sampling back into the random combat streams.
+		var t:=clampf(age/.31,0.,1.)
+		var dist:=1.-(1.-t)*(1.-t)
+		global_position+=drift*(dist-distance_from_start)
+		distance_from_start=dist
+		var hop:=clampf((age-.31)/.12,0.,1.)
+		lift=4.*t*(1.-t)*(24.+tier*6.)+4.*hop*(1.-hop)*5.
+		icon.position.y=-8.-lift
+		icon.rotation=sin(start_angle)*.48*(1.-t)
+		shadow.scale=Vector2.ONE*((37.-lift*.26)/maxf(shadow.texture.get_width(),shadow.texture.get_height()))
+		glow.position.y=icon.position.y
+		if is_instance_valid(echo):echo.modulate.a=.2*t
+	if age>=.47+.06*tier:
 		var collector := _find_collector()
 		if collector != null:
 			var distance := global_position.distance_to(collector.global_position)
@@ -74,12 +107,15 @@ func _physics_process(delta: float) -> void:
 				global_position = global_position.move_toward(collector.global_position, (390.0 + maxf(0.0, radius - distance) * 5.0) * delta)
 				if global_position.distance_squared_to(collector.global_position) <= 24.0 * 24.0:
 					collect_now()
-	# Ten maximum drops, capped at ten redraws/sec while the world is running.
+	# One short label for a white item. Blue and violet keep their names
+	# longer; all labels yield to the pickup motion.
 	if animation_timer >= 0.1:
 		animation_timer = 0.0
-		if glow != null:
-			glow.modulate.a = 0.24 + sin(age * 4.0 + start_angle) * 0.06
-		queue_redraw()
+		name_label.visible=not magnetized and age>=.15 and age<(.62 if tier==0 else 1.5 if tier==1 else 2.5)
+		glow.modulate.a = .19+.12*tier+sin(age*4.+start_angle)*.06
+		if age>.43:
+			icon.position.y=-8.-sin(age*4.+start_angle)*2.
+			glow.position.y=icon.position.y
 
 
 func _find_collector() -> Node2D:
@@ -108,32 +144,3 @@ func collect_now() -> void:
 	if director != null and is_instance_valid(director):
 		director.collect_item(item)
 	queue_free()
-
-
-func _draw() -> void:
-	if item.is_empty():
-		return
-	var tier := int(item.get("rarity", 0))
-	var beam_height := 48.0 + float(tier) * 19.0
-	var beam_width := 4.0 + float(tier) * 2.0
-	var beam_points := PackedVector2Array([Vector2(-beam_width, 2), Vector2(-beam_width * 0.3, -beam_height), Vector2(beam_width * 0.3, -beam_height), Vector2(beam_width, 2)])
-	draw_polygon(beam_points, PackedColorArray([Color(rarity_color, 0.40), Color(rarity_color, 0), Color(rarity_color, 0), Color(rarity_color, 0.40)]))
-	draw_arc(Vector2.ZERO, 17.0 + sin(age * 3.0) * 1.2, 0, TAU, 24, Color(rarity_color, 0.7), 1.4, true)
-	var bob := Vector2(0, -7.0 - sin(age * 4.0 + start_angle) * 2.0)
-	draw_circle(bob, 12.0, Color(0.02, 0.04, 0.08, 0.98))
-	draw_arc(bob, 12.0, 0, TAU, 20, rarity_color, 2.0, true)
-	match str(item.get("slot", "core")):
-		"core":
-			var crystal := PackedVector2Array([bob + Vector2(0, -9), bob + Vector2(7, 0), bob + Vector2(0, 9), bob + Vector2(-7, 0)])
-			draw_colored_polygon(crystal, rarity_color)
-			draw_line(bob + Vector2(0, -6), bob + Vector2(0, 5), rarity_color.lightened(0.6), 2.0, true)
-		"guard":
-			var shield := PackedVector2Array([bob + Vector2(-7, -7), bob + Vector2(7, -7), bob + Vector2(6, 4), bob + Vector2(0, 10), bob + Vector2(-6, 4)])
-			draw_colored_polygon(shield, rarity_color)
-			draw_line(bob + Vector2(0, -4), bob + Vector2(0, 6), rarity_color.lightened(0.6), 2.0, true)
-		"boots":
-			var boot := PackedVector2Array([bob + Vector2(-5, -7), bob + Vector2(3, -7), bob + Vector2(3, 2), bob + Vector2(8, 4), bob + Vector2(8, 8), bob + Vector2(-5, 8)])
-			draw_colored_polygon(boot, rarity_color)
-			draw_line(bob + Vector2(-3, -3), bob + Vector2(1, -3), rarity_color.lightened(0.6), 2.0, true)
-	for index in range(tier + 1):
-		draw_circle(Vector2((float(index) - float(tier) * 0.5) * 6.0, -26.0), 1.8, rarity_color.lightened(0.35))

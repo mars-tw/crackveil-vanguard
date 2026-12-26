@@ -1,5 +1,6 @@
 extends Node2D
 
+const FIELD := preload("res://scripts/services/field_art.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const ART_RESOURCES := preload("res://scripts/services/art_resources.gd")
 const BASE_VISUAL_REDRAW_INTERVAL := 0.05
@@ -121,53 +122,26 @@ func _apply_tick_damage() -> void:
 				GameManager.record_weapon_damage(source if is_instance_valid(source) else null, str(stats.get("source_weapon_id", "")), applied_damage,"",enemy)
 
 
+# 留在地上燒的那一塊：照顏色挑裂地的樣子，上面冒小火苗。
+func _ground_kind(color: Color) -> String:
+	if color.h <= 0.12 or color.h > 0.94:
+		return "fire"
+	return "void" if color.h > 0.68 else "storm"
+
+
 func _draw() -> void:
 	if not is_active:
 		return
 	var radius: float = float(stats.get("area_radius", 56.0))
 	var color: Color = stats.get("color", Color(1.0, 0.42, 0.12, 1.0))
-	var bright_c: Color = color.lerp(Color(1.0, 0.96, 0.82), 0.55)
-	var mobile_readability := MOBILE_TUNING.use_mobile_ui(_viewport_size_for_lod())
-	var outer_segments := 40 if mobile_lod_active else 64
-	var inner_segments := 32 if mobile_lod_active else 48
-	var rune_count := 6 if mobile_lod_active else 8
-	var pulse := 1.0 + sin(age * 7.5) * 0.03
-	# Soft illuminated radial ground glow
-	var glow_tex := ART_RESOURCES.get_radial_glow()
-	if glow_tex != null:
-		var g_sz := radius * 2.25 * pulse
-		draw_texture_rect(glow_tex, Rect2(-g_sz * 0.5, -g_sz * 0.5, g_sz, g_sz), false, Color(color.r, color.g, color.b, 0.24))
-	if mobile_readability:
-		draw_arc(Vector2.ZERO, radius + 1.0, 0.0, TAU, outer_segments, Color(0.015, 0.018, 0.024, 0.92), 7.0, true)
-		draw_arc(Vector2.ZERO, radius * 0.72, 0.3, TAU + 0.3, inner_segments, Color(0.015, 0.018, 0.024, 0.72), 4.0, true)
-	draw_circle(Vector2.ZERO, radius * 0.96, Color(color.r, color.g, color.b, 0.13))
-	draw_circle(Vector2.ZERO, radius * 0.58, Color(bright_c.r, bright_c.g, bright_c.b, 0.08))
-	# Crisp luminous outer rim + inner highlight hairline
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, outer_segments, Color(color.r, color.g, color.b, 0.86 if mobile_readability else 0.74), 4.2 if mobile_readability else 2.4, true)
-	draw_arc(Vector2.ZERO, radius * 0.95, 0.0, TAU, outer_segments, Color(bright_c.r, bright_c.g, bright_c.b, 0.44), 1.1, true)
-	# Counter-rotating segmented arcane rune arcs & diamond nodes
-	var rot_cw := age * 0.95
-	var rot_ccw := -age * 1.35
-	var arc_span := TAU / float(rune_count) * 0.54
-	for index in range(rune_count):
-		var a0 := TAU * float(index) / float(rune_count) + rot_cw
-		draw_arc(Vector2.ZERO, radius * 0.74, a0, a0 + arc_span, 8, Color(bright_c.r, bright_c.g, bright_c.b, 0.56 if mobile_readability else 0.46), 2.2 if mobile_readability else 1.5, true)
-		var node_a := TAU * float(index) / float(rune_count) + rot_ccw
-		var node_pos := Vector2.RIGHT.rotated(node_a) * (radius * 0.86)
-		var d_sz := 3.2 if mobile_readability else 2.6
-		var diamond := PackedVector2Array([
-			node_pos + Vector2(0.0, -d_sz), node_pos + Vector2(d_sz, 0.0),
-			node_pos + Vector2(0.0, d_sz), node_pos + Vector2(-d_sz, 0.0)
-		])
-		draw_colored_polygon(diamond, Color(bright_c.r, bright_c.g, bright_c.b, 0.72))
-	# Subtle drifting inner energy motes
-	var mote_count := 4 if mobile_lod_active else 6
-	for m in range(mote_count):
-		var phase := fposmod(age * 1.4 + float(m) * 0.37, 1.0)
-		var ma := float(m) * 1.9 + age * 0.7
-		var mr := radius * (0.22 + 0.56 * sin(phase * PI))
-		var mp := Vector2.RIGHT.rotated(ma) * mr + Vector2(0.0, -phase * 10.0)
-		draw_circle(mp, 2.0 * (1.0 - phase * 0.4), Color(1.0, 0.96, 0.84, sin(phase * PI) * 0.65))
+	var kind := _ground_kind(color)
+	var breath := 0.62 + 0.12 * sin(age * 7.5)
+	FIELD.crack(self, kind, Vector2.ZERO, radius, breath, clampf(age / 0.12, 0.0, 1.0) * 0.92)
+	if kind == "fire":
+		var spots := FIELD.disc_spots(Vector2.ZERO, radius * 0.8)
+		if mobile_lod_active:
+			spots = spots.slice(0, 5)
+		FIELD.simmer(self, kind, spots, age, 0.8)
 
 
 func _request_redraw() -> void:

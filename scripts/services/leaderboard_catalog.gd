@@ -19,11 +19,17 @@ const RIVALS: Array[Dictionary] = [
 ]
 
 const RANK_REWARDS: Array[Dictionary] = [
-	{"id": "rank_top10", "max_rank": 10, "name": "刷怪榜前 10 名", "shards": 400, "tickets": 10, "cores": 5},
-	{"id": "rank_top5", "max_rank": 5, "name": "刷怪榜前 5 名", "shards": 1000, "tickets": 20, "cores": 10},
-	{"id": "rank_top3", "max_rank": 3, "name": "刷怪榜前 3 名", "shards": 2200, "tickets": 35, "cores": 20},
-	{"id": "rank_top1", "max_rank": 1, "name": "刷怪榜第 1 名", "shards": 5000, "tickets": 60, "cores": 40},
+	{"id": "rank_top10", "max_rank": 10, "name": "累計打倒 6000 隻怪", "shards": 400, "tickets": 10, "cores": 5},
+	{"id": "rank_top5", "max_rank": 5, "name": "累計打倒 9 萬隻怪", "shards": 1000, "tickets": 20, "cores": 10},
+	{"id": "rank_top3", "max_rank": 3, "name": "累計打倒 25 萬隻怪", "shards": 2200, "tickets": 35, "cores": 20},
+	{"id": "rank_top1", "max_rank": 1, "name": "累計打倒 60 萬隻怪", "shards": 5000, "tickets": 60, "cores": 40},
 ]
+
+## 畫面上只寫要打倒幾隻，不再列出假的對手名字。
+static func kills_word(max_rank: int) -> String:
+	var need := int(RIVALS[clampi(max_rank, 1, RIVALS.size()) - 1].total_kills)
+	return "%d萬" % (need / 10000) if need >= 10000 else str(need)
+
 
 static func build_board(board_id: String, player_name: String, total_kills: int, best_kills: int, pvp_rating: int) -> Dictionary:
 	var key := "total_kills"

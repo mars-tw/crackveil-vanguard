@@ -1,5 +1,6 @@
 extends Node2D
 
+const SPARKS := preload("res://scripts/vfx/newskill_fx_catalog.gd")
 # One bounded canvas batch serves every damage route. Character poses remain
 # driven by TrueAnimationLibrary; these are impact marks, never fake animation.
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
@@ -194,74 +195,29 @@ func _draw() -> void:
 			_draw_slash(effect, origin, t)
 			continue
 		if str(effect["kind"]) == "harvest":
-			var tint: Color = effect["color"]
-			tint.a = (1.0 - t) * 0.72
-			var ring_radius := size * (0.48 + 0.65 * (1.0 - pow(1.0 - t, 2.0)))
-			# Two open cuts leave the enemy silhouette and hazard floor visible.
-			draw_arc(origin, ring_radius, -0.45, 1.9, 15, tint, 2.5 * (1.0 - t) + 0.5, true)
-			draw_arc(origin, ring_radius * 0.8, 2.8, 4.7, 12, tint, 1.5, true)
 			continue
-		var direction: Vector2 = effect["direction"]
+		# 一般命中用怪身上的受擊動作表現，只有爆擊和擊殺才炸光
 		var lethal := bool(effect["lethal"])
 		var critical := bool(effect.get("critical", false))
-		var tint := Color(1.0, 0.84, 0.34) if (lethal or critical) else Color(0.76, 0.98, 1.0)
-		tint.a = pow(1.0 - t, 1.35)
-		var spread := size * (0.35 + t * 1.35)
-		var shard_count := 3 if (lethal or critical) else 2
-		for shard in range(shard_count):
-			var fan := (float(shard) - float(shard_count - 1) * 0.5) * 0.65
-			var ray := direction.rotated(fan)
-			var start := origin + ray * spread
-			var finish := origin + ray * (spread + size * (1.0 - t) * (0.95 if critical else 0.72))
-			draw_line(start, finish, Color(0.02, 0.035, 0.05, tint.a * 0.85), 2.2 if critical else 1.9, true)
-			draw_line(start, finish, tint, 1.4 if critical else 1.15, true)
-		if (critical or lethal) and t < 0.55:
-			var ring_t := t / 0.55
-			var ring_r := size * (0.45 + ring_t * 1.15)
-			draw_arc(origin, ring_r, 0.0, TAU, 16, Color(tint.r, tint.g, tint.b, (1.0 - ring_t) * 0.68), maxf(0.9, (1.0 - ring_t) * 2.0), true)
-		if critical and t < 0.48:
-			var star_r := size * (1.15 - t * 1.2)
-			var inner_r := star_r * 0.28
-			var star := PackedVector2Array([
-				origin + Vector2(star_r * 1.35, 0.0), origin + Vector2(inner_r, inner_r),
-				origin + Vector2(0.0, star_r), origin + Vector2(-inner_r, inner_r),
-				origin + Vector2(-star_r * 1.35, 0.0), origin + Vector2(-inner_r, -inner_r),
-				origin + Vector2(0.0, -star_r), origin + Vector2(inner_r, -inner_r)
-			])
-			draw_colored_polygon(star, Color(1.0, 0.96, 0.72, (1.0 - t / 0.48) * 0.92))
-		elif lethal:
-			var cross := direction.orthogonal() * size * 0.62
-			draw_line(origin - cross, origin + cross, Color(1.0, 0.97, 0.84, tint.a * 0.88), 1.5, true)
-			var slash_fwd := direction * size * 0.48
-			draw_line(origin - slash_fwd, origin + slash_fwd, Color(1.0, 0.92, 0.62, tint.a * 0.72), 1.2, true)
-		elif t < 0.35:
-			draw_circle(origin, 2.0 * (1.0 - t / 0.35), Color(1.0, 1.0, 0.96, tint.a))
+		if not lethal and not critical:
+			continue
+		var frames: Array[Texture2D] = SPARKS.get_frame_textures("critical_impact")
+		if frames.is_empty():
+			continue
+		var span := size * (6.0 if critical else 4.6)
+		draw_texture_rect(frames[clampi(int(t * frames.size()), 0, frames.size() - 1)], Rect2(origin - Vector2.ONE * span * 0.5, Vector2.ONE * span), false)
 
 
+# 揮刀：八格手繪刀光，方向和範圍跟著這一刀走。
 func _draw_slash(effect: Dictionary, anchor: Vector2, t: float) -> void:
-	var visual_scale := get_slash_visual_scale()
-	# Project the whole cut around its cast-time world origin. Damage geometry
-	# stays in Hero; neither the character nor any hitbox is scaled here.
-	draw_set_transform(anchor, 0.0, visual_scale)
-	var origin := Vector2.ZERO
 	var direction: Vector2 = effect["direction"]
-	var radius := float(effect["size"])
-	var half_angle := float(effect["half_angle"])
-	var heavy := bool(effect["empowered"])
-	var alpha := pow(1.0 - t, 1.65)
-	var reach := radius * lerpf(0.8, 1.04, 1.0 - pow(1.0 - minf(1.0, t * 4.5), 3.0))
-	var center_angle := direction.angle()
-	# The white leading edge and warm trailing blade form one coherent cut.
-	# No bloom, texture billboard or radial fill covers the entire arena.
-	var swept_start := center_angle - half_angle + half_angle * 0.4 * t
-	var swept_end := center_angle + half_angle
-	var body_width := (16.0 if heavy else 7.0) * (1.0 - t * 0.7)
-	var blade := _blade_polygon(origin, reach, body_width, swept_start, swept_end, 28)
-	draw_colored_polygon(blade, Color(0.38, 0.81, 1.0, alpha * 0.62))
-	var core := _blade_polygon(origin, reach - 1.0, body_width * 0.45, swept_start + 0.04, swept_end - 0.04, 28)
-	draw_colored_polygon(core, Color(0.76, 0.94, 1.0, alpha * 0.85))
-	draw_arc(origin, reach, swept_start, swept_end, 32, Color(1.0, 1.0, 0.92, alpha), 1.8 if heavy else 1.2, true)
-	# Restore the shared canvas before the next independent hit/death mark.
+	var frames: Array[Texture2D] = SPARKS.get_frame_textures("slash_b" if bool(effect["empowered"]) else "slash_a")
+	if frames.is_empty():
+		return
+	var reach := float(effect["size"]) * lerpf(0.86, 1.04, t)
+	var span := reach * 2.0
+	draw_set_transform(anchor, direction.angle(), get_slash_visual_scale())
+	draw_texture_rect(frames[clampi(int(t * frames.size()), 0, frames.size() - 1)], Rect2(Vector2(reach * 0.5 - span * 0.5, -span * 0.5), Vector2.ONE * span), false, Color(1, 1, 1, 1.0 - t * t * 0.6))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -269,20 +225,6 @@ func get_slash_visual_scale() -> Vector2:
 	if MOBILE_TUNING.mobile_lod_enabled(get_viewport_rect().size):
 		return Vector2(MOBILE_SLASH_FOOTPRINT_SCALE, MOBILE_SLASH_FOOTPRINT_SCALE * MOBILE_SLASH_FLOOR_PERSPECTIVE)
 	return Vector2.ONE
-
-
-func _blade_polygon(origin: Vector2, outer_radius: float, width: float, start_angle: float, end_angle: float, segments: int) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for index in range(segments + 1):
-		var fraction := float(index) / float(segments)
-		var angle := lerpf(start_angle, end_angle, fraction)
-		points.append(origin + Vector2.RIGHT.rotated(angle) * outer_radius)
-	for index in range(segments, -1, -1):
-		var fraction := float(index) / float(segments)
-		var angle := lerpf(start_angle, end_angle, fraction)
-		var tapered_width := width * (0.35 + sin(fraction * PI) * 0.65)
-		points.append(origin + Vector2.RIGHT.rotated(angle) * (outer_radius - tapered_width))
-	return points
 
 
 func get_debug_state() -> Dictionary:

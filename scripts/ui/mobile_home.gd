@@ -1,16 +1,22 @@
 extends Control
 ## Phone and tablet spatial navigation. Labels change with the save, never the location of an action.
 signal action(key: String)
+const ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const MOBILE := preload("res://scripts/services/mobile_tuning.gd")
 const STAGES := preload("res://scripts/services/stage_catalog.gd")
+const OATH := preload("res://scripts/services/oath_book.gd")
+const MODE_NAMES := {
+	"dungeon":"地宮", "spire":"高塔", "world_boss":"世界王", "pvp":"對決試煉",
+	"daily_rift":"每日裂隙", "special_trial":"秘境試煉", "story":"劇情",
+	"elemental":"元素關卡", "boss_rush":"首領連戰", "bonus":"星輝金庫"
+}
 const GOLD := Color("ffdf92")
 const AQUA := Color("81ebea")
 const INK := Color("0c182c")
 const DOCK := ["tasks","prepare","map","gacha","more"]
-const NAMES := {"tasks":"任務","prepare":"出擊整備","map":"地圖","gacha":"召喚","more":"更多","online":"真人連線","start":"主線出擊","login":"登入禮","gold":"金幣強化","settings":"設定","village":"村莊","profile":"戰力","echo":"殘響","goal":"任務"}
-const NODE_NAMES := {"tasks":"TaskListBtn","prepare":"PreparationMenuBtn","map":"QuickStoryBtn","gacha":"QuickGachaBtn","more":"OtherModes","online":"OnlineEntry","start":"CampaignLaunch","login":"LoginGiftBtn","gold":"GoldUpgradeBtn","settings":"SettingsBtn","village":"RealmHubButton","profile":"PowerBtn","echo":"EchoBtn","goal":"MissionTracker"}
+const NAMES := {"armory":"軍械庫","wardrobe":"造型","tasks":"任務","prepare":"出擊整備","map":"地圖","gacha":"召喚","more":"更多","start":"主線出擊","login":"登入禮","gold":"金幣強化","settings":"設定","village":"村莊","profile":"戰力","echo":"殘響","goal":"任務"}
+const NODE_NAMES := {"armory":"ArmoryBtn","wardrobe":"WardrobeBtn","tasks":"TaskListBtn","prepare":"PreparationMenuBtn","map":"QuickStoryBtn","gacha":"QuickGachaBtn","more":"OtherModes","start":"CampaignLaunch","login":"LoginGiftBtn","gold":"GoldUpgradeBtn","settings":"SettingsBtn","village":"RealmHubButton","profile":"PowerBtn","echo":"EchoBtn","goal":"MissionTracker"}
 var buttons:Dictionary={}
-var wallet:Label
 var goal_title:Label
 var goal_action:Label
 var goal_key:=""
@@ -22,46 +28,11 @@ var nav_rect:=Rect2()
 var top_rect:=Rect2()
 var shade:=GradientTexture2D.new()
 var stage_line:Label
+var class_hint: Label
+var cover: TextureRect
+const PATH_NAMES := {"captain":"先鋒隊長","necromancer":"死靈法師","storm":"雷鳴術士"}
 var mark:=0
 var _refresh_in:=0.0
-
-class Glyph:
-	extends Control
-	var key:=""
-	var tint:=Color("9fe4ef")
-	func _line(coords:Array) -> void:
-		var points:=PackedVector2Array()
-		for xy in coords:
-			points.append(xy as Vector2)
-		draw_polyline(points,tint,1.7,true)
-	func _draw() -> void:
-		draw_set_transform(size*0.5,0.0,Vector2.ONE*minf(size.x,size.y)/26.0)
-		match key:
-			"tasks":
-				_line([Vector2(-4,-9),Vector2(-9,-9),Vector2(-9,10),Vector2(9,10),Vector2(9,-9),Vector2(4,-9)])
-				draw_rect(Rect2(-4,-11,8,5),tint,false,1.8)
-				_line([Vector2(-5,1),Vector2(-2,4),Vector2(5,-2)])
-			"prepare":
-				_line([Vector2(-10,-7),Vector2(0,-11),Vector2(10,-7),Vector2(8,4),Vector2(0,11),Vector2(-8,4),Vector2(-10,-7)])
-				_line([Vector2(0,-7),Vector2(4,-1),Vector2(0,5),Vector2(-4,-1),Vector2(0,-7)])
-			"map":
-				draw_arc(Vector2.ZERO,10,0,TAU,40,tint,1.6,true)
-				draw_colored_polygon(PackedVector2Array([Vector2(6,-7),Vector2(2,2),Vector2(-6,7),Vector2(-2,-2)]),tint)
-				draw_circle(Vector2.ZERO,1.4,Color("16263a"))
-			"gacha":
-				_line([Vector2(0,-11),Vector2(3,-3),Vector2(10,0),Vector2(3,3),Vector2(0,11),Vector2(-3,3),Vector2(-10,0),Vector2(-3,-3),Vector2(0,-11)])
-				draw_line(Vector2(7,-8),Vector2(12,-8),tint,1.7,true)
-				draw_line(Vector2(9.5,-10.5),Vector2(9.5,-5.5),tint,1.7,true)
-			"more":
-				for x in [-9,2]:
-					for y in [-9,2]:
-						draw_rect(Rect2(x,y,7,7),tint,false,1.7,true)
-			"settings":
-				draw_arc(Vector2.ZERO,7.4,0,TAU,30,tint,2.4,true)
-				for i in 8:
-					var dir:=Vector2.from_angle(i*PI/4)
-					draw_line(dir*7,dir*11,tint,3,true)
-				draw_circle(Vector2.ZERO,2.5,tint)
 
 func _skin(bg:Color, edge:Color,radius:int=11) -> StyleBoxFlat:
 	var skin:=StyleBoxFlat.new()
@@ -115,15 +86,11 @@ func _ready() -> void:
 			bg=Color("ffd47a")
 			edge=Color("ffeeb6")
 			fg=INK
-		elif k=="online":
-			bg=Color("11415a")
-			edge=AQUA
-			fg=Color("d4ffff")
 		elif k in ["gold","echo","profile","settings"]:
 			bg=Color.TRANSPARENT
 			edge=Color.TRANSPARENT
 			fg={"gold":GOLD,"echo":Color("cdb7ff"),"settings":Color("cedfee"),"profile":Color("a2e9fd")}[k]
-		elif k=="login":
+		elif k in ["login","wardrobe","armory"]:
 			fg=GOLD
 			edge=Color("c9914b")
 		for state in ["normal","hover","pressed","focus"]:
@@ -139,10 +106,12 @@ func _ready() -> void:
 			b.add_theme_color_override("font_"+state+"_color",fg)
 		b.add_theme_color_override("font_color",fg)
 		if dock or k=="settings":
-			var icon:=Glyph.new()
-			icon.key=k
+			var icon:=TextureRect.new()
 			icon.name="Glyph"
-			icon.tint=GOLD if k in ["gacha","map"] else AQUA
+			icon.texture=ICONS.painted("nav_"+k)
+			icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			icon.mouse_filter=MOUSE_FILTER_IGNORE
 			b.add_child(icon)
 		if k in ["tasks","login","more"]:
@@ -159,11 +128,18 @@ func _ready() -> void:
 	goal_title=_label(goal,Color("eaf4ff"))
 	goal_action=_label(goal,GOLD,HORIZONTAL_ALIGNMENT_RIGHT)
 	stage_line=_label(self,Color("fff1c5"),HORIZONTAL_ALIGNMENT_CENTER)
+	class_hint = _label(self, AQUA, HORIZONTAL_ALIGNMENT_CENTER)
+	cover = TextureRect.new()
+	cover.name = "CampaignArt"
+	cover.texture = preload("res://assets/art/r102/vanguard.png")
+	cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cover)
 	stage_line.add_theme_color_override("font_shadow_color",Color.BLACK)
 	stage_line.add_theme_constant_override("shadow_offset_y",2)
 	stage_line.add_theme_constant_override("outline_size",4)
 	stage_line.add_theme_color_override("font_outline_color",Color("091528"))
-	wallet=_label(self,GOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	add_child(roster)
 	roster.action.connect(_on_action)
 	refresh()
@@ -185,6 +161,27 @@ func _process(delta:float) -> void:
 	if _refresh_in<=0:
 		_refresh_in=10.0
 		refresh()
+
+# 還沒開始養成的新玩家，首頁先收掉用不到的入口；過了第一關、抽過卡或手上有東西就打開。
+static func opened(key:String) -> bool:
+	if not GameManager.campaign_clears.is_empty() or MetaProgress.gacha_total_pulls>0 or int(MetaProgress.persistent_hero_level)>=5:
+		return true
+	match key:
+		"prepare","wardrobe","village","map":
+			return false
+		"gacha":
+			return MetaProgress.summon_tickets>0
+		"gold":
+			return MetaProgress.gold_wallet()>0
+		"echo":
+			return MetaProgress.shards>0
+		"armory":
+			var state:Dictionary=MetaProgress.armory.state
+			return state.bag.size()+state.bags.size()+state.boxes.size()+state.mail.size()>0
+	return true
+
+static func dock_shown() -> Array:
+	return DOCK.filter(func(key): return opened(key))
 
 static func compact_number(value:int) -> String:
 	if value<10000:
@@ -227,8 +224,25 @@ func refresh() -> void:
 	var coins:=MetaProgress.gold_wallet()
 	buttons.gold.text="金幣強化\n"+(preload("res://scripts/services/gold_upgrade_catalog.gd").format_gold(coins) if coins<1000000 else compact_number(coins))
 	buttons.echo.text="殘響\n"+compact_number(MetaProgress.shards)
-	buttons.login.visible=not login.complete
-	buttons.login.text="登入禮 %d／7\n%s" % [login.claimed_days,"今天可領" if login.claimable else ("日期不符" if str(login.reason)=="rolled_back" else "明天再來")]
+	for k in buttons:
+		if k not in ["login","armory","wardrobe"]:
+			buttons[k].visible=opened(k)
+	buttons.login.visible=not login.complete and (login.claimable or opened("prepare"))
+	buttons.login.text="登入禮 %d／7\n%s" % [int(login.claimed_days), "今天可領" if login.claimable else ("日期不符" if str(login.reason)=="rolled_back" else "明天再來")]
+	var role: String = MetaProgress.captain_path
+	var draws := MetaProgress.gacha_total_pulls
+	var credits := OATH.credits(MetaProgress.wardrobe, false, draws) + OATH.credits(MetaProgress.wardrobe, true, draws)
+	var suit := MetaProgress.current_suit()
+	var hero: String = OATH.NAMES[suit.hero] if suit.hero >= 0 else PATH_NAMES[role]
+	var party:=MetaProgress.pet_lineup()
+	var pet: String = "未帶戰寵" if party.is_empty() else str(MetaProgress.PET_PARTY.pet(party[0]).get("name","戰寵"))
+	if party.size()>1:pet="戰寵 %d / %d"%[party.size(),MetaProgress.pet_capacity()]
+	elif pet.length()>8:pet=pet.get_slice("・",0)
+	class_hint.text = "%s　·　%s" % [hero, pet]
+	buttons.wardrobe.text = "造型"
+	if credits > 0:
+		buttons.wardrobe.text += ("　星契可抽 %d 次" if buttons.wardrobe.size.x >= 216 else "\n星契可抽 %d 次" if buttons.wardrobe.size.x>=88 else "\n可抽%d 次" if buttons.wardrobe.size.x>=63 else "\n抽%d 次") % credits
+	buttons.wardrobe.accessibility_name = buttons.wardrobe.text.replace("\n","，") + "，" + class_hint.text
 	buttons.login.get_node("Ready").visible=bool(login.claimable)
 	buttons.tasks.get_node("Ready").visible=mark>0
 	buttons.more.get_node("Ready").visible=MetaProgress.ready_ad_milestone_count()>0
@@ -238,7 +252,13 @@ func refresh() -> void:
 	if resume:
 		buttons.start.text="繼續戰鬥"
 		var saved:Dictionary=MetaProgress.saved_run_snapshot
-		stage_line.text="上次戰鬥　Lv.%d　擊殺 %d" % [saved.get("level",1),saved.get("kills",0)]
+		var location := str(MODE_NAMES.get(saved.get("special_mode",""),""))
+		if location.is_empty():
+			location = "無盡模式" if saved.get("run_mode") == "endless" else str(STAGES.get_stage(str(saved.stage_id)).get("name","上次戰鬥"))
+		var floor_id := int(saved.get("spire_floor",saved.get("dungeon_floor",0)))
+		if floor_id > 0:
+			location += " %d 層" % floor_id
+		stage_line.text="%s　Lv.%d　擊殺 %d" % [location,saved.get("level",1),saved.get("kills",0)]
 	else:
 		buttons.start.text="主線出擊"
 		stage_line.text=route
@@ -247,7 +267,7 @@ func refresh() -> void:
 		goal_title.text=task_name(q)
 		goal_key="tasks"
 		goal_action.text="%d 項可領" % mark
-	elif MetaProgress.beacon_routes==0 and not resume:
+	elif MetaProgress.beacon_routes==0 and GameManager.campaign_clears.is_empty() and not resume:
 		goal_title.text="主線目標　點亮三盞星燈"
 		goal_key="beacons"
 		goal_action.text="看指引"
@@ -266,9 +286,26 @@ func refresh() -> void:
 		goal_title.text="遠征任務與成就收藏"
 		goal_key="journal"
 		goal_action.text="查看"
+	var bag:Dictionary=MetaProgress.armory.state
+	var pending:int=bag.bags.size()+bag.boxes.size()+bag.mail.size()
+	buttons.armory.text="軍械庫"+("\n待領 %d"%pending if pending>0 else "")
+	if not resume and bag.track!="":
+		var target:=preload("res://scripts/services/armory_catalog.gd").tracking(bag)
+		if target!="":
+			goal_key="armory"
+			goal_title.text=target
+			goal_action.text="追蹤中"
+			buttons.goal.tooltip_text=target
+	else:
+		buttons.goal.tooltip_text=""
 	if compact:
 		buttons.start.text="繼續戰鬥" if resume else "第 %d 關出擊" % idx
-	wallet.text="裂 隙 先 鋒"
+	buttons.start.accessibility_name = buttons.start.text + "，" + stage_line.text
+	var stage_px := 21 if tablet else 17
+	var face := stage_line.get_theme_font("font")
+	while stage_px > 12 and face.get_string_size(stage_line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,stage_px).x > stage_line.size.x-8:
+		stage_px -= 1
+	stage_line.add_theme_font_size_override("font_size",stage_px)
 	buttons.goal.accessibility_name=goal_title.text+" "+goal_action.text
 	_fit_goal()
 	queue_redraw()
@@ -291,12 +328,12 @@ func place(k:String,box:Rect2,px:int) -> void:
 	b.size=extent
 	var icon:=b.get_node_or_null("Glyph") as Control
 	if icon:
-		var side:=21.0 if k=="settings" else (27.0 if tablet else 24.0)
+		var side:=24.0 if k=="settings" else (32.0 if tablet else 28.0)
 		icon.size=Vector2(side,side)
 		icon.position=Vector2((b.size.x-side)*.5,maxf(1.0,(b.size.y-side-px*1.4)*.5-1.0)).round()
 	var dot:=b.get_node_or_null("Ready") as Control
 	if dot:
-		dot.position=Vector2(b.size.x-12,3)
+		dot.position=Vector2(b.size.x-12,1)
 
 func arrange(view:Vector2, pad:Dictionary, is_tablet:bool) -> void:
 	size=view
@@ -325,38 +362,55 @@ func arrange(view:Vector2, pad:Dictionary, is_tablet:bool) -> void:
 	var mini:=width<350
 	var tsize:=16 if tablet else (12 if mini or short else 14)
 	var gear_w:=57.0 if tablet else 46.0
-	var unit:=(width-gear_w)/3.0
+	# 還沒有金幣、殘響的新玩家只看得到等級，不留空格
+	var purse:=["profile","gold","echo"].filter(func(k): return opened(k))
+	var unit:=(width-gear_w)/purse.size()
 	top_rect=Rect2(x,top,width,top_h)
 	nav_rect=Rect2(x,nav_y,width,nav_h)
-	for i in 3:
-		var k:String=["profile","gold","echo"][i]
-		place(k,Rect2(x+unit*i,top,unit,top_h),tsize)
-	place("settings",Rect2(x+3*unit,top,gear_w,top_h),12 if not tablet else 15)
-	var gif_w:=115.0 if tablet else (97.0 if compact else 104.0)
+	for i in purse.size():
+		place(purse[i],Rect2(x+unit*i,top,unit,top_h),tsize)
+	place("settings",Rect2(x+width-gear_w,top,gear_w,top_h),12 if not tablet else 15)
+	var gif_w:=124.0 if tablet else (102.0 if compact else 108.0)
 	var can_fit:=gift_y+44<=goal_y-2
-	roster.visible = view.x > view.y and usable-width >= 217
-	if roster.visible:
-		var inset := 0.0 if can_fit else 100.0
+	var split := view.x > view.y and usable-width >= 217
+	var stacked_h := goal_y - gift_y - 100
+	var stacked := not split and width >= 260 and stacked_h >= 160
+	roster.visible = split or stacked
+	if split:
+		var inset := 0.0 if can_fit else 54.0
 		roster.arrange(Rect2(x+width+12, top+inset, usable-width-12, h-inset))
+	elif stacked:
+		roster.arrange(Rect2(x, gift_y+56, width, stacked_h))
+	var band_width := width-gif_w-76
+	var room := goal_y-gift_y-52
+	buttons.armory.visible = can_fit and band_width >= 96 and opened("armory")
+	buttons.wardrobe.visible = can_fit and band_width >= 76 and opened("wardrobe")
+	if buttons.armory.visible:
+		var armory_width := minf(91.0, floorf(band_width*0.45))
+		armory_width = maxf(44,armory_width)
+		band_width -= armory_width + 3
+		place("armory",Rect2(x+gif_w+6+band_width,gift_y,armory_width,44),12 if armory_width<64 else tsize)
+	if buttons.wardrobe.visible:
+		var px := (tsize + 1) if band_width >= 216 else mini(14, int((band_width-4)/6.8))
+		place("wardrobe",Rect2(x+gif_w+3,gift_y,band_width,44),maxi(12,px))
+	cover.visible = split and room>=204
+	cover.position = Vector2(x+4,gift_y+55)
+	cover.size = Vector2(width-8,maxf(1,room-78))
+	class_hint.visible = split and room>=66
+	class_hint.position = Vector2(x,goal_y-69)
+	class_hint.size = Vector2(width,29)
+	class_hint.add_theme_font_size_override("font_size",17 if tablet else 13)
 	if not can_fit and compact and usable-width>176:
 		# Narrow landscape. Keep the actions reachable without shrinking touch targets.
 		place("login",Rect2(x+width+gap,top,gif_w,44),tsize)
 		place("village",Rect2(right-68,top,68,44),tsize)
 	else:
-		place("login",Rect2(x,gift_y,gif_w,44),tsize)
+		var alone:bool=not opened("village") and not buttons.armory.visible and not buttons.wardrobe.visible
+		place("login",Rect2(x,gift_y,width if alone else gif_w,44),tsize)
 		place("village",Rect2(x+width-70,gift_y,70,44),tsize)
-	wallet.visible=not compact and width>=285
-	wallet.position=Vector2(x+gif_w,gift_y)
-	wallet.size=Vector2(maxf(1,width-gif_w-70),44)
-	wallet.add_theme_font_size_override("font_size",22 if tablet else (14 if mini else 17))
-	wallet.add_theme_constant_override("outline_size",3)
-	wallet.add_theme_color_override("font_outline_color",Color("091528"))
-	wallet.add_theme_color_override("font_shadow_color",Color("000810"))
-	wallet.add_theme_constant_override("shadow_offset_y",2)
 	stage_line.visible=goal_y>=gift_y+86
 	stage_line.position=Vector2(x,goal_y-39)
 	stage_line.size=Vector2(width,37)
-	stage_line.add_theme_font_size_override("font_size",21 if tablet else 17)
 	place("goal",Rect2(x,goal_y,width,goal_h),tsize)
 	var hint_w:=97.0 if tablet else 70.0
 	goal_action.position=Vector2(width-hint_w-12,0)
@@ -364,27 +418,32 @@ func arrange(view:Vector2, pad:Dictionary, is_tablet:bool) -> void:
 	goal_action.add_theme_font_size_override("font_size",tsize+1)
 	goal_title.position=Vector2(12,0)
 	goal_title.size=Vector2(width-hint_w-28,goal_h)
-	var multi_w:=floorf(width*.40)
-	place("online",Rect2(x,action_y,multi_w,action_h),22 if tablet else (17 if mini else 19))
-	place("start",Rect2(x+multi_w+gap,action_y,width-multi_w-gap,action_h),28 if tablet else (20 if mini else 22))
-	for i in DOCK.size():
-		var k:String=DOCK[i]
-		place(k,Rect2(x+i*width/5,nav_y,width/5,nav_h),20 if tablet else (12 if mini else 14))
+	# 第一眼只有一個大按鈕：出擊
+	place("start",Rect2(x,action_y,width,action_h),32 if tablet else (22 if mini else 26))
+	var shown:=dock_shown()
+	for i in shown.size():
+		place(shown[i],Rect2(x+i*width/shown.size(),nav_y,width/shown.size(),nav_h),20 if tablet else (12 if mini else 14))
 	refresh()
 
 func _draw() -> void:
 	if buttons.is_empty():
 		return
+	if roster.visible:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("061225f7"))
+		draw_style_box(_skin(Color("10223a"),Color("294764"),12),Rect2(top_rect.position,Vector2(top_rect.size.x,nav_rect.end.y-top_rect.position.y)))
 	for band in [top_rect,nav_rect]:
 		draw_style_box(_skin(Color("09172bf7"),Color("526986"),12),band)
 		draw_line(band.position+Vector2(15,1),Vector2(band.end.x-15,band.position.y+1),Color("c9b48585"),1)
 	var height:=minf(100.0,buttons.goal.position.y*0.7)
 	draw_texture_rect(shade,Rect2(nav_rect.position.x,buttons.goal.position.y-height,nav_rect.size.x,height),false)
 	for k in ["gold","echo","settings"]:
+		if not buttons[k].visible:
+			continue
 		var edge:float=buttons[k].position.x
 		draw_line(Vector2(edge,top_rect.position.y+11),Vector2(edge,top_rect.end.y-11),Color("6789a572"),1)
-	for i in 4:
-		var x:=nav_rect.position.x+nav_rect.size.x/5*(i+1)
+	var slots:=dock_shown().size()
+	for i in slots-1:
+		var x:=nav_rect.position.x+nav_rect.size.x/slots*(i+1)
 		draw_line(Vector2(x,nav_rect.position.y+13),Vector2(x,nav_rect.end.y-13),Color("45618673"),1)
 	if buttons.login.visible:
 		var card:Rect2=buttons.login.get_rect()
@@ -395,7 +454,11 @@ func _draw() -> void:
 	if stage_line.visible:
 		var rect:=stage_line.get_rect()
 		var mid:=rect.get_center().y
+		var text_w := stage_line.get_theme_font("font").get_string_size(stage_line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,stage_line.get_theme_font_size("font_size")).x
+		var inner := text_w * 0.5 + 14
+		if inner >= rect.size.x * 0.5 - 18:
+			return
 		for dir in [-1,1]:
-			var a:=Vector2(rect.get_center().x+dir*minf(114,rect.size.x*.31),mid)
+			var a:=Vector2(rect.get_center().x+dir*inner,mid)
 			var b:=Vector2(rect.get_center().x+dir*(rect.size.x*.5-10),mid)
 			draw_line(a,b,Color("f8d48eb0"),1.5)

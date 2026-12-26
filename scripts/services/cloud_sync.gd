@@ -5,12 +5,15 @@ signal changed
 signal paired
 signal restored
 const Vault := preload("res://scripts/services/complete_save.gd")
-const HOST := "https://crackveil-live.digimkt.workers.dev"
+const SHELF := preload("res://scripts/services/save_shelf.gd")
+const HOST := "https://example.invalid"
 const KEY := "user://crackveil-online-v1.dat"
 const META := "user://rift-sync-v1.json"
 var info: Dictionary = {}
 var busy := false
 var note := ""
+# 伺服器說沒有這份資料了（超過 90 天沒連線會清掉）
+var gone := false
 var pair_code := ""
 var pair_until := 0
 var revision := -1
@@ -59,6 +62,20 @@ func _reload() -> void:
 		if d is Dictionary and d.get("device","")==_identity.sha256_text() and str(d.get("secret","")).length()==64:
 			info=d
 
+## 存檔整份換掉之後，讓遊戲重新讀一次。
+func adopt_files() -> void:
+	GameManager._load_campaign()
+	GameManager.gold=GameManager.wallet_gold
+	MetaProgress.load_progress()
+	AchievementProgress.load_progress()
+	PlayerSettings.load_settings()
+	AudioManager._load_settings()
+	AudioManager._apply_bus_settings()
+	preload("res://scripts/services/first_run_flags.gd")._loaded_path=""
+	GameManager.ensure_unlocked_selected_stage()
+	MetaProgress.progress_changed.emit()
+	restored.emit()
+
 func _remember() -> bool:
 	info.device = _identity.sha256_text()
 	return Vault.put(META,JSON.stringify(info).to_utf8_buffer())
@@ -80,7 +97,7 @@ func _process(delta: float) -> void:
 		changed.emit()
 	if info.get("auto",false)!=true or conflict or _app_paused:
 		return
-	if GameManager.game_running or get_tree().current_scene==null or get_tree().current_scene.scene_file_path!="res://scenes/ui/MainMenu.tscn" or get_tree().root.has_node("OnlineLobby"):
+	if GameManager.game_running or get_tree().current_scene==null or get_tree().current_scene.scene_file_path!="res://scenes/ui/MainMenu.tscn" or get_tree().root.has_node("SaveBackup"):
 		_away_from_menu=true
 		return
 	if busy:
@@ -102,7 +119,7 @@ func _send(op: String, data: Dictionary={}, method: int=HTTPClient.METHOD_POST) 
 	if busy:
 		return
 	if _identity=="" and op!="pair/claim":
-		_show("請先連線。")
+		_show("還沒打開備份。")
 		return
 	var headers:=PackedStringArray(["Content-Type: application/json"])
 	if op!="pair/claim":
@@ -110,10 +127,10 @@ func _send(op: String, data: Dictionary={}, method: int=HTTPClient.METHOD_POST) 
 	var body:=JSON.stringify(data) if method==HTTPClient.METHOD_POST else ""
 	_op=op
 	busy=true
-	note="正在同步…"
+	note="正在連上雲端…"
 	changed.emit()
 	if _tx.request(HOST+"/v2/"+op,headers,method,body)!=OK:
-		_show("無法連線，本機進度保留。")
+		_show("連不上，這台的進度還在。")
 
 func check_cloud(auto_mode:=false) -> void:
 	if busy:
@@ -136,25 +153,25 @@ func upload(override_revision: int=-1) -> void:
 	if busy or revision<0:
 		return
 	if revision>0 and info.is_empty():
-		_show("這台裝置沒有此進度的金鑰，請由原裝置配對。")
+		_show("這份備份是另一台手機存的，請用那台產生換機碼，再到這台輸入。")
 		return
 	if override_revision<0 and revision!=int(info.get("rev",0)):
 		conflict=true
-		_show("雲端已有新版，請先選擇要保留哪一份。")
+		_show("雲端那份比較新，先選要留哪一份。")
 		return
 	var raw:=_snapshot()
 	if raw.is_empty() or Vault.unpack(raw).is_empty():
-		_show("存檔尚未就緒，請先回到主畫面。")
+		_show("現在還不能備份，先回首頁再試。")
 		return
 	if info.is_empty():
 		info={"secret":Crypto.new().generate_random_bytes(32).hex_encode(),"rev":0,"hash":"","auto":false,"primary":true}
 		if not _remember():
 			info={}
-			_show("裝置無法保存金鑰，已停止上傳。")
+			_show("手機空間不夠，這次沒有備份。")
 			return
 	var data:=Vault.seal(raw,info.secret)
 	if data.is_empty() or data.length()>1400000:
-		_show("存檔超出同步上限，已保留本機檔。")
+		_show("進度檔太大，這次沒有備份，這台的進度還在。")
 		return
 	_sent_hash=Vault.sha(raw).hex_encode()
 	_send("save",{"base":override_revision if override_revision>=0 else int(info.rev),"blob":data,"digest":data.sha256_text()})
@@ -175,9 +192,9 @@ func set_auto(on: bool) -> void:
 		waiting=1.5
 	if not _remember():
 		info.auto=not on
-		_show("裝置無法保存設定。")
+		_show("手機空間不夠，設定沒有存到。")
 		return
-	_show("回到主畫面後自動比對進度。" if on else "改為手動同步。")
+	_show("回到首頁就會自動備份。" if on else "改成自己按才備份。")
 
 func create_pair() -> void:
 	if info.is_empty() or revision<=0 or busy or conflict:
@@ -188,11 +205,11 @@ func create_pair() -> void:
 
 func claim(code: String) -> void:
 	if busy or FileAccess.file_exists(KEY):
-		_show("這台裝置已有登入代號，未更換帳號。")
+		_show("這台手機已經有自己的備份，沒有換過去。")
 		return
 	var normalized:=code.strip_edges().replace(" ","").replace("-","").to_upper()
 	if normalized.length()!=24 or not normalized.is_valid_hex_number(false):
-		_show("請輸入原裝置的 24 碼配對碼。")
+		_show("換機碼是 24 個英文和數字，再檢查一次。")
 		return
 	_secret=normalized
 	_send("pair/claim",{"proof":Vault.key("pair",_secret).hex_encode()})
@@ -205,41 +222,42 @@ func _response(status: int, http: int, _headers: PackedStringArray, bytes: Packe
 	busy=false
 	var obj: Variant=JSON.parse_string(bytes.get_string_from_utf8()) if status==HTTPRequest.RESULT_SUCCESS and not bytes.is_empty() else null
 	if not obj is Dictionary:
-		_show("連線中斷，本機進度不變。")
+		_show("網路斷了，這台的進度沒有動。")
 		return
 	if http==409 and obj.has("rev"):
 		revision=int(obj.rev)
 		conflict=true
 		remote_time=int(obj.saved)
-		_show("另一台裝置先存檔了，請選擇進度。")
+		_show("另一台手機剛剛先備份了，選一份來用。")
 		return
+	gone=http==401
 	if http!=200:
 		_secret=""
 		if http==401 and not info.get("primary",true):
 			info.auto=false
 			_remember()
-		_show(str({"expired":"配對碼已使用或逾時。","device_limit":"配對裝置已滿，請用原裝置解除其他連線。","auth":"請重新登入或配對。","slow_down":"請稍後再試。"}.get(obj.get("error",""),"同步未完成，本機進度不變。")))
+		_show(str({"expired":"這組換機碼用過了，或已經過期。","device_limit":"能用這份備份的手機已經滿了，先在原本那台取消其他手機。","auth":"雲端已經認不得這台手機，請重新輸入換機碼。","slow_down":"請稍後再試。"}.get(obj.get("error",""),"這次沒有成功，這台的進度沒有動。")))
 		return
 	if _op=="pair":
 		pair_code=_secret
 		pair_until=Time.get_ticks_msec()+600000
 		_secret=""
-		_show("10 分鐘內有效，只能使用一次。請勿傳給他人。")
+		_show("10 分鐘內有效，只能用一次。別傳給別人。")
 		return
 	if _op=="revoke":
 		pair_code=""
-		_show("已解除其他裝置的存取。")
+		_show("其他手機不能再用這份備份了。")
 		return
 	if _op=="pair/claim":
 		var secret:=Vault.unseal(str(obj.sealed),_secret).get_string_from_utf8()
 		_secret=""
 		if secret.length()!=64 or not secret.is_valid_hex_number(false):
-			_show("配對驗證未通過，請重試。")
+			_show("換機碼不對，再試一次。")
 			return
 		_identity=str(obj.token)
 		info={"secret":secret,"rev":0,"hash":"","auto":false,"primary":false}
 		if not _remember() or not Vault.put(KEY,_identity.to_utf8_buffer()):
-			_show("無法儲存配對，請檢查裝置空間。")
+			_show("手機空間不夠，清出一點空間再試。")
 			return
 		paired.emit()
 		check_cloud()
@@ -256,42 +274,34 @@ func _response(status: int, http: int, _headers: PackedStringArray, bytes: Packe
 				if not conflict and dirty:
 					upload()
 					return
-				if conflict and not dirty and revision>old and not get_tree().root.has_node("OnlineLobby"):
+				if conflict and not dirty and revision>old and not get_tree().root.has_node("SaveBackup"):
 					download(revision)
 					return
-		_show("雲端和本機版本不同，請選擇進度。" if conflict else ("還沒有雲端存檔。" if revision==0 else "已連線。"))
+		_show("雲端和這台的進度不一樣，選一份來用。" if conflict else "")
 		return
 	if _op=="download":
 		if GameManager.game_running or _remote_hash!=str(revision) or _local_hash!=Vault.sha(Vault.capture()).hex_encode():
 			conflict=true
-			_show("進度有變動，已停止套用。")
+			_show("剛剛進度有變，先停下來。再試一次。")
 			return
 		var blob:=str(obj.get("blob",""))
 		if blob.sha256_text()!=obj.get("digest",""):
-			_show("下載資料不完整，請重試。")
+			_show("資料沒有傳完整，再試一次。")
 			return
 		var raw:=Vault.unseal(blob,str(info.secret))
+		# 換過去之前，這台手機原本的進度先留一份，之後在同一頁可以換回來。
+		SHELF.stash()
 		if not Vault.install(raw):
-			_show("存檔驗證或寫入失敗，未套用雲端版本。")
+			_show("雲端的進度沒有換成功，這台的進度沒有動。")
 			return
 		_sent_hash=Vault.sha(raw).hex_encode()
-		GameManager._load_campaign()
-		GameManager.gold=GameManager.wallet_gold
-		MetaProgress.load_progress()
-		AchievementProgress.load_progress()
-		PlayerSettings.load_settings()
-		AudioManager._load_settings()
-		AudioManager._apply_bus_settings()
-		preload("res://scripts/services/first_run_flags.gd")._loaded_path=""
-		GameManager.ensure_unlocked_selected_stage()
-		MetaProgress.progress_changed.emit()
-		restored.emit()
+		adopt_files()
 	if _op in ["save","download"]:
 		info.hash=_sent_hash
 		info.rev=revision
 		conflict=false
 		if not _remember():
 			conflict=true
-			_show("雲端資訊已變動，請重新檢查版本。")
+			_show("雲端的進度剛剛變了，請再檢查一次。")
 			return
-		_show("已套用完整存檔。" if _op=="download" else "完整存檔已上傳。")
+		_show("已換成雲端的進度。" if _op=="download" else "備份好了。")

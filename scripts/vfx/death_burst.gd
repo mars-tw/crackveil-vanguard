@@ -4,6 +4,8 @@ const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
 const ART_RESOURCES := preload("res://scripts/services/art_resources.gd")
 const VFX_ROOT := "res://assets/vfx/kenney_particle/"
 const SMOKE_LIFETIME_MULTIPLIER := 1.42
+const SPARKS := preload("res://scripts/vfx/newskill_fx_catalog.gd")
+const BURST_ART := {"ember": "res://assets/art/r95/vfx_explosion_ember.webp", "cyan": "res://assets/art/r95/vfx_explosion_cyan.webp"}
 
 var burst_color: Color = Color(1.0, 0.4, 0.4)
 var burst_scale: float = 1.0
@@ -18,8 +20,6 @@ var is_active: bool = false
 var sprite: Sprite2D = null
 var glow: Sprite2D = null
 var particles: CPUParticles2D = null
-var column: Line2D = null
-var shockwave: Line2D = null
 var core_flash: Sprite2D = null
 var impact_ring: Sprite2D = null
 var smoke: Sprite2D = null
@@ -48,12 +48,6 @@ func pool_on_release() -> void:
 		glow.visible = false
 	if particles != null:
 		particles.emitting = false
-	if column != null:
-		column.visible = false
-		column.points = PackedVector2Array()
-	if shockwave != null:
-		shockwave.visible = false
-		shockwave.points = PackedVector2Array()
 	if core_flash != null:
 		core_flash.visible = false
 	if impact_ring != null:
@@ -171,25 +165,6 @@ func _ensure_sprite() -> void:
 	particles.scale_amount_max = 0.58
 	particles.z_index = 3
 
-	column = get_node_or_null("Column") as Line2D
-	if column == null:
-		column = Line2D.new()
-		column.name = "Column"
-		add_child(column)
-	column.material = ART_RESOURCES.get_additive_material()
-	column.z_index = 2
-	column.visible = false
-
-	shockwave = get_node_or_null("Shockwave") as Line2D
-	if shockwave == null:
-		shockwave = Line2D.new()
-		shockwave.name = "Shockwave"
-		add_child(shockwave)
-	shockwave.closed = true
-	shockwave.material = ART_RESOURCES.get_additive_material()
-	shockwave.z_index = 1
-	shockwave.visible = false
-
 	sprite = get_node_or_null("Sprite2D") as Sprite2D
 	if sprite == null:
 		sprite = Sprite2D.new()
@@ -201,7 +176,7 @@ func _ensure_sprite() -> void:
 func _apply_sprite() -> void:
 	_ensure_sprite()
 	if _uses_cel_contact():
-		for layer in [sprite, glow, core_flash, impact_ring, smoke, column, shockwave]:
+		for layer in [sprite, glow, core_flash, impact_ring, smoke]:
 			layer.visible = false
 		queue_redraw()
 		return
@@ -222,10 +197,6 @@ func _apply_sprite() -> void:
 			impact_ring.visible = false
 		if smoke != null:
 			smoke.visible = false
-		if column != null:
-			column.visible = false
-		if shockwave != null:
-			shockwave.visible = false
 		_update_sprite_state()
 		return
 	if glow != null:
@@ -234,19 +205,11 @@ func _apply_sprite() -> void:
 	if core_flash != null:
 		core_flash.visible = composite_layers >= 3
 	if impact_ring != null:
-		impact_ring.texture = SPRITE_LOADER.get_texture(VFX_ROOT + "shockwave_" + suffix)
+		impact_ring.texture = SPRITE_LOADER.get_texture(BURST_ART["ember" if _uses_ember_palette() else "cyan"])
 		impact_ring.visible = impact_ring.texture != null
 	if smoke != null:
 		smoke.texture = SPRITE_LOADER.get_texture(VFX_ROOT + "smoke_ring_" + suffix)
 		smoke.visible = composite_layers >= 3 and smoke.texture != null
-	if column != null:
-		column.visible = burst_style == "level_column"
-		column.width = 18.0 * burst_scale
-		column.default_color = Color(burst_color.r, burst_color.g, burst_color.b, 0.92)
-	if shockwave != null:
-		shockwave.visible = burst_style == "level_column" or burst_style == "smoke_ring" or burst_style == "boss_phase"
-		shockwave.width = 5.0 * burst_scale
-		shockwave.default_color = Color(burst_color.r, burst_color.g, burst_color.b, 0.62)
 	_update_sprite_state()
 
 
@@ -284,18 +247,6 @@ func _update_sprite_state() -> void:
 		smoke.rotation = -0.18 + smoke_t * 0.34
 		var smoke_alpha: float = sin(pow(smoke_t, 0.82) * PI) * pow(1.0 - smoke_t, 0.28) * _smoke_alpha() * 1.14
 		smoke.modulate = Color(0.48, 0.43, 0.52, smoke_alpha)
-	if column != null and column.visible:
-		var height := lerpf(76.0, 228.0, min(1.0, t * 1.45)) * burst_scale
-		column.width = lerpf(24.0, 4.0, t) * burst_scale
-		column.default_color = Color(burst_color.r, burst_color.g, burst_color.b, (1.0 - t) * 0.86)
-		column.points = PackedVector2Array([Vector2(0.0, 12.0), Vector2(0.0, -height)])
-	if shockwave != null and shockwave.visible:
-		var max_radius := 310.0 if burst_style == "boss_phase" else (86.0 if burst_style == "level_column" else 54.0)
-		var shockwave_ease: float = 1.0 - pow(1.0 - t, 2.5)
-		var ring_radius := lerpf(18.0, max_radius, shockwave_ease) * burst_scale
-		var line_alpha := 0.82 if burst_style == "boss_phase" else (0.58 if burst_style == "level_column" else 0.32)
-		shockwave.default_color = Color(burst_color.r, burst_color.g, burst_color.b, (1.0 - pow(t, 1.6)) * line_alpha)
-		shockwave.points = _circle_points(ring_radius, 36)
 
 
 func _emit_particles() -> void:
@@ -406,42 +357,24 @@ func _uses_cel_contact() -> bool:
 	return custom_texture_path == "" and burst_style in ["burst", "spark"]
 
 
+# 小打擊的手繪爆光，依顏色挑同色系那一組。
+func _spark_kind() -> String:
+	if burst_color.s < 0.25 or (burst_color.h > 0.07 and burst_color.h < 0.22):
+		return "critical_impact"
+	if burst_color.h <= 0.07 or burst_color.h > 0.94:
+		return "monster_fire"
+	return "monster_shadow" if burst_color.h > 0.68 else "monster_frost"
+
+
 func _draw() -> void:
 	if not is_active or not _uses_cel_contact():
 		return
 	var t := clampf(age / maxf(0.001, main_lifetime), 0.0, 1.0)
-	var alpha := pow(1.0 - t, 1.35)
-	var scale_value := burst_scale * (0.72 if burst_style == "spark" else 1.0)
-	var accent := burst_color.lerp(Color(1.0, 0.86, 0.42), 0.38)
-	var glow_tex := ART_RESOURCES.get_radial_glow()
-	if glow_tex != null and t < 0.6:
-		var g_sz := (22.0 + t * 18.0) * scale_value
-		draw_texture_rect(glow_tex, Rect2(-g_sz * 0.5, -g_sz * 0.5, g_sz, g_sz), false, Color(accent.r, accent.g, accent.b, (1.0 - t / 0.6) * 0.36))
-	# Crisp micro impact shockwave ring
-	var ring_r := (3.5 + t * 14.0) * scale_value
-	draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 20, Color(accent.r, accent.g, accent.b, alpha * 0.62), maxf(0.9, (1.0 - t) * 2.2), true)
-	var count := 5 if burst_style == "burst" else 4
-	for index in range(count):
-		var angle := TAU * float(index) / float(count) + 0.38
-		var direction := Vector2.RIGHT.rotated(angle)
-		var side := direction.orthogonal()
-		var distance := (3.5 + t * (13.0 + float(index % 3) * 2.5)) * scale_value
-		var center := direction * distance
-		var length := (5.8 - t * 2.4) * scale_value
-		var width := (1.15 - t * 0.55) * scale_value
-		var shard := PackedVector2Array([center + direction * length, center + side * width, center - direction * length * 0.45, center - side * width])
-		draw_colored_polygon(shard, Color(accent.r, accent.g, accent.b, alpha))
-		draw_line(center, center + direction * length * 0.78, Color(1.0, 1.0, 0.94, alpha), 1.3, true)
-	if t < 0.42:
-		var flash := 4.4 * (1.0 - t / 0.42) * scale_value
-		var core_w := maxf(1.2, flash * 0.34)
-		var star := PackedVector2Array([
-			Vector2(flash * 1.75, 0.0), Vector2(core_w, core_w),
-			Vector2(0.0, flash * 1.2), Vector2(-core_w, core_w),
-			Vector2(-flash * 1.75, 0.0), Vector2(-core_w, -core_w),
-			Vector2(0.0, -flash * 1.2), Vector2(core_w, -core_w)
-		])
-		draw_colored_polygon(star, Color(1.0, 1.0, 0.95, alpha))
+	var frames: Array[Texture2D] = SPARKS.get_frame_textures(_spark_kind())
+	if frames.is_empty():
+		return
+	var size := 74.0 * burst_scale * (0.72 if burst_style == "spark" else 1.0)
+	draw_texture_rect(frames[clampi(int(t * frames.size()), 0, frames.size() - 1)], Rect2(-Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(burst_color.lerp(Color.WHITE, 0.6), 1.0))
 
 
 func _sprite_base_size(t: float) -> float:
@@ -502,14 +435,6 @@ func _glow_alpha_multiplier() -> float:
 			return 0.56
 
 
-func _circle_points(circle_radius: float, segments: int) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	var safe_segments: int = max(8, segments)
-	for index in range(safe_segments):
-		points.append(Vector2.RIGHT.rotated(TAU * float(index) / float(safe_segments)) * circle_radius)
-	return points
-
-
 func _style_texture_path() -> String:
 	if custom_texture_path != "":
 		return custom_texture_path
@@ -526,9 +451,9 @@ func _style_texture_path() -> String:
 		"elite_death", "boss_death":
 			return VFX_ROOT + "flare_" + suffix
 		"boss_phase":
-			return VFX_ROOT + "shockwave_" + suffix
+			return BURST_ART["ember" if _uses_ember_palette() else "cyan"]
 		_:
-			return "res://assets/art/r95/vfx_explosion_ember.webp" if _uses_ember_palette() else "res://assets/art/r95/vfx_explosion_cyan.webp"
+			return BURST_ART["ember" if _uses_ember_palette() else "cyan"]
 
 
 func _particle_texture_path() -> String:

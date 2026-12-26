@@ -5,7 +5,7 @@
 script = ExtResource("1_data")
 id = "tidal_covenant"
 display_name = "潮汐誓約"
-description = "在敵群中心引爆潮汐，緩速 24%；替 340 範圍內隊友回復 1 點。"
+description = "在敵群中心引爆潮汐，緩速 24%；附近的隊友各回復 1 點生命。"
 behavior_id = "tidal_covenant"
 weapon_scene = ExtResource("2_scene")
 damage = 24.0

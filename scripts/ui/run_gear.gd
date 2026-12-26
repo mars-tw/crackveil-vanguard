@@ -182,6 +182,8 @@ func refresh(opening := false) -> void:
 	notes.append("每個部位保留一件候選。切回自動會選強裝，弱裝拆成金幣。" if loot.compare_mode else "點「自動換裝」改為手動比較。印記可疊三層，本場有效。")
 	if order.visible:
 		notes.append("點守靈按鈕，可切換就近攻擊或集火菁英。")
+	notes.append("灰裝回收 %d 件，已換 %d 金幣。每 %d 件換 1 金幣，本局最多 %d 金幣。"%[loot.scrap_collected,loot.scrap_gold,CATALOG.SCRAP_PER_GOLD,CATALOG.SCRAP_GOLD_CAP])
+	notes.append("普通怪連續白裝 %d／%d，集滿後下一件普通怪裝備必為藍裝。"%[loot.common_streak,loot.REGULAR_WHITE_LIMIT])
 	guide.text = "\n".join(notes)
 
 

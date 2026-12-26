@@ -111,6 +111,129 @@ var seal_lesson_seen := false
 var captain_path := "captain"
 const MASTERY := preload("res://scripts/services/path_mastery.gd")
 var mastery := MASTERY.clean({})
+const OATH := preload("res://scripts/services/oath_book.gd")
+var wardrobe := OATH.clean({})
+const PET_PARTY:=preload("res://scripts/services/pet_party.gd")
+var pet_teams:Dictionary={}
+var pet_party_note:=""
+var armory := preload("res://scripts/services/gear_inventory.gd").new(self)
+
+
+func current_suit() -> Dictionary:
+	return wardrobe.styles[captain_path].duplicate()
+
+
+func pet_capacity() -> int:
+	return PET_PARTY.unlocked(self,GameManager)
+
+
+func pet_lineup(role:="") -> Array:
+	return pet_teams.get(captain_path if role=="" else role,[]).duplicate()
+
+
+func owned_coin_pets() -> Dictionary:
+	return PET_PARTY.coin_collection(GameManager.campaign_save_path.replace(".cfg","_pets.cfg"))
+
+
+func _save_pet_team(team:Array) -> bool:
+	var previous:=pet_teams.duplicate(true)
+	var old_oath:int=wardrobe.styles[captain_path].pet
+	pet_teams[captain_path]=team.duplicate()
+	wardrobe.styles[captain_path].pet=PET_PARTY.oath_number(team)
+	if not save_progress():
+		pet_teams=previous
+		wardrobe.styles[captain_path].pet=old_oath
+		pet_party_note="未能存檔，保留原編隊。"
+		return false
+	progress_changed.emit()
+	return true
+
+
+func deploy_pet(id:String,replace_id:="") -> bool:
+	if gear_loadout_locked():
+		pet_party_note="請先完成這場冒險。"
+		return false
+	var team:=pet_lineup()
+	var pos:=team.size()
+	if replace_id!="":
+		pos=team.find(replace_id)
+		if pos<0:
+			pet_party_note="原本的編隊已變更。"
+			return false
+		team.remove_at(pos)
+	if id!="":
+		if PET_PARTY.owned(self,id,owned_coin_pets())<=0:
+			pet_party_note="尚未取得這隻戰寵。"
+			return false
+		var reason:=PET_PARTY.conflict(team,id,pet_capacity())
+		if reason!="":
+			pet_party_note=reason
+			return false
+		team.insert(pos,id)
+	elif replace_id=="":
+		pet_party_note="請先選擇出戰夥伴。"
+		return false
+	pet_party_note="已換下 "+str(PET_PARTY.pet(replace_id).name) if id=="" else "已出戰 "+str(PET_PARTY.pet(id).name)
+	return _save_pet_team(team)
+
+
+func try_field_coin_pet(id:String) -> bool:
+	# The coin purchase was already saved. Failure to save this optional
+	# assignment leaves the pet in the collection and never charges twice.
+	if not PET_PARTY.COIN.IDS.has(id) or int(owned_coin_pets().get(id,0))<=0:return false
+	var team:=pet_lineup()
+	if team.has(id):return true
+	if PET_PARTY.conflict(team,id,pet_capacity())!="":return false
+	team.append(id)
+	return _save_pet_team(team)
+
+
+func _pet_reserved(id:String) -> bool:
+	for team in pet_teams.values():
+		if id in team:return true
+	return false
+
+
+func draw_oath(pet: bool) -> int:
+	if OATH.credits(wardrobe, pet, gacha_total_pulls) <= 0:
+		return -1
+	var ids := OATH.available(wardrobe, pet)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var key := int(ids[rng.randi_range(0,ids.size()-1)])
+	var next := wardrobe.duplicate(true)
+	next.owned.append(key)
+	if not _store_wardrobe(next):
+		return -1
+	return key
+
+
+func wear_piece(slot: String, number: int) -> bool:
+	if slot=="pet":
+		if number< -1 or number>5 or number in [0,1,2]:return false
+		var current:int=wardrobe.styles[captain_path].pet
+		if current==number:return not gear_loadout_locked()
+		return deploy_pet("oath_"+str(number) if number>=3 else "","oath_"+str(current) if current>=3 else "")
+	if has_saved_run() and slot in ["hero","pet"]:
+		return false
+	var next := wardrobe.duplicate(true)
+	if not next.styles[captain_path].has(slot):
+		return false
+	next.styles[captain_path][slot]=number
+	next=OATH.clean(next)
+	if next.styles[captain_path][slot] != number:
+		return false
+	return _store_wardrobe(next)
+
+
+func _store_wardrobe(next: Dictionary) -> bool:
+	var previous := wardrobe
+	wardrobe = next
+	if not save_progress():
+		wardrobe = previous
+		return false
+	progress_changed.emit()
+	return true
 
 
 func _save_mastery(next: Dictionary) -> bool:
@@ -131,7 +254,7 @@ func change_mastery(branch: int, step: int, reset := false) -> bool:
 	if reset:
 		levels = [0, 0]
 	else:
-		if step != levels[branch] + 1 or step > 3 or levels[0] + levels[1] >= MASTERY.points(next.pieces):
+		if step != levels[branch] + 1 or step > 3 or levels[0] + levels[1] >= MASTERY.budget(next):
 			return false
 		levels[branch] = step
 	next.ranks[captain_path] = levels
@@ -154,22 +277,25 @@ func award_legend(stage: String) -> String:
 	var item := str(MASTERY.DROPS[stage][1])
 	if previous >= 3:
 		return item + " 已滿階"
-	var old_points := MASTERY.points(next.pieces)
+	var old_points := MASTERY.budget(next)
 	next.pieces[stage] = previous + 1
 	if MASTERY.count_set(next.pieces, next.set_id) == 0 and stage != "forge":
 		next.set_id = MASTERY.DROPS[stage][0]
 	if not _save_mastery(next):
 		return "收藏未能儲存"
-	return "%s %d 階%s" % [item, previous + 1, "　技能點 +1" if MASTERY.points(next.pieces) > old_points else ""]
+	return "%s %d 階%s" % [item, previous + 1, "　技能點 +1" if MASTERY.budget(next) > old_points else ""]
 
 
 func select_captain_path(choice: String) -> bool:
-	if choice not in ["captain", "necromancer", "storm"] or has_saved_run():
+	if choice not in ["captain", "necromancer", "storm"] or gear_loadout_locked():
 		return false
 	var previous := captain_path
+	var original_gear := gacha_gear_equipped.duplicate()
 	captain_path = choice
+	armory.exclude_conflicts()
 	if not save_progress():
 		captain_path = previous
+		gacha_gear_equipped.assign(original_gear)
 		return false
 	progress_changed.emit()
 	return true
@@ -218,6 +344,23 @@ var ad_rewards_today_count: int = 0
 var ad_channel_today_counts: Dictionary = {}
 var ad_supply_today_ids: Array[String] = []
 var ad_watch_today_total: int = 0
+const SERIES_ADS := 3
+const SERIES_BATCHES := 3
+const SUMMON_PRIZES := preload("res://scripts/services/summon_prizes.gd")
+var limited_ad_busy := false
+var _limited_serial := 0
+var _limited_earned := false
+var _limited_retry_seed: Variant = null
+var _limited_result:Dictionary={}
+signal series_updated
+var series_step := 0
+var series_claimed := ""
+var series_last: Array = []
+var series_busy := false
+var series_unsaved := false
+var series_notice := ""
+var _series_serial := 0
+var _series_earned := false
 var ad_milestones_claimed_today: Array[int] = []
 var stage_first_clears_rewarded: Array[String] = []
 var daily_pvp_instant_count: int = 0
@@ -262,6 +405,7 @@ var persistent_hero_xp_required: int = 24
 var gacha_followers_equipped: Array[String] = []
 var gacha_skills_equipped: Array[String] = []
 var gacha_gear_equipped: Array[String] = []
+var research: Dictionary = {}
 var newbie_pack_claimed: bool = false
 ## R94C：金幣強化等級（局外用金幣強化隊伍）。舊存檔沒有這一節，三條都是 0 級。
 var gold_upgrade_levels: Dictionary = {}
@@ -294,6 +438,7 @@ var special_trial_clears: Dictionary = {}
 var achievement_rewards_claimed: Dictionary = {}
 var abyss_max_unlocked_tier: int = 1
 var abyss_selected_tier: int = 1
+const SAFE_CONFIG := preload("res://scripts/services/safe_config.gd")
 var debug_save_fault := "" # Honoured only by debug builds with an explicit QA profile.
 var debug_save_fault_remaining := -1
 
@@ -306,12 +451,22 @@ func _ready() -> void:
 
 var _autosave_timer: float = 0.0
 
+## 看完廣告拿到的獎勵存不進去時（手機空間不夠），先留在記憶體，之後再試，不收回也不用重看。
+var save_pending := false
+
+
+func save_or_retry() -> bool:
+	save_pending = not save_progress()
+	return not save_pending
+
+
 func _process(delta: float) -> void:
 	_autosave_timer += delta
-	if _autosave_timer >= 30.0:
-		_autosave_timer = 0.0
-		if starting_ready and GameManager != null and GameManager.game_running:
-			save_progress()
+	if _autosave_timer < (15.0 if save_pending else 30.0):
+		return
+	_autosave_timer = 0.0
+	if starting_ready and (save_pending or (GameManager != null and GameManager.game_running)):
+		save_or_retry()
 
 
 func _notification(what: int) -> void:
@@ -319,7 +474,6 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_PAUSED,
 		NOTIFICATION_APPLICATION_FOCUS_OUT,
 		NOTIFICATION_WM_CLOSE_REQUEST,
-		NOTIFICATION_WM_GO_BACK_REQUEST,
 	]:
 		if starting_ready:
 			save_progress()
@@ -348,25 +502,28 @@ func load_progress() -> void:
 	var config := ConfigFile.new()
 	var source := save_path
 	if not recovered and FileAccess.file_exists(save_path+".r3-backup"): source=save_path+".r3-backup"
-	var error := config.load(source)
+	# 交易紀錄正常時走安全讀取：主檔壞掉或被截成空檔，就用上次讀成功的那一份。
+	var error := config.load(source) if not recovered else SAFE_CONFIG.fetch(config, source)
 	if error != OK and OS.has_feature("web") and save_path == SAVE_PATH:
 		var web_txt := _mirror_web_storage_read()
 		if web_txt != "" and config.parse(web_txt) == OK:
 			error = OK
 			_write_verified(save_path, web_txt.to_utf8_buffer())
 	if error != OK:
+		armory.recover()
+		pet_teams=PET_PARTY.migrate(self,GameManager,{},owned_coin_pets())
 		if not recovered:
 			starting_ready=false
 			_queue_save_failure()
 			return
-		if FileAccess.file_exists(save_path):
-			save_progress()
+		if error != ERR_FILE_NOT_FOUND:
 			_queue_load_failure_toast()
 		return
 	seal_lesson_seen = bool(config.get_value("tutorial", "seal_trade", false))
 	var path_id := str(config.get_value("captain", "path", "captain"))
 	captain_path = path_id if path_id in ["captain", "necromancer", "storm"] else "captain"
 	mastery = MASTERY.clean(config.get_value("captain", "mastery", {}))
+	wardrobe = OATH.clean(config.get_value("oath","wardrobe",{}))
 	starting_ready=recovered
 	shards = max(0, int(config.get_value("echo", "shards", 0)))
 	lifetime_shards = max(0, int(config.get_value("echo", "lifetime_shards", 0)))
@@ -414,8 +571,14 @@ func load_progress() -> void:
 				var lv := clampi(int(saved_relics[rid]), 0, GACHA.MAX_STAR)
 				if lv > 0:
 					relic_levels[str(rid)] = lv
+	# 1.2.9 以前的存檔沒有這張名單：當時已經有的就是早期版本，能力不變。
+	_set_first_edition(config.get_value("r112", "first_edition", PET_JUNK_AD.all_ad_exclusive().map(func(item: Dictionary) -> String: return str(item.id)).filter(func(id: String) -> bool: return relic_levels.has(id))))
+	var legacy_gear := []
 	for rid in config.get_value("r56", "relic_equipped", []):
 		var sid := str(rid)
+		if GACHA.category_of(sid) == "gear":
+			legacy_gear.append(sid)
+			continue
 		if int(relic_levels.get(sid, 0)) > 0 and not relic_equipped.has(sid) and relic_equipped.size() < GACHA.MAX_EQUIPPED:
 			relic_equipped.append(sid)
 	dungeon_best_floor = clampi(int(config.get_value("r56", "dungeon_best_floor", 0)), 0, DUNGEON.MAX_FLOOR)
@@ -563,6 +726,15 @@ func load_progress() -> void:
 		if sid_s != "" and not ad_supply_today_ids.has(sid_s):
 			ad_supply_today_ids.append(sid_s)
 	ad_watch_today_total = maxi(0, int(config.get_value("r100", "ad_watch_today_total", 0)))
+	series_step = clampi(str(config.get_value("r102", "series_step", 0)).to_int(), 0, SERIES_ADS)
+	series_claimed = str(config.get_value("r102", "series_claimed", ""))
+	var saved_results: Variant = config.get_value("r102", "series_last", [])
+	if saved_results is Array and saved_results.size() == SERIES_BATCHES * 10:
+		for row in saved_results:
+			if not row is Dictionary or not row.has("id") or not row.has("rarity") or not row.has("name"):
+				series_last.clear()
+				break
+			series_last.append(row.duplicate(true))
 	ad_milestones_claimed_today.clear()
 	for ms_v in config.get_value("r100", "ad_milestones_claimed_today", []):
 		var ms_i := int(ms_v)
@@ -591,10 +763,22 @@ func load_progress() -> void:
 		if int(relic_levels.get(s, 0)) > 0 and GACHA.category_of(s) == "skill" and not gacha_skills_equipped.has(s) and gacha_skills_equipped.size() < GACHA.MAX_EQUIPPED_SKILLS:
 			gacha_skills_equipped.append(s)
 	gacha_gear_equipped.clear()
-	for gid in config.get_value("r60", "gacha_gear_equipped", []):
+	# Older saves could stack two cores. Keep the last visible item per
+	# slot, leaving every owned item and its stars in the inventory.
+	var by_slot := {}
+	var saved_gear: Variant = config.get_value("r60", "gacha_gear_equipped", [])
+	if saved_gear is Array:
+		legacy_gear.append_array(saved_gear)
+	for gid in legacy_gear:
 		var s := str(gid)
-		if int(relic_levels.get(s, 0)) > 0 and GACHA.category_of(s) == "gear" and not gacha_gear_equipped.has(s) and gacha_gear_equipped.size() < GACHA.MAX_EQUIPPED_GEAR:
-			gacha_gear_equipped.append(s)
+		var definition := GACHA.relic(s)
+		var slot := str(definition.get("slot", ""))
+		if int(relic_levels.get(s,0)) > 0 and definition.get("category") == "gear" and slot in ["core","guard","boots"]:
+			by_slot[slot] = s
+	gacha_gear_equipped.assign(by_slot.values())
+	pet_teams=PET_PARTY.migrate(self,GameManager,config.get_value("pet_party","teams",{}),owned_coin_pets())
+	if has_saved_run():
+		saved_run_snapshot["gear_levels"] = gear_levels_for_run(saved_run_snapshot)
 	newbie_pack_claimed = bool(config.get_value("r61", "newbie_pack_claimed", false))
 	gold_upgrade_levels.clear()
 	var saved_gold_up: Variant = config.get_value("r94c", "gold_upgrade_levels", {})
@@ -679,21 +863,33 @@ func load_progress() -> void:
 				achievement_rewards_claimed[str(ak)] = true
 	abyss_max_unlocked_tier = clampi(int(config.get_value("r96", "abyss_max_unlocked_tier", 1)), 1, 10)
 	abyss_selected_tier = clampi(int(config.get_value("r96", "abyss_selected_tier", 1)), 1, abyss_max_unlocked_tier)
+	research = preload("res://scripts/services/expedition_growth.gd").clean(config.get_value("armory","research",{}))
+	armory.migrate_v1(config.get_value("armory","inventory",{}))
+	if not armory.recover():
+		starting_ready=false
 	if starting_ready and not config.has_section_key("starting","schema"):
 		starting_ready=save_progress()
 
 
 func save_progress() -> bool:
+	if not armory.busy and not armory.recover():
+		return false
 	if not _recover_transaction():
 		starting_ready=false
 		_queue_save_failure()
 		return false
 	var config := ConfigFile.new()
 	# Keep unknown future/legacy sections rather than erasing them on migration.
-	if FileAccess.file_exists(save_path): config.load(save_path)
+	# 檔案壞掉時先讓開再存新的。以前這裡直接放棄，之後每一次都存不進去。
+	if FileAccess.file_exists(save_path) and config.load(save_path)!=OK:
+		SAFE_CONFIG.set_aside(save_path)
+		config.clear()
+	config.set_value("armory","inventory",armory.snapshot())
 	config.set_value("tutorial", "seal_trade", seal_lesson_seen)
 	config.set_value("captain", "path", captain_path)
 	config.set_value("captain", "mastery", mastery)
+	config.set_value("oath","wardrobe",wardrobe)
+	config.set_value("pet_party","teams",pet_teams)
 	config.set_value("starting","schema",1)
 	config.set_value("starting","owned",starting_owned)
 	config.set_value("starting","equipped",starting_equipped)
@@ -720,6 +916,7 @@ func save_progress() -> bool:
 	config.set_value("r56", "gacha_pity_ssr", gacha_pity_ssr)
 	config.set_value("r56", "gacha_total_pulls", gacha_total_pulls)
 	config.set_value("r56", "relic_levels", relic_levels)
+	config.set_value("r112", "first_edition", PET_JUNK_AD.first_edition.keys())
 	config.set_value("r56", "relic_equipped", relic_equipped)
 	config.set_value("r56", "dungeon_best_floor", dungeon_best_floor)
 	config.set_value("r56", "dungeon_clears", dungeon_clears)
@@ -784,6 +981,9 @@ func save_progress() -> bool:
 	config.set_value("r100", "ad_channel_today_counts", ad_channel_today_counts)
 	config.set_value("r100", "ad_supply_today_ids", ad_supply_today_ids)
 	config.set_value("r100", "ad_watch_today_total", ad_watch_today_total)
+	config.set_value("r102", "series_step", series_step)
+	config.set_value("r102", "series_claimed", series_claimed)
+	config.set_value("r102", "series_last", series_last)
 	config.set_value("r100", "ad_milestones_claimed_today", ad_milestones_claimed_today)
 	config.set_value("r100", "stage_first_clears_rewarded", stage_first_clears_rewarded)
 	config.set_value("r100", "daily_pvp_instant_count", daily_pvp_instant_count)
@@ -823,6 +1023,7 @@ func save_progress() -> bool:
 	config.set_value("r96", "achievement_rewards_claimed", achievement_rewards_claimed)
 	config.set_value("r96", "abyss_max_unlocked_tier", abyss_max_unlocked_tier)
 	config.set_value("r96", "abyss_selected_tier", abyss_selected_tier)
+	config.set_value("armory","research",research)
 	return _save_verified_transaction(config)
 
 
@@ -995,21 +1196,28 @@ func get_all_equipped_gacha_ids() -> Array[String]:
 	var all_ids: Array[String] = []
 	for arr in [relic_equipped, gacha_followers_equipped, gacha_skills_equipped, gacha_gear_equipped]:
 		for item_id in arr:
-			all_ids.append(str(item_id))
+			if not PET_PARTY.is_card(str(item_id)):all_ids.append(str(item_id))
 	return all_ids
 
 
 func is_gacha_item_equipped(item_id: String) -> bool:
+	if PET_PARTY.is_card(item_id):return item_id in pet_teams.get(captain_path,[])
 	return relic_equipped.has(item_id) or gacha_followers_equipped.has(item_id) or gacha_skills_equipped.has(item_id) or gacha_gear_equipped.has(item_id)
 
 
 func get_equipped_gacha_hero_ids() -> Array[String]:
 	var out: Array[String] = []
 	for fid in gacha_followers_equipped:
+		if PET_PARTY.is_card(fid):continue
 		var def := GACHA.relic(fid)
 		var hid := str(def.get("hero_id", ""))
 		if hid != "" and not out.has(hid):
 			out.append(hid)
+	for fid in pet_teams.get(captain_path,[]):
+		if out.size()>=GACHA.MAX_EQUIPPED_FOLLOWERS:break
+		if not str(fid).begins_with("ad_pet_"):continue
+		var hid:=str(PET_PARTY.pet(fid).get("hero_id",""))
+		if hid!="" and hid not in out:out.append(hid)
 	return out
 
 
@@ -1023,9 +1231,52 @@ func get_equipped_gacha_skill_ids() -> Array[String]:
 	return out
 
 
+func gear_loadout_locked() -> bool:
+	return GameManager.game_running or has_saved_run()
+
+
+func gear_levels_for_run(snapshot: Dictionary) -> Dictionary:
+	# Duplicate draws still upgrade the collection immediately. The current
+	# run (including a resume) keeps the gear strength it started with.
+	var levels := {}
+	var saved: Variant = snapshot.get("gear_levels")
+	var worn:=gacha_gear_equipped.duplicate()
+	for id in pet_teams.get(captain_path,[]):
+		if PET_PARTY.is_card(id):worn.append(id)
+	for id in worn:
+		var owned := int(relic_levels.get(id, 0))
+		if owned > 0:
+			var rank := str(saved.get(id,owned)).to_int() if saved is Dictionary else owned
+			levels[id] = clampi(rank,1,owned)
+	return levels
+
+
+func _active_item_level(id: String) -> int:
+	if GameManager.game_running and GameManager.run_gear_levels.has(id):
+		return int(GameManager.run_gear_levels[id])
+	return int(relic_levels.get(id,0))
+
+
 func get_relic_bonuses() -> Dictionary:
 	var equipped_all := get_all_equipped_gacha_ids()
-	var total := GACHA.aggregate_bonuses(equipped_all, relic_levels)
+	var levels := relic_levels
+	if GameManager.game_running and not GameManager.run_gear_levels.is_empty():
+		levels = {}
+		for id in equipped_all:
+			levels[id] = _active_item_level(id)
+	var total := GACHA.aggregate_bonuses(equipped_all, levels)
+	# Passive support pets apply only while assigned. Their star level is
+	# frozen in the same run snapshot as equipment until the next sortie.
+	for pet_id in pet_teams.get(captain_path,[]):
+		if not PET_PARTY.is_card(pet_id):continue
+		var stars:=_active_item_level(pet_id)
+		if stars<=0:continue
+		var data:=PET_PARTY.pet(pet_id)
+		for stat in total:
+			if data.has(stat):total[stat]=float(total[stat])+float(data[stat])*GACHA.star_scale(stars)
+		var extra:Variant=relic_affixes.get(pet_id,{})
+		if extra is Dictionary and total.has(extra.get("stat","")):
+			total[extra.stat]=float(total[extra.stat])+float(extra.get("value",0.0))
 	for rid in equipped_all:
 		var af: Variant = relic_affixes.get(str(rid), {})
 		if af is Dictionary and af.has("stat"):
@@ -1186,16 +1437,6 @@ func get_tactical_damage_bonus() -> float:
 	return float(mini(5, mastered)) * 0.01
 
 
-func get_tactical_collection_text() -> String:
-	var text := "戰術收藏 %d/30｜全隊傷害 +%d%%\n每關三徽記：走位換陣／雙菁英／Boss\n首取殘響 +3／+5／+8；集齊一關傷害 +1%%（上限 5%%）" % [get_tactical_medal_count(), roundi(get_tactical_damage_bonus()*100)]
-	for stage in TACTICAL.STAGES.get_stages():
-		text += "\n%s　%d/3" % [stage.name, get_tactical_medal_count(str(stage.id))]
-	var selected := GameManager.selected_stage_id
-	if get_tactical_medal_count(selected) == 3:
-		text += "\n" + str(TACTICAL.RECORDS.get(selected, ""))
-	return text
-
-
 func get_progress_summary() -> Dictionary:
 	return {
 		"shards": shards,
@@ -1295,7 +1536,16 @@ func get_expedition_rows() -> Array[Dictionary]:
 	return rows
 
 
+## 限定池改版前就擁有的那幾件，能力照舊。
+func _set_first_edition(ids: Array) -> void:
+	PET_JUNK_AD.first_edition.clear()
+	for id in ids:
+		PET_JUNK_AD.first_edition[str(id)] = true
+	PET_PARTY.catalog.clear()
+
+
 func _reset_runtime_defaults() -> void:
+	armory.reset()
 	shards = 0
 	lifetime_shards = 0
 	beacon_routes = 0
@@ -1306,6 +1556,9 @@ func _reset_runtime_defaults() -> void:
 	seal_lesson_seen = false
 	captain_path = "captain"
 	mastery = MASTERY.clean({})
+	wardrobe = OATH.clean({})
+	pet_teams={"captain":[],"necromancer":[],"storm":[]}
+	pet_party_note=""
 	expedition_progress.clear()
 	expedition_claimed.clear()
 	starting_owned.clear()
@@ -1316,11 +1569,25 @@ func _reset_runtime_defaults() -> void:
 	starting_second_granted=false
 	starting_ready=true
 	summon_tickets = 3
+	_series_serial += 1
+	series_busy = false
+	_limited_serial += 1
+	limited_ad_busy=false
+	_limited_earned=false
+	_limited_retry_seed=null
+	_limited_result={}
+	_series_earned = false
+	series_unsaved = false
+	series_notice = ""
+	series_step = 0
+	series_claimed = ""
+	series_last = []
 	gacha_pity_sr = 0
 	shard_pity_sr = 0
 	gacha_pity_ssr = 0
 	gacha_total_pulls = 0
 	relic_levels.clear()
+	_set_first_edition([])
 	relic_equipped.clear()
 	dungeon_best_floor = 0
 	dungeon_clears = 0
@@ -1423,6 +1690,7 @@ func _reset_runtime_defaults() -> void:
 	achievement_rewards_claimed.clear()
 	abyss_max_unlocked_tier = 1
 	abyss_selected_tier = 1
+	research = {}
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
@@ -1438,8 +1706,8 @@ func _track_definition(track_id: String) -> Dictionary:
 
 
 func _queue_load_failure_toast() -> void:
-	if GameManager != null and GameManager.has_method("queue_toast"):
-		GameManager.queue_toast("殘響存檔載入失敗，已安全重置。")
+	if GameManager != null and GameManager.has_method("announce"):
+		GameManager.announce("這台的存檔壞掉了，讀不回來，只能從頭開始。")
 
 func purchase_starting_node(id: String) -> bool:
 	if not starting_ready: return false
@@ -1512,7 +1780,7 @@ func _write_verified(path: String, bytes: PackedByteArray) -> bool:
 	return error==OK and FileAccess.get_file_as_bytes(path)==bytes
 
 func _queue_save_failure() -> void:
-	GameManager.queue_toast("殘響尚未保存，請確認儲存空間後再試。")
+	GameManager.announce("進度還沒存起來。手機空間可能不夠，清出一些再繼續玩。")
 
 func _remove_owned(path: String) -> void:
 	if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
@@ -1631,7 +1899,7 @@ func gacha_quote(count: int, pool_filter: String = "all") -> Dictionary:
 	if count not in [1,10]:
 		return quote
 	if pool_filter == "ad_limited":
-		quote.label = "限廣告／限定券"
+		quote.label = "看廣告或用限定券"
 		return quote
 	if pool_filter not in ["all","relic","gear","skill","follower","pet_junk","abyss","celestial"]:
 		return quote
@@ -1660,16 +1928,161 @@ func gacha_cost_text(count: int, pool_filter: String = "all") -> String:
 
 
 func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: String = "all") -> Dictionary:
+	return _roll_standard(count, rng, pool_filter, false)
+
+
+func series_done_today() -> bool:
+	_sync_ad_daily_window()
+	return not series_claimed.is_empty() and series_claimed >= ad_rewards_today_date
+
+
+func watch_series_ad() -> void:
+	if series_busy or series_step >= SERIES_ADS or series_done_today():
+		return
+	if series_unsaved:
+		retry_series_save()
+		return
+	if not AD_REWARDS.may_watch(get_tree(), "series_ten"):
+		series_notice = AD_REWARDS.FIRST_BATTLE
+		series_updated.emit()
+		return
+	var ads := get_node_or_null("/root/AdMobService")
+	if ads == null or not ads.is_native_mobile_enabled():
+		series_notice = "請在手機 App 觀看獎勵廣告。"
+		series_updated.emit()
+		return
+	var ticket := _begin_series_ad()
+	if ticket == 0:
+		return
+	# Native callbacks belong to this autoload, not the transient summon UI.
+	# A Web countdown or an ad dismissal cannot issue this reward.
+	if not ads.show_rewarded("series_ten", _earn_series.bind(ticket), _close_series.bind(ticket)):
+		_close_series(ticket)
+
+
+func _begin_series_ad() -> int:
+	if series_busy or series_unsaved or series_step >= SERIES_ADS or series_done_today():
+		return 0
+	_series_serial += 1
+	_series_earned = false
+	series_busy = true
+	series_notice = "正在準備廣告…"
+	series_updated.emit()
+	return _series_serial
+
+
+func _earn_series(offer: String, ticket: int) -> void:
+	if offer != "series_ten" or not series_busy or ticket != _series_serial or _series_earned:
+		return
+	_series_earned = true
+	_sync_ad_daily_window()
+	series_step += 1
+	ad_watch_today_total += 1
+	ad_rewards_claimed += 1
+	series_unsaved = true
+	retry_series_save()
+
+
+func retry_series_save() -> void:
+	if not series_unsaved:
+		return
+	series_unsaved = not save_progress()
+	if series_unsaved:
+		series_notice = "尚未存好，請重試儲存。這支不用重看。"
+	else:
+		series_notice = "已完成 %d / %d 支。" % [series_step, SERIES_ADS]
+		progress_changed.emit()
+	series_updated.emit()
+
+
+func _close_series(ticket: int) -> void:
+	if ticket != _series_serial or not series_busy:
+		return
+	series_busy = false
+	if not _series_earned:
+		series_notice = "未收到觀看完成通知，進度不變。可以稍後再試。"
+	series_updated.emit()
+
+
+func claim_series(rng: RandomNumberGenerator = null) -> Dictionary:
+	return _roll_standard(10 * SERIES_BATCHES, rng, "all", true)
+
+
+func limited_ad_pending() -> bool:
+	return _limited_retry_seed!=null
+
+func request_limited_summon(done:Callable) -> void:
+	if limited_ad_busy:return
+	if limited_ad_pending():
+		var retried:=_credit_limited_summon()
+		if done.is_valid():done.call(retried)
+		return
+	var token:=_begin_limited_summon()
+	if token==0:
+		if done.is_valid():done.call({"ok":false,"reason":"unavailable"})
+		return
+	AD_REWARDS.request_rewarded_ad(get_tree(),"ad_limited_pull",_earn_limited_summon.bind(token),_close_limited_summon.bind(token,done))
+
+func _begin_limited_summon() -> int:
+	if limited_ad_busy or limited_ad_pending() or armory.blocked or armory.busy or remaining_ad_quota("gacha_limited")<=0:
+		return 0
+	_limited_serial+=1
+	limited_ad_busy=true
+	_limited_earned=false
+	_limited_result={}
+	return _limited_serial
+
+func _earn_limited_summon(offer:String,token:int) -> void:
+	if offer!="ad_limited_pull" or token!=_limited_serial or not limited_ad_busy or _limited_earned:return
+	_limited_earned=true
+	var random:=RandomNumberGenerator.new()
+	random.randomize()
+	_limited_retry_seed=random.seed
+	_limited_result=_credit_limited_summon()
+
+func _credit_limited_summon() -> Dictionary:
+	if not limited_ad_pending():return {"ok":false,"reason":"not_earned"}
+	var rng:=RandomNumberGenerator.new()
+	var earned_seed:int=_limited_retry_seed
+	rng.seed=earned_seed
+	# Clear the pending token before a successful write emits progress_changed.
+	_limited_retry_seed=null
+	var result:=pull_ad_limited_gacha(1,rng,true)
+	if not result.ok:_limited_retry_seed=earned_seed
+	return result
+
+func _close_limited_summon(token:int,done:Callable) -> void:
+	if token!=_limited_serial or not limited_ad_busy:return
+	limited_ad_busy=false
+	var result:=_limited_result if _limited_earned else {"ok":false,"reason":"not_earned"}
+	_limited_result={}
+	if done.is_valid():done.call(result)
+
+func _save_summon_batch(results:Array,source:String,roll_state:int,series:bool=false) -> bool:
+	# All gear receipts, bags, pity counters and costs share the same commit.
+	var previous:Dictionary=armory.state
+	var staged:=SUMMON_PRIZES.stage(armory,results,source,gacha_total_pulls,roll_state)
+	if not staged.ok:return false
+	if not staged.draft.is_empty():armory.state=staged.draft
+	if series:series_last=results.duplicate(true)
+	if save_progress():return true
+	armory.state=previous
+	return false
+
+func _roll_standard(count: int, rng: RandomNumberGenerator, pool_filter: String, series: bool) -> Dictionary:
 	var out := {"ok": false, "results": [], "refund_shards": 0, "tickets_used": 0, "shards_used": 0}
+	if series and (count != 10 * SERIES_BATCHES or pool_filter != "all" or series_step != SERIES_ADS or series_busy or series_unsaved or series_done_today()):
+		out["reason"] = "series_not_ready"
+		return out
 	if pool_filter == "ad_limited":
 		out["reason"] = "ad_only"
 		return out
 	if pool_filter in ["abyss", "celestial"] and summon_tickets < count:
 		out["reason"] = "tickets_only"
 		return out
-	if not can_pull_gacha(count, pool_filter):
+	if not series and not can_pull_gacha(count, pool_filter):
 		return out
-	var quote := gacha_quote(count,pool_filter)
+	var quote := {"tickets":0,"shards":0} if series else gacha_quote(count,pool_filter)
 	var tickets_used := int(quote.tickets)
 	var shards_used := int(quote.shards)
 	var gen := rng
@@ -1678,6 +2091,7 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 		gen.randomize()
 	var before := {
 		"shard_pity_sr":shard_pity_sr, "bounty_progress":bounty_progress.duplicate(true),
+		"series_step": series_step, "series_claimed": series_claimed, "series_last": series_last,
 		"shards": shards, "lifetime_shards": lifetime_shards, "summon_tickets": summon_tickets,
 		"gacha_pity_sr": gacha_pity_sr, "gacha_pity_ssr": gacha_pity_ssr, "gacha_total_pulls": gacha_total_pulls,
 		"relic_levels": relic_levels.duplicate(true), "relic_equipped": relic_equipped.duplicate(),
@@ -1687,6 +2101,7 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 	}
 	summon_tickets -= tickets_used
 	shards -= shards_used
+	var roll_state:=gen.state
 	var results: Array[Dictionary] = []
 	var refund := 0
 	for _i in range(count):
@@ -1756,9 +2171,7 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 			dup_refund = int(GACHA.DUPLICATE_REFUND.get(rarity, 8))
 			refund += dup_refund
 		elif cat != "trash" and cat != "pet_junk":
-			var slot_arr := _equip_array_for_category(cat)
-			if slot_arr.size() < GACHA.max_equipped_for(cat) and not slot_arr.has(rid):
-				slot_arr.append(rid)
+			_equip_new_draw_if_free(picked, cat)
 		var cat_lbl := "小廢物寵物" if str(picked.get("sub_category", "")) == "pet_junk" else GACHA.category_label(cat)
 		results.append({
 			"id": rid,
@@ -1775,11 +2188,23 @@ func pull_gacha(count: int, rng: RandomNumberGenerator = null, pool_filter: Stri
 	shards += refund
 	lifetime_shards += refund
 	_add_bounty_progress_raw("gacha_pulls", count)
-	if not save_progress():
+	if series:
+		# Save all rewards, duplicate refunds, pity and the claim in one write.
+		series_step = 0
+		series_claimed = ad_rewards_today_date
+	if not _save_summon_batch(results,"series" if series else pool_filter,roll_state,series):
 		for k in before:
 			set(k, before[k])
+		gen.state=roll_state
+		out["reason"]="save_failed"
+		if series:
+			series_notice = "儲存失敗。三支進度保留，請重新領取。"
+			series_updated.emit()
 		return out
 	progress_changed.emit()
+	if series:
+		series_notice = "已收下全部獎勵。"
+		series_updated.emit()
 	out["ok"] = true
 	out["results"] = results
 	out["refund_shards"] = refund
@@ -1824,6 +2249,7 @@ func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, gr
 		ad_watch_today_total += count
 	else:
 		ad_summon_tokens -= count
+	var roll_state:=gen.state
 	var results: Array[Dictionary] = []
 	var refund := 0
 	var exclusive_pool := PET_JUNK_AD.all_ad_exclusive()
@@ -1863,13 +2289,11 @@ func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, gr
 			dup_refund = int(GACHA.DUPLICATE_REFUND.get(rarity, 16))
 			refund += dup_refund
 		elif cat != "trash" and cat != "pet_junk":
-			var slot_arr := _equip_array_for_category(cat)
-			if slot_arr.size() < GACHA.max_equipped_for(cat) and not slot_arr.has(rid):
-				slot_arr.append(rid)
+			_equip_new_draw_if_free(picked, cat)
 		results.append({
 			"id": rid,
 			"category": cat,
-			"category_label": "限定頂級" if bool(picked.get("ad_exclusive", false)) else GACHA.category_label(cat),
+			"category_label": GACHA.category_label(cat),
 			"name": str(picked.name),
 			"rarity": rarity,
 			"is_new": is_new,
@@ -1881,9 +2305,11 @@ func pull_ad_limited_gacha(count: int = 1, rng: RandomNumberGenerator = null, gr
 	shards += refund
 	lifetime_shards += refund
 	_add_bounty_progress_raw("gacha_pulls", count)
-	if not save_progress():
+	if not _save_summon_batch(results,"rewarded" if grant_via_ad else "limited",roll_state):
 		for k in before:
 			set(k, before[k])
+		gen.state=roll_state
+		out["reason"]="save_failed"
 		return out
 	progress_changed.emit()
 	out["ok"] = true
@@ -1953,7 +2379,7 @@ func get_equipped_sss_extra_skills() -> Array[Dictionary]:
 					"element": str(def.element),
 					"cd": float(def.get("extra_skill_cd", 5.5)),
 					"radius": float(def.get("extra_skill_radius", 250.0)),
-					"dmg": float(def.get("extra_skill_dmg", 130.0)) * GACHA.star_scale(int(relic_levels.get(rid, 1))),
+					"dmg": float(def.get("extra_skill_dmg", 130.0)) * GACHA.star_scale(_active_item_level(rid)),
 					"heal": float(def.get("extra_skill_heal", 0.0)),
 				})
 	return skills
@@ -2094,6 +2520,7 @@ func equip_title(title_id: String) -> bool:
 func count_fusable_junk_pets() -> int:
 	var total := 0
 	for it in PET_JUNK_AD.all_junk_pets():
+		if _pet_reserved(it.id):continue
 		total += int(relic_levels.get(str(it.id), 0))
 	return total
 
@@ -2102,6 +2529,7 @@ func fuse_junk_pets() -> Dictionary:
 	var candidates: Array[String] = []
 	for it in PET_JUNK_AD.all_junk_pets():
 		var iid := str(it.id)
+		if _pet_reserved(iid):continue
 		var lv := int(relic_levels.get(iid, 0))
 		for _c in range(lv):
 			candidates.append(iid)
@@ -2111,6 +2539,8 @@ func fuse_junk_pets() -> Dictionary:
 			break
 	if candidates.size() < PET_FUSION_AFK.FUSE_COST_PETS:
 		return {"ok": false, "reason": "not_enough_pets"}
+	var prior_levels:=relic_levels.duplicate()
+	var prior_fusions:=pet_fusions_done
 	for cid in candidates:
 		var cur := int(relic_levels.get(cid, 0))
 		if cur <= 1:
@@ -2121,7 +2551,13 @@ func fuse_junk_pets() -> Dictionary:
 	shards += PET_FUSION_AFK.FUSE_SHARDS_REWARD
 	lifetime_shards += PET_FUSION_AFK.FUSE_SHARDS_REWARD
 	summon_tickets += PET_FUSION_AFK.FUSE_TICKETS_REWARD
-	save_progress()
+	if not save_progress():
+		relic_levels=prior_levels
+		pet_fusions_done=prior_fusions
+		shards-=PET_FUSION_AFK.FUSE_SHARDS_REWARD
+		lifetime_shards-=PET_FUSION_AFK.FUSE_SHARDS_REWARD
+		summon_tickets-=PET_FUSION_AFK.FUSE_TICKETS_REWARD
+		return {"ok":false,"reason":"save_failed"}
 	progress_changed.emit()
 	return {
 		"ok": true,
@@ -2150,37 +2586,36 @@ func claim_afk_patrol(double_via_ad: bool = false) -> Dictionary:
 	var xp := int(prev.season_xp) * mult
 	if sr <= 0:
 		return {"ok": false, "reason": "no_time"}
-	if double_via_ad and not consume_ad_channel("afk_2x"):
-		return {"ok": false, "reason": "daily_cap"}
+	if double_via_ad:
+		if remaining_ad_quota("afk_2x") <= 0:
+			return {"ok": false, "reason": "daily_cap"}
+		_count_ad("afk_2x")
 	afk_last_claim_unix = int(Time.get_unix_time_from_system())
 	shards += sr
 	lifetime_shards += sr
 	forge_cores += cr
 	season_xp += xp
-	save_progress()
+	var saved := save_or_retry()
 	progress_changed.emit()
-	return {"ok": true, "shards": sr, "cores": cr, "season_xp": xp, "doubled": double_via_ad}
+	return {"ok": true, "shards": sr, "cores": cr, "season_xp": xp, "doubled": double_via_ad, "unsaved": not saved}
 
 
 # --- R77 (#2): Boss Lucky Wheel + Super-Weapon Evolutions ---
-func spin_boss_wheel(rng: RandomNumberGenerator = null, grant_via_ad: bool = false) -> Dictionary:
-	if not grant_via_ad and boss_wheel_keys < 1:
+func spin_boss_wheel(rng: RandomNumberGenerator = null) -> Dictionary:
+	if boss_wheel_keys < 1:
 		return {"ok": false, "reason": "no_keys"}
-	if grant_via_ad and not consume_ad_channel("boss_wheel"):
-		return {"ok": false, "reason": "daily_cap"}
 	var gen := rng
 	if gen == null:
 		gen = RandomNumberGenerator.new()
 		gen.randomize()
-	if not grant_via_ad:
-		boss_wheel_keys -= 1
+	boss_wheel_keys -= 1
 	var res := LUCKY_WHEEL_EVO.roll_wheel(gen)
 	shards += int(res.shards)
 	lifetime_shards += int(res.shards)
 	summon_tickets += int(res.tickets)
 	forge_cores += int(res.cores)
 	ad_summon_tokens += int(res.ad_tokens)
-	save_progress()
+	res["unsaved"] = not save_or_retry()
 	progress_changed.emit()
 	res["ok"] = true
 	res["keys_left"] = boss_wheel_keys
@@ -2232,24 +2667,32 @@ func choose_god_door(blessing_id: String, from_dungeon: bool = false) -> Diction
 # --- R77 (#4): Brotato Wave Tactical Shop ---
 func buy_wave_shop_item(item_id: String) -> Dictionary:
 	var def := WAVE_SHOP.item_by_id(item_id)
-	if def.is_empty():
+	if def.is_empty() or not wave_shop_shelf.has(item_id):
 		return {"ok": false}
 	var cur := int(wave_shop_owned.get(item_id, 0))
 	if cur >= WAVE_SHOP.MAX_STACK or shards < int(def.cost):
 		return {"ok": false}
 	shards -= int(def.cost)
 	wave_shop_owned[item_id] = cur + 1
-	save_progress()
+	if not save_progress():
+		shards += int(def.cost)
+		if cur>0: wave_shop_owned[item_id]=cur
+		else: wave_shop_owned.erase(item_id)
+		return {"ok":false,"reason":"save"}
 	progress_changed.emit()
 	return {"ok": true, "id": item_id, "name": str(def.name), "stack": cur + 1}
 
 
 func toggle_lock_wave_shop_item(item_id: String) -> void:
+	if not wave_shop_shelf.has(item_id):return
+	var previous := wave_shop_locked.duplicate()
 	if wave_shop_locked.has(item_id):
 		wave_shop_locked.erase(item_id)
 	else:
 		wave_shop_locked.append(item_id)
-	save_progress()
+	if not save_progress():
+		wave_shop_locked.assign(previous)
+		return
 	progress_changed.emit()
 
 
@@ -2262,8 +2705,13 @@ func reroll_wave_shop(free_via_ad: bool = false, rng: RandomNumberGenerator = nu
 	if gen == null:
 		gen = RandomNumberGenerator.new()
 		gen.randomize()
+	var previous := wave_shop_shelf
 	wave_shop_shelf = WAVE_SHOP.roll_shelf(gen, wave_shop_locked)
-	save_progress()
+	if not save_progress():
+		wave_shop_shelf=previous
+		if not free_via_ad:
+			shards+=WAVE_SHOP.REROLL_SHARD_COST
+		return {"ok":false,"reason":"save"}
 	progress_changed.emit()
 	return {"ok": true, "shelf": wave_shop_shelf.duplicate()}
 
@@ -2325,26 +2773,6 @@ func advance_spire_board(branch: String) -> Dictionary:
 		"next_floor": spire_board_floor,
 		"cleared_boss": cleared_boss,
 		"credits_left": spire_board_credits,
-	}
-
-
-# --- R77 Async Online-Ready PvP Ghost Share Code ---
-func export_pvp_ghost_code() -> String:
-	var power := int(round(get_damage_multiplier() * 1000.0 + get_max_hp_multiplier() * 500.0))
-	var sss_cnt := int(get_elemental_sss_summary().total_owned)
-	return "CV-PVP-%s-P%d-S%d-R%d" % [player_callsign, power, sss_cnt, pvp_rating]
-
-
-func parse_pvp_ghost_code(code: String) -> Dictionary:
-	var parts := code.strip_edges().split("-")
-	if parts.size() < 6 or parts[0] != "CV" or parts[1] != "PVP":
-		return {"ok": false}
-	return {
-		"ok": true,
-		"callsign": parts[2],
-		"power": int(parts[3].trim_prefix("P")),
-		"sss_count": int(parts[4].trim_prefix("S")),
-		"rating": int(parts[5].trim_prefix("R")),
 	}
 
 
@@ -2561,9 +2989,9 @@ func clear_run_snapshot() -> void:
 
 
 # --- R89: Elite Combat Challenge Bounties ---
+# 只記數，跟著每 30 秒的自動存檔、暫停與切到背景時一起存。以前每次極限閃避都當場寫一次完整存檔，戰鬥會頓一下。
 func record_perfect_dodge() -> void:
 	perfect_dodges_total += 1
-	save_progress()
 
 
 func record_combo_streak(streak: int) -> void:
@@ -2657,21 +3085,42 @@ func get_collection_summary() -> Dictionary:
 	return {"owned": owned, "total": all_items.size(), "trash_owned": trash_owned}
 
 
+func _equip_new_draw_if_free(item: Dictionary, category: String) -> void:
+	if PET_PARTY.is_card(str(item.id)):return
+	var target := _equip_array_for_category(category)
+	if target.size() >= GACHA.max_equipped_for(category) or target.has(item.id):
+		return
+	if category == "gear":
+		if gear_loadout_locked() or armory.occupies(str(item.get("slot",""))):
+			return
+		for id in target:
+			if GACHA.relic(id).get("slot") == item.get("slot"):
+				return
+	target.append(str(item.id))
+
+
 func toggle_equip_relic(relic_id: String) -> bool:
+	if PET_PARTY.is_card(relic_id):
+		if pet_lineup().has(relic_id):return deploy_pet("",relic_id)
+		return deploy_pet(relic_id)
 	if int(relic_levels.get(relic_id, 0)) <= 0:
 		return false
 	var cat := GACHA.category_of(relic_id)
+	if cat == "gear" and gear_loadout_locked():
+		return false
 	if cat == "trash" or cat == "pet_junk":
 		return false
 	var target := _equip_array_for_category(cat)
 	var max_slots := GACHA.max_equipped_for(cat)
 	var before := target.duplicate()
+	var old_armory := armory.state
 	if target.has(relic_id):
 		target.erase(relic_id)
 	else:
 		if cat == "gear":
 			var new_slot := str(GACHA.relic(relic_id).get("slot", ""))
 			if new_slot != "":
+				armory.release_slot(new_slot)
 				for existing_id in target.duplicate():
 					if str(GACHA.relic(str(existing_id)).get("slot", "")) == new_slot:
 						target.erase(existing_id)
@@ -2680,6 +3129,7 @@ func toggle_equip_relic(relic_id: String) -> bool:
 		target.append(relic_id)
 	if not save_progress():
 		target.assign(before)
+		armory.state=old_armory
 		return false
 	progress_changed.emit()
 	return true
@@ -2746,17 +3196,21 @@ func claim_bounty(bounty_id: String) -> Dictionary:
 	return {"ok": true, "shards": sr, "tickets": tr}
 
 
-func refresh_bounties(via_ad: bool = false) -> bool:
+func refresh_bounties() -> bool:
 	_sync_ad_daily_window()
-	if not via_ad and daily_bounty_refresh_count >= 1:
+	if daily_bounty_refresh_count >= 1:
 		return false
-	if not via_ad:
-		daily_bounty_refresh_count += 1
+	var before := [daily_bounty_refresh_count, bounty_cycle, bounty_progress.duplicate(), bounty_claimed.duplicate()]
+	daily_bounty_refresh_count += 1
 	bounty_cycle += 1
 	for b in BOUNTY.BOUNTIES:
 		bounty_progress[str(b.id)] = 0
 		bounty_claimed[str(b.id)] = false
 	if not save_progress():
+		daily_bounty_refresh_count = before[0]
+		bounty_cycle = before[1]
+		bounty_progress = before[2]
+		bounty_claimed = before[3]
 		return false
 	progress_changed.emit()
 	return true
@@ -2807,14 +3261,15 @@ func can_claim_daily_checkin(today: String = "") -> bool:
 	if daily_checkin_paused_for_newbie():
 		return false
 	var day_str := today if today != "" else Time.get_date_string_from_system()
-	return last_checkin_date != day_str
+	return day_str > last_checkin_date
 
 
 func claim_daily_checkin(today: String = "") -> Dictionary:
 	if daily_checkin_paused_for_newbie():
 		return {"ok": false, "reason": "newbie_gift"}
 	var day_str := today if today != "" else Time.get_date_string_from_system()
-	if last_checkin_date == day_str:
+	# 只有比上次晚的日子才能領。以前只比「是不是同一天」，把手機日期往回調再調回來就能一直領。
+	if day_str <= last_checkin_date:
 		return {"ok": false}
 	var day_idx := DAILY_CHECKIN.next_day_index(daily_streak)
 	var reward := DAILY_CHECKIN.day_reward(day_idx)
@@ -2845,6 +3300,8 @@ func claim_daily_checkin(today: String = "") -> Dictionary:
 
 
 func can_reforge_relic(relic_id: String) -> bool:
+	if gear_loadout_locked() and (gacha_gear_equipped.has(relic_id) or pet_lineup().has(relic_id)):
+		return false
 	if int(relic_levels.get(relic_id, 0)) <= 0:
 		return false
 	return forge_cores >= RELIC_REFORGE.CORE_COST or shards >= RELIC_REFORGE.SHARD_COST
@@ -3028,11 +3485,6 @@ func _campaign_clear_count() -> int:
 	return 0
 
 
-func ad_channel_used_today(channel: String) -> int:
-	_sync_ad_daily_window()
-	return int(ad_channel_today_counts.get(channel, 0))
-
-
 func remaining_ad_quota(channel: String) -> int:
 	_sync_ad_daily_window()
 	return maxi(0, AD_REWARDS.channel_cap(channel) - int(ad_channel_today_counts.get(channel, 0)))
@@ -3053,20 +3505,18 @@ func consume_ad_channel(channel: String) -> bool:
 	_sync_ad_daily_window()
 	if remaining_ad_quota(channel) <= 0:
 		return false
+	_count_ad(channel)
+	save_or_retry()
+	progress_changed.emit()
+	return true
+
+
+func _count_ad(channel: String) -> void:
 	ad_channel_today_counts[channel] = int(ad_channel_today_counts.get(channel, 0)) + 1
 	ad_watch_today_total += 1
 	ad_rewards_claimed += 1
 	if channel == "supply_box":
 		ad_rewards_today_count += 1
-	if not save_progress():
-		ad_channel_today_counts[channel] -= 1
-		ad_watch_today_total -= 1
-		ad_rewards_claimed -= 1
-		if channel == "supply_box":
-			ad_rewards_today_count -= 1
-		return false
-	progress_changed.emit()
-	return true
 
 
 func remaining_ad_rewards_today() -> int:
@@ -3219,33 +3669,16 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 	var cr := int(offer.get("cores", 0))
 	var xp := int(offer.get("season_xp", 0))
 	var prev_count := int(ad_rewards_by_id.get(oid, 0))
-	var prev_box_today := int(ad_channel_today_counts.get("supply_box", 0))
 	shards += sr
 	lifetime_shards += sr
 	summon_tickets += tr
 	forge_cores += cr
 	season_xp += xp
-	ad_rewards_claimed += 1
-	ad_rewards_today_count += 1
-	ad_channel_today_counts["supply_box"] = prev_box_today + 1
+	_count_ad("supply_box")
 	ad_supply_today_ids.append(oid)
-	ad_watch_today_total += 1
 	ad_summon_tokens += 1
 	ad_rewards_by_id[oid] = prev_count + 1
-	if not save_progress():
-		shards -= sr
-		lifetime_shards -= sr
-		summon_tickets -= tr
-		forge_cores -= cr
-		season_xp -= xp
-		ad_rewards_claimed -= 1
-		ad_rewards_today_count -= 1
-		ad_channel_today_counts["supply_box"] = prev_box_today
-		ad_supply_today_ids.erase(oid)
-		ad_watch_today_total -= 1
-		ad_summon_tokens -= 1
-		ad_rewards_by_id[oid] = prev_count
-		return {"ok": false}
+	var saved := save_or_retry()
 	_grant_wallet_gold(gd)
 	progress_changed.emit()
 	return {
@@ -3259,6 +3692,7 @@ func claim_ad_reward(offer_id: String) -> Dictionary:
 		"season_xp": xp,
 		"multiplier": float(offer.get("multiplier", 1.0)),
 		"claimed_count": prev_count + 1,
+		"unsaved": not saved,
 		"remaining_today": remaining_ad_quota("supply_box"),
 		"ad_watch_today_total": ad_watch_today_total,
 	}
@@ -3511,10 +3945,10 @@ func get_squad_combat_power() -> int:
 	)
 
 
-func record_leaderboard_run(run_kills: int) -> void:
+func record_leaderboard_run(run_kills: int, already_recorded: int = 0) -> void:
 	if run_kills <= 0:
 		return
-	total_lifetime_kills += run_kills
+	total_lifetime_kills += run_kills - clampi(already_recorded, 0, run_kills)
 	best_run_kills = maxi(best_run_kills, run_kills)
 	save_progress()
 	progress_changed.emit()
@@ -3848,13 +4282,14 @@ func has_better_loadout_upgrade() -> bool:
 	var buckets := {"follower": [], "skill": [], "gear": [], "relic": []}
 	for item in GACHA.all_338_codex_items():
 		var iid := str(item.id)
+		if PET_PARTY.is_card(iid):continue
 		var lv := int(relic_levels.get(iid, 0))
 		if lv <= 0:
 			continue
 		var cat := str(item.get("category", "relic"))
 		if not buckets.has(cat):
 			continue
-		var ex_bonus := 50 if bool(item.get("ad_exclusive", false)) else 0
+		var ex_bonus := 50 if PET_JUNK_AD.first_edition.has(iid) else 0
 		var score := int(rank_map.get(str(item.rarity), 1)) * 100 + ex_bonus + lv * 10
 		buckets[cat].append({"id": iid, "score": score, "slot": str(item.get("slot", ""))})
 	for cat in buckets.keys():
@@ -3882,23 +4317,28 @@ func has_better_loadout_upgrade() -> bool:
 
 
 func auto_equip_best_loadout() -> Dictionary:
+	if gear_loadout_locked():
+		return {"ok":false, "reason":"run_locked"}
 	var rank_map := {"SSS": 5, "SSR": 4, "SR": 3, "R": 2, "N": 1}
 	var buckets := {"follower": [], "skill": [], "gear": [], "relic": []}
+	var before := {}
 	for item in GACHA.all_338_codex_items():
 		var iid := str(item.id)
+		if PET_PARTY.is_card(iid):continue
 		var lv := int(relic_levels.get(iid, 0))
 		if lv <= 0:
 			continue
 		var cat := str(item.get("category", "relic"))
 		if not buckets.has(cat):
 			continue
-		var ex_bonus := 50 if bool(item.get("ad_exclusive", false)) else 0
+		var ex_bonus := 50 if PET_JUNK_AD.first_edition.has(iid) else 0
 		var score := int(rank_map.get(str(item.rarity), 1)) * 100 + ex_bonus + lv * 10
 		buckets[cat].append({"id": iid, "score": score, "slot": str(item.get("slot", ""))})
 	for cat in buckets.keys():
 		var arr: Array = buckets[cat]
 		arr.sort_custom(func(a, b): return int(a.score) > int(b.score))
 		var target := _equip_array_for_category(cat)
+		before[cat] = target.duplicate()
 		target.clear()
 		var cap := GACHA.max_equipped_for(cat)
 		var used_slots: Array[String] = []
@@ -3911,7 +4351,10 @@ func auto_equip_best_loadout() -> Dictionary:
 					continue
 				used_slots.append(sl)
 			target.append(str(row.id))
-	save_progress()
+	if not save_progress():
+		for cat in before:
+			_equip_array_for_category(cat).assign(before[cat])
+		return {"ok":false, "reason":"save_failed"}
 	progress_changed.emit()
 	return {
 		"ok": true,
@@ -4030,7 +4473,7 @@ func claim_all_ready_rewards() -> Dictionary:
 	var all_ms := ABYSS_GACHA.all_codex_milestones()
 	all_ms.append_array(CELESTIAL_GACHA.extra_codex_milestones())
 	for m in all_ms:
-		_claim_all_add(out, "codex", str(m.id), str(m.name), claim_codex_milestone(str(m.id)))
+		_claim_all_add(out, "collection", str(m.id), str(m.name), claim_codex_milestone(str(m.id)))
 	for s in GUILD_RAID.all_stages():
 		_claim_all_add(out, "guild", str(s.id), str(s.name), claim_guild_raid_stage(str(s.id)))
 	# R94.3B：掛機寶箱和任務會加賽季經驗，先領它們再看賽季階級，按一次就把剛升上的階級一起領完

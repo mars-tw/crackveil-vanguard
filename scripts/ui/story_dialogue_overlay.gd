@@ -8,11 +8,11 @@ const STORY_ART_PATH := "res://assets/art/cover.png"
 
 const SPEAKER_SPRITES := {
 	"先鋒隊長": "hero_captain",
-	"回聲歌者": "hero_echo_singer",
+	"迴響歌者": "hero_echo_singer",
 	"裂隙牧者": "hero_shepherd",
-	"燼脈爆破手": "hero_ember_grenadier",
-	"星穹狙擊手": "hero_rift_sniper",
-	"虛空織者": "hero_void_weaver",
+	"燼焰擲彈兵": "hero_ember_grenadier",
+	"裂光狙擊手": "hero_rift_sniper",
+	"虛空織網者": "hero_void_weaver",
 }
 
 signal chapter_battle_confirmed(chapter_id: String, choice_buff: String)
@@ -146,7 +146,8 @@ func _ready() -> void:
 			continue
 		var btn := Button.new()
 		btn.name = "StoryChoice_" + key
-		btn.text = "出擊選擇：%s" % str(ch.get("label", "開始戰鬥"))
+		btn.text = str(ch.get("label", "開始戰鬥"))
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.custom_minimum_size = Vector2(0.0, 46.0)
 		var buff_id := str(ch.get("buff", "dmg"))
 		btn.pressed.connect(func():
@@ -157,7 +158,7 @@ func _ready() -> void:
 
 	var close_btn := Button.new()
 	close_btn.name = "StoryCloseBtn"
-	close_btn.text = "稍後再戰（關閉）"
+	close_btn.text = "晚點再去（關閉）"
 	close_btn.custom_minimum_size = Vector2(0.0, 38.0)
 	close_btn.pressed.connect(queue_free)
 	vbox.add_child(close_btn)

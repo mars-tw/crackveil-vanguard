@@ -15,7 +15,7 @@ const TRACKS: Array[Dictionary] = [
 		"stat": "max_hp",
 		"per_level": 0.015,
 		"base_cost": 300,
-		"icon": "res://assets/art/r86/icon_hp.webp",
+		"icon": "res://assets/art/r111/icons/up_hp.webp",
 		"desc": "全隊最大生命",
 	},
 	{
@@ -24,7 +24,7 @@ const TRACKS: Array[Dictionary] = [
 		"stat": "damage",
 		"per_level": 0.01,
 		"base_cost": 400,
-		"icon": "res://assets/art/r86/icon_damage.webp",
+		"icon": "res://assets/art/r111/icons/up_damage.webp",
 		"desc": "全隊傷害",
 	},
 	{
@@ -33,7 +33,7 @@ const TRACKS: Array[Dictionary] = [
 		"stat": "pickup",
 		"per_level": 3.0,
 		"base_cost": 200,
-		"icon": "res://assets/art/r86/icon_pickup.webp",
+		"icon": "res://assets/art/r111/icons/up_pickup.webp",
 		"desc": "撿經驗和寶物的距離",
 	},
 ]

@@ -66,7 +66,7 @@ const TUTORIAL_QUESTS: Array[Dictionary] = [
 		"shards": 1000,
 		"tickets": 20,
 		"cores": 10,
-		"desc": "在「更多」選「單人世界王」，完成一次討伐。連線團戰另計。",
+		"desc": "在「更多」選「世界王」，完成一次討伐。",
 	},
 ]
 

@@ -2,12 +2,12 @@ extends RefCounted
 
 const IDS: Array[String] = ["meteor_rain", "star_orbs", "frost_lances", "shadow_blades"]
 const MAX_LEVEL := 5
-const FX := preload("res://scripts/vfx/newskill_fx_catalog.gd")
+const ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const SKILLS := {
-	"meteor_rain":{"name":"流星雨", "description":"真攻擊命中格降下 8 枚流星，每枚爆破 58 範圍、28 傷害。", "cooldown":4.0, "damage":28.0, "count":8, "fx":"monster_fire", "color":Color("ffb17b")},
-	"star_orbs":{"name":"星雷珠", "description":"真攻擊命中格放出 8 顆追蹤雷珠，每顆 18 傷害。", "cooldown":2.8, "damage":18.0, "count":8, "fx":"critical_impact", "color":Color("8deaff")},
-	"frost_lances":{"name":"霜晶槍", "description":"真攻擊命中格射出 12 支霜槍，每支 20 傷害並穿透 3 個敵人。", "cooldown":3.4, "damage":20.0, "count":12, "fx":"monster_frost", "color":Color("abedff")},
-	"shadow_blades":{"name":"追影刃", "description":"真攻擊命中格拋出 10 把回旋追影刃，每把 22 傷害、可穿透 2 次。", "cooldown":3.2, "damage":22.0, "count":10, "fx":"monster_shadow", "color":Color("c69aff")}
+	"meteor_rain":{"name":"流星雨", "description":"隊長打中敵人時，天上砸下 8 顆流星，落地小範圍爆開，每顆 28 傷害。", "cooldown":4.0, "damage":28.0, "count":8, "fx":"monster_fire", "color":Color("ffb17b")},
+	"star_orbs":{"name":"星雷珠", "description":"隊長打中敵人時，放出 8 顆會自己追人的雷珠，每顆 18 傷害。", "cooldown":2.8, "damage":18.0, "count":8, "fx":"critical_impact", "color":Color("8deaff")},
+	"frost_lances":{"name":"霜晶槍", "description":"隊長打中敵人時，射出 12 支霜槍，每支 20 傷害，一支能貫穿 3 個敵人。", "cooldown":3.4, "damage":20.0, "count":12, "fx":"monster_frost", "color":Color("abedff")},
+	"shadow_blades":{"name":"追影刃", "description":"隊長打中敵人時，甩出 10 把會飛回來的影刃，每把 22 傷害，能貫穿 2 個敵人。", "cooldown":3.2, "damage":22.0, "count":10, "fx":"monster_shadow", "color":Color("c69aff")}
 }
 
 
@@ -37,11 +37,7 @@ static func make_option(id: String, current_level: int) -> Dictionary:
 
 
 static func get_icon(id: String) -> Texture2D:
-	var data := get_skill(id)
-	if data.is_empty():
-		return null
-	var frames: SpriteFrames = FX.get_frames(str(data.fx))
-	return frames.get_frame_texture(&"default", 2) if frames != null and frames.get_frame_count(&"default") > 2 else null
+	return ICONS.painted(id) if SKILLS.has(id) else null
 
 
 static func get_live_legal_pool() -> Array[Dictionary]:

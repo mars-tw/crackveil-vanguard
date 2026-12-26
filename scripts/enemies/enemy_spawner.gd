@@ -232,6 +232,17 @@ func _spawn_cadence(elapsed: float, boss_pressure: bool = false) -> Dictionary:
 	# reset that to 1/0.856, draining encounters by 8.5x just as builds grew.
 	var count := 5 if elapsed < 10.0 else 6 + mini(2, int(maxf(0.0, elapsed - 30.0) / 90.0))
 	var interval := maxf(0.16, 0.22 - elapsed * 0.0006)
+	if elapsed<60.0 and GameManager.first_moon_sortie():
+		if elapsed<15.0:
+			count=2
+			interval=0.40
+		elif elapsed<30.0:
+			count=3
+			interval=0.32
+		else:
+			var ramp := (elapsed-30.0)/30.0
+			count=3+floori(3.0*ramp)
+			interval=lerpf(0.32,interval,ramp)
 	if boss_pressure:
 		count = maxi(1, ceili(float(count) * 0.45))
 		interval *= 1.35
@@ -311,7 +322,7 @@ func _spawn_special_mode_boss(pattern_id: String, boss_name: String, hp_scale: f
 func _spawn_opening_pack() -> void:
 	var center := _elite_reclaim_reference_position()
 	_refresh_stage_roster()
-	for index in range(12):
+	for index in range(6 if GameManager.first_moon_sortie() else 12):
 		if EntityFactory.get_enemy_live_count() >= max_enemies:
 			break
 		var enemy_id := _choose_enemy_type() if not cached_stage_roster.is_empty() else "normal"
@@ -443,7 +454,8 @@ func _spawn_special_elite() -> bool:
 	special_elite_index += 1
 	special_elite_history.append({"id":profile.id, "name":profile.name, "time":GameManager.elapsed_time})
 	GameManager.record_elite_spawn()
-	GameManager.show_toast("特殊菁英：%s　%s%s" % [str(config.get("special_elite_name", profile.name)), profile.description, "　出招時腳下纏藤，散開站位" if str(config.get("stage_skill", "")) == "vine_snare" else "　出招時火環包圍，往中心集合" if str(config.get("stage_skill", "")) == "ember_ring" else "　出招時兩側落下雷柱，隊長踩隊長柱、散兵接隊員柱" if str(config.get("stage_skill", "")) == "storm_pylon" else "　出招時推來霜牆，圓陣對準缺口穿過" if str(config.get("stage_skill", "")) == "frost_wall" else "　出招時影槍鎖定一名隊員，隊長走到他身邊護住" if str(config.get("stage_skill", "")) == "veil_lance" else "　出招時兩側亮起印記，隊長先踩「先」再踩「後」" if str(config.get("stage_skill", "")) == "sand_glyphs" else "　出招時推來潮浪，浪到前換成潮紋上的陣形" if str(config.get("stage_skill", "")) == "tide_sigil" else "　出招時種下月華花蕾，隊長走過去旋斬斬開" if str(config.get("stage_skill", "")) == "moon_bloom" else "　出招時掉下齒核，隊長撿起送進基座，遠座更強" if str(config.get("stage_skill", "")) == "forge_core" else ""])
+	var how := str(GameManager.ENDLESS_ROTATION.HOW.get(str(config.get("stage_skill", "")), ""))
+	GameManager.show_toast("菁英怪出現：%s%s" % [str(config.get("special_elite_name", profile.name)), "\n" + how if how != "" else ""])
 	AudioManager.play_sfx("elite")
 	return true
 

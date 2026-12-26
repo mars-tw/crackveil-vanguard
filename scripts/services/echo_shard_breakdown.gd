@@ -4,7 +4,7 @@ extends RefCounted
 ## The itemized, player-visible explanation for MetaProgress.calculate_run_shards.
 static func calculate(summary: Dictionary) -> Dictionary:
 	if summary.has("_fixed_echo_delta"):
-		return {"驗證固定增量":max(0,int(summary.get("_fixed_echo_delta",0)))}
+		return {"先前收益":max(0,int(summary.get("_fixed_echo_delta",0)))}
 	var elapsed:=float(summary.get("elapsed_time",0.0))
 	var gold:=int(summary.get("gold_earned",summary.get("gold",0)))
 	var kills:=int(summary.get("kills",0))

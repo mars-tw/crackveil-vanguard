@@ -179,7 +179,7 @@ func refresh() -> void:
 	var head_text := VBoxContainer.new()
 	head_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head_text.add_theme_constant_override("separation", 2)
-	head_text.add_child(_label("新手登入禮：7 天送 %d 抽" % int(totals.tickets), "heading", Color("ffe38a")))
+	head_text.add_child(_label("新手登入禮　7 天送 %d 抽" % int(totals.tickets), "heading", Color("ffe38a")))
 	head_text.add_child(_label("累積登入 7 天就領完，不用連續。每天可以領一天。　%s %d／7" % [LOGIN_GIFT.progress_marks(claimed_days), claimed_days], "caption", Color("c9dceb")))
 	head_row.add_child(head_text)
 	add_child(head)
@@ -195,7 +195,9 @@ func refresh() -> void:
 	claim_button.add_theme_font_size_override("font_size", _size("button"))
 	claim_button.add_theme_color_override("font_disabled_color", Color(0.62, 0.72, 0.8, 1.0))
 	if bool(status.claimable):
-		claim_button.text = "領取第 %d 天" % int(status.next_day)
+		claim_button.text = "領取第 %d 天　契約券 ×%d" % [int(status.next_day), int(status.reward.tickets)]
+		claim_button.add_theme_stylebox_override("normal",_gift_style())
+		claim_button.add_theme_color_override("font_color",Color("162137"))
 	elif str(status.reason) == "complete":
 		claim_button.text = "已全部領完"
 		claim_button.disabled = true
@@ -218,6 +220,13 @@ func refresh() -> void:
 		day_grid.add_child(_day_cell(day, claimed_days, status))
 	_apply_columns()
 	_wrap_labels_later()
+
+
+func _gift_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("ffcf78")
+	style.set_corner_radius_all(10)
+	return style
 
 
 func _day_cell(day: int, claimed_days: int, status: Dictionary) -> PanelContainer:

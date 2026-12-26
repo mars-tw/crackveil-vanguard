@@ -7,6 +7,7 @@ extends RefCounted
 # - auto_battle_choice：玩家自己按過「自動戰鬥」的選擇（-1 沒選過、0 關、1 開），下一局照這個開局。
 # 舊玩家（已有通關紀錄，或看過舊版封隙教學）視為已完成，不會再看到新手提示。
 const QA_BRIDGE := preload("res://scripts/services/qa_bridge.gd")
+const SAFE_CONFIG := preload("res://scripts/services/safe_config.gd")
 const SAVE_FILE := "user://crackveil_first_run.cfg"
 const SECTION := "first_run"
 const COACH_CARDS := "coach_cards"
@@ -30,7 +31,7 @@ static func _ensure_loaded() -> void:
 	_loaded_path = path
 	_values.clear()
 	var config := ConfigFile.new()
-	if config.load(path) != OK:
+	if SAFE_CONFIG.fetch(config, path) != OK:
 		return
 	for key in config.get_section_keys(SECTION) if config.has_section(SECTION) else PackedStringArray():
 		_values[key] = config.get_value(SECTION, key)
@@ -40,11 +41,10 @@ static func _save() -> bool:
 	var config := ConfigFile.new()
 	for key in _values:
 		config.set_value(SECTION, key, _values[key])
-	var error := config.save(save_path())
-	if error != OK:
-		printerr("FIRST_RUN_FLAGS_SAVE_FAIL: %s" % error)
-		return false
-	return true
+	if SAFE_CONFIG.store(config, save_path()):
+		return true
+	printerr("FIRST_RUN_FLAGS_SAVE_FAIL")
+	return false
 
 
 # 舊玩家：已經過關，或已看過 R49～R93 的封隙教學（那一定玩過封隙）。

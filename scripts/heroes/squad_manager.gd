@@ -44,18 +44,18 @@ const FORMATION_OFFSETS: Array[Vector2] = [
 const FORMATION_ORDER: Array[String] = ["wedge", "ring", "scatter"]
 const FORMATION_SWITCH_COOLDOWN := 4.0
 const FORMATION_GUARD_COOLDOWN_MULTIPLIER := 0.6
-const FORMATION_INDICATOR_DURATION := 1.4
-const SWITCH_FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Subset.otf")
 const FORMATION_DEFINITIONS: Dictionary = {
 	"wedge": {
 		"name": "楔形突擊",
 		"short": "楔形",
-		"summary": "隊友前壓到兩翼：全隊傷害 +15%，受到傷害 +8%",
-		"effect": "傷害 +15%｜受傷 +8%",
+		"summary": "隊友前壓到兩翼：全隊傷害 +15%、拾取範圍 +30%",
+		"effect": "傷害 +15%｜拾取 +30%",
 		"tactic": "前方優先集火，集中突破",
 		"damage": 1.15,
-		"incoming": 1.08,
-		"pickup": 1.0,
+		# 封印不用再換陣了，多數人整場都是這個陣形：不再多受傷，撿取範圍也補上，
+		# 抵掉以前中途換圓陣（少受傷）和散兵（撿得遠）的好處。
+		"incoming": 1.0,
+		"pickup": 1.3,
 		"speed": 1.0,
 		"color": Color(1.0, 0.46, 0.24)
 	},
@@ -64,7 +64,7 @@ const FORMATION_DEFINITIONS: Dictionary = {
 		"short": "圓陣",
 		"summary": "隊友圍住隊長：受到傷害 -10%，全隊傷害 -8%",
 		"effect": "受傷 -10%｜傷害 -8%",
-		"tactic": "護圈內再減傷 8%，靠攏就位",
+		"tactic": "靠近隊長的人再減傷 8%",
 		"damage": 0.92,
 		"incoming": 0.90,
 		"pickup": 1.0,
@@ -76,7 +76,7 @@ const FORMATION_DEFINITIONS: Dictionary = {
 		"short": "散兵",
 		"summary": "隊友大範圍散開：拾取範圍 +60%、移動 +8%，全隊傷害 -5%",
 		"effect": "拾取 +60%｜移動 +8%｜傷害 -5%",
-		"tactic": "分散回收，腳下虛線為拾取範圍",
+		"tactic": "散開來撿，掉滿地也收得快",
 		"damage": 0.95,
 		"incoming": 1.0,
 		"pickup": 1.6,
@@ -112,88 +112,9 @@ const BOND_FORMATION_RESONANCE: Dictionary = {
 var formation_id: String = "wedge"
 var formation_cooldown: float = 0.0
 var formation_switch_count: int = 0
-var formation_indicator_timer: float = 0.0
 var _resonance_regen_accumulator: float = 0.0
-var tactical_draw_clock := 0.0
 var bond_reveal_timer := 0.0
 var bond_reveal_text := ""
-var bond_flash_timer := 0.0
-var bond_flash_text := ""
-var bond_flash_bond_id := ""
-var bond_flash_line: Line2D = null
-const BOND_TEXT_Z := 104
-# R55: above member sprites, under the captain crown (z 95) and elite plates (z 96).
-const FOOT_MARKER_Z := 94
-const CLARITY_R52 := preload("res://scripts/vfx/combat_clarity.gd")
-var bond_text_layer: Node2D = null
-var bond_text_at := Vector2.ZERO
-var bond_text_alpha := 0.0
-func _ensure_bond_text_layer() -> void:
-	if is_instance_valid(bond_text_layer):
-		return
-	bond_text_layer = Node2D.new()
-	bond_text_layer.name = "BondTextLayer"
-	bond_text_layer.z_as_relative = false
-	bond_text_layer.z_index = BOND_TEXT_Z
-	bond_text_layer.draw.connect(_draw_bond_text)
-	add_child(bond_text_layer)
-
-func _draw_bond_text() -> void:
-	CLARITY_R52.begin_covers(bond_text_layer)
-	if bond_text_alpha <= 0.0 or bond_flash_text == "":
-		return
-	var width := SWITCH_FONT.get_string_size(bond_flash_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-	var plate := Rect2(bond_text_at + Vector2(160.0 - width * 0.5 - 10.0, -21.0), Vector2(width + 20.0, 28.0))
-	# R52: the bond words sit between the two members; they step off every
-	# member's body (and the HUD) instead of lying across one.
-	var off := CLARITY_R52.local_off_bodies(bond_text_layer, plate, Enemy.hud_areas(), Rect2(Vector2.ZERO, get_viewport_rect().size))
-	if not off.is_finite():
-		return
-	plate.position += off
-	CLARITY_R52.rec_rect(bond_text_layer, plate, "text")
-	CLARITY_R52.note_word(bond_text_layer, get_viewport().get_canvas_transform() * bond_text_layer.get_global_transform() * plate, "bond_words")
-	# R53: opaque plate and words for the whole flash, gone over the last
-	# WORD_EXIT_SECONDS (R52 faded them with the 0.9 s link; 19 caught
-	# 「全隊減傷 5%」 half-read on the grass).
-	var shown := CLARITY_R52.word_alpha(bond_flash_timer)
-	bond_text_layer.draw_rect(plate, Color("08121f", shown), true)
-	bond_text_layer.draw_rect(plate, Color(1.0, 0.92, 0.55, shown), false, 1.5)
-	bond_text_layer.draw_string(SWITCH_FONT, bond_text_at + off, bond_flash_text, HORIZONTAL_ALIGNMENT_CENTER, 320, 19, Color(1.0, 0.95, 0.70, shown))
-
-func _ensure_bond_flash_line() -> Line2D:
-	if bond_flash_line == null or not is_instance_valid(bond_flash_line):
-		bond_flash_line = Line2D.new()
-		bond_flash_line.name = "BondFlashLine"
-		bond_flash_line.width = 5.0
-		bond_flash_line.default_color = Color(1.0, 0.92, 0.55, 1.0)
-		bond_flash_line.texture = preload("res://assets/art/r86/bond_flash.webp")
-		bond_flash_line.texture_mode = Line2D.LINE_TEXTURE_STRETCH
-		bond_flash_line.z_index = 6
-		bond_flash_line.visible = false
-		add_child(bond_flash_line)
-	return bond_flash_line
-func trigger_bond_flash(bond_id: String) -> void:
-	for definition in BOND_DEFINITIONS:
-		if str(definition.get("id", "")) == bond_id:
-			var effect_text: String = str(BOND_FORMATION_RESONANCE.get(bond_id, {}).get("text", ""))
-			bond_flash_timer = BOND_FLASH_SECONDS
-			bond_flash_bond_id = bond_id
-			bond_flash_text = "%s・%s" % [str(definition.get("name", bond_id)), effect_text if effect_text != "" else "羈絆成立"]
-			_ensure_bond_flash_line().visible = true
-			queue_redraw()
-			return
-func bond_flash_node() -> Line2D:
-	return _ensure_bond_flash_line()
-const BOND_FLASH_SECONDS := 0.9
-func bond_flash_active() -> bool:
-	return bond_flash_timer > 0.0
-func bond_flash_alpha() -> float:
-	return clampf(bond_flash_timer / BOND_FLASH_SECONDS, 0.0, 1.0)
-func formation_link_alpha() -> float:
-	return 1.0 if formation_indicator_timer > FORMATION_INDICATOR_DURATION - 1.0 else 0.22
-func scatter_ring_alpha() -> float:
-	return 0.7 if formation_indicator_timer > FORMATION_INDICATOR_DURATION - 1.0 else 0.3
-var nearest_threat: Node2D
 
 # What each bond does from the moment it forms (the formation resonance above
 # is extra). Only 星盾和聲 needs incoming damage before it shows any gain.
@@ -237,7 +158,7 @@ const QUALITATIVE_UPGRADES: Dictionary = {
 		{
 			"upgrade_kind": "magnetic_reclaim",
 			"name": "磁暴回收",
-			"description": "擊殺時短距吸引附近 XP"
+			"description": "擊殺時把附近的經驗吸過來一點"
 		}
 	],
 	"boomerang": [
@@ -279,7 +200,7 @@ const QUALITATIVE_UPGRADES: Dictionary = {
 		{
 			"upgrade_kind": "echo_crescendo",
 			"name": "漸強和聲",
-			"description": "治療量與增傷光環持續時間提升。"
+			"description": "治療量提高，增傷效果也更久。"
 		}
 	],
 	"rift_construct": [
@@ -292,7 +213,26 @@ const QUALITATIVE_UPGRADES: Dictionary = {
 }
 
 
-func start_squad() -> Node:
+func squad_snapshot(upgrades: Dictionary) -> Dictionary:
+	var living: Array[Dictionary] = []
+	for member in members:
+		if not is_instance_valid(member) or not member.is_alive:
+			continue
+		living.append({"id": member.hero_id, "hp": member.current_hp, "max_hp": member.max_hp})
+		# The shop can upgrade a weapon without changing the level-up counters.
+		for weapon_id in member.weapons:
+			var data: Resource = member.weapons[weapon_id].data
+			if data == null:
+				continue
+			for kind in data.modifier_levels:
+				upgrades[_weapon_level_key(member, weapon_id, kind)] = data.modifier_levels[kind]
+	return {
+		"living": living, "recruited": recruited_once.keys(), "formation": formation_id,
+		"cooldown": formation_cooldown, "switch_count": formation_switch_count,
+	}
+
+
+func start_squad(saved: Dictionary = {}) -> Node:
 	clear_squad()
 	if squad_data != null:
 		squad_data = squad_data.duplicate(true)
@@ -300,29 +240,56 @@ func start_squad() -> Node:
 		return null
 
 	var starting_heroes: Array = squad_data.get("starting_heroes")
-	for index in range(starting_heroes.size()):
-		var hero_data: Resource = starting_heroes[index]
-		if hero_data == null:
-			continue
-		_spawn_member(hero_data, index == 0)
+	if not _restore_roster(saved, starting_heroes):
+		for index in range(starting_heroes.size()):
+			var hero_data: Resource = starting_heroes[index]
+			if hero_data == null:
+				continue
+			_spawn_member(hero_data, index == 0)
 	recompute_bonds()
-	_ensure_ground_template()
 
 	return leader
 
 
-# R51: the formation's shape drawn on the ground under the squad
-# (formation_ground_template.gd): V, circle or spread dots, morphing on a switch.
-const GROUND_TEMPLATE := preload("res://scripts/heroes/formation_ground_template.gd")
-const LINES := preload("res://scripts/vfx/combat_lines.gd")
-var ground_template: Node2D = null
+func _restore_roster(saved: Dictionary, starting_heroes: Array) -> bool:
+	if not saved.get("living") is Array or saved.living.is_empty() or starting_heroes.is_empty():
+		return false
+	var captain: Resource = starting_heroes[0]
+	if captain == null or not saved.living[0] is Dictionary or saved.living[0].get("id") != captain.id:
+		return false
+	# Build only the survivors. Switching via set_formation would grant a fresh
+	# shield and record another achievement, so restore its state directly.
+	if FORMATION_DEFINITIONS.has(saved.get("formation")):
+		formation_id = saved.formation
+	formation_cooldown = maxf(0.0, float(saved.get("cooldown", 0.0)))
+	formation_switch_count = maxi(0, int(saved.get("switch_count", 0)))
+	_spawn_member(captain, true)
+	for row in saved.living:
+		if not row is Dictionary or members.size() >= squad_data.max_members:
+			break
+		var id := str(row.get("id", ""))
+		if not member_ids.has(id):
+			_spawn_member(squad_data.get_hero_data(id), false)
+	if saved.get("recruited") is Array:
+		for id in saved.recruited:
+			if not member_ids.has(id) and squad_data.get_hero_data(str(id)) != null:
+				recruited_once[id] = true
+				dead_ids[id] = true
+	return true
 
-func _ensure_ground_template() -> void:
-	if is_instance_valid(ground_template):
+
+func restore_member_health(saved: Dictionary) -> void:
+	# Called after gear, level and contract bonuses. The captain has a separate
+	# backwards-compatible HP snapshot in GameManager.
+	if not saved.get("living") is Array:
 		return
-	ground_template = GROUND_TEMPLATE.new()
-	add_child(ground_template)
-	ground_template.setup(self)
+	for row in saved.living:
+		if not row is Dictionary:
+			continue
+		var member := get_member_by_id(str(row.get("id", "")))
+		if member == null or member == leader:
+			continue
+		member.restore_run_hp(float(row.get("hp", member.current_hp)), float(row.get("max_hp", member.max_hp)))
 
 
 func clear_squad() -> void:
@@ -337,44 +304,16 @@ func clear_squad() -> void:
 	leader = null
 	bond_reveal_timer = 0.0
 	bond_reveal_text = ""
-	nearest_threat = null
 	formation_id = FORMATION_ORDER[0]
 	formation_cooldown = 0.0
 	formation_switch_count = 0
-	formation_indicator_timer = 0.0
 	_resonance_regen_accumulator = 0.0
-	queue_redraw()
 
 
 func _process(delta: float) -> void:
-	_ensure_foot_layer()
-	tactical_draw_clock += delta
 	bond_reveal_timer = maxf(0.0, bond_reveal_timer - delta)
-	bond_flash_timer = maxf(0.0, bond_flash_timer - delta)
-	if bond_flash_line != null and is_instance_valid(bond_flash_line):
-		if bond_flash_timer > 0.0 and bond_flash_bond_id != "":
-			for definition in BOND_DEFINITIONS:
-				if str(definition.get("id", "")) == bond_flash_bond_id:
-					var fa: Node = get_member_by_id(str(definition.hero_ids[0]))
-					var fb: Node = get_member_by_id(str(definition.hero_ids[1]))
-					if fa is Node2D and fb is Node2D and is_instance_valid(fa) and is_instance_valid(fb):
-						bond_flash_line.points = PackedVector2Array([to_local(fa.global_position), to_local(fb.global_position)])
-						bond_flash_line.default_color = Color(1.0, 0.92, 0.55, bond_flash_alpha())
-						bond_flash_line.visible = true
-		else:
-			bond_flash_line.visible = false
-	if tactical_draw_clock >= 0.05:
-		tactical_draw_clock = 0.0
-		if is_instance_valid(leader) and GameManager.game_running:
-			nearest_threat = EntityFactory.find_nearest_enemy(leader.global_position,420.0)
-		queue_redraw()
-		if is_instance_valid(foot_layer):
-			foot_layer.queue_redraw()
 	if formation_cooldown > 0.0:
 		formation_cooldown = maxf(0.0, formation_cooldown - delta)
-	if formation_indicator_timer > 0.0:
-		formation_indicator_timer = maxf(0.0, formation_indicator_timer - delta)
-		queue_redraw()
 	_tick_formation_resonance(delta)
 
 
@@ -406,30 +345,6 @@ func _tick_formation_resonance(delta: float) -> void:
 
 # ---------------------------------------------------------------- 陣形戰術
 
-const FOOT_GLOW_RADIUS := 13.0
-const FOOT_GLOW_ALPHA := 0.18
-var foot_layer: Node2D = null
-
-func foot_glow_radius() -> float:
-	return FOOT_GLOW_RADIUS
-
-# R55: one pale-cyan disc with a white-gold rim per living member, drawn above
-# the sprites so a packed ring can be counted in a glance. The ground dots in
-# _draw stay (they sit under bodies). Radii 96 / 158 are not involved.
-func _ensure_foot_layer() -> void:
-	if is_instance_valid(foot_layer):
-		return
-	foot_layer = Node2D.new()
-	foot_layer.name = "FootMarkers"
-	foot_layer.z_as_relative = false
-	foot_layer.z_index = FOOT_MARKER_Z
-	foot_layer.draw.connect(_draw_foot_markers)
-	add_child(foot_layer)
-
-func _draw_foot_markers() -> void:
-	# R68: Removed debug bullseye foot dots that overlapped hero sprites during gameplay.
-	return
-
 func get_formation_id() -> String:
 	return formation_id
 
@@ -451,7 +366,7 @@ func get_formation_switch_cooldown_duration() -> float:
 		var cd_red := clampf(float(MetaProgress.get_talent_formation_cd_reduction()), 0.0, 0.35)
 		if cd_red > 0.0:
 			duration = maxf(0.35, duration * (1.0 - cd_red))
-	return duration
+	return GameManager.gear_effects.cooldown("formation",duration)
 
 
 func get_formation_cooldown_remaining() -> float:
@@ -476,10 +391,8 @@ func set_formation(new_id: String, force: bool = false) -> bool:
 	formation_switch_count += 1
 	if GameManager.active_starting_node=="spec_step": GameManager.starting_step_timer=2.0
 	formation_cooldown = get_formation_switch_cooldown_duration()
-	formation_indicator_timer = FORMATION_INDICATOR_DURATION
-	var resonance_ids := get_active_resonance_ids()
-	if not resonance_ids.is_empty():
-		trigger_bond_flash(str(resonance_ids[0]))
+	if GameManager.gear_effects.enabled and GameManager.squad_manager==self:
+		GameManager.gear_effects.on_formation(new_id)
 	if has_living_passive("guard"):
 		apply_temporary_shield(14.0, 2.5)
 	if AudioManager != null and AudioManager.has_method("play_sfx"):
@@ -494,7 +407,6 @@ func set_formation(new_id: String, force: bool = false) -> bool:
 		GameManager.show_toast(text,"formation")
 	if AchievementProgress != null and AchievementProgress.has_method("record_formation_switch"):
 		AchievementProgress.record_formation_switch()
-	queue_redraw()
 	GameManager.queue_stats_emit()
 	return true
 
@@ -581,76 +493,6 @@ func get_formation_debug_state() -> Dictionary:
 		"regen": get_formation_regen_per_second(),
 		"resonance": get_active_resonance_ids()
 	}
-
-
-func _draw() -> void:
-	bond_text_alpha = 0.0
-	_ensure_bond_text_layer()
-	bond_text_layer.queue_redraw()
-	if leader == null or not is_instance_valid(leader) or not GameManager.game_running:
-		return
-	# R68: Keep battlefield clean — no wireframe formation rings, anchor dots, or tether lines.
-	if bond_reveal_timer > 0:
-		for definition in active_bonds.values():
-			var a: Node = get_member_by_id(definition.hero_ids[0])
-			var b: Node = get_member_by_id(definition.hero_ids[1])
-			if is_instance_valid(a) and is_instance_valid(b):
-				draw_line(to_local(a.global_position),to_local(b.global_position),Color("e4b7ff"),2,true)
-	if bond_flash_timer > 0.0 and bond_flash_bond_id != "":
-		for definition in BOND_DEFINITIONS:
-			if str(definition.get("id", "")) != bond_flash_bond_id:
-				continue
-			var fa: Node = get_member_by_id(str(definition.hero_ids[0]))
-			var fb: Node = get_member_by_id(str(definition.hero_ids[1]))
-			if fa is Node2D and fb is Node2D and is_instance_valid(fa) and is_instance_valid(fb):
-				var flash_a := bond_flash_alpha()
-				var mid := (to_local(fa.global_position) + to_local(fb.global_position)) * 0.5 + Vector2(-160, -34)
-				var text_screen := get_viewport().get_canvas_transform() * get_global_transform() * (mid + Vector2(160, -8))
-				if bond_flash_text != "" and not Enemy.label_area_reserved(text_screen, 40.0):
-					bond_text_at = mid
-					bond_text_alpha = flash_a
-
-
-# Switch moment: the ground motif of the new formation spreads from the
-# captain, each living companion gets a tether to its real new slot and the
-# formation name rises once. Presentation only; slots and stats are unchanged.
-func _draw_formation_switch(origin: Vector2, forward: Vector2, color: Color) -> void:
-	var t := clampf(1.0 - formation_indicator_timer / FORMATION_INDICATOR_DURATION, 0.0, 1.0)
-	var fade := 1.0 - smoothstep(0.55, 1.0, t)
-	var reach := lerpf(40.0, 150.0, smoothstep(0.0, 0.6, t))
-	var ink := Color("08121f", 0.75 * fade)
-	match formation_id:
-		"wedge":
-			# R54: those three chevrons are a second direction while the bud hint is up.
-			if not LINES.bloom_walk_hint_up(self):
-				for i in range(3):
-					var tip := origin + forward * (reach - i * 34.0)
-					var side := forward.orthogonal() * (26.0 + i * 8.0)
-					var chevron := PackedVector2Array([tip - forward * 22 + side, tip, tip - forward * 22 - side])
-					draw_polyline(chevron, ink, 7, true)
-					draw_polyline(chevron, Color(color, 0.95 * fade), 3.5, true)
-		"ring":
-			for i in range(2):
-				var radius := reach * (0.72 + i * 0.28)
-				draw_arc(origin, radius, 0, TAU, 48, ink, 7, true)
-				draw_arc(origin, radius, 0, TAU, 48, Color(color, 0.9 * fade), 3, true)
-		_:
-			for i in range(10):
-				var point := origin + Vector2.from_angle(i * TAU / 10.0 + t) * reach
-				draw_circle(point, 7, ink)
-				draw_circle(point, 4.5, Color(color, 0.95 * fade))
-	for member in get_members():
-		if not is_instance_valid(member) or member == leader or not member.is_alive:
-			continue
-		var from := to_local(member.global_position)
-		var slot := to_local(get_formation_world_position(member.formation_index))
-		if from.distance_to(slot) > 12.0:
-			draw_dashed_line(from, slot, Color(color, 0.8 * fade), 2.0, 8.0, true)
-			draw_circle(slot, 5, Color(color, 0.9 * fade))
-	var label := get_formation_name()
-	var at := origin + Vector2(-120, -96 - 18.0 * smoothstep(0.0, 0.4, t))
-	draw_string_outline(SWITCH_FONT, at, label, HORIZONTAL_ALIGNMENT_CENTER, 240, 26, 8, Color("08121f", 0.9 * fade))
-	draw_string(SWITCH_FONT, at, label, HORIZONTAL_ALIGNMENT_CENTER, 240, 26, Color(color.lightened(0.25), fade))
 
 
 func select_formation_target(owner: Node2D, max_range: float) -> Node2D:
@@ -999,6 +841,8 @@ func recruit_hero(hero_id: String) -> bool:
 		return false
 
 	var hero := _spawn_member(hero_data, false)
+	if is_instance_valid(hero) and GameManager.gear_effects.enabled and GameManager.squad_manager==self:
+		GameManager.gear_effects.on_recruit()
 	if hero != null and GameManager.has_method("apply_current_meta_progress_to_member"):
 		GameManager.apply_current_meta_progress_to_member(hero)
 	if hero != null and AchievementProgress != null and AchievementProgress.has_method("record_squad_size"):
@@ -1020,7 +864,7 @@ func member_died(member: Node) -> void:
 
 
 func recompute_bonds() -> void:
-	# Bond timing specification (DESIGN §3.2 / GROK §3.3 closure):
+	# Bond timing specification (squad rules):
 	# - membership events (start/recruit/death/reset) are the only flag recompute
 	#   triggers; there is no per-frame roster scan;
 	# - weapon modifiers are pull-based and read active_bonds at cast/tick time,
@@ -1062,10 +906,6 @@ func recompute_bonds() -> void:
 			# R94.3：「連動」改白話；整合時統一成「羈絆」，和升級卡、結算、主選單說明同一個詞。
 			bond_reveal_text = "羈絆「%s」\n%s同隊\n%s" % [definition.name, "＋".join(names), effect]
 			bond_reveal_timer = 4.0
-			bond_flash_timer = BOND_FLASH_SECONDS
-			bond_flash_bond_id = id
-			bond_flash_text = "%s・%s" % [str(definition.name), effect]
-			_ensure_bond_flash_line().visible = true
 			GameManager.show_toast(bond_reveal_text,"bond")
 	if OS.is_debug_build():
 		print("BONDS_ACTIVE=%s" % str(active_bonds.keys()))
@@ -1241,7 +1081,7 @@ func _get_count_upgrade_description(weapon_data: Resource) -> String:
 		"rift_construct":
 			return "裂傀壽命 +0.4 秒"
 		_:
-			return "強化武器參數"
+			return "武器更強"
 
 
 func _format_number(value: float) -> String:

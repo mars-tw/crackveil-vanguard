@@ -34,7 +34,11 @@ static func portrait(role: String) -> AtlasTexture:
 	return texture
 
 static func points(owned: Dictionary) -> int:
-	return 2 + int(owned.size() >= 1) + int(owned.size() >= 3) + int(owned.size() >= 6)
+	var count := owned.size()
+	return int(count >= 1) + int(count >= 2) + int(count >= 3) + int(count >= 5) + int(count >= 8)
+
+static func budget(data: Dictionary) -> int:
+	return maxi(points(data.pieces), clampi(int(data.get("legacy",0)),0,5))
 
 static func count_set(owned: Dictionary, group: int) -> int:
 	var n := 0
@@ -44,7 +48,7 @@ static func count_set(owned: Dictionary, group: int) -> int:
 	return n
 
 static func clean(value: Variant) -> Dictionary:
-	var data := {"ranks": {}, "pieces": {}, "set_id": 0}
+	var data := {"ranks": {}, "pieces": {}, "set_id": 0, "legacy": 0}
 	if not value is Dictionary:
 		return data
 	if value.get("pieces") is Dictionary:
@@ -53,12 +57,23 @@ static func clean(value: Variant) -> Dictionary:
 			if rank > 0:
 				data.pieces[key] = rank
 	data.set_id = clampi(str(value.get("set_id", 0)).to_int(), 0, 2)
+	# Preserve previously allocated points even when an old player refunds.
+	if value.has("legacy"):
+		data.legacy = clampi(str(value.legacy).to_int(),0,5)
+	elif value.get("ranks") is Dictionary:
+		var n: int = data.pieces.size()
+		var old_limit := 2 + int(n>=1) + int(n>=3) + int(n>=6)
+		for role in ROLES:
+			var pair: Variant = value.ranks.get(role)
+			if pair is Array and pair.size()==2:
+				var spent := clampi(str(pair[0]).to_int(),0,3) + clampi(str(pair[1]).to_int(),0,3)
+				data.legacy = maxi(data.legacy, mini(spent,old_limit))
 	if value.get("ranks") is Dictionary:
 		for role in ROLES:
 			var ranks: Variant = value.ranks.get(role)
 			if ranks is Array and ranks.size() == 2:
-				var a := clampi(str(ranks[0]).to_int(), 0, 3)
-				data.ranks[role] = [a, clampi(str(ranks[1]).to_int(), 0, mini(3, points(data.pieces) - a))]
+				var a := clampi(str(ranks[0]).to_int(), 0, mini(3,budget(data)))
+				data.ranks[role] = [a, clampi(str(ranks[1]).to_int(), 0, mini(3, budget(data) - a))]
 	return data
 
 static func loadout(data: Dictionary, role: String) -> Dictionary:

@@ -30,34 +30,19 @@ var applied_font_size: int = -1
 var applied_label_size := Vector2.ZERO
 var applied_alpha: float = 1.0
 var pop_finished := false
-# Optional label prefix (e.g. critical hits) kept through numeric merges.
+# 前綴，例如爆擊
 var prefix: String = ""
-# R53: the enemy this number belongs to (instance id, 0 = none): every hit on
-# one target adds to one number (entity_factory.gd), and priority numbers (the
-# squad's own damage, 破甲, 擊破) keep showing while an attack wave is up.
+# 這個數字屬於哪一隻怪（0 表示沒有）。priority：自己人受傷、破甲、擊破，守衛來襲時照樣顯示。
 var source_id: int = 0
 var priority: bool = false
 
 var shadow_label: Label = null
 var value_label: Label = null
-# R52: a dark pill the size of the words sits under them (outline alone left
-# 爆擊 1046 and 擊破 unreadable on grass and grey floors), and the words step
-# off every member's body box (they lay on the squad in the R51 review).
+# 數字只靠粗描邊跟背景分開，底下不墊黑框。backing_size 只用來讓數字彼此錯開、不壓到隊員。
 const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
-const BACKING_PAD := Vector2(10.0, 4.0)
+const BACKING_PAD := Vector2(3.0, 0.0)
 # R54: neighbouring numbers keep at least this many viewport pixels apart.
 const NUMBER_GAP := 6.0
-const BACKING_COLOR := Color(0.025, 0.035, 0.07)
-# R53: the pill is opaque (R52's 0.56／0.78 let the bright floor through, and
-# 「1034」 on the 月華 grass read grey), so the words keep the same contrast on
-# every floor.
-const BACKING_ALPHA_SMALL := 1.0
-const BACKING_ALPHA_LARGE := 1.0
-# Drawn by this node (z 180, above battlefield mark layers at 120) under its
-# one Label child (z +1): still a single child, so merges stay cheap. The
-# mark layers used to sit between the pill and the glyphs, which left the
-# words looking bare.
-var backing_shown := false
 # The words' own extent (local units, centred on the node), cached per text.
 var backing_size := Vector2.ZERO
 var backing_text := ""
@@ -131,44 +116,20 @@ func pool_reset(args: Dictionary) -> void:
 	_apply_label_font_size()
 
 
-func can_merge(world_position: Vector2, merge_radius: float, max_age: float) -> bool:
-	return is_active and has_numeric_value and age <= max_age and global_position.distance_squared_to(world_position) <= merge_radius * merge_radius
-
-
-func can_merge_source(id: int, max_age: float) -> bool:
+func can_take(id: int, max_age: float) -> bool:
 	return id != 0 and is_active and has_numeric_value and source_id == id and age <= max_age
 
-# R53: a critical hit landing on a target that already shows a plain number
-# turns that number into the critical one (prefix, size and colour), so the
-# target still shows one number.
-func promote(next_prefix: String, next_font_size: int, color_value: Color) -> void:
-	if next_prefix == prefix:
-		return
+## 同一瞬間又挨了更重的一下，就改成顯示那一下。
+func show_hit(value: Variant, color_value: Color, next_prefix: String, next_font_size: int) -> void:
+	numeric_total = float(value)
 	prefix = next_prefix
 	font_size = maxi(font_size, next_font_size)
 	number_color = color_value
 	text_value = prefix + str(int(round(numeric_total)))
-	_apply_label_font_size()
-	_update_labels()
-
-
-func merge_value(value: Variant, world_position: Vector2, color_value: Color) -> void:
-	if not has_numeric_value:
-		return
-	numeric_total += float(value)
-	text_value = prefix + str(int(round(numeric_total)))
-	number_color = color_value
-	global_position = global_position.lerp(world_position, 0.35)
-	age = min(age, 0.08)
-	lifetime = 0.68
-	velocity = velocity.lerp(Vector2(0.0, -48.0), 0.5)
 	pop_strength = 0.16
 	pop_finished = false
-	applied_alpha = 1.0
-	modulate = Color.WHITE
+	_apply_label_font_size()
 	_update_labels()
-	# R53: a merge moves the words toward the new hit; they step off the bodies
-	# and the kept-clear marks again at once, not on their next frame.
 	_update_hud_visibility()
 
 
@@ -375,7 +336,7 @@ func _apply_label_font_size() -> void:
 		value_label.add_theme_font_size_override("font_size", font_size)
 		# R41: large event words (擊破・name) get a thick outline so arrows and
 		# grass behind them do not cut through the letters.
-		value_label.add_theme_constant_override("outline_size", 9 if font_size >= 32 else (3 if font_size > 20 else 2))
+		value_label.add_theme_constant_override("outline_size", 11 if font_size >= 32 else (8 if font_size > 20 else 6))
 		applied_font_size = font_size
 		label_layout_updates += 1
 	var text_width := maxf(128.0, float(text_value.length()) * float(font_size) * 0.65)
@@ -429,7 +390,6 @@ func _measure_backing() -> void:
 	var width := font.get_string_size(backing_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font != null else float(backing_text.length()) * float(font_size) * 0.65
 	var height := font.get_height(font_size) if font != null else float(font_size) * 1.3
 	backing_size = Vector2(width + outline, height * 0.86 + outline * 0.5) + BACKING_PAD * 2.0
-	queue_redraw()
 
 
 # The pill in viewport pixels, where it is drawn now.
@@ -445,9 +405,6 @@ func _refresh_backing() -> void:
 		return
 	_measure_backing()
 	var shown := value_label.visible and is_active
-	if backing_shown != shown:
-		backing_shown = shown
-		queue_redraw()
 	if CLARITY.recording and is_inside_tree():
 		CLARITY.begin_covers(self)
 		if shown:
@@ -485,17 +442,3 @@ func _separate_numbers() -> void:
 			break
 		if not moved:
 			break
-
-func _draw() -> void:
-	if not backing_shown or backing_size == Vector2.ZERO:
-		return
-	var rect := Rect2(-backing_size * 0.5, backing_size)
-	var tone := Color(BACKING_COLOR, BACKING_ALPHA_LARGE if font_size > 20 or prefix != "" or not has_numeric_value else BACKING_ALPHA_SMALL)
-	# a pill with clipped corners: one centre rect and two inset bands
-	draw_rect(Rect2(rect.position + Vector2(3.0, 0.0), Vector2(rect.size.x - 6.0, rect.size.y)), tone, true)
-	draw_rect(Rect2(rect.position + Vector2(0.0, 3.0), Vector2(3.0, rect.size.y - 6.0)), tone, true)
-	draw_rect(Rect2(Vector2(rect.end.x - 3.0, rect.position.y + 3.0), Vector2(3.0, rect.size.y - 6.0)), tone, true)
-
-
-func get_render_debug_state() -> Dictionary:
-	return {"label_nodes": 1 if is_instance_valid(value_label) else 0, "font_size": font_size, "alpha": applied_alpha, "pop_finished": pop_finished, "layout_updates": label_layout_updates, "process_updates": process_updates, "alpha_updates": alpha_updates, "scale_updates": scale_updates}

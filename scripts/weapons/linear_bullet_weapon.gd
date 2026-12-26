@@ -4,6 +4,7 @@ const EQUIP_VISUAL := preload("res://scripts/services/hero_equipment_visual_cata
 const SSS_VFX := preload("res://scripts/vfx/sss_elemental_vfx.gd")
 
 func _process(delta: float) -> void:
+	if not available():return
 	if owner_player == null or data == null or not GameManager.game_running:
 		return
 	firing_clock += delta

@@ -1,5 +1,6 @@
 extends Node2D
 
+const FIELD := preload("res://scripts/services/field_art.gd")
 const REDRAW_INTERVAL := 0.06
 const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
 const ART_RESOURCES := preload("res://scripts/services/art_resources.gd")
@@ -187,34 +188,16 @@ func _draw() -> void:
 	var flash: float = clampf(hit_flash_timer / 0.1, 0.0, 1.0)
 	var boosted := attack_speed_boost_timer > 0.0
 	var aura_c := color.lerp(Color(1.0, 0.92, 0.56), flash * 0.7 + (0.28 if boosted else 0.0))
-	# Ground anchor shadow + rotating arcane rune base ring
-	draw_set_transform(Vector2(0.0, 13.0), 0.0, Vector2(1.25, 0.45))
-	draw_circle(Vector2.ZERO, 12.0, Color(0.02, 0.03, 0.06, 0.42))
-	draw_arc(Vector2.ZERO, 15.0, age * 1.4, age * 1.4 + PI * 1.3, 18, Color(aura_c.r, aura_c.g, aura_c.b, 0.48), 1.8, true)
+	FIELD.shadow(self, Vector2(0.0, 16.0), 34.0, 0.8)
 	draw_set_transform(Vector2(0.0, bob_y))
 	var glow_tex := ART_RESOURCES.get_radial_glow()
 	if glow_tex != null:
 		var g_sz := 48.0 + pulse * 8.0 + flash * 12.0
 		draw_texture_rect(glow_tex, Rect2(-g_sz * 0.5, -g_sz * 0.5, g_sz, g_sz), false, Color(aura_c.r, aura_c.g, aura_c.b, 0.30 + flash * 0.25))
 	var tex := SPRITE_LOADER.get_texture(CONSTRUCT_TEX_PATH)
-	var radius: float = 13.5 + pulse * 1.2
 	if tex != null:
-		var sz := 36.0 + pulse * 2.4 + flash * 3.0
-		var tint := Color.WHITE.lerp(Color(1.0, 0.96, 0.72), flash * 0.6)
-		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, tint)
-	else:
-		var outer := PackedVector2Array()
-		var inner := PackedVector2Array()
-		for index in range(6):
-			var angle := TAU * float(index) / 6.0 + age * 0.22
-			outer.append(Vector2.RIGHT.rotated(angle) * radius)
-			inner.append(Vector2.RIGHT.rotated(-angle) * radius * 0.48)
-		draw_colored_polygon(outer, Color(color.r * 0.35, color.g * 0.35, color.b * 0.5, 0.72))
-		draw_polyline(outer + PackedVector2Array([outer[0]]), color.lerp(Color.WHITE, flash), 2.0, true)
-		draw_colored_polygon(inner, Color(color.r, color.g, color.b, 0.55 + flash * 0.35))
-		draw_circle(Vector2.ZERO, 3.2 + pulse, Color(0.94, 0.99, 1.0, 0.92))
-	var attack_ratio: float = clampf(1.0 - attack_timer / maxf(0.08, float(stats.get("hit_interval", 0.55))), 0.0, 1.0)
-	draw_arc(Vector2.ZERO, radius + 6.5, -PI * 0.5, -PI * 0.5 + TAU * attack_ratio, 24, Color(aura_c.r, aura_c.g, aura_c.b, 0.72), 2.0, true)
+		var sz := 40.0 + pulse * 2.4 + flash * 3.0
+		draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, Color.WHITE.lerp(Color(1.0, 0.96, 0.72), flash * 0.6))
 	draw_set_transform(Vector2.ZERO)
 
 

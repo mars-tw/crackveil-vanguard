@@ -143,7 +143,7 @@ func refresh() -> void:
 		if row.status == "completed": body.add_child(_text(str(row.get("lore", "")), 13))
 		add_child(card)
 	add_child(_text("正式出擊・單局最佳・獎勵限領一次
-結算時自動保存並領獎。種子練習與無盡不列入。", 13))
+結算時自動保存並領獎。用地圖代碼練習和無盡模式不算。", 13))
 	if not pinned_travel:
 		var travel := _button("在地圖查看此戰場")
 		travel.pressed.connect(request_stage)

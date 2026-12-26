@@ -11,6 +11,17 @@ var firing_clock: float = 0.0
 var projectiles_fired: int = 0
 var projectiles_rejected: int = 0
 
+func available() -> bool:
+	if not is_instance_valid(owner_player) or data==null:
+		return false
+	if owner_player.get("is_leader")!=true or owner_player.get("hero_id")!="rift_captain":
+		return true
+	if not GameManager.game_running:
+		return false
+	if not data.modifier_levels.is_empty():
+		return true
+	return GameManager.EXPEDITION_GROWTH.arsenal(MetaProgress.captain_path,get_weapon_id(),GameManager.run_level_step())
+
 
 func setup(player_node: Node2D, weapon_data: Resource) -> void:
 	owner_player = player_node
@@ -35,12 +46,6 @@ func get_weapon_id() -> String:
 	if data == null:
 		return ""
 	return str(data.get("id"))
-
-
-func get_display_name() -> String:
-	if data == null:
-		return "裂隙武裝"
-	return str(data.get("display_name"))
 
 
 func apply_data_upgrade(upgrade_kind: String) -> bool:
@@ -87,6 +92,8 @@ func scaled_cooldown(base_cooldown: float) -> float:
 func find_nearest_enemy(max_range: float) -> Node2D:
 	if owner_player == null or not is_instance_valid(owner_player):
 		return null
+	if GameManager.gear_effects.enabled and owner_player!=GameManager.player:
+		max_range *= GameManager.gear_effects.member_range()
 
 	if is_instance_valid(GameManager.squad_manager) and GameManager.squad_manager.has_method("select_formation_target"):
 		return GameManager.squad_manager.select_formation_target(owner_player, max_range)

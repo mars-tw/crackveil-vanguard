@@ -3,6 +3,7 @@ extends Node
 signal settings_changed
 
 const SAVE_PATH := "user://crackveil_settings.cfg"
+const SAFE_CONFIG := preload("res://scripts/services/safe_config.gd")
 
 var damage_numbers_enabled: bool = true
 var screen_shake_enabled: bool = true
@@ -24,9 +25,9 @@ func _ready() -> void:
 func load_settings() -> void:
 	_reset_runtime_defaults()
 	var config := ConfigFile.new()
-	var error := config.load(save_path)
+	var error := SAFE_CONFIG.fetch(config, save_path)
 	if error != OK:
-		if FileAccess.file_exists(save_path):
+		if error != ERR_FILE_NOT_FOUND:
 			save_settings()
 			_queue_load_failure_toast()
 		return
@@ -48,11 +49,10 @@ func save_settings() -> void:
 	config.set_value("settings", "ui_scale_index", ui_scale_index)
 	config.set_value("settings", "high_contrast_enabled", high_contrast_enabled)
 	config.set_value("settings", "haptics_enabled", haptics_enabled)
-	var error := config.save(save_path)
-	if error != OK:
-		printerr("PLAYER_SETTINGS_SAVE_FAIL: %s" % error)
-		if GameManager != null and GameManager.has_method("queue_toast"):
-			GameManager.queue_toast("設定無法保存，請檢查瀏覽器儲存權限。")
+	if not SAFE_CONFIG.store(config, save_path):
+		printerr("PLAYER_SETTINGS_SAVE_FAIL")
+		if GameManager != null and GameManager.has_method("announce"):
+			GameManager.announce("設定沒存好，請看看手機空間夠不夠。")
 
 
 func set_damage_numbers_enabled(value: bool) -> void:
@@ -144,5 +144,5 @@ func _reset_runtime_defaults() -> void:
 
 
 func _queue_load_failure_toast() -> void:
-	if GameManager != null and GameManager.has_method("queue_toast"):
-		GameManager.queue_toast("設定檔載入失敗，已使用安全預設。")
+	if GameManager != null and GameManager.has_method("announce"):
+		GameManager.announce("設定檔壞掉了，已改回原本的設定。")

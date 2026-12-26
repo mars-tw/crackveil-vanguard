@@ -10,8 +10,8 @@ config_version=5
 
 [admob]
 
-general/android/app_id="ca-app-pub-7093461193478903~3101676480"
-general/ios/app_id="ca-app-pub-7093461193478903~9609702526"
+general/android/app_id="ca-app-pub-3940256099942544~3347511713"
+general/ios/app_id="ca-app-pub-3940256099942544~1458002511"
 
 [animation]
 
@@ -20,13 +20,14 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Crackveil Vanguard"
-config/version="1.2.5-content-r101"
+config/version="1.2.10-content-r112"
 run/main_scene="res://scenes/ui/MainMenu.tscn"
+config/quit_on_go_back=false
 config/features=PackedStringArray("4.7")
 boot_splash/bg_color=Color(0.015, 0.027, 0.059, 1)
-boot_splash/image="res://assets/art/r33/r33_keyart.png"
+boot_splash/image="res://assets/art/r102/vanguard.png"
 config/icon="res://web/icons/icon_512x512.png"
-config/build_date="2026-12-17"
+config/build_date="2026-12-24"
 
 [audio]
 

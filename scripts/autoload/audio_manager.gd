@@ -4,6 +4,7 @@ signal settings_changed
 signal audio_unlocked
 
 const SAVE_PATH := "user://crackveil_audio.cfg"
+const SAFE_CONFIG := preload("res://scripts/services/safe_config.gd")
 var save_path:=SAVE_PATH
 const BUS_NAME := "Master"
 const PLAYER_POOL_SIZE := 18
@@ -710,7 +711,7 @@ func _apply_bus_settings() -> void:
 
 func _load_settings() -> void:
 	var config := ConfigFile.new()
-	if config.load(save_path) != OK:
+	if SAFE_CONFIG.fetch(config, save_path) != OK:
 		return
 	master_volume = clamp(float(config.get_value("audio", "master_volume", master_volume)), 0.0, 1.0)
 	muted = bool(config.get_value("audio", "muted", muted))
@@ -724,11 +725,10 @@ func _save_settings() -> void:
 	config.set_value("audio", "muted", muted)
 	config.set_value("audio", "music_enabled", music_enabled)
 	config.set_value("audio", "sfx_enabled", sfx_enabled)
-	var error := config.save(save_path)
-	if error != OK:
-		printerr("AUDIO_SETTINGS_SAVE_FAIL: %s" % error)
-		if GameManager != null and GameManager.has_method("queue_toast"):
-			GameManager.queue_toast("音量設定無法保存，請檢查瀏覽器儲存權限。")
+	if not SAFE_CONFIG.store(config, save_path):
+		printerr("AUDIO_SETTINGS_SAVE_FAIL")
+		if GameManager != null and GameManager.has_method("announce"):
+			GameManager.announce("音量沒存好，請看看手機空間夠不夠。")
 
 
 func _is_headless_runtime() -> bool:

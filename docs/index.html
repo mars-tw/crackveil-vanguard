@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>裂隙先鋒｜Crackveil Vanguard</title>
+  <meta name="theme-color" content="#081526">
+  <meta name="description" content="橫握手機，帶隊在怪潮中封住三座封印石。下載裂隙先鋒 iPhone、iPad 或 Android 版。">
+  <meta property="og:title" content="裂隙先鋒｜Crackveil Vanguard">
+  <meta property="og:image" content="https://mars-tw.github.io/crackveil-vanguard/cover.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="transfer.js" defer></script>
+  <script src="gallery.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><img src="cover.png" width="1600" height="900" fetchpriority="high" alt="裂隙先鋒 Crackveil Vanguard"></h1>
+      <div class="intro">
+        <p class="pitch">怪潮逼近，還差最後一座封印石。</p>
+        <p class="prompt">趁現在衝過去，還是先讓守靈擋住敵人？</p>
+        <nav aria-label="下載遊戲">
+          <a class="ios" href="https://apps.apple.com/tw/app/crackveil-vanguard/id6819988599">App Store 下載<small>iPhone · iPad</small></a>
+          <a class="apk" href="https://github.com/mars-tw/crackveil-vanguard/releases/download/v1.2.10/crackveil-vanguard-1.2.10.apk">Android 下載<small>APK · 1.2.10</small></a>
+        </nav>
+        <p class="fine">免費遊玩 · 橫向操作 · 可離線闖關</p>
+      </div>
+    </header>
+
+    <section id="carry" hidden aria-labelledby="carry-title">
+      <h2 id="carry-title">把進度帶到 App</h2>
+      <p id="notice" role="status"></p>
+      <div id="backup" hidden>
+        <p>先把進度碼存好。1.2.10 還不能匯入這段碼，請保留原裝置的資料。進度碼只在這台裝置產生，請勿公開分享。</p>
+        <label for="code">舊進度碼</label>
+        <select aria-label="選擇存檔" id="choice" hidden></select>
+        <textarea id="code" readonly rows="3" spellcheck="false" autocapitalize="off"></textarea>
+        <button id="copy" type="button">複製進度碼</button>
+        <span id="feedback" role="status"></span>
+        <details><summary>手邊已有 24 碼換機碼？</summary>
+          <p>若之前已備份到雲端，且換機碼仍有效，請用 App Store 版開啟「設定 → 存檔備份 → 拿回舊手機的進度」，輸入 24 碼，點「連上那份備份」，再點「拿回雲端的進度」。上方的舊進度碼不能填在這裡。</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="shots" aria-label="手機遊戲畫面">
+      <div class="strip" aria-label="選擇畫面">
+        <button type="button" aria-pressed="true">封印</button>
+        <button type="button" aria-pressed="false">隊長</button>
+        <button type="button" aria-pressed="false">菁英戰</button>
+        <button type="button" aria-pressed="false">遺都</button>
+        <button type="button" aria-pressed="false">地圖</button>
+      </div>
+      <div class="scenes" aria-live="polite">
+        <figure>
+          <a href="seal.png"><img src="seal.png" alt="小隊站在封印石旁，怪潮從兩側逼近" width="2868" height="1320"></a>
+          <figcaption><h2>站上封印石，守到最後一刻</h2><p>隊友會跟上來。腳下裂開時先躲，等火熄了再回來，剛才封到一半的進度還在。</p></figcaption>
+        </figure>
+        <figure hidden>
+          <a href="captains.png"><img loading="lazy" src="captains.png" alt="出擊前選擇隊長" width="2868" height="1320"></a>
+          <figcaption><h2>這一場，換誰帶隊？</h2><p>先鋒隊長近身連斬，死靈法師召喚守靈。想一次打中整群敵人，就讓雷鳴術士上場。</p></figcaption>
+        </figure>
+        <figure hidden>
+          <a href="elite.png"><img loading="lazy" src="elite.png" alt="翠蘚花園裡的菁英怪與小隊交手" width="2868" height="1320"></a>
+          <figcaption><h2>擊倒菁英，看看掉了什麼</h2><p>這一場撿到的裝備，趁出戰時用。金字或紅字的珍品會替你收好，下場還能穿。</p></figcaption>
+        </figure>
+        <figure hidden>
+          <a href="reef.png"><img loading="lazy" src="reef.png" alt="珊湖遺都裡的小隊正在封印" width="2868" height="1320"></a>
+          <figcaption><h2>在珊湖遺都躲過大浪</h2><p>橫握手機，左手推搖桿閃過攻擊，右手抓準空檔放技能。</p></figcaption>
+        </figure>
+        <figure hidden>
+          <a href="map.png"><img loading="lazy" src="map.png" alt="世界地圖上的遠征關卡" width="2868" height="1320"></a>
+          <figcaption><h2>下一站，往哪走？</h2><p>打開世界地圖，看看哪個首領守著前路，再替隊長挑好裝備。</p></figcaption>
+        </figure>
+      </div>
+    </section>
+    <details class="about">
+      <summary>安裝 Android 版前請留意</summary>
+      <p>需要 Android 7.0 以上的 64 位元 ARM 裝置。這份 APK 使用測試簽章與測試廣告，進度只存在裝置上。若已安裝不同簽章的版本，請保留原版，避免移除時失去進度。</p>
+    </details>
+  </main>
+  <footer>
+    <a href="privacy.html">隱私說明</a>
+    <a href="support.html">玩家支援</a>
+    <a href="https://github.com/mars-tw/crackveil-vanguard">原始碼</a>
+  </footer>
+</body>
+</html>

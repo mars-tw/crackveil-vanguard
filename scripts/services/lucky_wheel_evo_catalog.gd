@@ -51,13 +51,26 @@ static func evo_by_id(eid: String) -> Dictionary:
 			return e.duplicate(true)
 	return {}
 
+## 首領轉盤的獎項與機率（百分比，加起來 100）。抽獎和畫面上寫的機率用同一張表。
+const WHEEL: Array[Dictionary] = [
+	{"chance": 12, "tier": 5, "label": "大獎", "shards": 1200, "tickets": 5, "cores": 4, "ad_tokens": 1},
+	{"chance": 30, "tier": 3, "label": "中獎", "shards": 550, "tickets": 2, "cores": 2, "ad_tokens": 0},
+	{"chance": 58, "tier": 1, "label": "小獎", "shards": 220, "tickets": 1, "cores": 1, "ad_tokens": 0},
+]
+
 static func roll_wheel(rng: RandomNumberGenerator) -> Dictionary:
-	var r := rng.randi_range(1, 100)
-	if r <= 12:
-		return {"tier": 5, "label": "★ 五連超級大獎！", "shards": 1200, "tickets": 5, "cores": 4, "ad_tokens": 1}
-	if r <= 42:
-		return {"tier": 3, "label": "◆ 三連幸運大獎！", "shards": 550, "tickets": 2, "cores": 2, "ad_tokens": 0}
-	return {"tier": 1, "label": "◇ 單連寶箱獎勵", "shards": 220, "tickets": 1, "cores": 1, "ad_tokens": 0}
+	var left := rng.randi_range(1, 100)
+	for prize in WHEEL:
+		left -= int(prize.chance)
+		if left <= 0:
+			return prize.duplicate()
+	return WHEEL.back().duplicate()
+
+static func wheel_text() -> String:
+	var lines := PackedStringArray()
+	for prize in WHEEL:
+		lines.append("%s %d%%：殘響 %d、契約券 %d、核心 %d%s" % [prize.label, prize.chance, prize.shards, prize.tickets, prize.cores, "、限定券 %d" % prize.ad_tokens if prize.ad_tokens > 0 else ""])
+	return "\n".join(lines)
 
 static func aggregate_bonuses(unlocked_ids: Array) -> Dictionary:
 	var out := {"damage": 0.0, "max_hp": 0.0, "crit": 0.0, "move_speed": 0.0, "seal_speed": 0.0, "shard_bonus": 0.0}

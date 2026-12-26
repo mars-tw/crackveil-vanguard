@@ -98,19 +98,6 @@ func set_battle_hidden(value: bool) -> void:
 		update_from_stats(cached_stats)
 
 
-func get_summary_text() -> String:
-	var entries: Array[String] = []
-	var equipped: Array = cached_stats.get("equipment_slots", [])
-	for index in range(CATALOG.SLOTS.size()):
-		var item: Dictionary = equipped[index] if index < equipped.size() else {}
-		var slot_name := str(CATALOG.SLOT_NAMES[CATALOG.SLOTS[index]])
-		entries.append("%s：%s\n%s" % [slot_name, str(item.get("name", "尚未裝備")), str(item.get("description", ""))])
-	var summary := CATALOG.mark_summary(cached_stats.get("equipment_marks", {}))
-	if not summary.is_empty():
-		entries.append("本局印記（各最多三層，拆解後保留）\n" + summary)
-	return "\n\n".join(entries)
-
-
 func update_from_stats(stats: Dictionary) -> void:
 	if stats.has("game_running"):
 		visible = not battle_hidden and bool(stats.get("game_running", false)) and not bool(stats.get("is_game_over", false)) and not bool(stats.get("manual_pause_visible", false)) and not bool(stats.get("system_paused", false))
@@ -145,6 +132,7 @@ func update_from_stats(stats: Dictionary) -> void:
 		var tier := int(item.get("rarity", -1))
 		var accent := CATALOG.RARITY_COLORS[tier] if tier >= 0 else Color(0.42, 0.52, 0.6)
 		buttons[index].icon = EQUIP_ICONS.get_slot_icon(CATALOG.SLOTS[index], tier)
+		buttons[index].add_theme_color_override("icon_normal_color",Color(0.6,0.66,0.76,0.38) if tier<0 else Color.WHITE)
 		buttons[index].expand_icon = true
 		buttons[index].text = "%s · %s" % [slot_name, str(item.get("rarity_name", "空"))] if compact else str(item.get("name", slot_name + " · 空"))
 		if tier < 0:
@@ -200,7 +188,7 @@ func _describe_slot(index: int) -> String:
 	var equipped: Array = cached_stats.get("equipment_slots", [])
 	var item: Dictionary = equipped[index] if index < equipped.size() else {}
 	var slot_name := str(CATALOG.SLOT_NAMES[CATALOG.SLOTS[index]])
-	var text := slot_name + " · 尚未裝備\n菁英必掉稀有以上，Boss 必掉傳說。"
+	var text := slot_name + " · 尚未裝備\n菁英必掉稀有以上，首領必掉傳說。"
 	if int(item.get("rarity", -1)) >= 0:
 		text = "%s %s · 裝備等級 %d\n%s" % [str(item.get("rarity_name", "")), str(item.get("name", "")), int(item.get("item_level", 1)), str(item.get("description", ""))]
 	var summary := CATALOG.mark_summary(cached_stats.get("equipment_marks", {}))

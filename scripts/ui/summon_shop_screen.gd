@@ -121,7 +121,11 @@ func _build() -> void:
 	choice_grid.add_theme_constant_override("h_separation", 10)
 	choice_grid.add_theme_constant_override("v_separation", 10)
 	content.add_child(choice_grid)
-	content.add_child(_label("寵物圖鑑 · 自動出戰，重複升星", 17, Color("b9e1e4")))
+	var team:=_button("查看戰寵編隊",Color("294359"))
+	team.name="PetParty"
+	team.pressed.connect(func():load("res://scripts/ui/pet_party_board.gd").present(get_tree()))
+	content.add_child(team)
+	content.add_child(_label("SR 星紋戰寵 · 有空位才自動出戰", 15, Color("b9e1e4")))
 	pet_grid = GridContainer.new()
 	pet_grid.columns = 3
 	pet_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -168,7 +172,7 @@ func show_result(result: Dictionary) -> void:
 	if str(result.get("kind", "")) == "pet":
 		var pet: Dictionary = result.pet
 		result_pet_name = str(pet.name)
-		message.text = "%s%s · %d 星 · 傷害與回復倍率 %.2f" % ["獲得新夥伴：" if bool(pet.new) else "重複寵物升星：", str(pet.name), int(pet.stars), PET.star_multiplier(int(pet.stars))]
+		message.text=str(result.message)
 		_present_pet_reveal(result)
 	else:
 		current_draw_id = str(result.draw_id)
@@ -177,12 +181,6 @@ func show_result(result: Dictionary) -> void:
 		_show_choices(result.get("choice_options", []))
 	_refresh()
 	_layout()
-
-
-func clear_result() -> void:
-	current_draw_id = ""
-	_clear_choices()
-	_refresh()
 
 
 func _on_committed(result: Dictionary) -> void:
@@ -215,6 +213,9 @@ func _refresh(_unused: Dictionary = {}) -> void:
 	if not is_instance_valid(director):
 		return
 	var state: Dictionary = _unused if not _unused.is_empty() else director.get_debug_state()
+	var party:=MetaProgress.pet_lineup()
+	var team_button:=content.get_node_or_null("PetParty") as Button
+	if team_button:team_button.text="查看戰寵編隊　%d / %d"%[party.size(),MetaProgress.pet_capacity()]
 	gold_label.text = "金幣 %d" % GameManager.gold
 	var can_skill: Dictionary = director.can_draw("skill")
 	var can_pet: Dictionary = director.can_draw("pet")
@@ -266,7 +267,9 @@ func _refresh_pet_cards(collection: Dictionary) -> void:
 		portrait.custom_minimum_size = Vector2(82,82)
 		stack.add_child(portrait)
 		var stars := int(collection.get(id,0))
-		stack.add_child(_label("%s · %s" % [str(data.name), "%d 星" % stars if stars > 0 else "未取得"],15,data.color))
+		var deployed:=id in MetaProgress.pet_lineup()
+		stack.add_child(_label("%s · %s" % [str(data.name), "%d 星"%stars if stars > 0 else "未取得"],15,data.color))
+		if stars>0:stack.add_child(_label("出戰中" if deployed else "收藏中",13,Color("79e1c7") if deployed else Color("aac7de")))
 		var description := _label(str(data.description),12)
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stack.add_child(description)

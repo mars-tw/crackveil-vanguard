@@ -54,6 +54,7 @@ var tactical_telegraph_timer := 0.0
 var tactical_phase_gate_until := -1.0
 var kill_credit_owner := ""
 var kill_credit_finalized := false
+var armory_secondary_kill := false
 var unattributed_damage_pending := 0.0
 var attack_timer: float = 0.0
 var is_active: bool = false
@@ -157,8 +158,8 @@ const ELITE_LABEL_EDGE := 24.0
 const ELITE_MARK_SIZE := Vector2(60, 36)
 # Two CJK characters the bundled font is guaranteed to have (◆ rendered as tofu).
 const ELITE_MARK_TEXT := "菁英"
+const FINAL_PREFIX := "最終頭目・"
 const ELITE_LABEL_MAX_DRIFT := 170.0
-const BOSS_PLATE_BG := Color(0.42, 0.05, 0.07, 0.94)
 const ELITE_LABEL_RIGHT_BAND := 190.0
 const ELITE_LABEL_LEFT_BLOCK := Vector2(300, 250)
 static var _elite_label_frame := -1
@@ -369,6 +370,7 @@ func _place_special_label() -> void:
 	if slot.size == Vector2.ZERO:
 		# R12: then beside the body, left and right, at mid height.
 		slot = elite_label_slot(clamp_label_to_screen(Rect2(xf * Vector2(side_x, -18), ELITE_LABEL_SIZE * scale_y), view), clamp_label_to_screen(Rect2(xf * Vector2(-side_x - ELITE_LABEL_SIZE.x, -18), ELITE_LABEL_SIZE * scale_y), view), view, taken)
+	var mark_plate := compact_plate_size(special_elite_name)
 	# R55: a full name that is only as wide as its glyphs, tried before the
 	# two-character mark. Both 「雷爪獵將」 in a compact fight keep the full name
 	# when a 200 px plate cannot find a second free slot.
@@ -392,18 +394,18 @@ func _place_special_label() -> void:
 	if slot.size == Vector2.ZERO:
 		# R12: no room for the name; keep a small elite mark over the head so the
 		# elite is still identifiable (its full name stays in the boss bar).
-		var mark_size := ELITE_MARK_SIZE * scale_y
-		var mark_above := clamp_label_to_screen(Rect2(xf * Vector2(-ELITE_MARK_SIZE.x * 0.5, -64 * animated_sprite.scale.y - ELITE_MARK_SIZE.y - 4), mark_size), view)
-		var mark_below := clamp_label_to_screen(Rect2(xf * Vector2(-ELITE_MARK_SIZE.x * 0.5, 30 * animated_sprite.scale.y + 6), mark_size), view)
+		var mark_size := mark_plate * scale_y
+		var mark_above := clamp_label_to_screen(Rect2(xf * Vector2(-mark_plate.x * 0.5, -64 * animated_sprite.scale.y - mark_plate.y - 4), mark_size), view)
+		var mark_below := clamp_label_to_screen(Rect2(xf * Vector2(-mark_plate.x * 0.5, 30 * animated_sprite.scale.y + 6), mark_size), view)
 		slot = elite_label_slot(mark_above, mark_below, view, taken)
 		if slot.size == Vector2.ZERO:
-			slot = elite_label_slot(clamp_label_to_screen(Rect2(xf * Vector2(side_x, -18), mark_size), view), clamp_label_to_screen(Rect2(xf * Vector2(-side_x - ELITE_MARK_SIZE.x, -18), mark_size), view), view, taken)
+			slot = elite_label_slot(clamp_label_to_screen(Rect2(xf * Vector2(side_x, -18), mark_size), view), clamp_label_to_screen(Rect2(xf * Vector2(-side_x - mark_plate.x, -18), mark_size), view), view, taken)
 		compact = slot.size != Vector2.ZERO
 	# R14: a plate that ended up far from its body no longer reads as that
 	# elite's; use the compact mark beside the body instead, or nothing.
 	if slot.size != Vector2.ZERO and not compact and slot.get_center().distance_to(xf * Vector2.ZERO) > ELITE_LABEL_MAX_DRIFT * scale_y:
-		var mark_size2 := ELITE_MARK_SIZE * scale_y
-		slot = elite_label_slot(clamp_label_to_screen(Rect2(xf * Vector2(side_x, -18), mark_size2), view), clamp_label_to_screen(Rect2(xf * Vector2(-side_x - ELITE_MARK_SIZE.x, -18), mark_size2), view), view, taken)
+		var mark_size2 := mark_plate * scale_y
+		slot = elite_label_slot(clamp_label_to_screen(Rect2(xf * Vector2(side_x, -18), mark_size2), view), clamp_label_to_screen(Rect2(xf * Vector2(-side_x - mark_plate.x, -18), mark_size2), view), view, taken)
 		compact = slot.size != Vector2.ZERO
 	# R55: the gap that used to hold two characters now holds the whole name,
 	# grown away from the body so the orange orb does not cover the glyphs.
@@ -448,13 +450,12 @@ func _place_special_label() -> void:
 			compact = false
 	special_label.visible = slot.size != Vector2.ZERO
 	special_label.text = compact_elite_mark(special_elite_name) if compact else special_elite_name
-	special_label.size = (ELITE_MARK_SIZE if compact else plate_size)
+	special_label.size = (mark_plate if compact else plate_size)
 	CLARITY.begin_covers(special_label)
 	if special_label.visible:
 		_elite_label_rects.append(slot)
 		special_label.position = xf.affine_inverse() * slot.position
 		CLARITY.rec_control(special_label, special_label, "plate")
-var elite_halo: Sprite2D = null
 var hit_flash_overlay: Sprite2D = null
 var elite_armor_broken := false
 var elite_break_announcements := 0
@@ -474,12 +475,8 @@ var biome_projectiles_fired := 0
 
 var sprite: Sprite2D = null
 var animated_sprite: AnimatedSprite2D = null
-var affix_ring: Line2D = null
-var affix_marker: Line2D = null
-var affix_marker_armed := false
 var hp_bar_bg: Line2D = null
 var hp_bar_fg: Line2D = null
-var attack_cue: Line2D = null
 var attack_telegraph: Node2D = null
 var shadow: Sprite2D = null
 var threat_glow: Sprite2D = null
@@ -604,8 +601,6 @@ func pool_on_release() -> void:
 		shadow.visible = false
 	if threat_glow != null:
 		threat_glow.visible = false
-	if elite_halo != null:
-		elite_halo.visible = false
 	if boss_inner_glow != null:
 		boss_inner_glow.visible = false
 	if boss_core_glow != null:
@@ -637,12 +632,6 @@ func pool_on_release() -> void:
 	death_recoil_velocity = Vector2.ZERO
 	last_visual_direction = Vector2.RIGHT
 	threat_glow_base_alpha = 0.18
-	if affix_ring != null:
-		affix_ring.visible = false
-	if affix_marker != null:
-		affix_marker.visible = false
-	if attack_cue != null:
-		attack_cue.visible = false
 	if attack_telegraph != null:
 		attack_telegraph.hide_cue()
 	_set_hp_bar_visible(false)
@@ -662,6 +651,7 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 	type_id = enemy_type
 	kill_credit_owner=""
 	kill_credit_finalized=false
+	armory_secondary_kill=false
 	unattributed_damage_pending=0
 	max_hp = float(config.get("max_hp", max_hp))
 	if GameManager != null and GameManager.has_method("get_special_mode_enemy_hp_multiplier"):
@@ -735,7 +725,7 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 	damage_hit_index = 0
 	last_hit_critical = false
 	special_elite_id = str(config.get("special_elite_id", ""))
-	special_elite_name = numbered_elite_name(str(config.get("special_elite_name", "")), get_instance_id())
+	special_elite_name = str(config.get("special_elite_name", ""))
 	special_skill = str(config.get("special_skill", ""))
 	special_cooldown = float(config.get("special_cooldown", 3.0))
 	special_timer = 1.4
@@ -758,7 +748,6 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 	elite_armor_broken = false
 	elite_break_announcements = 0
 	death_dissolve_age = 99.0
-	elite_break_ring = false
 	last_hit_was_critical = false
 	is_dying = false
 	death_finalized = false
@@ -778,8 +767,6 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 	knockback_velocity = Vector2.ZERO
 	stagger_guard_timer = 0.0
 	death_recoil_velocity = Vector2.ZERO
-	if attack_cue != null:
-		attack_cue.visible = false
 	_apply_shape()
 	_apply_sprite()
 	_apply_affix_visuals()
@@ -788,19 +775,15 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 		special_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		special_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		special_label.add_theme_font_size_override("font_size", 19)
-		var label_backing := StyleBoxFlat.new()
-		label_backing.bg_color = Color(0.02, 0.04, 0.08, 0.88)
-		label_backing.border_color = Color(1.0, 0.85, 0.45, 0.9)
-		label_backing.set_border_width_all(1)
-		label_backing.set_corner_radius_all(4)
-		label_backing.content_margin_left = 8
-		label_backing.content_margin_right = 8
-		label_backing.content_margin_top = 3
-		label_backing.content_margin_bottom = 3
-		special_label.add_theme_stylebox_override("normal", label_backing)
-		special_label.set_meta("backing", label_backing)
+		# 名字後面不墊黑框，靠粗描邊跟背景分開；留白照舊，才不會貼到旁邊的字
+		var label_room := StyleBoxEmpty.new()
+		label_room.content_margin_left = 8
+		label_room.content_margin_right = 8
+		label_room.content_margin_top = 3
+		label_room.content_margin_bottom = 3
+		special_label.add_theme_stylebox_override("normal", label_room)
 		special_label.add_theme_color_override("font_outline_color", Color("11192a"))
-		special_label.add_theme_constant_override("outline_size", 5)
+		special_label.add_theme_constant_override("outline_size", 7)
 		special_label.z_as_relative = false
 		special_label.z_index = ELITE_LABEL_Z
 		add_child(special_label)
@@ -810,15 +793,8 @@ func setup(enemy_type: String, config: Dictionary) -> void:
 	special_label.visible = special_elite_name != ""
 	special_label_wanted = special_label.visible
 	special_label.add_theme_color_override("font_color", body_color.lightened(0.45))
-	# R14: the gatekeeper's plate is crimson with a thick gold rim, unlike the
-	# dark elite plates, so the boss is told apart without reading the name.
-	var backing: StyleBoxFlat = special_label.get_meta("backing", null)
-	if backing != null:
-		backing.bg_color = BOSS_PLATE_BG if is_boss else Color(0.02, 0.04, 0.08, 0.88)
-		backing.set_border_width_all(3 if is_boss else 1)
-		backing.border_color = Color(1.0, 0.85, 0.45, 1.0 if is_boss else 0.9)
 	if is_boss:
-		special_label.add_theme_color_override("font_color", Color("fff1c8"))
+		special_label.add_theme_color_override("font_color", Color("ffd98a"))
 	_update_hp_bar()
 	_set_hp_bar_visible(false)
 	_request_camera_pressure_on_spawn()
@@ -830,7 +806,6 @@ func get_hit_token() -> int:
 
 func _process(_delta: float) -> void:
 	_clamp_special_label_to_bands()
-	_fit_affix_marker_to_screen()
 
 # R54: the plate is placed in the physics step, then the smoothed camera can
 # slide it under the top bar. Pull it back and keep the reserved rect in step,
@@ -876,21 +851,6 @@ func _swap_plate_rect(old: Rect2, moved: Rect2) -> void:
 			best = i
 	if best >= 0:
 		_elite_label_rects[best] = moved
-
-# R54: a swift double-arrow that crosses the screen edge looks like a guide
-# leaking off the bottom. Hide it until the whole mark is inside the margin.
-func _fit_affix_marker_to_screen() -> void:
-	if affix_marker == null or not affix_marker_armed or not is_inside_tree():
-		return
-	var view := get_viewport().get_visible_rect().size
-	var margin := 36.0
-	var inside := true
-	for point in affix_marker.points:
-		var at: Vector2 = get_viewport().get_canvas_transform() * affix_marker.to_global(point)
-		if at.x < margin or at.y < margin or at.x > view.x - margin or at.y > view.y - margin:
-			inside = false
-			break
-	affix_marker.visible = inside
 
 func _physics_process(delta: float) -> void:
 	if not is_active:
@@ -1354,7 +1314,7 @@ func _apply_contact_impact(target: Node2D) -> void:
 		return
 	attack_hit_registry[hit_key] = true
 	if target.has_method("get_channel_debug_state"):
-		target.take_damage(damage * pending_attack_damage_multiplier, global_position, is_boss)
+		target.take_damage(damage * pending_attack_damage_multiplier, global_position, is_boss, "melee", self)
 	else:
 		target.take_damage(damage * pending_attack_damage_multiplier, global_position)
 
@@ -1795,17 +1755,8 @@ static func shared_marked_readability_material() -> ShaderMaterial:
 		_marked_readability_material.shader = READABILITY_SHADER
 		_marked_readability_material.set_shader_parameter("marked", 1.0)
 	return _marked_readability_material
-# 這隻敵人該用的辨識材質。網頁 QA 版測效能時（網址參數 cv_outline=off|all，見 scripts/qa/start_stage.gd）可以整個關掉或全部用明顯外框。
-const QA_BRIDGE_FOR_OUTLINE := preload("res://scripts/services/qa_bridge.gd")
-static var _qa_outline_mode := "?"
+# 這隻敵人該用的辨識材質。
 static func readability_material_for(elite: bool, boss: bool) -> ShaderMaterial:
-	if _qa_outline_mode == "?":
-		_qa_outline_mode = str(QA_BRIDGE_FOR_OUTLINE.outline_mode())
-	match _qa_outline_mode:
-		"off":
-			return null
-		"all":
-			return shared_marked_readability_material()
 	return shared_marked_readability_material() if elite or boss else shared_readability_material()
 func hit_flash_color() -> Color:
 	var ratio := clampf(hit_flash_timer / HIT_FLASH_DURATION, 0.0, 1.0)
@@ -1832,13 +1783,14 @@ func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO) -> floa
 		return 0.0
 	damage_hit_index += 1
 	last_hit_critical = false
-	if GameManager.game_running and GameManager.critical_strikes_enabled:
+	if GameManager.game_running and GameManager.critical_strikes_enabled and not GameManager.gear_effects.extra:
 		var bonus_crit := 0.0
 		if MetaProgress != null and MetaProgress.has_method("get_relic_bonuses"):
 			bonus_crit = float(MetaProgress.get_relic_bonuses().get("crit", 0.0))
+		bonus_crit += GameManager.gear_effects.crit_chance
 		var result := CRITICAL.resolve(final_amount, GameManager.current_run_seed, spawn_token, damage_hit_index, bonus_crit)
 		last_hit_critical = bool(result.critical)
-		final_amount = float(result.damage)
+		final_amount = float(result.damage) + (final_amount*GameManager.gear_effects.crit_power if last_hit_critical else 0.0)
 	# A visible ward lasts through two complete anticipation/impact/recovery
 	# cycles. Damage still matters, but cannot skip the encounter's grammar.
 	if is_boss and tactical_min_cycles>0 and not boss_phase_two_triggered and hp-final_amount<=max_hp*0.5:
@@ -1887,6 +1839,7 @@ func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO) -> floa
 		_maybe_trigger_phase_two_hazard()
 
 	if hp <= 0.0:
+		armory_secondary_kill=GameManager.gear_effects.extra
 		_die(source_position)
 	else:
 		var recoil_direction := global_position - source_position
@@ -1908,9 +1861,6 @@ func take_damage(amount: float, source_position: Vector2 = Vector2.ZERO) -> floa
 	return applied_damage
 
 
-# R13: two live elites with the same name are told apart: the second one
-# carries 「・2」 on its plate, in the boss bar and in its break card.
-static var _live_elite_names: Dictionary = {}
 # R28: a compact plate keeps the elite's own name (its first two characters,
 # e.g. 藤爪), so the same elite never reads as "菁英" in one shot and by name in
 # another. Unnamed elites keep the generic mark.
@@ -1918,8 +1868,15 @@ const ELITE_NAME_FONT := preload("res://assets/fonts/NotoSansCJKtc-Regular-UI-Su
 const ELITE_NAME_POINT := 19
 
 static func compact_elite_mark(name: String) -> String:
+	# 最終頭目縮短時留下本名，只寫「最終」看不出是誰
+	if name.begins_with(FINAL_PREFIX):
+		return name.trim_prefix(FINAL_PREFIX)
 	var base := name.get_slice("・", 0)
 	return base.substr(0, 2) if base.length() >= 2 else ELITE_MARK_TEXT
+
+
+static func compact_plate_size(name: String) -> Vector2:
+	return Vector2(100, ELITE_MARK_SIZE.y) if name.begins_with(FINAL_PREFIX) else ELITE_MARK_SIZE
 
 # Width of the full name plus the plate's horizontal padding, never wider than
 # the 200 px plate. Compact marks stay a last resort.
@@ -1927,52 +1884,8 @@ static func fitted_elite_plate_size(elite_name: String) -> Vector2:
 	var text_w := ELITE_NAME_FONT.get_string_size(elite_name, HORIZONTAL_ALIGNMENT_LEFT, -1, ELITE_NAME_POINT).x
 	return Vector2(clampf(text_w + 28.0, 96.0, ELITE_LABEL_SIZE.x), ELITE_LABEL_SIZE.y)
 
-static func numbered_elite_name(base: String, owner_id: int) -> String:
-	for key in _live_elite_names.keys():
-		if _live_elite_names[key].has(owner_id):
-			_live_elite_names[key].erase(owner_id)
-	if base == "":
-		return ""
-	var holders: Dictionary = _live_elite_names.get(base, {})
-	var used := {}
-	for id in holders.keys():
-		var node := instance_from_id(id)
-		if node == null or not is_instance_valid(node) or not bool(node.get("is_active")):
-			holders.erase(id)
-			continue
-		used[int(holders[id])] = true
-	var ordinal := 1
-	while used.has(ordinal):
-		ordinal += 1
-	holders[owner_id] = ordinal
-	_live_elite_names[base] = holders
-	return base if ordinal == 1 else "%s・%d" % [base, ordinal]
-
-# R13: an elite's defeat gets its own beat: a gold shock ring on the ground and
-# the elite's name in the 擊破 card, so it is not just another death puff.
-const ELITE_BREAK_RING_SECONDS := 0.6
-var elite_break_ring := false
-func elite_break_ring_radius() -> float:
-	return lerpf(radius * 1.2, radius * 4.2, clampf(death_dissolve_age / ELITE_BREAK_RING_SECONDS, 0.0, 1.0))
 func elite_break_text() -> String:
 	return "擊破・%s" % special_elite_name if special_elite_name != "" else "擊破"
-
-func _draw() -> void:
-	if elite_break_ring and is_dying and death_dissolve_age < ELITE_BREAK_RING_SECONDS:
-		var fade := 1.0 - death_dissolve_age / ELITE_BREAK_RING_SECONDS
-		draw_set_transform(Vector2(0, radius * 0.6), 0.0, Vector2(1.0, 0.45))
-		draw_arc(Vector2.ZERO, elite_break_ring_radius(), 0.0, TAU, 48, Color(0.03, 0.05, 0.09, 0.7 * fade), 9.0, true)
-		draw_arc(Vector2.ZERO, elite_break_ring_radius(), 0.0, TAU, 48, Color(1.0, 0.85, 0.45, fade), 5.0, true)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		return
-	if not is_active or is_dying or tactical_min_cycles<=0:
-		return
-	# Two etched shield notches announce the attack-cycle protection.
-	var y := -radius-24.0
-	for index in range(2):
-		var x := float(index*18-9)
-		var color := Color("ffcc93") if tactical_recoveries<=index else Color("536575")
-		draw_polyline(PackedVector2Array([Vector2(x-6,y-7),Vector2(x+6,y-7),Vector2(x+6,y+2),Vector2(x,y+8),Vector2(x-6,y+2),Vector2(x-6,y-7)]),color,2,true)
 
 func _can_stagger(severity: float) -> bool:
 	if not is_elite and not is_boss:
@@ -2018,7 +1931,6 @@ func _die(source_position: Vector2 = Vector2.ZERO) -> void:
 	if special_label != null:
 		special_label.visible = false
 	death_dissolve_age = 0.0
-	elite_break_ring = elite_frame_visible() and not is_boss
 	if elite_frame_visible():
 		EntityFactory.spawn_damage_number(elite_break_text() if not is_boss else "\u64ca\u7834", global_position + Vector2(0, -radius - 40.0), Color("ffd57a"), 38, "", true)
 	velocity = Vector2.ZERO
@@ -2047,7 +1959,7 @@ func _finalize_death() -> void:
 	death_finalized = true
 	_release_death_animation_profile()
 	var kills_before: int=GameManager.kills
-	GameManager.add_kill(1,kill_credit_owner)
+	GameManager.add_kill(1,kill_credit_owner,not armory_secondary_kill)
 	kill_credit_finalized=GameManager.kills>kills_before
 	if tactical_min_cycles>0 and is_instance_valid(GameManager.tactical_director):
 		GameManager.tactical_director.record_guard_cycle(self)
@@ -2057,12 +1969,17 @@ func _finalize_death() -> void:
 			thump_pitch = GameManager.get_kill_thump_pitch(thump_pitch)
 		AudioManager.play_sfx("kill_thump", false, -7.0, thump_pitch)
 	if is_elite and GameManager.has_method("record_elite_kill"):
-		GameManager.record_elite_kill()
+		GameManager.record_elite_kill(not armory_secondary_kill)
 	# Pool generation resets death_finalized; this guarded hook awards exactly
 	# one equipment roll and runs before boss victory can pause the arena.
 	var loot_director := get_tree().get_first_node_in_group("loot_director")
 	if loot_director != null and loot_director.has_method("on_enemy_defeated"):
 		loot_director.on_enemy_defeated(global_position, is_elite, is_boss, type_id)
+		if kill_credit_finalized and GameManager.game_running and GameManager.special_mode=="" and GameManager.run_mode in ["campaign","endless"]:
+			var kind:="boss" if is_boss else "elite" if is_elite else "normal"
+			var treasure:Dictionary=MetaProgress.armory.defeated_treasure(GameManager.starting_run_id,GameManager.kills,GameManager.selected_stage_id,kind)
+			if not treasure.is_empty() and loot_director.has_method("show_keepsake"):
+				loot_director.show_keepsake(global_position,treasure)
 	if is_boss and GameManager.has_method("record_boss_kill"):
 		GameManager.record_boss_kill()
 	var burst_scale := 2.25 if is_boss else (1.55 if is_elite else 1.0)
@@ -2205,12 +2122,6 @@ func _ensure_visual_nodes() -> void:
 	threat_glow.material = ART_RESOURCES.get_additive_material()
 	threat_glow.z_index = -3
 
-	elite_halo = get_node_or_null("EliteHalo") as Sprite2D
-	if elite_halo == null:
-		elite_halo = Sprite2D.new()
-		elite_halo.name = "EliteHalo"
-		elite_halo.visible = false
-		add_child(elite_halo)
 	hit_flash_overlay = get_node_or_null("HitFlashOverlay") as Sprite2D
 	if hit_flash_overlay == null:
 		hit_flash_overlay = Sprite2D.new()
@@ -2220,9 +2131,6 @@ func _ensure_visual_nodes() -> void:
 	hit_flash_overlay.material = _shared_hit_flash_material()
 	hit_flash_overlay.centered = true
 	hit_flash_overlay.z_index = 2
-	elite_halo.texture = preload("res://assets/art/r86/icon_elite_halo.webp")
-	elite_halo.centered = true
-	elite_halo.z_index = -1
 
 	sprite = get_node_or_null("Sprite2D") as Sprite2D
 	if sprite == null:
@@ -2245,31 +2153,14 @@ func _ensure_visual_nodes() -> void:
 	# this child disabled prevents one internal AnimatedSprite process per enemy.
 	animated_sprite.process_mode = Node.PROCESS_MODE_DISABLED
 
-	affix_ring = get_node_or_null("AffixRing") as Line2D
-	if affix_ring == null:
-		affix_ring = Line2D.new()
-		affix_ring.name = "AffixRing"
-		add_child(affix_ring)
-	affix_ring.closed = true
-	affix_ring.width = 3.0
-	affix_ring.z_index = -1
-	affix_ring.visible = false
-
-	affix_marker = get_node_or_null("AffixMarker") as Line2D
-	if affix_marker == null:
-		affix_marker = Line2D.new()
-		affix_marker.name = "AffixMarker"
-		add_child(affix_marker)
-	affix_marker.width = 3.0
-	affix_marker.z_index = 3
-	affix_marker.visible = false
-
 	hp_bar_bg = get_node_or_null("HPBarBG") as Line2D
 	if hp_bar_bg == null:
 		hp_bar_bg = Line2D.new()
 		hp_bar_bg.name = "HPBarBG"
 		add_child(hp_bar_bg)
-	hp_bar_bg.width = 4.0
+	hp_bar_bg.width = 9.0
+	hp_bar_bg.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	hp_bar_bg.end_cap_mode = Line2D.LINE_CAP_ROUND
 	hp_bar_bg.default_color = Color(0.08, 0.04, 0.04, 0.95)
 	hp_bar_bg.z_index = 4
 
@@ -2278,22 +2169,16 @@ func _ensure_visual_nodes() -> void:
 		hp_bar_fg = Line2D.new()
 		hp_bar_fg.name = "HPBarFG"
 		add_child(hp_bar_fg)
-	hp_bar_fg.width = 3.0
+	hp_bar_fg.width = 5.0
+	hp_bar_fg.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	hp_bar_fg.end_cap_mode = Line2D.LINE_CAP_ROUND
 	hp_bar_fg.default_color = Color(0.9, 0.16, 0.16, 0.96)
 	hp_bar_fg.z_index = 5
-	attack_cue = get_node_or_null("AttackCue") as Line2D
-	if attack_cue == null:
-		attack_cue = Line2D.new()
-		attack_cue.name = "AttackCue"
-		add_child(attack_cue)
-	attack_cue.z_index = -1
-	attack_cue.visible = false
 	_set_hp_bar_visible(false)
 
 
-func _show_attack_cue(kind: StringName, target: Node2D) -> void:
-	if attack_cue == null:
-		return
+# 只有會打一整片的大招才在地上預告；一般攻擊看怪自己的出手動作。
+func _show_attack_cue(kind: StringName, _target: Node2D) -> void:
 	if attack_telegraph == null:
 		attack_telegraph = TELEGRAPH.new()
 		attack_telegraph.name = "AttackTelegraph"
@@ -2314,34 +2199,9 @@ func _show_attack_cue(kind: StringName, target: Node2D) -> void:
 		cue_kind = &"ring" if biome_skill == "coral_slam" else &"ranged"
 	var high_threat := is_boss or is_elite or kind in [&"dash", &"ring", &"biome"] or tactical_min_cycles > 0
 	attack_telegraph.show_cue(cue_kind, dash_direction if kind == &"dash" else pending_attack_direction, radius, high_threat, body_color, area_radius)
-	attack_cue.closed = false
-	attack_cue.width = 2.2
-	attack_cue.default_color = Color(1.0, 0.48, 0.21, 0.8)
-	if kind == &"ring":
-		attack_cue.closed = true
-		attack_cue.width = 3.0
-		attack_cue.default_color = Color(1.0, 0.42, 0.68, 0.9)
-		attack_cue.points = _circle_points(radius * 2.15, 24)
-	elif kind == &"ranged" or kind == &"dash":
-		var direction := dash_direction if kind == &"dash" else pending_attack_direction
-		var length := minf(dash_trigger_range, 165.0) if kind == &"dash" else 95.0
-		var point := direction * length
-		var side := direction.orthogonal() * 8.0
-		attack_cue.points = PackedVector2Array([direction * (radius + 6.0), point, point - direction * 14.0 + side, point, point - direction * 14.0 - side])
-	else:
-		attack_cue.visible = false
-		return
-	attack_cue.visible = true
-	# Retain the cue's public activity flag for animation contracts while the
-	# ground decal provides the visible warning instead of an arrow line.
-	attack_cue.modulate.a = 0.0
-	attack_cue.points = PackedVector2Array()
 
 
 func _hide_attack_cue() -> void:
-	if attack_cue != null:
-		attack_cue.visible = false
-		attack_cue.points = PackedVector2Array()
 	if attack_telegraph != null:
 		attack_telegraph.hide_cue()
 
@@ -2399,11 +2259,6 @@ func _set_sprite_modulate(color: Color) -> void:
 func _apply_shadow_and_glow() -> void:
 	if is_boss:
 		_ensure_boss_volume_nodes()
-	if elite_halo != null:
-		# Elites and bosses wear a rift halo so the body reads without the banner.
-		elite_halo.visible = elite_frame_visible()
-		if elite_halo.visible:
-			ART_RESOURCES.fit_sprite(elite_halo, elite_halo.texture, radius * 5.2 * elite_display_scale())
 	if shadow != null:
 		shadow.visible = true
 		shadow.position = Vector2(0.0, 54.0 * animated_sprite.scale.y) if animation_frames_ready else Vector2(0.0, radius * 0.86)
@@ -2419,6 +2274,9 @@ func _apply_shadow_and_glow() -> void:
 		if is_boss:
 			glow_diameter = radius * 7.2
 			glow_alpha = 0.46
+		# 會拖慢人的那種怪，腳下的光就鋪到牠影響得到的範圍
+		if affix_id == "affix_field":
+			glow_diameter = maxf(glow_diameter, affix_field_radius * 2.4)
 		ART_RESOURCES.fit_sprite(threat_glow, ART_RESOURCES.get_radial_glow(), glow_diameter)
 		threat_glow_base_alpha = glow_alpha
 		var enemy_count: int = EntityFactory.get_enemy_live_count() if EntityFactory != null and EntityFactory.has_method("get_enemy_live_count") else 0
@@ -2464,6 +2322,9 @@ func update_threat_glow_for_crowd_count(enemy_count: int) -> void:
 	if threat_glow == null:
 		return
 	var glow_alpha: float = _threat_glow_alpha_for_count(enemy_count)
+	if AFFIX_GLOW.has(affix_id):
+		threat_glow.modulate = Color(AFFIX_GLOW[affix_id], maxf(0.5, glow_alpha))
+		return
 	threat_glow.modulate = Color(body_color.r, body_color.g * 0.82 + 0.06, body_color.b * 0.85 + 0.1, glow_alpha)
 
 
@@ -2596,8 +2457,6 @@ func tick_shared_enemy_animation(delta: float, focus_position: Vector2, focus_va
 	else:
 		# Dying enemies fade toward a faint husk while the fall poses keep playing.
 		death_dissolve_age += delta
-		if elite_break_ring and death_dissolve_age < ELITE_BREAK_RING_SECONDS + 0.1:
-			queue_redraw()
 		if hit_flash_timer <= 0.0:
 			animated_sprite.modulate = Color(rest_color.r, rest_color.g, rest_color.b, death_dissolve_alpha())
 	if not is_active and is_dying and death_recoil_velocity.length_squared() > 0.01:
@@ -2757,104 +2616,14 @@ func get_enemy_art_lod_debug_state() -> Dictionary:
 	}
 
 
+# 詞綴怪不畫圈也不頂幾何記號，改用腳下那團光的顏色區分。
+const AFFIX_GLOW := {"affix_split": Color("94ff9e"), "affix_field": Color("5cebff"), "affix_swift": Color("73ebff")}
+
+
 func _apply_affix_visuals() -> void:
 	_ensure_visual_nodes()
-	if affix_ring == null:
-		return
-	affix_ring.visible = false
-	if affix_marker != null:
-		affix_marker.visible = false
-	affix_marker_armed = false
 	if hp_bar_fg != null:
-		hp_bar_fg.default_color = Color(0.9, 0.16, 0.16, 0.96)
-
-	var ring_radius := radius * 1.32
-	var ring_color := Color(1.0, 1.0, 1.0, 0.0)
-	var marker_points := PackedVector2Array()
-	var marker_closed := true
-	if is_boss:
-		ring_radius = radius * 1.62
-		ring_color = Color(0.78, 0.44, 1.0, 0.86)
-		marker_points = _diamond_marker_points(radius * 0.92)
-	elif is_elite and affix_id == "":
-		ring_radius = radius * 1.42
-		ring_color = Color(0.98, 0.72, 1.0, 0.78)
-		marker_points = _diamond_marker_points(radius * 0.72)
-	match affix_id:
-		"affix_split":
-			ring_color = Color(0.58, 1.0, 0.62, 0.78)
-			marker_points = _triangle_marker_points(radius * 0.92)
-		"affix_field":
-			ring_radius = max(affix_field_radius, radius * 1.4)
-			ring_color = Color(0.36, 0.92, 1.0, 0.42)
-			marker_points = _square_marker_points(radius * 0.7)
-		"affix_swift":
-			# R54: the old orange double arrow read as a guide when it was cut
-			# by the screen edge. Cyan is outside the enemy-warning family.
-			ring_color = Color(0.45, 0.92, 1.0, 0.9)
-			marker_points = _double_arrow_marker_points(radius * 0.78)
-			marker_closed = false
-		_:
-			if not is_elite and not is_boss:
-				return
-	affix_ring.default_color = ring_color
-	affix_ring.points = _circle_points(ring_radius, 40)
-	affix_ring.visible = true
-	if affix_marker != null:
-		affix_marker.width = 4.0 if affix_id != "" else 3.0
-		affix_marker.default_color = Color(ring_color.r, ring_color.g, ring_color.b, 0.96)
-		affix_marker.closed = marker_closed
-		affix_marker.points = marker_points
-		affix_marker_armed = not marker_points.is_empty()
-		affix_marker.visible = affix_marker_armed
-	if hp_bar_fg != null:
-		hp_bar_fg.default_color = Color(ring_color.r, ring_color.g, ring_color.b, 0.96)
-
-
-func _circle_points(circle_radius: float, segments: int) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	var safe_segments: int = max(8, segments)
-	for index in range(safe_segments):
-		points.append(Vector2.RIGHT.rotated(TAU * float(index) / float(safe_segments)) * circle_radius)
-	return points
-
-
-func _triangle_marker_points(marker_radius: float) -> PackedVector2Array:
-	return PackedVector2Array([
-		Vector2.UP * marker_radius,
-		Vector2.RIGHT.rotated(TAU / 12.0) * marker_radius,
-		Vector2.LEFT.rotated(-TAU / 12.0) * marker_radius
-	])
-
-
-func _square_marker_points(marker_radius: float) -> PackedVector2Array:
-	return PackedVector2Array([
-		Vector2(-marker_radius, -marker_radius),
-		Vector2(marker_radius, -marker_radius),
-		Vector2(marker_radius, marker_radius),
-		Vector2(-marker_radius, marker_radius)
-	])
-
-
-func _diamond_marker_points(marker_radius: float) -> PackedVector2Array:
-	return PackedVector2Array([
-		Vector2(0.0, -marker_radius),
-		Vector2(marker_radius, 0.0),
-		Vector2(0.0, marker_radius),
-		Vector2(-marker_radius, 0.0)
-	])
-
-
-func _double_arrow_marker_points(marker_radius: float) -> PackedVector2Array:
-	var half := marker_radius * 0.55
-	return PackedVector2Array([
-		Vector2(-half, -marker_radius),
-		Vector2(half, 0.0),
-		Vector2(-half, marker_radius),
-		Vector2(0.0, -marker_radius),
-		Vector2(marker_radius, 0.0),
-		Vector2(0.0, marker_radius)
-	])
+		hp_bar_fg.default_color = Color("ff9a6a") if is_boss else Color("e63a3a")
 
 
 func _update_hp_bar() -> void:
@@ -2866,11 +2635,13 @@ func _update_hp_bar() -> void:
 	hp_bar_fg.points = PackedVector2Array([Vector2(-bar_width * 0.5, y), Vector2(-bar_width * 0.5 + bar_width * ratio, y)])
 
 
+# 血條只給精英看；小怪一群一群倒，頭目的血條在畫面上方。
 func _set_hp_bar_visible(value: bool) -> void:
+	var show_bar := value and not is_boss and elite_frame_visible()
 	if hp_bar_bg != null:
-		hp_bar_bg.visible = value
+		hp_bar_bg.visible = show_bar
 	if hp_bar_fg != null:
-		hp_bar_fg.visible = value
+		hp_bar_fg.visible = show_bar
 
 
 func _default_sprite_path_for_type(enemy_type: String) -> String:

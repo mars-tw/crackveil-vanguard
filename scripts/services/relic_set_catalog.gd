@@ -43,12 +43,6 @@ const SETS: Array[Dictionary] = [
 	},
 ]
 
-static func set_name_for_relic(relic_id: String) -> String:
-	for s in SETS:
-		if (s.members as Array).has(relic_id):
-			return str(s.name)
-	return ""
-
 static func evaluate(equipped: Array) -> Dictionary:
 	var bonuses := {"damage": 0.0, "max_hp": 0.0, "pickup": 0.0, "crit": 0.0, "move_speed": 0.0, "seal_speed": 0.0, "shard_bonus": 0.0}
 	var active: Array[Dictionary] = []

@@ -7,7 +7,7 @@ const SKINS: Array[Dictionary] = [
 		"cost_shards": 0,
 		"tint": "ffffff",
 		"aura": "4fd8ff",
-		"desc": "預設先鋒光環塗裝，俐落冰藍戰術光輝。",
+		"desc": "預設塗裝，隊長身上帶一層冰藍的光。",
 	},
 	{
 		"id": "skin_aurora",
@@ -23,7 +23,7 @@ const SKINS: Array[Dictionary] = [
 		"cost_shards": 220,
 		"tint": "ffe8c8",
 		"aura": "ff8a47",
-		"desc": "熔岩赤金塗裝，燃燒餘燼光環隨移動閃耀。",
+		"desc": "熔岩赤金塗裝，走動時像餘燼一樣發亮。",
 	},
 	{
 		"id": "skin_astral",

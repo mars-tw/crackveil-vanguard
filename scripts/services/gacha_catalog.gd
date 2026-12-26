@@ -69,14 +69,14 @@ const RELICS: Array[Dictionary] = [
 	{"id": "strider_compass", "category": "relic", "name": "行者指南", "rarity": "N", "move_speed": 0.04, "desc": "全隊移速 +4%（升星強化）"},
 	{"id": "glint_shard", "category": "relic", "name": "微光晶石", "rarity": "N", "pickup": 12.0, "desc": "拾取範圍 +12（升星強化）"},
 	# --- 祈願隨從 (8：能力遠超一般關卡招募，多項光環＋開局直接出戰) ---
-	{"id": "gacha_follower_sniper_ssr", "category": "follower", "hero_id": "rift_sniper", "name": "星穹狙擊手・覺醒", "rarity": "SSR", "damage": 0.22, "crit": 0.12, "move_speed": 0.08, "desc": "【開局出戰】傷害 +22%、爆擊 +12%、移速 +8%（遠超一般隨從）"},
-	{"id": "gacha_follower_weaver_ssr", "category": "follower", "hero_id": "void_weaver", "name": "虛空織者・覺醒", "rarity": "SSR", "damage": 0.20, "seal_speed": 0.25, "shard_bonus": 0.20, "desc": "【開局出戰】傷害 +20%、封隙 +25%、殘響 +20%（遠超一般隨從）"},
-	{"id": "gacha_follower_ember_sr", "category": "follower", "hero_id": "ember_grenadier", "name": "燼脈爆破手・覺醒", "rarity": "SR", "damage": 0.15, "crit": 0.08, "max_hp": 0.10, "desc": "【開局出戰】傷害 +15%、爆擊 +8%、生命 +10%（覺醒三詞條）"},
+	{"id": "gacha_follower_sniper_ssr", "category": "follower", "hero_id": "rift_sniper", "name": "裂光狙擊手・覺醒", "rarity": "SSR", "damage": 0.22, "crit": 0.12, "move_speed": 0.08, "desc": "【開局出戰】傷害 +22%、爆擊 +12%、移速 +8%（遠超一般隨從）"},
+	{"id": "gacha_follower_weaver_ssr", "category": "follower", "hero_id": "void_weaver", "name": "虛空織網者・覺醒", "rarity": "SSR", "damage": 0.20, "seal_speed": 0.25, "shard_bonus": 0.20, "desc": "【開局出戰】傷害 +20%、封隙 +25%、殘響 +20%（遠超一般隨從）"},
+	{"id": "gacha_follower_ember_sr", "category": "follower", "hero_id": "ember_grenadier", "name": "燼焰擲彈兵・覺醒", "rarity": "SR", "damage": 0.15, "crit": 0.08, "max_hp": 0.10, "desc": "【開局出戰】傷害 +15%、爆擊 +8%、生命 +10%（覺醒三詞條）"},
 	{"id": "gacha_follower_guard_sr", "category": "follower", "hero_id": "orbit_guard", "name": "星環護衛・覺醒", "rarity": "SR", "max_hp": 0.22, "move_speed": 0.06, "pickup": 30.0, "desc": "【開局出戰】生命 +22%、移速 +6%、拾取 +30（覺醒三詞條）"},
-	{"id": "gacha_follower_singer_sr", "category": "follower", "hero_id": "echo_singer", "name": "回聲歌者・覺醒", "rarity": "SR", "damage": 0.12, "seal_speed": 0.18, "shard_bonus": 0.15, "desc": "【開局出戰】傷害 +12%、封隙 +18%、殘響 +15%（覺醒三詞條）"},
-	{"id": "gacha_follower_pulse_r", "category": "follower", "hero_id": "pulse_artificer", "name": "脈衝工匠・覺醒", "rarity": "R", "damage": 0.10, "crit": 0.05, "desc": "【開局出戰】傷害 +10%、爆擊 +5%（強化光環隨從）"},
-	{"id": "gacha_follower_shepherd_r", "category": "follower", "hero_id": "rift_shepherd", "name": "裂隙牧者・覺醒", "rarity": "R", "max_hp": 0.14, "pickup": 24.0, "desc": "【開局出戰】生命 +14%、拾取 +24（強化光環隨從）"},
-	{"id": "gacha_follower_scout_n", "category": "follower", "hero_id": "arc_scout", "name": "疾弧偵察兵・覺醒", "rarity": "N", "move_speed": 0.08, "damage": 0.06, "desc": "【開局出戰】移速 +8%、傷害 +6%（強化光環隨從）"},
+	{"id": "gacha_follower_singer_sr", "category": "follower", "hero_id": "echo_singer", "name": "迴響歌者・覺醒", "rarity": "SR", "damage": 0.12, "seal_speed": 0.18, "shard_bonus": 0.15, "desc": "【開局出戰】傷害 +12%、封隙 +18%、殘響 +15%（覺醒三詞條）"},
+	{"id": "gacha_follower_pulse_r", "category": "follower", "hero_id": "pulse_artificer", "name": "脈衝工匠・覺醒", "rarity": "R", "damage": 0.10, "crit": 0.05, "desc": "【開局出戰】傷害 +10%、爆擊 +5%（強化隨從）"},
+	{"id": "gacha_follower_shepherd_r", "category": "follower", "hero_id": "rift_shepherd", "name": "裂隙牧者・覺醒", "rarity": "R", "max_hp": 0.14, "pickup": 24.0, "desc": "【開局出戰】生命 +14%、拾取 +24（強化隨從）"},
+	{"id": "gacha_follower_scout_n", "category": "follower", "hero_id": "arc_scout", "name": "裂弧斥候・覺醒", "rarity": "N", "move_speed": 0.08, "damage": 0.06, "desc": "【開局出戰】移速 +8%、傷害 +6%（強化隨從）"},
 	# --- 祈願技能 (6：開局直接附帶高階技能＋全隊光環) ---
 	{"id": "gacha_skill_meteor_ssr", "category": "skill", "skill_id": "meteor_rain", "name": "天穹流星雨・極", "rarity": "SSR", "damage": 0.18, "crit": 0.10, "desc": "【開局解鎖流星雨】全隊傷害 +18%、爆擊 +10%（升星倍增）"},
 	{"id": "gacha_skill_orbs_ssr", "category": "skill", "skill_id": "star_orbs", "name": "九霄星雷陣・極", "rarity": "SSR", "damage": 0.16, "move_speed": 0.10, "seal_speed": 0.15, "desc": "【開局解鎖星雷珠】傷害 +16%、移速 +10%、封隙 +15%"},
@@ -172,6 +172,9 @@ static func by_rarity(rarity: String) -> Array[Dictionary]:
 static func standard_pool_by_rarity(rarity: String) -> Array[Dictionary]:
 	var result := by_rarity(rarity)
 	result.append_array(PET_JUNK_AD.junk_pets_by_rarity(rarity))
+	# 限定池的 12 件一般召喚也抽得到，不必看廣告
+	if rarity == "SSR":
+		result.append_array(PET_JUNK_AD.all_ad_exclusive())
 	return result
 
 static func star_scale(level: int) -> float:
@@ -206,7 +209,6 @@ static func roll_rarity(pity_sr: int, pity_ssr: int, rng: RandomNumberGenerator)
 
 # R73: Gold/Shard pulls have NO SSR pity and strict 0.05% SSR rate (5/10000).
 # 0.05% SSR, 3.0% SR (10-pull SR pity only), 22.0% R, 74.95% N.
-# Never drops Ad-Exclusive Top-Tier Limited items.
 static func roll_shard_rarity(pity_sr: int, _pity_ssr: int, rng: RandomNumberGenerator) -> String:
 	if pity_sr + 1 >= SHARD_PITY_SR:
 		return "SR"

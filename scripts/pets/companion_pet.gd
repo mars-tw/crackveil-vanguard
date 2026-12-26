@@ -2,6 +2,7 @@ extends Node2D
 
 const CATALOG := preload("res://scripts/services/pet_catalog.gd")
 const FIREBALL := preload("res://scripts/pets/pet_fireball.gd")
+const FIELD := preload("res://scripts/services/field_art.gd")
 var pet_id := ""
 var hero_id := ""
 var is_leader := false
@@ -62,15 +63,7 @@ func apply_stars(value: int) -> void:
 
 
 func _draw() -> void:
-	draw_set_transform(Vector2(0, 4))
-	_draw_shadow_ellipse()
-
-
-func _draw_shadow_ellipse() -> void:
-	var points := PackedVector2Array()
-	for index in range(24):
-		points.append(Vector2(cos(TAU * index / 24.0) * 20.0, sin(TAU * index / 24.0) * 7.0))
-	draw_colored_polygon(points, Color(0.025, 0.04, 0.065, 0.25))
+	FIELD.shadow(self, Vector2(0, 4), 56.0, 0.9)
 
 
 func _follow_offset() -> Vector2:
@@ -97,7 +90,7 @@ func _physics_process(delta: float) -> void:
 	cooldown -= delta
 	if cooldown > 0.0 or attacking:
 		return
-	var target: Node = _nearest_target(global_position, float(data.range), {})
+	var target: Node = _nearest_target(global_position, float(data.range)*GameManager.gear_effects.companion_range(false), {})
 	if target == null and pet_id != "spirit_rabbit":
 		return
 	attack_pending = true
@@ -141,10 +134,13 @@ func _on_frame_changed() -> void:
 	if not is_instance_valid(actor):
 		return
 	var multiplier := CATALOG.star_multiplier(stars)
-	var damage := float(data.damage) * multiplier * GameManager.get_outgoing_damage_multiplier(actor)
+	var fx := GameManager.gear_effects
+	var damage := float(data.damage) * multiplier * GameManager.get_outgoing_damage_multiplier(actor,false)
+	if fx.enabled:
+		damage *= 1.0+minf(80.0,fx.party_bonus(false)+fx.v("aff08")+3*fx.v("a21"))*0.01
 	var target: Node = attack_target_ref.get_ref() as Node if attack_target_ref != null else null
 	if not is_instance_valid(target) or not bool(target.get("is_active")) or int(target.get("spawn_token")) != attack_token:
-		target = _nearest_target(global_position, float(data.range), {})
+		target = _nearest_target(global_position, float(data.range)*GameManager.gear_effects.companion_range(false), {})
 	match pet_id:
 		"fire_fox":
 			if target != null:
@@ -164,6 +160,7 @@ func _on_frame_changed() -> void:
 				used[cursor.get_instance_id()] = true
 				points.append(cursor.global_position)
 				var actual := float(cursor.call("take_damage", damage * falloff, global_position))
+				if actual>0: fx.companion_hit()
 				damage_dealt += actual
 				GameManager.record_weapon_damage(self, "pet_thunder_bird", actual,"",cursor)
 				falloff *= 0.85
@@ -190,6 +187,7 @@ func _on_frame_changed() -> void:
 			magnetic_gems += EntityFactory.magnetize_xp_near(global_position, 210.0 + 10.0 * (stars - 1))
 			if target != null:
 				var actual := float(target.call("take_damage", damage, global_position))
+				if actual>0: fx.companion_hit()
 				damage_dealt += actual
 				GameManager.record_weapon_damage(self, "pet_spirit_rabbit", actual,"",target)
 				var ray_points: Array[Vector2] = [global_position, target.global_position]

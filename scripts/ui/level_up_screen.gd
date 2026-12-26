@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const PAINTED := preload("res://scripts/services/equipment_icon_catalog.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const MOBILE_CONFIRM_WINDOW_MSEC := 350
 const ICON_XP := preload("res://assets/art/icon_xp.png")
@@ -9,19 +10,18 @@ const UPGRADE_PREVIEW := preload("res://scripts/services/upgrade_preview.gd")
 const PROBE := preload("res://scripts/services/qa_bridge.gd")
 const R33_ANIMATION := preload("res://scripts/animation/true_animation_library.gd")
 const R9_ICONS := {
-	"damage": preload("res://assets/art/r86/icon_damage.webp"),
-	"cooldown": preload("res://assets/art/r86/icon_cooldown.webp"),
-	"projectiles": preload("res://assets/art/r86/icon_projectiles.webp"),
-	"qualitative": preload("res://assets/art/r86/icon_qualitative.webp"),
-	"evolution": preload("res://assets/art/r86/icon_evolution.webp"),
-	"recruit": preload("res://assets/art/r86/icon_recruit.webp"),
-	"speed": preload("res://assets/art/r86/icon_speed.webp"),
-	"hp": preload("res://assets/art/r86/icon_hp.webp"),
-	"pickup": preload("res://assets/art/r86/icon_pickup.webp"),
-	"supply": preload("res://assets/art/r86/icon_supply.webp"),
+	"damage": preload("res://assets/art/r111/icons/up_damage.webp"),
+	"cooldown": preload("res://assets/art/r111/icons/up_cooldown.webp"),
+	"projectiles": preload("res://assets/art/r111/icons/up_projectiles.webp"),
+	"qualitative": preload("res://assets/art/r111/icons/up_qualitative.webp"),
+	"evolution": preload("res://assets/art/r111/icons/up_evolution.webp"),
+	"recruit": preload("res://assets/art/r111/icons/up_recruit.webp"),
+	"speed": preload("res://assets/art/r111/icons/up_speed.webp"),
+	"hp": preload("res://assets/art/r111/icons/up_hp.webp"),
+	"pickup": preload("res://assets/art/r111/icons/up_pickup.webp"),
+	"supply": preload("res://assets/art/r111/icons/up_supply.webp"),
 }
 const SPRITE_LOADER := preload("res://scripts/services/sprite_loader.gd")
-const AD_REWARDS := preload("res://scripts/services/ad_reward_catalog.gd")
 const DRAG_GUARD := preload("res://scripts/ui/drag_guard.gd")
 const TEXT_FIT := preload("res://scripts/ui/text_fit.gd")
 # R94.1（體驗試玩手 029→030：升級卡剛好在玩家點陣形鈕時跳出，第三張卡就在陣形鈕的位置，點成選卡）：
@@ -46,12 +46,6 @@ var progress_label: Label
 var card_scroll: ScrollContainer
 var card_grid: GridContainer
 var option_buttons: Array[Button] = []
-var ad_take_all_button: Button = null
-var ad_prompt: ColorRect
-var ad_busy := false
-var offer_round := 0
-var confirm_after := 0
-var _last_options: Array = []
 var pending_mobile_confirm_button: Button = null
 var pending_mobile_confirm_started_msec: int = 0
 # R93.2：直向時三張卡要一次放得下。高度不夠放原本的直式卡（圖示在上）時改成精簡卡（圖示在左上、標題在右）。
@@ -143,65 +137,10 @@ func _build_ui() -> void:
 	card_grid.add_theme_constant_override("v_separation", 14)
 	card_scroll.add_child(card_grid)
 
-	# R93：R78 把這顆錨在 root 右上角；手機上 root 是整個畫面、字又被放大，按鈕超出右邊並壓住標題。
-	# 改放進面板，由 _layout_take_all_button 排：橫向放在標題列右側（放得下時），否則面板底部一列。
-	ad_take_all_button = Button.new()
-	ad_take_all_button.name = "AdTakeAllSkillsBtn"
-	ad_take_all_button.text = "看廣告領全部升級"
-	ad_take_all_button.visible = false
-	ad_take_all_button.add_theme_font_size_override("font_size", 14)
-	var astyle := StyleBoxFlat.new()
-	astyle.bg_color = Color(0.24, 0.16, 0.03, 0.96)
-	astyle.border_color = Color("ffcf5c")
-	astyle.set_border_width_all(2)
-	astyle.set_corner_radius_all(8)
-	ad_take_all_button.add_theme_stylebox_override("normal", astyle)
-	ad_take_all_button.add_theme_color_override("font_color", Color("ffe89e"))
-	ad_take_all_button.pressed.connect(_on_ad_take_all_pressed)
-	panel.add_child(ad_take_all_button)
-	_build_ad_prompt()
 	_apply_responsive_layout()
 
 
-func _build_ad_prompt() -> void:
-	ad_prompt = ColorRect.new()
-	ad_prompt.name = "ConfirmReward"
-	ad_prompt.color = Color(0.01, 0.025, 0.06, 0.90)
-	ad_prompt.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ad_prompt.mouse_filter = Control.MOUSE_FILTER_STOP
-	root.add_child(ad_prompt)
-	ad_prompt.hide()
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ad_prompt.add_child(center)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = 266
-	box.add_theme_constant_override("separation", 12)
-	center.add_child(box)
-	var label := Label.new()
-	label.text = "要觀看廣告嗎？\n看完可領取這次全部升級。\n也可以免費選擇一項。"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 17)
-	box.add_child(label)
-	for action in ["Cancel", "Confirm"]:
-		var button := Button.new()
-		button.name = action
-		button.custom_minimum_size.y = 48
-		button.text = "返回選擇" if action == "Cancel" else "確認觀看廣告"
-		button.add_theme_font_size_override("font_size", 16)
-		button.pressed.connect(_cancel_ad if action == "Cancel" else _confirm_ad)
-		box.add_child(button)
-
-
 func show_options(options: Array) -> void:
-	offer_round += 1
-	ad_busy = false
-	ad_prompt.hide()
-	_last_options = options.duplicate(true)
-	if ad_take_all_button != null:
-		var quota_rem: int = MetaProgress.remaining_ad_quota("level_up_all") if MetaProgress.has_method("remaining_ad_quota") else MetaProgress.remaining_ad_rewards_today()
-		ad_take_all_button.visible = options.size() >= 2 and (not bool(GameManager.get("run_take_all_used"))) and quota_rem > 0
-		ad_take_all_button.disabled = false
 	for child in card_grid.get_children():
 		card_grid.remove_child(child)
 		child.queue_free()
@@ -279,8 +218,6 @@ func is_hud_button_guard_active() -> bool:
 
 
 func _on_upgrade_pressed(upgrade: Dictionary) -> void:
-	if ad_prompt.visible or ad_busy:
-		return
 	preload("res://scripts/services/haptics.gd").pulse("upgrade")  # R94 A2：選到升級卡的震動提示（只在手機原生版）
 	_reset_pending_mobile_confirm()
 	root.visible = false
@@ -288,51 +225,8 @@ func _on_upgrade_pressed(upgrade: Dictionary) -> void:
 	upgrade_selected.emit(upgrade)
 
 
-func _on_ad_take_all_pressed() -> void:
-	if not root.visible or not ad_take_all_button.visible or ad_busy or ad_prompt.visible or _last_options.size() < 2 or bool(GameManager.get("run_take_all_used")):
-		return
-	_reset_pending_mobile_confirm()
-	confirm_after = Time.get_ticks_msec() + 400
-	ad_prompt.show()
-	ad_prompt.move_to_front()
-	ad_prompt.find_child("Cancel", true, false).grab_focus()
-
-
-func _cancel_ad() -> void:
-	if ad_busy:
-		return
-	ad_prompt.hide()
-	tap_guard.arm(0.25)
-
-
-func _confirm_ad() -> void:
-	if not root.visible or not ad_prompt.visible or ad_busy or Time.get_ticks_msec() < confirm_after or bool(GameManager.get("run_take_all_used")):
-		return
-	ad_busy = true
-	ad_prompt.hide()
-	var request_id := offer_round
-	var options := _last_options.duplicate(true)
-	AD_REWARDS.request_rewarded_ad(get_tree(), "level_up_take_all", func(_id: String):
-		if not is_instance_valid(root) or not root.visible or request_id != offer_round or not ad_busy:
-			return
-		ad_busy = false
-		_reset_pending_mobile_confirm()
-		root.visible = false
-		_publish_probe()
-		GameManager.apply_all_level_up_options(options),
-		func():
-			if request_id == offer_round and is_instance_valid(root) and root.visible:
-				ad_busy = false
-				tap_guard.arm(0.35))
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if root == null or not root.visible or not event is InputEventKey or not event.pressed or event.echo:
-		return
-	if ad_prompt.visible or ad_busy:
-		if event.keycode == KEY_ESCAPE:
-			_cancel_ad()
-		get_viewport().set_input_as_handled()
 		return
 	if event.keycode == KEY_ESCAPE:
 		# Mandatory choice popup: Esc confirms the first card (same as pressing 1), never leaves the run paused.
@@ -364,10 +258,6 @@ func _publish_probe() -> void:
 
 
 func hide_screen() -> void:
-	offer_round += 1
-	ad_busy = false
-	if ad_prompt != null:
-		ad_prompt.hide()
 	if root != null:
 		root.visible = false
 		_publish_probe()
@@ -503,6 +393,11 @@ func card_content_fill_ratio(button: Button) -> float:
 	return clampf(lowest / button.size.y, 0.0, 1.0)
 func _upgrade_icon(option: Dictionary) -> Texture2D:
 	var key := UPGRADE_PREVIEW.icon_key(option)
+	# 武器進化是每局最期待的一張，每把武器有自己的進化圖。
+	if key == "evolution":
+		var evolved: Texture2D = PAINTED.painted("evo_" + str(option.get("weapon_id", "")))
+		if evolved != null:
+			return evolved
 	if R9_ICONS.has(key):
 		return R9_ICONS[key]
 	return ICON_XP
@@ -587,7 +482,7 @@ func _layout_card_content(button: Button, portrait: bool, mobile: bool) -> void:
 		secondary.offset_top = -50.0
 		secondary.offset_bottom = -10.0
 		secondary.add_theme_font_size_override("font_size", 12)
-		# Claude R10: grow upward to the real wrapped height (up to three lines)
+		# grow upward to the real wrapped height (up to three lines)
 		# so a third line never runs past the card bottom.
 		var secondary_font: Font = secondary.get_theme_font("font")
 		var wrap_width := maxf(button.size.x, button.custom_minimum_size.x) - 32.0
@@ -749,8 +644,7 @@ func _apply_responsive_layout() -> void:
 	# R93.2：直向（平板也一樣）面板高度照「三張卡＋標題列＋底部按鈕列」算，放不下原尺寸的卡時改精簡卡。
 	# 平板直拿原本面板最高 790，三張 244 高的卡只放得下兩張半，第三張要拖很細的捲軸才看得到。
 	var chrome_top := 92.0 if mobile else 94.0
-	# R94.3：平板直拿放大後，「三個技能全都要」放在標題列右側（_layout_take_all_button），底部不用讓出一列。
-	var chrome_bottom := (20.0 if mobile else 26.0) + (52.0 if portrait and not _page_zoomed and ad_take_all_button != null and ad_take_all_button.visible else 0.0)
+	var chrome_bottom := 20.0 if mobile else 26.0
 	var card_gap := 22.0 if mobile else 14.0
 	var design_card_height := 270.0 if mobile and portrait else 244.0
 	compact_cards = false
@@ -838,63 +732,11 @@ func _apply_responsive_layout() -> void:
 	else:
 		# R93.2：平板的通用倍率把標題放大到 37px 以上，壓到下面的「第 N 次強化」；鎖回排版字級。
 		title_label.add_theme_font_size_override("font_size", (24 if portrait else 28) if mobile else (28 if portrait else 30))
-	_layout_take_all_button(panel_width, panel_height, portrait, mobile)
+	if card_scroll != null:
+		card_scroll.offset_bottom = -chrome_bottom
 	for button in option_buttons:
 		_layout_card_content(button, portrait, mobile)
 	call_deferred("_fit_card_text")
-
-
-## R93：「三個技能全都要」放進面板。橫向且標題旁放得下就放標題列右側；否則（直向、窄面板）放面板底部一列，
-## 卡片捲動區讓出這一列。按鈕至少 44px 高，字級固定，不再被通用放大撐出邊界。
-func _layout_take_all_button(panel_width: float, panel_height: float, portrait: bool, mobile: bool) -> void:
-	if ad_take_all_button == null:
-		return
-	var bottom_pad := 20.0 if mobile else 26.0
-	if card_scroll != null:
-		card_scroll.offset_bottom = -bottom_pad
-	# R94.3：每次排版先把標題、強化次數放回置中（平板直拿放大時按鈕放標題列，可能改成靠左）。
-	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.offset_left = 0.0
-	progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if not ad_take_all_button.visible:
-		return
-	ad_take_all_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	ad_take_all_button.add_theme_font_size_override("font_size", 15 if mobile else 14)
-	var font := ad_take_all_button.get_theme_font("font")
-	var style := ad_take_all_button.get_theme_stylebox("normal")
-	var pad := (style.get_minimum_size().x if style != null else 0.0) + 24.0
-	var width := ceilf(font.get_string_size(ad_take_all_button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, ad_take_all_button.get_theme_font_size("font_size")).x + pad)
-	var height := 44.0
-	ad_take_all_button.custom_minimum_size = Vector2(width, height)
-	var title_font := title_label.get_theme_font("font")
-	var title_width := title_font.get_string_size(title_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_label.get_theme_font_size("font_size")).x
-	var title_right := panel_width * 0.5 + title_width * 0.5
-	var beside_title := panel_width - 16.0 - width
-	if not portrait and beside_title >= title_right + 12.0:
-		ad_take_all_button.position = Vector2(beside_title, title_label.offset_top)
-		ad_take_all_button.size = Vector2(width, height)
-		return
-	# R94.3：平板直拿放大後頁面比較矮，按鈕放標題列右側，三張卡不用讓出底部一列。
-	# 置中的標題放不下時，標題和強化次數改靠左（左邊留 20）。
-	if portrait and _page_zoomed:
-		var progress_font := progress_label.get_theme_font("font")
-		var progress_width := progress_font.get_string_size(progress_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, progress_label.get_theme_font_size("font_size")).x
-		var centered_fits := beside_title >= title_right + 12.0 and beside_title >= (panel_width + progress_width) * 0.5 + 12.0
-		var left := 20.0
-		if centered_fits or beside_title >= left + maxf(title_width, progress_width) + 12.0:
-			if not centered_fits:
-				title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-				title_label.offset_left = left
-				progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-				progress_label.offset_left = left
-			ad_take_all_button.position = Vector2(beside_title, title_label.offset_top)
-			ad_take_all_button.size = Vector2(width, height)
-			return
-	width = minf(maxf(width, 220.0), panel_width - 40.0)
-	ad_take_all_button.position = Vector2((panel_width - width) * 0.5, panel_height - bottom_pad - height)
-	ad_take_all_button.size = Vector2(width, height)
-	if card_scroll != null:
-		card_scroll.offset_bottom = -(bottom_pad + height + 8.0)
 
 
 func _fit_card_text() -> void:
@@ -1008,8 +850,6 @@ func _grow_panel_for_cards() -> void:
 		return
 	panel.offset_top -= grow * 0.5
 	panel.offset_bottom += grow * 0.5
-	if ad_take_all_button != null and ad_take_all_button.visible and ad_take_all_button.position.y > title_label.offset_bottom:
-		ad_take_all_button.position.y += grow
 
 
 func _animate_cards_in() -> void:

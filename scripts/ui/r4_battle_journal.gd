@@ -14,7 +14,7 @@ var facts: Array[Label]=[]
 var controls: Dictionary={}
 # R93.2：HUD 決定的「戰報」鈕位置（小地圖下方右側直排）；沒設時用舊規則。
 var placement:=Rect2()
-# R93.2：手機橫拿時收進 HUD 的「選單」鍵，選單沒打開就不顯示。
+# 手機橫拿時不放在戰場上，從「選單」（暫停頁的「本局」）打開。
 var collapsed:=false
 
 func _ready() -> void:

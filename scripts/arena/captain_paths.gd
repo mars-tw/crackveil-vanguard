@@ -1,7 +1,6 @@
 extends Node2D
 
 # Local campaign only. The online arena keeps equal stats and its own input rules.
-const FRAMES := preload("res://scripts/animation/true_animation_library.gd")
 const PATHS := {
 	"captain": ["先鋒隊長", "hero_captain", "帶隊連斬。選用傳說裝備的主印，冷卻時間縮短 35%。"],
 	"necromancer": ["死靈法師", "hero_void_weaver", "召喚一名守靈。取得史詩裝備增至兩名，傳說增至三名。可在裝備頁下達集火指令。"],
@@ -9,7 +8,9 @@ const PATHS := {
 }
 const MASTERY := preload("res://scripts/services/path_mastery.gd")
 const SPIRIT := preload("res://scripts/arena/veil_spirit.gd")
-const SHADES := ["enemy_clockwork_reaper", "enemy_bloom_wisp", "enemy_sand_stalker", "enemy_tide_siren", "hero_shadow_ronin"]
+const SPARKS := preload("res://scripts/vfx/newskill_fx_catalog.gd")
+const BURST := preload("res://assets/art/r95/vfx_light_burst.webp")
+const GLOW := preload("res://assets/art/radial_glow.png")
 const OFFSETS := [Vector2(-82, -28), Vector2(82, -28), Vector2(0, 86), Vector2(-72, 72), Vector2(72, 72)]
 var build: Dictionary
 var ranks: Array
@@ -47,15 +48,30 @@ func setup(actor: Node2D, loot: Node, selected: String) -> void:
 	build = MASTERY.loadout(MetaProgress.mastery, path_id)
 	ranks = build.ranks
 	visual.connect("attack_impact", _captain_impact)
-	if path_id == "captain":
+	var style := MetaProgress.current_suit()
+	var form := str(PATHS[path_id][1])
+	if style.hero>=0:
+		form=preload("res://scripts/services/oath_book.gd").FORMS[style.hero]
+	if path_id!="captain" or style.hero>=0:
+		visual.call("configure_visual", "res://assets/sprites/%s.png" % form,
+			visual.get("sprite_scale"), visual.get("body_radius"), visual.get("body_color"), visual.get("core_color"))
+	visual.call("refresh_equipment_visuals")
+	if style.hero>=0 or style.pet>=3:
+		var partner := preload("res://scripts/arena/oath_partner.gd").new()
+		partner.name="OathPartner"
+		add_child(partner)
+		partner.setup(actor,style)
+	if path_id=="captain":
+		GameManager.gear_effects.bind_path(self)
 		return
-	visual.call("configure_visual", "res://assets/sprites/%s.png" % PATHS[path_id][1],
-		visual.get("sprite_scale"), visual.get("body_radius"), visual.get("body_color"), visual.get("core_color"))
+	if actor.has_signal("spell_impact"):
+		actor.connect("spell_impact",_flash)
 	if path_id == "storm":
 		visual.connect("attack_impact", _on_strike)
 	else:
 		loot.connect("loot_collected", _on_loot)
 		_on_loot({"rarity": loot.best_rarity}, {}, false)
+	GameManager.gear_effects.bind_path(self)
 
 
 func _on_loot(item: Dictionary, _old: Dictionary, _equipped: bool) -> void:
@@ -69,8 +85,6 @@ func _summon() -> void:
 	var i := shades.size()
 	var unit := AnimatedSprite2D.new()
 	unit.name = "Spirit%d" % (i + 1)
-	unit.sprite_frames = FRAMES.get_sprite_frames(SHADES[i])
-	unit.scale = Vector2.ONE * 0.68
 	SPIRIT.new().bind(unit, 4 if i == 2 and ranks[0] == 3 else 2 if i == 4 else i)
 	add_child(unit)
 	unit.global_position = leader.global_position + OFFSETS[i]
@@ -79,7 +93,9 @@ func _summon() -> void:
 	locks.append({})
 	unit.frame_changed.connect(_on_frame.bind(i))
 	unit.animation_finished.connect(_recover.bind(i))
-	unit.play(&"idle")
+	# 站在隊長前面的守靈畫在隊長上層，後面的畫在下層。
+	unit.z_index = 1 if OFFSETS[i].y > 0.0 else -4
+	unit.play(&"rise")
 	_ring(unit.global_position, Color("73ffd0"), 54.0)
 	_flash(unit.global_position, unit.global_position, true)
 
@@ -127,9 +143,9 @@ func _process(delta: float) -> void:
 		if gap.length_squared() > 4.0:
 			unit.global_position = unit.global_position.move_toward(destination, delta * 430.0)
 			unit.flip_h = gap.x < 0.0
-			unit.play(&"walk")
+			_pose(unit, &"walk")
 		else:
-			unit.play(&"idle")
+			_pose(unit, &"idle")
 		cooldowns[i] -= delta
 		if cooldowns[i] <= 0.0:
 			cooldowns[i] = 0.16
@@ -138,19 +154,30 @@ func _process(delta: float) -> void:
 				_begin_cast(i, foe)
 
 
+## 現身的三格演完才換待機或走路，出招可以隨時接上。
+func _pose(unit: AnimatedSprite2D, state: StringName) -> void:
+	if unit.animation == &"rise" and unit.is_playing():
+		return
+	unit.play(state)
+
+
 func _spirit_target(origin: Vector2) -> Node2D:
+	var radius := 335.0 * GameManager.gear_effects.companion_range(true)
+	var focused := GameManager.gear_effects.marked("leg_08")
+	if is_instance_valid(focused) and origin.distance_squared_to(focused.global_position)<=radius*radius:
+		return focused
 	if not equipment.hunt_elites:
-		return _nearest(origin, 335.0)
+		return _nearest(origin, radius)
 	var current: Node2D = focus_target.get_ref() if focus_target != null else null
-	if is_instance_valid(current) and current.get("is_active") and current.get("spawn_token") == focus_token and current.global_position.distance_squared_to(origin) <= 335.0 * 335.0:
+	if is_instance_valid(current) and current.get("is_active") and current.get("spawn_token") == focus_token and current.global_position.distance_squared_to(origin) <= radius * radius:
 		return current
 	var target: Node2D
 	var best := -INF
-	for enemy in EntityFactory.get_enemies_in_radius(origin, 335.0):
+	for enemy in EntityFactory.get_enemies_in_radius(origin, radius):
 		if not is_instance_valid(enemy) or not enemy.get("is_active"):
 			continue
 		var order := 2 if enemy.get("is_boss") else 1 if enemy.get("is_elite") else 0
-		var score := float(order) * 400.0 - enemy.global_position.distance_to(origin)
+		var score := float(order) * maxf(400.0,radius+1) - enemy.global_position.distance_to(origin)
 		if score > best:
 			target = enemy
 			best = score
@@ -172,7 +199,7 @@ func _begin_cast(i: int, foe: Node2D) -> void:
 	locks[i].clear()
 	unit.play(&"attack")
 	locks[i] = {"ref": weakref(foe), "token": foe.get("spawn_token")}
-	cooldowns[i] = (0.60 if _legendary() else 0.90) * (0.75 if ranks[0] >= 2 else 1.0)
+	cooldowns[i] = GameManager.gear_effects.cooldown("spirit",(0.60 if _legendary() else 0.90) * (0.75 if ranks[0] >= 2 else 1.0))
 
 
 func _recover(i: int) -> void:
@@ -189,11 +216,13 @@ func _on_frame(i: int) -> void:
 	var foe: Node2D = target.ref.get_ref()
 	if not _active() or not is_instance_valid(foe) or not bool(foe.get("is_active")):
 		return
-	if foe.get("spawn_token") != target.token or foe.global_position.distance_to(unit.global_position) > 380.0:
+	if foe.get("spawn_token") != target.token or foe.global_position.distance_to(unit.global_position) > 380.0*GameManager.gear_effects.companion_range(true):
 		return
 	var center := foe.global_position
 	var damage := 14.0 + 1.5 * mini(GameManager.level, 20)
-	_hit(foe, unit.global_position, damage, true)
+	var cast := GameManager.gear_effects.begin("spirit",i) if GameManager.gear_effects.enabled else {}
+	_hit(foe, unit.global_position, damage, true,cast,unit.get_child(0).hit_point())
+	GameManager.gear_effects.finish(cast)
 	if i == 2 and ranks[0] >= 3:
 		_burst(center, 100, damage * 0.55, Color("8acbff"), "reaper", foe)
 	if ranks[1] >= 1 and impacts % (3 if ranks[1] == 3 else 4) == 0:
@@ -211,15 +240,25 @@ func _on_strike() -> void:
 	var origin := leader.global_position
 	var struck: Array = []
 	var damage := 24.0 + 2.0 * mini(GameManager.level, 20)
-	for i in ((6 if _legendary() else 4) + int(ranks[0] >= 1)):
-		var foe := _nearest(origin, 360.0 if i == 0 else (245.0 if ranks[0] >= 2 else 185.0), struck)
+	var fx := GameManager.gear_effects
+	var cast := fx.begin("storm") if fx.enabled else {}
+	var first_range := 420.0*float(cast.get("first_range",1.0))
+	var jump_range := (245.0 if ranks[0]>=2 else 185.0)*float(cast.get("jump",1.0))+float(cast.get("extra_range",0))
+	var limit := (6 if _legendary() else 4) + int(ranks[0]>=1)
+	var scatter := fx.live("leg_30")
+	for i in (limit+int(cast.get("extra_jumps",0))):
+		var foe := _nearest(origin, first_range if i==0 else jump_range, struck)
 		if foe == null:
 			break
 		struck.append(foe)
 		var end := foe.global_position
-		_hit(foe, origin, damage * (1.4 if i == 0 and ranks[1] >= 2 else 1.0), false)
+		if scatter and i==limit:
+			fx._extra_hit(foe,cast.base*0.35,"leg_30",origin)
+		else:
+			_hit(foe, origin, damage * (1.4 if i == 0 and ranks[1] >= 2 else 1.0), false,cast)
 		origin = end
 		damage *= 0.90 if ranks[1] >= 3 else 0.74
+	fx.finish(cast)
 	if not struck.is_empty():
 		next_cast = GameManager.elapsed_time + (1.6 if ranks[1] >= 1 else 2.0)
 		if ranks[0] == 3:
@@ -247,6 +286,8 @@ func _trigger_mark() -> void:
 	var center := target.global_position
 	if _has_set(1, 2):
 		next_mark -= (next_mark - GameManager.elapsed_time) * 0.20
+	GameManager.gear_effects.on_mark()
+	next_mark = GameManager.elapsed_time+GameManager.gear_effects.cooldown("mark",next_mark-GameManager.elapsed_time)
 	if _has_set(1, 3):
 		_burst(center, 130, damage * 0.6, Color("ffb353"), "cinder", target)
 	var tint: Color = [Color("ff873e"), Color("ffe679"), Color("84ffe5"), Color("a7cfff")][mark]
@@ -268,24 +309,27 @@ func _trigger_mark() -> void:
 			if mark == 3 and origin.direction_to(foe.global_position).dot(direction) < 0.72:
 				continue
 			chain.append(foe)
+	var cast := GameManager.gear_effects.begin("mark") if GameManager.gear_effects.enabled else {}
 	for foe: Node2D in chain:
 		if not is_instance_valid(foe) or not foe.get("is_active"):
 			continue
 		var from := center if mark == 0 and foe != target else origin
 		_flash(from, foe.global_position, false, tint)
-		var amount := damage * _scale() * (1.7 if mark == 1 else 1.0) * GameManager.get_outgoing_damage_multiplier(leader)
-		var actual := float(foe.call("take_damage", amount, origin))
+		var amount := damage * _scale() * (1.7 if mark == 1 else 1.0) * GameManager.get_outgoing_damage_multiplier(leader,false)
+		var actual := GameManager.gear_effects.strike(cast,foe,amount,origin)
 		GameManager.record_weapon_damage(leader, "mark_%d" % mark, actual, "", foe)
 		mark_hits += 1
 		_moon_proc(foe.global_position)
+	GameManager.gear_effects.finish(cast)
 
 
-func _hit(foe: Node2D, origin: Vector2, damage: float, spirit: bool) -> void:
+## muzzle 只影響畫面：守靈的幽火從手上或武器飛出去，傷害照舊由 origin 計算。
+func _hit(foe: Node2D, origin: Vector2, damage: float, spirit: bool, cast := {}, muzzle := Vector2.INF) -> void:
 	var source: Node = self if spirit else leader
-	var amount := damage * _scale() * GameManager.get_outgoing_damage_multiplier(source)
+	var amount := damage * _scale() * GameManager.get_outgoing_damage_multiplier(source,false)
 	var point := foe.global_position
-	_flash(origin, foe.global_position, spirit)
-	var actual := float(foe.call("take_damage", amount, origin))
+	_flash(muzzle if muzzle.is_finite() else origin, point, spirit)
+	var actual := GameManager.gear_effects.strike(cast,foe,amount,origin)
 	GameManager.record_weapon_damage(source, "spirit_guard" if spirit else "storm_arc", actual, "", foe)
 	impacts += 1
 	_moon_proc(point)
@@ -331,8 +375,9 @@ func _captain_impact() -> void:
 		var critical: bool = ranks[0] == 3 and (foe.get("is_elite") or foe.get("is_boss"))
 		var point := foe.global_position
 		_flash(origin, point, false, Color("fff19a"))
-		var amount := (42.0 if critical else 21.0) * _scale() * GameManager.get_outgoing_damage_multiplier(leader)
-		var actual := float(foe.call("take_damage", amount, origin))
+		var amount := (42.0 if critical else 21.0) * _scale() * GameManager.get_outgoing_damage_multiplier(leader,false)
+		var slash := GameManager.gear_effects.begin("slash") if GameManager.gear_effects.enabled else {}
+		var actual := GameManager.gear_effects.strike(slash,foe,amount,origin)
 		GameManager.record_weapon_damage(leader, "sun_slash", actual, "", foe)
 		_moon_proc(point)
 
@@ -367,17 +412,7 @@ func _flash(origin: Vector2, target: Vector2, spirit: bool, tint: Color = Color.
 
 func _draw() -> void:
 	for ring in rings:
-		var t := float(ring.age) / 0.52
-		var r := float(ring.radius) * (1.0 - pow(1.0-t, 3.0))
-		var center: Vector2 = ring.p
-		var color := Color(ring.color, 0.92*(1.0-t*t))
-		draw_arc(center, maxf(r, 1), 0, TAU, 40, color, 2.0, true)
-		for i in 6:
-			var angle := i * TAU / 6 + t * 1.5
-			var ray := Vector2.RIGHT.rotated(angle)
-			draw_arc(center, maxf(1, r*0.76), angle, angle+0.77, 9, color, 3, true)
-			draw_line(center + ray*r*0.65, center + ray*r, color, 3)
-			draw_line(center+ray*r, center+Vector2.RIGHT.rotated(angle+TAU/3)*r, Color(color,color.a*0.45),1.5)
+		_pulse(ring.p, ring.color, float(ring.radius), clampf(float(ring.age) / 0.52, 0.0, 1.0))
 	for fx in arcs:
 		var alpha := clampf(float(fx.time) / 0.28, 0.0, 1.0)
 		var tint := Color("74ffcf") if fx.spirit else Color("a8baff")
@@ -386,17 +421,43 @@ func _draw() -> void:
 		tint.a = alpha
 		var a: Vector2 = fx.a
 		var b: Vector2 = fx.b
-		var normal := (b - a).normalized().orthogonal()
-		var points := PackedVector2Array([a])
-		for j in range(1, 9):
-			var t := float(j) / 9.0
-			var bend := sin(t * PI) * alpha * 24.0 if fx.spirit else sin(j * 8.4 + alpha * 9.0) * 10.0
-			points.append(a.lerp(b, t) + normal * bend)
-		points.append(b)
 		if a != b:
-			draw_polyline(points, Color(tint, alpha * 0.28), 8.0)
-			draw_polyline(points, tint, 2.5)
-		draw_arc(b, 6.0 + 30.0 * (1.0 - alpha), 0, TAU, 24, tint, 2.0)
-		for n in 6:
-			var ray := Vector2.RIGHT.rotated(n * TAU / 6.0 + alpha)
-			draw_line(b + ray * 13, b + ray * (15.0 + 19.0 * (1.0 - alpha)), tint, 2.0)
+			_ribbon(a, b, tint, alpha, bool(fx.spirit))
+		_spark(b, tint, 1.0 - alpha)
+
+
+## 技能發動時腳下炸開的光。
+func _pulse(at: Vector2, tint: Color, radius: float, t: float) -> void:
+	var size := radius * (1.1 + 1.3 * sqrt(t))
+	draw_texture_rect(GLOW, Rect2(at - Vector2.ONE * size, Vector2.ONE * size * 2.0), false, Color(tint, 0.55 * (1.0 - t)))
+	draw_texture_rect(BURST, Rect2(at - Vector2.ONE * size * 0.7, Vector2.ONE * size * 1.4), false, Color(tint.lightened(0.35), 0.85 * (1.0 - t * t)))
+
+
+## 一團幽火或電光順著路徑往前衝，後面拖兩小團，不畫連線。
+func _ribbon(a: Vector2, b: Vector2, tint: Color, alpha: float, soul: bool) -> void:
+	var normal := (b - a).normalized().orthogonal()
+	var lead := clampf((1.0 - alpha) * 2.6, 0.12, 1.0)
+	for k in range(3):
+		var t := lead - 0.10 * float(k)
+		if t <= 0.0:
+			continue
+		var at := a.lerp(b, t) + normal * (sin(t * PI) * 26.0 if soul else sin(t * 9.0) * 6.0)
+		var size := (52.0 if soul else 40.0) * (1.0 - 0.26 * float(k))
+		draw_texture_rect(GLOW, Rect2(at - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(tint, alpha * (1.0 - 0.3 * float(k))))
+		draw_texture_rect(GLOW, Rect2(at - Vector2.ONE * size * 0.22, Vector2.ONE * size * 0.44), false, Color(tint.lightened(0.75), alpha))
+
+
+## 打中時的手繪爆光，依顏色挑同色系的那一組。
+func _spark(at: Vector2, tint: Color, progress: float) -> void:
+	var kind := "monster_frost"
+	if tint.h < 0.07 or tint.h > 0.94:
+		kind = "monster_fire"
+	elif tint.h < 0.20:
+		kind = "critical_impact"
+	elif tint.h > 0.68:
+		kind = "monster_shadow"
+	var frames: Array[Texture2D] = SPARKS.get_frame_textures(kind)
+	if frames.is_empty():
+		return
+	var size := 96.0
+	draw_texture_rect(frames[clampi(int(progress * frames.size()), 0, frames.size() - 1)], Rect2(at - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, Color(tint.lightened(0.55), 1.0))

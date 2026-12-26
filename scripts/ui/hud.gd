@@ -2,7 +2,7 @@ extends CanvasLayer
 
 const VIRTUAL_JOYSTICK_SCENE := preload("res://scripts/ui/virtual_joystick.gd")
 const WEB_REACHABILITY_PROBE := preload("res://scripts/services/qa_bridge.gd")
-const COOLDOWN_RING_SCRIPT := preload("res://scripts/ui/cooldown_ring.gd")
+const ROUND_BUTTON_ART := preload("res://assets/art/r111/badge_ring.webp")
 const ART_RESOURCES := preload("res://scripts/services/art_resources.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const MINIMAP := preload("res://scripts/ui/r36_minimap.gd")
@@ -17,7 +17,6 @@ const DAMAGE_NUMBER := preload("res://scripts/vfx/damage_number.gd")
 # R51: the desktop warning banner folds into the top bar; edge hints for
 # high-threat areas hidden under the HUD.
 const CLARITY := preload("res://scripts/vfx/combat_clarity.gd")
-const EDGE_HINTS := preload("res://scripts/ui/hud_edge_hints.gd")
 # R94：新手引導旗標（重置進度時一起清掉）。
 const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
 var battle_journal: Control
@@ -74,7 +73,6 @@ var version_label_allowed := false
 var audio_prompt_button: Button
 var active_ability_button: Button
 var active_ability_cooldown: TextureProgressBar
-var active_ability_cooldown_ring: Control
 var active_ability_label: Label
 var energy_panel: Panel
 var energy_label: Label
@@ -83,10 +81,9 @@ var summon_button: Button
 var auto_button: Button
 var phone_equipment_button: Button
 var shortcut_menu_button: Button
-var shortcut_menu_open := false
+var pause_journal_button: Button
 var shortcuts_collapsed := false
 var formation_button: Button
-var formation_hint_shown := false
 var formation_picker: PanelContainer
 var formation_hold_time := 0.0
 var formation_press_active := false
@@ -136,7 +133,6 @@ var pause_joystick_size_slider: HSlider
 var pause_ui_scale_label: Label
 var pause_ui_scale_slider: HSlider
 var pause_seed_button: Button
-var pause_reset_meta_button: Button
 var pause_guide_button: Button
 var pause_run_stats_label: Label
 var run_gear: VBoxContainer
@@ -166,11 +162,9 @@ var toast_remaining := 0.0
 var _toast_font_base := 0
 var _toast_font_applied := 0
 var _toast_fit_key := Vector2(-1.0, -1.0)
-var seal_notice_in_bar := false
 # R94.2：直拿手機的提示借用連斬框的位置（連斬框先讓開）；_toast_base_y 是這次排版選的上緣（讓開任務列之前）。
 var notice_in_combo_slot := false
 var _toast_base_y := -1.0
-var reset_meta_confirm_pending: bool = false
 var level_flash_tween: Tween = null
 var captain_hit_flash_tween: Tween = null
 var combo_pulse_tween: Tween = null
@@ -180,10 +174,7 @@ var boss_intro_tween: Tween = null
 # R25: the stage whose title card has been shown this run (第2關・翠晶花園).
 var stage_title_shown := ""
 var screenshot_beauty_active: bool = false
-var captain_hurt_direction := Vector2.RIGHT
-var captain_hurt_timer := 0.0
-var captain_hurt_marker: Polygon2D
-var low_hp_edges: Array[ColorRect] = []
+var low_hp_glow: TextureRect
 var low_hp_ratio := 1.0
 var last_level_value: int = 1
 var last_xp_value: int = 0
@@ -205,14 +196,28 @@ func attach_equipment_panel(director: Node) -> void:
 	loot_banner.name = "LootBanner"
 	root.add_child(loot_banner)
 	director.loot_collected.connect(_on_battle_loot)
+	if director.has_signal("keepsake_found"):
+		director.connect("keepsake_found",loot_banner.show_keepsake)
+		director.connect("keepsake_found",_on_keepsake_found)
+	if director.has_signal("loot_reset"):director.connect("loot_reset",loot_banner.clear)
 	_layout_equipment_panel()
 	ability_layout_signature.clear()
 
 func _on_battle_loot(item: Dictionary,_replaced: Dictionary,equipped: bool) -> void:
+	# A white or blue replacement must not drown out warnings or discoveries.
+	if equipped and int(item.get("rarity",0))>=2:
+		var notice:=root.get_node_or_null("LootBanner")
+		if notice:notice.show_item(item,_replaced,equipped)
 	if is_instance_valid(battle_journal):
 		var pending: Dictionary = GameManager.loot_director.offers.get(item.get("slot", ""), {}) if is_instance_valid(GameManager.loot_director) else {}
 		var result := "待比較" if pending.get("uid", -1) == item.get("uid", 0) else "裝備回收"
 		battle_journal.record("%s・%s\n%s" % ["已裝備" if equipped else result,str(item.get("name","裝備")),str(item.get("description",""))],"loot")
+
+
+func _on_keepsake_found(item:Dictionary) -> void:
+	if is_instance_valid(battle_journal):
+		var colors:=preload("res://scripts/services/equipment_catalog.gd").TROPHY_NAMES
+		battle_journal.record("%s · %s\n永久裝備已保留"%[colors[item.tier],item.name],"loot")
 
 
 func _layout_equipment_panel() -> void:
@@ -220,7 +225,7 @@ func _layout_equipment_panel() -> void:
 		return
 	var viewport_size := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
 	var mobile := MOBILE_TUNING.use_mobile_ui(viewport_size)
-	equipment_panel.set_battle_hidden(mobile and not phone_equipment_open)
+	equipment_panel.set_battle_hidden((is_instance_valid(pause_overlay) and pause_overlay.visible) or (mobile and not phone_equipment_open))
 	var portrait := viewport_size.y > viewport_size.x
 	# R93.2：平板的三格裝備欄加寬，「武裝核心 · 空」才放得下（原本 410 寬每格只剩約 60px 寫字）。
 	var tablet := MOBILE_TUNING.use_tablet_ui(viewport_size)
@@ -246,7 +251,6 @@ func _layout_equipment_panel() -> void:
 
 
 func _ready() -> void:
-	tree_exiting.connect(_drop_ground_marks)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(true)
 	_build_ui()
@@ -285,8 +289,6 @@ func _ready() -> void:
 	if AchievementProgress != null and AchievementProgress.has_signal("achievement_unlocked") and not AchievementProgress.achievement_unlocked.is_connected(_on_achievement_unlocked):
 		AchievementProgress.achievement_unlocked.connect(_on_achievement_unlocked)
 
-	if not CLARITY.r50_layout:
-		root.add_child(EDGE_HINTS.new())
 	_on_stats_changed(GameManager.get_stats())
 	_refresh_audio_prompt()
 	_sync_settings_controls()
@@ -337,15 +339,8 @@ func _process(_delta: float) -> void:
 	toast_label.text = squad.bond_reveal_text if bond_active and not urgent else toast_current_text
 	if urgent and is_instance_valid(loot_notice):
 		loot_notice.hide()
-	if captain_hurt_timer > 0.0:
-		captain_hurt_timer = maxf(0.0, captain_hurt_timer - _delta)
-		if is_instance_valid(captain_hurt_marker):
-			captain_hurt_marker.visible = captain_hurt_timer > 0.0
-			captain_hurt_marker.modulate.a = clampf(captain_hurt_timer / 1.2, 0.0, 1.0)
 	var duplicate_notice := toast_showing and is_instance_valid(tactical_hint) and tactical_hint.visible and notices_duplicate(tactical_hint.text, toast_current_text)
 	toast_panel.visible = (toast_showing or bond_active) and not blocked and not duplicate_notice and not formation_picker.visible and (urgent or bond_active or not (is_instance_valid(loot_notice) and loot_notice.visible))
-	if seal_notice_in_bar:
-		toast_panel.visible = false
 	if toast_panel.visible and toast_label.text != _fitted_toast_text:
 		_fitted_toast_text = toast_label.text
 		_fit_toast_panel()
@@ -366,7 +361,6 @@ func _process(_delta: float) -> void:
 	# loot, bond reveals or a modal. Urgent battle messages own the notice lane.
 	# R43: a notice merged into the phone top bar keeps its time running there.
 	var merged_notice := duplicate_notice and urgent and merges_urgent_notice(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size), MOBILE_TUNING.use_mobile_ui(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)), true)
-	merged_notice = merged_notice or seal_notice_in_bar
 	if toast_showing and (toast_panel.visible or merged_notice) and (urgent or not bond_active):
 		toast_remaining -= _delta
 		if toast_remaining <= 0.0:
@@ -406,9 +400,6 @@ func _input(event: InputEvent) -> void:
 			return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		point = root.get_canvas_transform().affine_inverse() * event.position
-	# R94：手機橫拿的選單打開時，點戰場（選單以外的地方）就收起來；這一下照常交給搖桿或按鈕。
-	if shortcut_menu_open and ((event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)):
-		_close_shortcut_menu_on_field_tap(root.get_canvas_transform().affine_inverse() * event.position)
 	if event is InputEventScreenTouch:
 		if event.pressed and formation_touch_index == -1 and not get_tree().paused and GameManager.game_running and is_instance_valid(formation_button) and formation_button.is_visible_in_tree() and not formation_button.disabled and formation_button.get_global_rect().has_point(point):
 			formation_touch_index = event.index
@@ -653,26 +644,9 @@ func _build_ui() -> void:
 	dash_button.clip_text = true
 	dash_button.visible = false
 	dash_button.add_theme_font_size_override("font_size", 14)
-	var dstyle := StyleBoxFlat.new()
-	dstyle.bg_color = Color(0.05, 0.14, 0.24, 0.88)
-	dstyle.border_color = Color(0.45, 0.90, 1.0, 0.85)
-	dstyle.set_border_width_all(2)
-	dstyle.set_corner_radius_all(24)
-	# R93.2：原本只換了 normal 的外框；按過之後按鈕停在 hover／focus／pressed，改用主題預設外框，
-	# 左右內距變大，「衝刺」被裁成只剩「衝」。每個狀態都用同一組內距，觸控鈕也不留焦點。
-	dstyle.content_margin_left = 4.0
-	dstyle.content_margin_right = 4.0
 	dash_button.focus_mode = Control.FOCUS_NONE
-	dash_button.add_theme_stylebox_override("normal", dstyle)
-	var dstyle_hot := dstyle.duplicate() as StyleBoxFlat
-	dstyle_hot.bg_color = Color(0.08, 0.22, 0.34, 0.92)
-	for state in ["hover", "pressed", "hover_pressed"]:
-		dash_button.add_theme_stylebox_override(state, dstyle_hot)
-	var dstyle_off := dstyle.duplicate() as StyleBoxFlat
-	dstyle_off.bg_color = Color(0.04, 0.09, 0.15, 0.82)
-	dstyle_off.border_color = Color(0.45, 0.90, 1.0, 0.45)
-	dash_button.add_theme_stylebox_override("disabled", dstyle_off)
-	dash_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	# R93.2：每個狀態都用同一組內距，不然按過以後「衝刺」會被裁成只剩「衝」。
+	_apply_round_art(dash_button, 0.90, (DASH_BUTTON_SIZE.x - DASH_BUTTON_SIZE.y) * 0.5)
 	dash_button.pressed.connect(func():
 		# R93：原本找 "player" 群組，但隊長在 "players" 群組，衝刺鈕按了沒反應；改用目前的隊長。
 		var leader: Node = GameManager.player
@@ -697,18 +671,12 @@ func _build_ui() -> void:
 
 	active_ability_button = Button.new()
 	active_ability_button.name = "ActiveAbilityButton"
-	active_ability_button.text = "旋斬"
-	active_ability_button.tooltip_text = "點按拔刀；按住持續旋斬"
+	active_ability_button.text = GameManager.EXPEDITION_GROWTH.PROFILE[MetaProgress.captain_path][1]
+	active_ability_button.tooltip_text = GameManager.EXPEDITION_GROWTH.PROFILE[MetaProgress.captain_path][2]
 	active_ability_button.button_down.connect(_on_active_ability_button_down)
 	active_ability_button.button_up.connect(_on_active_ability_button_up)
 	_apply_active_ability_glass_style()
 	root.add_child(active_ability_button)
-	preload("res://scripts/ui/rift_frame_ornament.gd").attach(active_ability_button, false, Color("6fc4cf"), 12.0)
-
-	active_ability_cooldown_ring = COOLDOWN_RING_SCRIPT.new()
-	active_ability_cooldown_ring.name = "ActiveAbilityCooldownRing"
-	active_ability_cooldown_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(active_ability_cooldown_ring)
 
 	active_ability_cooldown = TextureProgressBar.new()
 	active_ability_cooldown.name = "ActiveAbilityCooldown"
@@ -716,8 +684,10 @@ func _build_ui() -> void:
 	active_ability_cooldown.max_value = 1.0
 	active_ability_cooldown.value = 0.0
 	active_ability_cooldown.fill_mode = TextureProgressBar.FILL_CLOCKWISE
-	active_ability_cooldown.texture_progress = ART_RESOURCES.get_radial_glow()
-	active_ability_cooldown.tint_progress = Color(0.26, 0.88, 1.0, 0.48)
+	# 還沒好的部分用同一塊銅盤蓋暗，順時針亮回來
+	active_ability_cooldown.nine_patch_stretch = true
+	active_ability_cooldown.texture_progress = ROUND_BUTTON_ART
+	active_ability_cooldown.tint_progress = Color(0.0, 0.01, 0.03, 0.72)
 	active_ability_cooldown.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(active_ability_cooldown)
 
@@ -763,6 +733,8 @@ func _build_ui() -> void:
 	summon_button.text = "技能／寵物召喚"
 	summon_button.pressed.connect(_open_summon_shop)
 	root.add_child(summon_button)
+	_refresh_pet_badges()
+	MetaProgress.progress_changed.connect(_refresh_pet_badges)
 	preload("res://scripts/ui/rift_frame_ornament.gd").attach(summon_button, false, Color("6fc4cf"), 12.0)
 	auto_button = Button.new()
 	auto_button.name = "AutoBattleButton"
@@ -774,16 +746,14 @@ func _build_ui() -> void:
 	phone_equipment_button.focus_mode = Control.FOCUS_NONE
 	phone_equipment_button.pressed.connect(_open_phone_equipment)
 	root.add_child(phone_equipment_button)
-	# R93.2：手機橫拿時，戰報／村莊／抽卡／補給收進這顆「選單」鍵（放在召喚、裝備旁邊），
-	# 原本四顆排在畫面正中央，蓋住隊長，882×344 時還壓到衝刺和陣形鍵。
+	# R110：玩家回報「選單打不開」。v2.0 把村莊、抽卡、補給移出戰鬥畫面後，這顆鍵展開只剩一顆「戰報」，
+	# 還落在畫面另一頭的右上角，看起來像沒反應。改成直接打開整頁暫停選單的「本局」，戰報也收在那一頁。
 	shortcut_menu_button = Button.new()
 	shortcut_menu_button.name = "HudMenuButton"
 	shortcut_menu_button.text = "選單"
 	shortcut_menu_button.focus_mode = Control.FOCUS_NONE
 	shortcut_menu_button.visible = false
-	shortcut_menu_button.pressed.connect(func():
-		shortcut_menu_open = not shortcut_menu_open
-		_layout_battle_shortcuts(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)))
+	shortcut_menu_button.pressed.connect(_open_battle_menu)
 	root.add_child(shortcut_menu_button)
 	formation_button = Button.new()
 	formation_button.name = "FormationButton"
@@ -864,22 +834,25 @@ func _build_ui() -> void:
 	captain_hit_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(captain_hit_flash_rect)
 
-	captain_hurt_marker = Polygon2D.new()
-	captain_hurt_marker.name = "CaptainHurtMarker"
-	captain_hurt_marker.polygon = PackedVector2Array([Vector2(0, -30), Vector2(20, 18), Vector2(0, 7), Vector2(-20, 18)])
-	captain_hurt_marker.name = "CaptainHurtMarker"
-	captain_hurt_marker.color = Color(1.0, 0.12, 0.16, 1.0)
-	captain_hurt_marker.visible = false
-	captain_hurt_marker.z_index = 40
-	root.add_child(captain_hurt_marker)
-	for edge_spec in ["top", "bottom", "left", "right"]:
-		var edge := ColorRect.new()
-		edge.name = "LowHpEdge" + edge_spec.capitalize()
-		edge.color = Color(1.0, 0.10, 0.14, 0.78)
-		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		edge.visible = false
-		root.add_child(edge)
-		low_hp_edges.append(edge)
+	low_hp_glow = TextureRect.new()
+	low_hp_glow.name = "LowHpGlow"
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+	ramp.colors = PackedColorArray([Color(LOW_HP_COLOR, 0.0), Color(LOW_HP_COLOR, 0.0), LOW_HP_COLOR])
+	var red_edge := GradientTexture2D.new()
+	red_edge.gradient = ramp
+	red_edge.width = 256
+	red_edge.height = 256
+	red_edge.fill = GradientTexture2D.FILL_RADIAL
+	red_edge.fill_from = Vector2(0.5, 0.5)
+	red_edge.fill_to = Vector2(1.0, 1.0)
+	low_hp_glow.texture = red_edge
+	low_hp_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	low_hp_glow.stretch_mode = TextureRect.STRETCH_SCALE
+	low_hp_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	low_hp_glow.visible = false
+	low_hp_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(low_hp_glow)
 	combo_pulse_rect = TextureRect.new()
 	combo_pulse_rect.name = "ComboPulse"
 	combo_pulse_rect.texture = ART_RESOURCES.get_radial_glow()
@@ -1216,6 +1189,12 @@ func _build_pause_run_page() -> void:
 	pause_auto_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pause_auto_button.pressed.connect(_toggle_auto_battle)
 	pause_run_page.add_child(pause_auto_button)
+	pause_journal_button = Button.new()
+	pause_journal_button.name = "PauseJournalButton"
+	pause_journal_button.text = "看本局戰報"
+	pause_journal_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pause_journal_button.pressed.connect(_open_battle_journal)
+	pause_run_page.add_child(pause_journal_button)
 	run_gear = preload("res://scripts/ui/run_gear.gd").new()
 	pause_run_page.add_child(run_gear)
 
@@ -1226,13 +1205,6 @@ func _build_pause_run_page() -> void:
 	pause_run_stats_label.add_theme_font_size_override("font_size", 15)
 	pause_run_page.add_child(pause_run_stats_label)
 
-	pause_reset_meta_button = Button.new()
-	pause_reset_meta_button.text = "重置殘響"
-	pause_reset_meta_button.custom_minimum_size = Vector2(180.0, 44.0)
-	pause_reset_meta_button.pressed.connect(_on_reset_meta_pressed)
-	pause_reset_meta_button.set_meta(MOBILE_TUNING.META_KEEP_OWN_SIZES, true)
-	pause_reset_meta_button.add_theme_font_size_override("font_size", 14)
-	pause_settings_page.add_child(pause_reset_meta_button)
 
 
 func _build_pause_village_page() -> void:
@@ -1281,7 +1253,10 @@ func _refresh_menu_dot(has_reward: bool) -> void:
 		dot.size = Vector2(12, 12)
 		shortcut_menu_button.add_child(dot)
 	dot.position = Vector2(shortcut_menu_button.size.x - 10.0, -2.0)
-	dot.visible = has_reward and not shortcut_menu_open
+	dot.visible = has_reward
+	# 紅點說的是抽卡與補給，兩樣都在「村莊」分頁，那裡也要標出來才找得到。
+	if is_instance_valid(pause_village_tab_button):
+		pause_village_tab_button.text = "村莊 ●" if has_reward else "村莊"
 
 
 func _update_hud_gacha_glow(delta: float) -> void:
@@ -1350,132 +1325,6 @@ func _show_pause_tab(tab_id: String) -> void:
 	if pause_overlay != null and pause_overlay.visible and tab_id != _pause_layout_tab:
 		_pause_layout_tab = tab_id
 		call_deferred("_apply_responsive_layout")
-
-
-func _build_pause_overlay_legacy_unused() -> void:
-	pause_overlay = Panel.new()
-	pause_overlay.name = "PauseOverlay"
-	pause_overlay.visible = false
-	pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	pause_overlay.anchor_left = 0.5
-	pause_overlay.anchor_right = 0.5
-	pause_overlay.anchor_top = 0.5
-	pause_overlay.anchor_bottom = 0.5
-	pause_overlay.offset_left = -140.0
-	pause_overlay.offset_right = 140.0
-	pause_overlay.offset_top = -82.0
-	pause_overlay.offset_bottom = 82.0
-	root.add_child(pause_overlay)
-
-	var title := Label.new()
-	title.text = "暫停"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 24)
-	title.custom_minimum_size = Vector2(0.0, 38.0)
-
-	pause_scroll = ScrollContainer.new()
-	pause_scroll.name = "PauseScroll"
-	pause_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	pause_scroll.anchor_left = 0.0
-	pause_scroll.anchor_right = 1.0
-	pause_scroll.anchor_top = 0.0
-	pause_scroll.anchor_bottom = 1.0
-	pause_overlay.add_child(pause_scroll)
-
-	pause_content = VBoxContainer.new()
-	pause_content.name = "PauseContent"
-	pause_content.add_theme_constant_override("separation", 12)
-	pause_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pause_scroll.add_child(pause_content)
-	pause_content.add_child(title)
-
-	pause_volume_label = Label.new()
-	pause_volume_label.text = "音量"
-	pause_volume_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_content.add_child(pause_volume_label)
-
-	pause_volume_slider = HSlider.new()
-	pause_volume_slider.min_value = 0.0
-	pause_volume_slider.max_value = 1.0
-	pause_volume_slider.step = 0.05
-	pause_volume_slider.custom_minimum_size = Vector2(240.0, 28.0)
-	pause_volume_slider.value_changed.connect(_on_volume_slider_changed)
-	pause_content.add_child(pause_volume_slider)
-
-	pause_mute_check = CheckBox.new()
-	pause_mute_check.text = "靜音"
-	pause_mute_check.toggled.connect(_on_mute_toggled)
-	pause_content.add_child(pause_mute_check)
-
-	pause_damage_numbers_check = CheckBox.new()
-	pause_damage_numbers_check.text = "顯示傷害數字"
-	pause_damage_numbers_check.toggled.connect(_on_damage_numbers_toggled)
-	pause_content.add_child(pause_damage_numbers_check)
-
-	pause_screen_shake_check = CheckBox.new()
-	pause_screen_shake_check.text = "螢幕震動"
-	pause_screen_shake_check.toggled.connect(_on_screen_shake_toggled)
-	pause_content.add_child(pause_screen_shake_check)
-
-	pause_force_joystick_check = CheckBox.new()
-	pause_force_joystick_check.text = "強制顯示搖桿"
-	pause_force_joystick_check.toggled.connect(_on_force_joystick_toggled)
-	pause_content.add_child(pause_force_joystick_check)
-
-	pause_joystick_size_label = Label.new()
-	pause_joystick_size_label.text = "搖桿大小：中"
-	pause_joystick_size_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_content.add_child(pause_joystick_size_label)
-
-	pause_joystick_size_slider = HSlider.new()
-	pause_joystick_size_slider.min_value = 0.0
-	pause_joystick_size_slider.max_value = 2.0
-	pause_joystick_size_slider.step = 1.0
-	pause_joystick_size_slider.tick_count = 3
-	pause_joystick_size_slider.ticks_on_borders = true
-	pause_joystick_size_slider.custom_minimum_size = Vector2(240.0, 28.0)
-	pause_joystick_size_slider.value_changed.connect(_on_joystick_size_slider_changed)
-	pause_content.add_child(pause_joystick_size_slider)
-
-	pause_guide_button = Button.new()
-	pause_guide_button.text = "重看教學"
-	pause_guide_button.pressed.connect(_on_rewatch_guide_pressed)
-	pause_content.add_child(pause_guide_button)
-
-	pause_run_stats_label = Label.new()
-	pause_run_stats_label.name = "PauseRunStatsLabel"
-	pause_run_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_run_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pause_run_stats_label.add_theme_font_size_override("font_size", 14)
-	pause_content.add_child(pause_run_stats_label)
-
-	pause_reset_meta_button = Button.new()
-	pause_reset_meta_button.text = "重置殘響"
-	pause_reset_meta_button.pressed.connect(_on_reset_meta_pressed)
-	pause_content.add_child(pause_reset_meta_button)
-
-	var achievement_title := Label.new()
-	achievement_title.text = "成就"
-	achievement_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	achievement_title.add_theme_font_size_override("font_size", 18)
-	pause_content.add_child(achievement_title)
-
-	pause_achievements_label = RichTextLabel.new()
-	pause_achievements_label.bbcode_enabled = true
-	pause_achievements_label.fit_content = true
-	pause_achievements_label.scroll_active = false
-	pause_achievements_label.custom_minimum_size = Vector2(260.0, 228.0)
-	pause_achievements_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pause_content.add_child(pause_achievements_label)
-
-	pause_resume_button = Button.new()
-	pause_resume_button.text = "繼續"
-	pause_resume_button.custom_minimum_size = Vector2(160.0, 42.0)
-	pause_resume_button.pressed.connect(_on_resume_button_pressed)
-	pause_content.add_child(pause_resume_button)
-	_sync_audio_controls()
-	_sync_settings_controls()
-	_refresh_achievement_list()
 
 
 func _build_virtual_joystick() -> void:
@@ -1617,7 +1466,8 @@ func _apply_responsive_layout() -> void:
 		score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	score_label.add_theme_font_size_override("font_size", (14 if portrait else 16) if mobile else (16 if portrait else 18))
 
-	version_label_allowed = not mobile
+	# 平板右下角是旋斬鈕，版本字會疊上去；版本改在設定頁最下面看。
+	version_label_allowed = not mobile and not MOBILE_TUNING.use_tablet_ui(get_viewport().get_visible_rect().size)
 	version_label.visible = version_label_allowed and pause_overlay != null and pause_overlay.visible
 	version_label.anchor_left = 1.0
 	version_label.anchor_right = 1.0
@@ -1782,13 +1632,6 @@ func _apply_responsive_layout() -> void:
 		active_ability_button.add_theme_font_size_override("font_size", (24 if portrait else 22) if mobile else 22 if portrait else 20)
 		if not show_touch_controls:
 			active_ability_button.visible = false
-	if active_ability_cooldown_ring != null and active_ability_button != null:
-		active_ability_cooldown_ring.position = active_ability_button.position
-		active_ability_cooldown_ring.size = active_ability_button.size
-		if active_ability_cooldown_ring.has_method("set_ring_width"):
-			active_ability_cooldown_ring.call("set_ring_width", 7.0 if mobile else 5.0)
-		if not show_touch_controls:
-			active_ability_cooldown_ring.visible = false
 	if active_ability_cooldown != null and active_ability_button != null:
 		active_ability_cooldown.position = active_ability_button.position
 		active_ability_cooldown.size = active_ability_button.size
@@ -2071,7 +1914,6 @@ func _apply_content_r1_layout(view: Vector2, phone: bool) -> void:
 		mission_style.content_margin_right = 17.0 if phone else 20.0
 	BATTLE_LAYOUT.place(toast_panel, zones.notice)
 	_fit_toast_panel()
-	_layout_low_hp_edges(view)
 	toast_label.add_theme_font_size_override("font_size", 18)
 	# Persistent pages own their header and footer; battle information cannot
 	# shine through them, even when the world keeps its own CanvasLayers.
@@ -2082,26 +1924,6 @@ func _apply_content_r1_layout(view: Vector2, phone: bool) -> void:
 		button.add_theme_font_size_override("font_size", 18)
 
 
-func _layout_low_hp_edges(view: Vector2) -> void:
-	if low_hp_edges.size() < 4:
-		return
-	var thickness := 16.0
-	low_hp_edges[0].position = Vector2.ZERO
-	low_hp_edges[0].size = Vector2(view.x, thickness)
-	low_hp_edges[1].position = Vector2(0, view.y - thickness)
-	low_hp_edges[1].size = Vector2(view.x, thickness)
-	low_hp_edges[2].position = Vector2.ZERO
-	low_hp_edges[2].size = Vector2(thickness, view.y)
-	low_hp_edges[3].position = Vector2(view.x - thickness, 0)
-	low_hp_edges[3].size = Vector2(thickness, view.y)
-	_refresh_low_hp_warning()
-
-
-# R93：戰鬥的快捷鈕（村莊／補給／抽卡）。R68～R89 把它們排在頂欄下一排（手機 top+66、桌機緊貼暫停鈕），
-# 手機直向壓在任務列上、橫向壓到小地圖，桌機壓在分數與任務列上，「村莊(3)」字也被裁掉。
-# 改照 R51 的右欄規劃：直向接在小地圖、「戰報」下面往下排，排到陣形鈕上方為止；
-# 橫向排在「戰報」左邊同一列。寬度照字量。小螢幕（例如 320×568）右欄放不下三顆時，
-# 依「村莊、補給、抽卡」的順序放得下幾顆就放幾顆，抽卡仍可從村莊面板進入。
 func _layout_battle_shortcuts(view: Vector2) -> void:
 	var buttons: Array[Button] = []
 	for button in [hud_village_button, hud_ad_button, hud_gacha_button]:
@@ -2137,11 +1959,9 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 	var phone := MOBILE_TUNING.use_mobile_ui(view)
 	var zones: Dictionary = BATTLE_LAYOUT.regions(view, phone)
 	var minimap: Rect2 = zones.minimap
-	var journal_button: Button = battle_journal.button if is_instance_valid(battle_journal) else null
 	shortcuts_collapsed = phone and not portrait
-	root.set_meta("menu_open", shortcuts_collapsed and shortcut_menu_open)
 	if is_instance_valid(battle_journal):
-		battle_journal.collapsed = shortcuts_collapsed and not shortcut_menu_open
+		battle_journal.collapsed = shortcuts_collapsed
 	if shortcut_menu_button != null:
 		shortcut_menu_button.visible = shortcuts_collapsed and GameManager.game_running and not hidden_by_pause()
 	# Decision A1: Purify live combat HUD — remove mid-battle lobby jumps (Village/Gacha/Ad) to prevent run-aborting mistaps.
@@ -2149,90 +1969,14 @@ func _layout_battle_shortcuts(view: Vector2) -> void:
 		if lobby_btn != null:
 			(lobby_btn as Button).visible = false
 	if shortcuts_collapsed:
-		var all_buttons: Array[Button] = []
-		if journal_button != null:
-			all_buttons.append(journal_button)
-		var spots := side_menu_spots(view, width, maxi(1, all_buttons.size()))
-		var spot_index := 0
-		for button in all_buttons:
-			button.custom_minimum_size = Vector2(width, 44)
-			button.size = Vector2(width, 44)
-			button.position = spots[spot_index]
-			spot_index += 1
-			button.visible = shortcut_menu_open and GameManager.game_running and not hidden_by_pause()
-			if button == journal_button:
-				battle_journal.placement = Rect2(button.position, button.size)
-			if not button.has_meta("r93_2_closes_menu"):
-				button.set_meta("r93_2_closes_menu", true)
-				button.pressed.connect(func():
-					if shortcut_menu_open:
-						shortcut_menu_open = false
-						_layout_battle_shortcuts(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)))
 		_update_hud_gacha_glow(0.0)
 		return
-	shortcut_menu_open = false
 	var journal_width := 68.0 if portrait else 104.0
 	var journal := Rect2(minimap.end.x - journal_width, minimap.end.y + 8.0, journal_width, 44.0)
 	if is_instance_valid(battle_journal):
 		battle_journal.placement = journal
 		battle_journal._layout()
 	_update_hud_gacha_glow(0.0)
-
-
-# R94：手機橫拿「選單」展開的位置：畫面右側（橫向 62% 以右），從上往下、由右往左找空位，
-# 讓開分數、暫停、任務列與右下陣形／衝刺／旋斬鈕。
-const SIDE_MENU_MIN_X := 0.62
-func side_menu_spots(view: Vector2, width: float, count: int) -> Array[Vector2]:
-	var insets := MOBILE_TUNING.safe_insets(view)
-	var right := view.x - float(insets.right) - 10.0
-	var top := 10.0 + float(insets.top)
-	var bottom := view.y - float(insets.bottom) - 8.0
-	var min_x := view.x * SIDE_MENU_MIN_X
-	# 展開時小地圖先收起（r36_minimap.gd 看 root 的 menu_open），其餘按鈕與資訊框都要讓開。
-	var blockers: Array[Rect2] = []
-	for control in [hud_panel, score_panel, pause_button, time_label, tactical_hint, virtual_joystick, summon_button, phone_equipment_button, shortcut_menu_button, dash_button, formation_button, active_ability_button]:
-		if control != null and is_instance_valid(control) and (control as Control).visible:
-			blockers.append((control as Control).get_global_rect().grow(4.0))
-	var spots: Array[Vector2] = []
-	var x := right - width
-	while x >= min_x - 0.5 and spots.size() < count:
-		var y := top
-		while y + 44.0 <= bottom and spots.size() < count:
-			var cell := Rect2(x, y, width, 44.0)
-			var clear := true
-			for blocker in blockers:
-				if cell.intersects(blocker):
-					clear = false
-					y = blocker.end.y
-					break
-			if clear:
-				spots.append(Vector2(x, y))
-				y += 50.0
-		x -= width + 6.0
-	# 真的排不下（極窄畫面）：剩下的照舊疊在選單鍵上方。
-	var anchor := shortcut_menu_button.position if shortcut_menu_button != null else Vector2(view.x * 0.5, view.y - 120.0)
-	var fallback_y := anchor.y - 50.0
-	while spots.size() < count:
-		spots.append(Vector2(anchor.x, fallback_y))
-		fallback_y -= 50.0
-	return spots
-
-func shortcut_menu_rects() -> Array[Rect2]:
-	var rects: Array[Rect2] = []
-	var journal_button: Button = battle_journal.button if is_instance_valid(battle_journal) else null
-	for button in [journal_button, hud_village_button, hud_ad_button, hud_gacha_button, shortcut_menu_button]:
-		if button != null and is_instance_valid(button) and (button as Control).is_visible_in_tree():
-			rects.append((button as Control).get_global_rect())
-	return rects
-
-func _close_shortcut_menu_on_field_tap(point: Vector2) -> void:
-	if not shortcut_menu_open or not shortcuts_collapsed:
-		return
-	for rect in shortcut_menu_rects():
-		if rect.grow(2.0).has_point(point):
-			return
-	shortcut_menu_open = false
-	_layout_battle_shortcuts(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size))
 
 
 func _apply_phone_battle_layout(view: Vector2, phone: bool) -> void:
@@ -2269,11 +2013,8 @@ func _apply_phone_battle_layout(view: Vector2, phone: bool) -> void:
 	# Reducing a font/minimum does not shrink a Control that already grew.
 	active_ability_button.reset_size()
 	active_ability_button.size = active_ability_button.custom_minimum_size
-	for layer_control in [active_ability_cooldown, active_ability_cooldown_ring]:
-		layer_control.position = active_ability_button.position
-		layer_control.size = active_ability_button.size
-	if active_ability_cooldown_ring.has_method("set_ring_width"):
-		active_ability_cooldown_ring.set_ring_width(3.0)
+	active_ability_cooldown.position = active_ability_button.position
+	active_ability_cooldown.size = active_ability_button.size
 	for button in [summon_button, phone_equipment_button, formation_button]:
 		button.custom_minimum_size = Vector2(44,44)
 		button.add_theme_font_size_override("font_size", 14)
@@ -2290,6 +2031,8 @@ func _apply_phone_battle_layout(view: Vector2, phone: bool) -> void:
 			button.add_theme_stylebox_override(state,panel)
 	pause_auto_button.custom_minimum_size = Vector2(0,44)
 	pause_auto_button.add_theme_font_size_override("font_size",14)
+	pause_journal_button.custom_minimum_size = Vector2(0,44)
+	pause_journal_button.add_theme_font_size_override("font_size",14)
 	summon_button.text = "星紋"
 	toast_panel.offset_left = -110
 	toast_panel.offset_right = 110
@@ -2297,97 +2040,6 @@ func _apply_phone_battle_layout(view: Vector2, phone: bool) -> void:
 	toast_panel.offset_bottom = toast_panel.offset_top + 44
 	toast_label.add_theme_font_size_override("font_size",12)
 
-
-# R33: screen positions of the active storm pylons, for the review bot.
-func _storm_pylon_screen() -> Array:
-	var out: Array = []
-	for pair in get_tree().get_nodes_in_group("storm_pylons"):
-		if not pair is Node2D or bool(pair.get("struck")):
-			continue
-		for offset in pair.pylon_offsets(pair.half):
-			var at: Vector2 = get_viewport().get_canvas_transform() * (pair.global_position + offset)
-			out.append([at.x, at.y])
-	return out
-
-# R38: screen position of the tomb glyph the captain must step on next, for the review bot.
-func _glyph_next_screen() -> Array:
-	for glyphs in get_tree().get_nodes_in_group("sand_glyphs"):
-		if glyphs is Node2D and not bool(glyphs.get("done")):
-			var at: Vector2 = get_viewport().get_canvas_transform() * ((glyphs as Node2D).global_position + glyphs.next_offset())
-			return [at.x, at.y]
-	return []
-
-# R40: while a tide is up (and for its verdict), the second line is the tide's.
-func _tide_or(line: String) -> String:
-	for group in ["tide_sigils", "moon_blooms"]:
-		for node in get_tree().get_nodes_in_group(group):
-			if node is Node2D and node.has_method("status_line"):
-				return str(node.call("status_line"))
-	# R47: the forge's gear core, the same way.
-	for core in get_tree().get_nodes_in_group("forge_cores"):
-		if core is Node2D and core.has_method("status_line"):
-			return str(core.call("status_line"))
-	return line
-
-# R40: screen position of an open moon bloom ([] when none), for the review bot.
-func _bloom_screen() -> Array:
-	for bloom in get_tree().get_nodes_in_group("moon_blooms"):
-		if bloom is Node2D and not bool(bloom.get("done")):
-			var at: Vector2 = get_viewport().get_canvas_transform() * (bloom as Node2D).global_position
-			return [at.x, at.y]
-	return []
-
-# R47: screen positions of a live gear core and its sockets ({} when none), for the review bot.
-func _forge_screen() -> Dictionary:
-	for core in get_tree().get_nodes_in_group("forge_cores"):
-		if core is Node2D and not bool(core.get("done")):
-			var xf := get_viewport().get_canvas_transform()
-			var at: Vector2 = xf * core.core_global()
-			var near: Vector2 = xf * core.socket_global("near")
-			var far: Vector2 = xf * core.socket_global("far")
-			return {"core": [at.x, at.y], "near": [near.x, near.y], "far": [far.x, far.y], "carried": bool(core.get("carried"))}
-	return {}
-
-# R48: the reserved HUD areas as [x, y, w, h] rows for the review probe.
-func _hud_area_rows() -> Dictionary:
-	var out := {}
-	for id in reserved_hud_rects:
-		var r: Rect2 = reserved_hud_rects[id]
-		out[id] = [r.position.x, r.position.y, r.size.x, r.size.y]
-	return out
-
-# R48: where a gear core's marks sit on screen, in the probe's layout units
-# ({} when none), so the review bot can check them against the HUD controls.
-func _forge_marks() -> Dictionary:
-	var view := get_viewport().get_visible_rect().size
-	var unit := view.x / maxf(1.0, MOBILE_TUNING.ui_layout_size(view).x)
-	for core in get_tree().get_nodes_in_group("forge_cores"):
-		if core is Node2D and core.has_method("probe_marks"):
-			return core.probe_marks(unit)
-	return {}
-
-# R39: the formation a rolling tide sigil asks for ("" when none), for the review bot.
-func _tide_required() -> String:
-	for tide in get_tree().get_nodes_in_group("tide_sigils"):
-		if tide is Node2D and not bool(tide.get("done")):
-			return str(tide.get("required"))
-	return ""
-
-# R37: screen position of the member a shadow lance is locked on, for the review bot.
-func _veil_target_screen() -> Array:
-	for lance in get_tree().get_nodes_in_group("veil_lances"):
-		if lance is Node2D and not bool(lance.get("struck")) and is_instance_valid(lance.get("target")):
-			var at: Vector2 = get_viewport().get_canvas_transform() * (lance.get("target") as Node2D).global_position
-			return [at.x, at.y]
-	return []
-
-# R35: screen position of the active frost wall's opening, for the review bot.
-func _frost_gap_screen() -> Array:
-	for wall in get_tree().get_nodes_in_group("frost_walls"):
-		if wall is Node2D and not bool(wall.get("done")):
-			var at: Vector2 = get_viewport().get_canvas_transform() * wall.gap_center()
-			return [at.x, at.y]
-	return []
 
 func _publish_reachability_probe(viewport_size: Vector2 = Vector2.ZERO) -> void:
 	if not is_inside_tree() or get_viewport() == null:
@@ -2431,7 +2083,8 @@ func _publish_reachability_probe(viewport_size: Vector2 = Vector2.ZERO) -> void:
 		"mission_text": tactical_hint,
 		"time": time_label,
 		"score": score_panel,
-		"pause_auto_battle": pause_auto_button
+		"pause_auto_battle": pause_auto_button,
+		"pause_journal": pause_journal_button
 	}, {
 		"paused": pause_overlay != null and pause_overlay.visible,
 		"ui_scale_index": int(PlayerSettings.get("ui_scale_index")) if PlayerSettings != null else 1,
@@ -2441,25 +2094,7 @@ func _publish_reachability_probe(viewport_size: Vector2 = Vector2.ZERO) -> void:
 		"formation_ready": formation_button.is_visible_in_tree() and not formation_button.disabled,
 		"auto_upgrade": GameManager.auto_upgrade_enabled,
 		"auto_battle": GameManager.auto_battle_enabled,
-		"storm_pylons": get_tree().get_nodes_in_group("storm_pylons").size(),
-		"storm_pylon_screen": _storm_pylon_screen(),
-		"storm_split_at": float(load("res://scripts/vfx/storm_pylons.gd").last_split_time),
-		"frost_gap_screen": _frost_gap_screen(),
-		"veil_target_screen": _veil_target_screen(),
-		"glyph_next_screen": _glyph_next_screen(),
-		"glyph_verdict_at": float(load("res://scripts/vfx/sand_glyphs.gd").last_verdict_time),
-		"tide_required": _tide_required(),
-		"tide_verdict_at": float(load("res://scripts/vfx/tide_sigil.gd").last_verdict_time),
-		"bloom_screen": _bloom_screen(),
-		"bloom_verdict_at": float(load("res://scripts/vfx/moon_bloom.gd").last_verdict_time),
-		"forge_screen": _forge_screen(),
-		"forge_marks": _forge_marks(),
 		"mission_fit": mission_fit,
-		"hud_areas": _hud_area_rows(),
-		"forge_verdict_at": float(load("res://scripts/vfx/forge_core.gd").last_verdict_time),
-		"veil_verdict_at": float(load("res://scripts/vfx/veil_lance.gd").last_verdict_time),
-		"frost_verdict_at": float(load("res://scripts/vfx/frost_wall.gd").last_verdict_time),
-		"hazard_mark_at": maxf(maxf(float(load("res://scripts/vfx/ember_ring.gd").last_mark_time), float(load("res://scripts/vfx/storm_pylons.gd").last_mark_time)), float(load("res://scripts/vfx/frost_wall.gd").last_mark_time)),
 		"version": str(ProjectSettings.get_setting("application/config/version")),
 		"seed": GameManager.current_run_seed,
 		"mission_text": tactical_hint.text,
@@ -2779,7 +2414,8 @@ func _apply_accessibility_palette() -> void:
 func _make_achievement_badge(row: Dictionary) -> Button:
 	var unlocked := bool(row.get("unlocked", false))
 	var button := Button.new()
-	button.text = "%s\n%s" % ["✓" if unlocked else "鎖", str(row.get("name", ""))]
+	button.text = " \n" + str(row.get("name", ""))
+	preload("res://scripts/services/equipment_icon_catalog.gd").top_art(button, "medal" if unlocked else "locked")
 	button.tooltip_text = str(row.get("description", ""))
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size = Vector2(98.0, 62.0)
@@ -2898,7 +2534,7 @@ func _on_stats_changed(stats: Dictionary) -> void:
 	elif GameManager != null and str(GameManager.special_mode) == "spire":
 		time_text = "高塔%dF %s" % [int(GameManager.spire_floor), clock]
 	elif GameManager != null and str(GameManager.special_mode) == "pvp":
-		time_text = "PvP %s" % clock
+		time_text = "對決 %s" % clock
 	elif GameManager != null and str(GameManager.special_mode) == "story":
 		var sch := preload("res://scripts/services/story_campaign_catalog.gd").chapter_by_id(str(GameManager.story_chapter_id))
 		time_text = "主線 %d/%d" % [mini(int(stats.get("kills", 0)), int(sch.target_kills)), int(sch.target_kills)]
@@ -2942,9 +2578,8 @@ func _refresh_primary_stat_labels(compact_landscape: bool) -> void:
 
 
 func _on_pause_changed(is_paused: bool) -> void:
-	if is_instance_valid(GameManager.tactical_director) and is_instance_valid(GameManager.tactical_director.relay.marker_label):
+	if is_instance_valid(GameManager.tactical_director):
 		if is_paused:
-			GameManager.tactical_director.relay.marker_label.hide()
 			if is_instance_valid(tactical_hint) and BATTLE_LAYOUT.compact_battle(get_viewport().get_visible_rect().size):
 				tactical_hint.hide()
 		else:
@@ -2953,6 +2588,10 @@ func _on_pause_changed(is_paused: bool) -> void:
 		_reset_touch_input()
 	if pause_overlay != null:
 		pause_overlay.visible = is_paused
+	# Equipment is added after the modal. Its buttons can intercept touches
+	# despite the lower draw order, before the next complete stats update.
+	if is_paused and is_instance_valid(equipment_panel):
+		equipment_panel.set_battle_hidden(true)
 	if version_label != null:
 		version_label.visible = version_label_allowed and is_paused
 	if is_instance_valid(pause_backdrop):
@@ -2975,9 +2614,6 @@ func _on_pause_changed(is_paused: bool) -> void:
 		_sync_settings_controls()
 		_refresh_achievement_list()
 		_show_pause_tab(pause_active_tab)
-		reset_meta_confirm_pending = false
-		if pause_reset_meta_button != null:
-			pause_reset_meta_button.text = "重置殘響"
 	# R93.2：暫停中轉方向時，排版把右上三顆捷徑鍵跟著暫停鈕藏起來；按「繼續」後重排一次才會回來。
 	# 打開暫停時也重排，讓暫停框照目前的畫面大小排。只在暫停狀態真的改變時排（這個通知會重複送來）。
 	if is_paused != _pause_layout_state:
@@ -2986,16 +2622,16 @@ func _on_pause_changed(is_paused: bool) -> void:
 	call_deferred("_publish_reachability_probe")
 
 
-func _on_pause_changed_legacy_unused(is_paused: bool) -> void:
-	pause_overlay.visible = is_paused
-	pause_button.text = "繼續" if is_paused else "暫停"
-	if is_paused:
-		_sync_audio_controls()
-		_sync_settings_controls()
-		_refresh_achievement_list()
-		reset_meta_confirm_pending = false
-		if pause_reset_meta_button != null:
-			pause_reset_meta_button.text = "重置殘響"
+## R110：「選單」和「暫停」打開同一頁，差別只在先看哪一個分頁。
+func _open_battle_menu() -> void:
+	GameManager.set_manual_pause(true)
+	if GameManager.manual_paused:
+		_show_pause_tab("run")
+
+
+func _open_battle_journal() -> void:
+	if is_instance_valid(battle_journal):
+		battle_journal.open()
 
 
 func _on_pause_button_pressed() -> void:
@@ -3038,36 +2674,29 @@ func _on_audio_prompt_pressed() -> void:
 	_refresh_audio_prompt()
 
 
-func _on_active_ability_pressed() -> void:
-	var active_player := GameManager.player
-	if active_player != null and is_instance_valid(active_player) and active_player.has_method("try_cast_active_ability"):
-		active_player.try_cast_active_ability()
+## 職業技能和衝刺共用的圓鈕：手繪銅盤當底，壓暗一點讓字看得清楚。
+func _apply_round_art(button: Button, alpha: float, side := 0.0) -> void:
+	for look in [["normal", Color(0.50, 0.58, 0.72, alpha)], ["hover", Color(0.62, 0.70, 0.84, alpha)], ["pressed", Color(0.95, 0.95, 0.95, 1.0)], ["disabled", Color(0.32, 0.36, 0.44, alpha * 0.85)]]:
+		var face := StyleBoxTexture.new()
+		face.texture = ROUND_BUTTON_ART
+		face.modulate_color = look[1]
+		face.set_content_margin_all(2.0)
+		# 按鈕比較寬時左右往內縮，銅盤才不會變扁
+		face.expand_margin_left = -side
+		face.expand_margin_right = -side
+		button.add_theme_stylebox_override(look[0], face)
+		if look[0] == "pressed":
+			button.add_theme_stylebox_override("hover_pressed", face)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.add_theme_color_override("font_color", Color("fff3d6"))
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_color_override("font_outline_color", Color("060b14"))
+	button.add_theme_constant_override("outline_size", 7)
 
 
 func _apply_active_ability_glass_style(phone: bool = false) -> void:
-	if active_ability_button == null:
-		return
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.025, 0.09, 0.14, 0.30 if phone else 0.72)
-	normal.border_color = Color(0.42, 0.9, 1.0, 0.9)
-	normal.set_border_width_all(2 if phone else 3)
-	normal.set_corner_radius_all(46)
-	normal.shadow_color = Color(0.12, 0.78, 1.0, 0.3)
-	normal.shadow_size = 2 if phone else 9
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.06, 0.18, 0.24, 0.86)
-	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.02, 0.055, 0.09, 0.94)
-	pressed.border_color = Color(0.78, 1.0, 1.0, 1.0)
-	var disabled := normal.duplicate() as StyleBoxFlat
-	disabled.bg_color = Color(0.02, 0.045, 0.07, 0.54)
-	disabled.border_color = Color(0.3, 0.55, 0.64, 0.55)
-	active_ability_button.add_theme_stylebox_override("normal", normal)
-	active_ability_button.add_theme_stylebox_override("hover", hover)
-	active_ability_button.add_theme_stylebox_override("pressed", pressed)
-	active_ability_button.add_theme_stylebox_override("disabled", disabled)
-	active_ability_button.add_theme_color_override("font_color", Color(0.86, 0.98, 1.0))
-	active_ability_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	if active_ability_button != null:
+		_apply_round_art(active_ability_button, 0.86 if phone else 0.95)
 
 
 func _on_active_ability_button_down() -> void:
@@ -3089,7 +2718,7 @@ func _on_active_ability_button_up() -> void:
 
 
 func _animate_active_ability_press(target_scale: Vector2, duration: float) -> void:
-	for control in [active_ability_button, active_ability_cooldown, active_ability_cooldown_ring, active_ability_label]:
+	for control in [active_ability_button, active_ability_cooldown, active_ability_label]:
 		if control == null:
 			continue
 		control.pivot_offset = control.size * 0.5
@@ -3171,7 +2800,7 @@ func _refresh_active_ability_button() -> void:
 			energy_panel.position = Vector2(20, layout.y - 68)
 			energy_panel.size = Vector2(224, 44)
 		energy_bar.value = float(channel.get("energy_ratio", 1.0)) * 100.0
-		energy_label.text = "放開空白鍵回能" if bool(channel.get("exhausted", false)) else "旋斬能量 %d／%d" % [roundi(float(channel.get("energy", 120.0))), roundi(float(channel.get("energy_max", 120.0)))]
+		energy_label.text = "放開空白鍵回能" if bool(channel.get("exhausted", false)) else "%s能量 %d／%d" % [GameManager.EXPEDITION_GROWTH.PROFILE[MetaProgress.captain_path][1],roundi(float(channel.get("energy", 120.0))), roundi(float(channel.get("energy_max", 120.0)))]
 	var visible_for_player := touch and active_player != null and is_instance_valid(active_player) and active_player.has_method("get_active_ability_cooldown_remaining")
 	active_ability_button.visible = visible_for_player
 	if dash_button != null:
@@ -3200,8 +2829,6 @@ func _refresh_active_ability_button() -> void:
 			dash_button.text = "%.1f" % dcd if dcd > 0.05 else "衝刺"
 	if active_ability_cooldown != null:
 		active_ability_cooldown.visible = visible_for_player
-	if active_ability_cooldown_ring != null:
-		active_ability_cooldown_ring.visible = visible_for_player
 	if active_ability_label != null:
 		# Touch tree scaling targets buttons; this separate caption keeps its
 		# measured size and fits below the circle instead of obscuring the skill.
@@ -3222,16 +2849,45 @@ func _refresh_active_ability_button() -> void:
 	var ratio: float = clamp(remaining / duration, 0.0, 1.0)
 	var channel_available := not channel.is_empty()
 	active_ability_button.disabled = get_tree().paused or not GameManager.game_running or (remaining > 0.01 and not channel_available)
-	active_ability_button.text = "旋斬"
+	active_ability_button.text = GameManager.EXPEDITION_GROWTH.PROFILE[MetaProgress.captain_path][1]
 	if channel_available and (bool(channel.get("held", false)) or bool(channel.get("active", false))):
 		ratio = 1.0 - float(channel.get("energy_ratio", 1.0))
 	if active_ability_cooldown != null:
 		active_ability_cooldown.value = ratio
-		active_ability_cooldown.modulate = Color(1.0, 1.0, 1.0, 0.30 if ratio > 0.0 else 0.0)
-	if active_ability_cooldown_ring != null and active_ability_cooldown_ring.has_method("set_cooldown_ratio"):
-		active_ability_cooldown_ring.call("set_cooldown_ratio", ratio)
+		active_ability_cooldown.modulate = Color(1.0, 1.0, 1.0, 1.0 if ratio > 0.0 else 0.0)
 	if active_ability_label != null:
-		active_ability_label.text = ("放開回能" if bool(channel.get("exhausted", false)) else "能量 %d%%" % roundi(float(channel.get("energy_ratio", 1.0)) * 100.0) if bool(channel.get("held", false)) else "按住旋斬") if channel_available else ("%.1f" % remaining if remaining > 0.05 else "")
+		active_ability_label.text = ("放開回能" if bool(channel.get("exhausted", false)) else "能量 %d%%" % roundi(float(channel.get("energy_ratio", 1.0)) * 100.0) if bool(channel.get("held", false)) else "按住"+str(GameManager.EXPEDITION_GROWTH.PROFILE[MetaProgress.captain_path][1])) if channel_available else ("%.1f" % remaining if remaining > 0.05 else "")
+
+
+func _refresh_pet_badges() -> void:
+	if not is_instance_valid(summon_button):return
+	var ids:=MetaProgress.pet_lineup()
+	if ids==summon_button.get_meta("party_ids",[]):return
+	summon_button.set_meta("party_ids",ids)
+	var names:=PackedStringArray()
+	for child in summon_button.get_children():
+		if child.has_meta("party_badge"):
+			summon_button.remove_child(child)
+			child.queue_free()
+	for i in ids.size():
+		var id:String=ids[i]
+		var pet:=MetaProgress.PET_PARTY.pet(id)
+		var icon:=TextureRect.new()
+		icon.name="BattlePet"+str(i)
+		icon.set_meta("party_badge",id)
+		icon.texture=MetaProgress.PET_PARTY.icon(id)
+		icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		summon_button.add_child(icon)
+		icon.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		var left:=float(i*16)-8.0*ids.size()
+		icon.offset_left=left
+		icon.offset_right=left+16
+		icon.offset_top=-15
+		icon.offset_bottom=-1
+		names.append(pet.rarity+" "+pet.name)
+	summon_button.tooltip_text="出戰戰寵　"+"、".join(names) if not ids.is_empty() else ""
 
 
 func _open_summon_shop() -> void:
@@ -3262,8 +2918,7 @@ func _cycle_formation() -> void:
 	var squad: Node = GameManager.squad_manager
 	if squad == null or not is_instance_valid(squad) or not squad.has_method("cycle_formation"):
 		return
-	if squad.cycle_formation():
-		formation_hint_shown = true
+	squad.cycle_formation()
 
 
 func _on_formation_down() -> void:
@@ -3286,7 +2941,6 @@ func _open_formation_picker() -> void:
 
 func _refresh_objective_marker() -> void:
 	if is_instance_valid(GameManager.tactical_director) and is_instance_valid(GameManager.tactical_director.relay):
-		GameManager.tactical_director.relay._update_label()
 		if is_instance_valid(tactical_hint) and BATTLE_LAYOUT.compact_battle(get_viewport().get_visible_rect().size):
 			if hidden_by_pause() or (is_instance_valid(formation_picker) and formation_picker.visible):
 				tactical_hint.hide()
@@ -3305,115 +2959,38 @@ func _select_formation(id: String) -> void:
 		_close_formation_picker()
 		return
 	if is_instance_valid(GameManager.squad_manager) and GameManager.squad_manager.set_formation(id):
-		formation_hint_shown = true
 		_close_formation_picker()
 
 
+# 任務列兩行：第一行是目標，第二行是現在該做什麼。
 func _update_tactical_hint() -> void:
 	if not is_instance_valid(tactical_hint):
 		return
 	tactical_hint.visible = GameManager.game_running and not hidden_by_pause() and is_instance_valid(GameManager.tactical_director)
-	seal_notice_in_bar = false
 	if not tactical_hint.visible:
-		_point_formation_button(false)
 		return
 	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)
 	var compact := BATTLE_LAYOUT.compact_battle(view)
 	if compact and is_instance_valid(formation_picker) and formation_picker.visible:
 		tactical_hint.hide()
 		return
-	var squad: Node = GameManager.squad_manager
 	var relay: Node = GameManager.tactical_director.relay
-	var formation: String = squad.get_formation_definition().short if is_instance_valid(squad) else "楔形"
+	var final_boss: bool = GameManager.final_boss_spawned and not GameManager.final_boss_killed
+	var lines := PackedStringArray()
 	if GameManager.run_mode == "endless":
 		var rule := GameManager.endless_rule()
-		var left := GameManager.ENDLESS_ROTATION.waves_left(GameManager.get_endless_wave())
-		tactical_hint.text = GameManager.ENDLESS_ROTATION.top_line(rule, GameManager.endless_rule(1), left) + "\n" + _tide_or(GameManager.ENDLESS_ROTATION.how_line(rule))
-	elif is_instance_valid(relay) and not relay.completed:
-		# R39: the first line keeps only the long-lived state (formation, seals,
-		# catch-up); the fast/slow seconds and heal moved onto the 楔快／圓慢 ground
-		# tags beside the answer badges, so the top bar stops reading as a rule sheet.
-		# R27: the squad catch-up names itself while it is lifting the members.
-		var catch_up := float(GameManager.current_catch_up())
-		# R52: says what it does (members' damage) instead of 隊員追擊.
-		var catch_up_tag := ("｜隊員傷害 ×%.1f" % catch_up) if catch_up >= 1.05 else ""
-		tactical_hint.text = "%s｜封隙 %d/3%s\n%s" % [formation, relay.step, catch_up_tag, _tide_or(relay.next_action())]
-		# R94：第一行改成白話目標（最終頭目倒數＋封隙進度），陣形名稱只留在陣形鈕上。
-		var objective := objective_line()
-		if objective != "":
-			# R94.1：直拿手機不接「｜隊員傷害 ×2.4」（接上去會折成第三行，三行目標加預警橫幅蓋住上方將近一半，
-			# 體驗試玩手 062、068、096）。
-			tactical_hint.text = "%s%s\n%s" % [objective, "" if BATTLE_LAYOUT.novice_hud() or portrait_phone_bar(view) else catch_up_tag, _tide_or(relay.next_action())]
+		lines.append(GameManager.ENDLESS_ROTATION.top_line(rule, GameManager.endless_rule(1), GameManager.ENDLESS_ROTATION.waves_left(GameManager.get_endless_wave())))
+		lines.append(GameManager.ENDLESS_ROTATION.how_line(rule))
 	else:
-		tactical_hint.text = "%s｜封隙 3/3\n%s" % [formation, _tide_or(GameManager.tactical_director.current_hint())]
-		var done_objective := objective_line()
-		if done_objective != "":
-			tactical_hint.text = "%s\n%s" % [done_objective, _tide_or(GameManager.tactical_director.current_hint())]
-	# R43: on a phone held sideways an urgent notice (預警, 反噬) takes the top
-	# bar's first line instead of opening a second banner under it; the second
-	# line keeps the stage instruction (潮紋, 花蕾) or next step, and the formation
-	# stays on its button. The notice panel then hides as a duplicate of the bar.
-	# A notice the bar already says (錯陣反噬 on the second line) is not repeated.
-	if merges_urgent_notice(view, MOBILE_TUNING.use_mobile_ui(view), has_urgent_toast()) and not notices_duplicate(tactical_hint.text, toast_current_text):
-		if GameManager.run_mode == "endless":
-			tactical_hint.text = tactical_hint.text.get_slice("\n", 0) + "\n" + toast_current_text.strip_edges()
-		else:
-			tactical_hint.text = "%s\n%s" % [toast_current_text.strip_edges(), tactical_hint.text.get_slice("\n", 1)]
-	if GameManager.run_mode == "campaign":
-		var stage_instruction := _tide_or("")
-		var seal_notice := is_seal_warning_text(toast_current_text)
-		var progress_line := 0
-		# R51: the first-seal lesson keeps the first line for its whole window. A
-		# stage action (潮紋, 花蕾, 齒核) or an urgent notice merged into the phone
-		# bar takes the second line instead of replacing the lesson.
-		var lesson: String = relay.first_seal_lesson() if is_instance_valid(relay) and not relay.completed else ""
-		_point_formation_button(lesson != "")
-		# R94：第一次封隙的帶領步驟：第一行白話說明，第二行還要站幾秒。
-		var guided: bool = is_instance_valid(relay) and not relay.completed and relay.has_method("guide_active") and relay.guide_active()
-		if guided:
-			tactical_hint.text = "%s\n%s｜封隙 %d/3" % [relay.GUIDE_LINE, relay.guide_second_line(), relay.step]
-			progress_line = 1
-		elif lesson != "":
-			# R53: the lesson's second line says who stands on the seal and how
-			# long is left (the 人數牌's numbers), not the wave status: the guard
-			# panel and the red frame carry the attack, and the bar did not hold both.
-			var second: String = relay.lesson_seal_line()
-			if stage_instruction != "":
-				second = stage_instruction
-			elif has_urgent_toast() and not seal_notice and merges_urgent_notice(view, MOBILE_TUNING.use_mobile_ui(view), true):
-				second = toast_current_text.strip_edges()
-			seal_notice_in_bar = seal_notice
-			# R52: the seal count stays on the bar through the lesson (R51 hid
-			# it); the people count is on the seal itself for these 6 s.
-			tactical_hint.text = "%s\n%s｜封隙 %d/3" % [lesson, second, relay.step]
-			progress_line = 1
-		elif stage_instruction != "":
-			# The time-limited stage action wins over the seal formations. Keep the
-			# ordinary warning in the journal and let its display timer expire.
-			if seal_notice:
-				seal_notice_in_bar = true
-				tactical_hint.text = "%s｜封隙 %d/3\n%s" % [formation, relay.step if is_instance_valid(relay) else 3, stage_instruction]
-		elif is_instance_valid(relay) and not relay.completed and (not has_urgent_toast() or seal_notice):
-			# R51 (B): on a desktop the seal warning folds into the bar's second line.
-			# The first-seal lesson (C) is handled above and keeps the first line.
-			if not compact and seal_notice and _merge_seal_warning(relay):
-				pass
-			elif compact:
-				var comparison: String = relay.compare_line()
-				if comparison != "":
-					seal_notice_in_bar = seal_notice
-					var heading: String = relay.pressure.status_text() if relay.pressure.phase == "warning" else "%s｜封隙 %d/3" % [formation, relay.step]
-					tactical_hint.text = "%s\n%s" % [heading, comparison]
-		# The compact HUD replaces the world marker. Keep its seal number and
-		# settled/required count alongside the current task, clear of the field.
-		# R52: not during the 6 s lesson: its second line already ends with
-		# 封隙 x/3 and the count is on the seal; both did not fit at 12 px.
-		if compact and is_instance_valid(relay) and not relay.completed and lesson == "" and not guided:
-			var lines := tactical_hint.text.split("\n")
-			if lesson == "" and has_urgent_toast() and not seal_notice:
-				progress_line = lines.size() - 1 # Keep every line of the notice intact.
-			lines[progress_line] += "｜" + str(relay.marker_text())
-			tactical_hint.text = "\n".join(lines)
+		var objective := objective_line()
+		var action: String = "地面裂開就閃，閃完再打" if final_boss else relay.next_action() if not relay.completed else GameManager.tactical_director.current_hint()
+		lines.append(objective if objective != "" else "封隙 %d/3" % GameManager.seals_completed())
+		lines.append(action)
+	# 手機橫拿時，緊急通知直接換掉第一行，不再疊一塊橫幅。
+	if merges_urgent_notice(view, MOBILE_TUNING.use_mobile_ui(view), has_urgent_toast()) and not notices_duplicate("\n".join(lines), toast_current_text):
+		lines[0] = toast_current_text.strip_edges()
+	tactical_hint.text = "\n".join(lines)
+	tactical_hint.add_theme_color_override("font_color", Color("ffac93") if has_urgent_toast() else Color("ffe097") if final_boss else Color("edfffa"))
 	var mission_rect: Rect2 = _mission_zone(view, MOBILE_TUNING.use_mobile_ui(view))
 	BATTLE_LAYOUT.place(tactical_hint, mission_rect)
 	# R16: long seal lines shrink to the mission box instead of running under
@@ -3457,48 +3034,9 @@ func objective_line() -> String:
 	return str(GameManager.objective_line(BATTLE_LAYOUT.compact_battle(view) or BATTLE_LAYOUT.short_portrait(view)))
 
 
-# R52: while the first-seal lesson is up, a pulsing gold frame sits on the
-# formation button the lesson line names (點右下陣形鈕換陣), wherever the
-# layout puts it. It never takes input and is gone when the lesson ends.
-var lesson_pointer: Panel
-var lesson_pointer_time := 0.0
-
-func _point_formation_button(active: bool) -> void:
-	var show := active and is_instance_valid(formation_button) and formation_button.is_visible_in_tree() and not get_tree().paused
-	if not show:
-		if is_instance_valid(lesson_pointer):
-			lesson_pointer.visible = false
-		return
-	if not is_instance_valid(lesson_pointer):
-		lesson_pointer = Panel.new()
-		lesson_pointer.name = "LessonFormationPointer"
-		lesson_pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var frame := StyleBoxFlat.new()
-		frame.bg_color = Color(1.0, 0.85, 0.42, 0.10)
-		frame.border_color = Color("ffd98a")
-		frame.set_border_width_all(3)
-		frame.set_corner_radius_all(8)
-		lesson_pointer.add_theme_stylebox_override("panel", frame)
-		root.add_child(lesson_pointer)
-	lesson_pointer_time += get_process_delta_time()
-	# Both are children of the HUD root, so the button's own rect is in the same space.
-	var rect := formation_button.get_rect().grow(6.0)
-	lesson_pointer.position = rect.position
-	lesson_pointer.size = rect.size
-	lesson_pointer.modulate.a = 0.55 + 0.45 * absf(sin(lesson_pointer_time * 4.0))
-	lesson_pointer.visible = true
-	root.move_child(lesson_pointer, root.get_child_count() - 1)
-
-func lesson_pointer_probe() -> Dictionary:
-	if not is_instance_valid(lesson_pointer) or not lesson_pointer.visible:
-		return {"visible": false}
-	return {"visible": true, "rect": lesson_pointer.get_global_rect(), "button": formation_button.get_global_rect()}
-
-
 # R44: every visible HUD button and panel is reserved as a label area each
 # frame (owner: the HUD root), so ground plates, answer tags and the 第N道
 # marker step off them instead of sliding under 楔形 or the 連斬 box.
-const FORMATION_RELAY_SCRIPT := preload("res://scripts/services/formation_relay.gd")
 const PLATE_BLOCKING_PANELS := ["HUDPanel", "ScorePanel", "CombatReadout", "TacticalHint", "LoopMinimap", "ToastPanel", "TimeLabel"]
 const SCORE_RIGHT_INSET := 18.0
 var _plate_blocking_buttons: Array[Control] = []
@@ -3542,46 +3080,10 @@ func _reserve_hud_areas() -> void:
 				rect = (inner as Control).get_global_rect()
 			# The stage name is drawn under the minimap and runs left of it.
 			if panel_name == "LoopMinimap":
-				rect = FORMATION_RELAY_SCRIPT.minimap_column(rect)
+				rect = Rect2(rect.end.x - maxf(rect.size.x, 190.0), rect.position.y, maxf(rect.size.x, 190.0), rect.size.x + 24.0)
 			Enemy.reserve_label_area(rect, root)
 			reserved_hud_rects[panel_name] = rect
 
-
-# R51: on a desktop the seal warning banner 「重盾正面推進｜預警・快封楔形／慢封圓陣」
-# repeated the top bar's second line 「重盾正面推進・預警 2.0 秒・…」 and sat on
-# the middle of the field (it hid half of 「刺中 30」). The bar's second line
-# takes the two answers instead and the banner stays closed; its display time
-# still runs (seal_notice_in_bar), so the line returns to the wave status after.
-func seal_warning_folds(text: String, view: Vector2) -> bool:
-	if CLARITY.r50_layout or GameManager.run_mode != "campaign" or BATTLE_LAYOUT.compact_battle(view):
-		return false
-	if not is_seal_warning_text(text) or _tide_or("") != "":
-		return false
-	var director: Node = GameManager.tactical_director
-	return is_instance_valid(director) and is_instance_valid(director.relay) and not director.relay.completed
-
-# 封隙預警的提示：「兩翼包抄｜預警・圓陣最快／散兵也行」（R94.1 白話；舊寫法「快封圓陣／慢封散兵」也認）。
-static func is_seal_warning_text(text: String) -> bool:
-	return text.contains("｜預警・") and (text.contains("最快") or text.contains("快封"))
-
-func _merge_seal_warning(relay: Node) -> bool:
-	if not seal_warning_folds(toast_current_text, MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size)):
-		return false
-	# Only while the second line names this wave ("…・預警 N 秒", also after
-	# 「下一道 」 or with the answers for a wrong formation): it then reads
-	# status + both answers. Otherwise (a backlash line, a seal not open yet)
-	# the banner opens as before, so the warning is never lost.
-	var lines := tactical_hint.text.split("\n")
-	var attack := toast_current_text.get_slice("｜", 0)
-	# R94.1：直拿手機一律收進任務列最後一行（就算那一行是反噬提示：預警本身就寫了哪個陣形最快），
-	# 不再另外開一條大橫幅蓋在連斬框下面（體驗試玩手 068、096）。
-	var portrait := portrait_phone_bar(MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size))
-	if lines.size() < 2 or (not lines[1].contains(attack) and not portrait):
-		return false
-	lines[lines.size() - 1 if portrait else 1] = "%s・%s" % [relay.pressure.status_text(), toast_current_text.get_slice("｜預警・", 1)]
-	tactical_hint.text = "\n".join(lines)
-	seal_notice_in_bar = true
-	return true
 
 # R94.1：直拿手機的任務列（在計時旁邊那一窄條）。
 static func portrait_phone_bar(view: Vector2) -> bool:
@@ -3795,9 +3297,6 @@ func _refresh_formation_button(phone: bool) -> void:
 	var color: Color = definition.get("color", Color.WHITE)
 	formation_button.add_theme_color_override("font_color", color.lightened(0.25))
 	formation_button.add_theme_color_override("font_disabled_color", Color(color.r, color.g, color.b, 0.85))
-	if not formation_hint_shown and GameManager.game_running and float(GameManager.elapsed_time) >= 6.0 and int(squad.get("formation_switch_count")) == 0:
-		formation_hint_shown = true
-		_on_toast_requested("點按「%s」換陣；長按直選\n圓陣護衛・楔形反擊・散兵回收" % ("陣形" if MOBILE_TUNING.has_confirmed_touch() else "Q／陣形"))
 
 
 func _open_phone_equipment() -> void:
@@ -3989,14 +3488,6 @@ func _fit_banner_label() -> void:
 	boss_intro_label.size = Vector2(width, height)
 	boss_intro_label.pivot_offset = boss_intro_label.size * 0.5
 
-func banner_probe() -> Dictionary:
-	if boss_intro_label == null:
-		return {}
-	var font := boss_intro_label.get_theme_font("font")
-	var font_size := boss_intro_label.get_theme_font_size("font_size")
-	return {"text": boss_intro_label.text, "rect": boss_intro_label.get_global_rect(), "font_size": font_size, "text_width": font.get_string_size(boss_intro_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x if font != null else 0.0, "bar": tactical_hint.get_global_rect() if is_instance_valid(tactical_hint) else Rect2()}
-
-
 func _maybe_show_stage_title() -> void:
 	if not GameManager.game_running or float(GameManager.elapsed_time) > 3.0 or float(GameManager.elapsed_time) < 0.3:
 		return
@@ -4102,15 +3593,6 @@ func _sync_audio_controls() -> void:
 	syncing_audio_controls = false
 
 
-func _sync_audio_controls_legacy_unused() -> void:
-	if pause_volume_slider == null or pause_mute_check == null or AudioManager == null:
-		return
-	syncing_audio_controls = true
-	pause_volume_slider.value = float(AudioManager.get("master_volume"))
-	pause_mute_check.button_pressed = bool(AudioManager.get("muted"))
-	syncing_audio_controls = false
-
-
 func _on_volume_slider_changed(value: float) -> void:
 	if syncing_audio_controls or AudioManager == null:
 		return
@@ -4163,30 +3645,6 @@ func _sync_settings_controls() -> void:
 	syncing_settings_controls = false
 
 
-func _sync_settings_controls_legacy_unused() -> void:
-	if PlayerSettings == null:
-		return
-	syncing_settings_controls = true
-	if pause_damage_numbers_check != null:
-		pause_damage_numbers_check.button_pressed = bool(PlayerSettings.get("damage_numbers_enabled"))
-	if pause_screen_shake_check != null:
-		pause_screen_shake_check.button_pressed = bool(PlayerSettings.get("screen_shake_enabled"))
-	if pause_force_joystick_check != null:
-		pause_force_joystick_check.button_pressed = bool(PlayerSettings.get("force_joystick_visible"))
-	if pause_high_contrast_check != null:
-		pause_high_contrast_check.button_pressed = bool(PlayerSettings.get("high_contrast_enabled"))
-	if pause_ui_scale_slider != null:
-		pause_ui_scale_slider.value = float(PlayerSettings.get("ui_scale_index"))
-	if pause_ui_scale_label != null:
-		pause_ui_scale_label.text = "介面大小：%s" % _ui_scale_label(int(PlayerSettings.get("ui_scale_index")))
-	if pause_joystick_size_slider != null:
-		pause_joystick_size_slider.value = float(PlayerSettings.get("joystick_size_index"))
-	if pause_joystick_size_label != null:
-		pause_joystick_size_label.text = "搖桿大小：%s" % _joystick_size_label(int(PlayerSettings.get("joystick_size_index")))
-	syncing_settings_controls = false
-	_apply_accessibility_palette()
-
-
 func _on_damage_numbers_toggled(value: bool) -> void:
 	if syncing_settings_controls or PlayerSettings == null:
 		return
@@ -4233,15 +3691,6 @@ func _on_joystick_size_slider_changed(value: float) -> void:
 	_apply_responsive_layout()
 
 
-func _on_joystick_size_slider_changed_legacy_unused(value: float) -> void:
-	if syncing_settings_controls or PlayerSettings == null:
-		return
-	PlayerSettings.set_joystick_size_index(int(round(value)))
-	if pause_joystick_size_label != null:
-		pause_joystick_size_label.text = "搖桿大小：%s" % _joystick_size_label(int(round(value)))
-	_apply_responsive_layout()
-
-
 func _joystick_size_label(index: int) -> String:
 	match clamp(index, 0, 2):
 		0:
@@ -4262,58 +3711,8 @@ func _ui_scale_label(index: int) -> String:
 			return "標準"
 
 
-func _joystick_size_label_legacy_unused(index: int) -> String:
-	match clamp(index, 0, 2):
-		0:
-			return "小"
-		2:
-			return "大"
-		_:
-			return "中"
-
-
 func _on_rewatch_guide_pressed() -> void:
 	GameManager.request_guide_replay()
-
-
-func _on_reset_meta_pressed() -> void:
-	if MetaProgress == null or not MetaProgress.has_method("reset_progress"):
-		return
-	if not reset_meta_confirm_pending:
-		reset_meta_confirm_pending = true
-		if pause_reset_meta_button != null:
-			pause_reset_meta_button.text = "再按一次確認重置"
-		GameManager.show_toast("再按一次會清空殘響進度")
-		return
-	reset_meta_confirm_pending = false
-	MetaProgress.reset_progress()
-	FIRST_RUN_FLAGS.reset()
-	if GameManager.has_method("apply_current_meta_progress_to_squad"):
-		GameManager.apply_current_meta_progress_to_squad()
-	if pause_reset_meta_button != null:
-		pause_reset_meta_button.text = "重置殘響"
-	GameManager.show_toast("殘響進度已重置")
-	GameManager.emit_stats()
-
-
-func _on_reset_meta_pressed_legacy_unused() -> void:
-	if MetaProgress == null or not MetaProgress.has_method("reset_progress"):
-		return
-	if not reset_meta_confirm_pending:
-		reset_meta_confirm_pending = true
-		if pause_reset_meta_button != null:
-			pause_reset_meta_button.text = "再次按下確認重置"
-		GameManager.show_toast("再次按下以重置殘響進度。")
-		return
-	reset_meta_confirm_pending = false
-	MetaProgress.reset_progress()
-	FIRST_RUN_FLAGS.reset()
-	if GameManager.has_method("apply_current_meta_progress_to_squad"):
-		GameManager.apply_current_meta_progress_to_squad()
-	if pause_reset_meta_button != null:
-		pause_reset_meta_button.text = "重置殘響"
-	GameManager.show_toast("殘響進度已重置。")
-	GameManager.emit_stats()
 
 
 func _on_achievement_unlocked(_achievement: Dictionary) -> void:
@@ -4332,18 +3731,6 @@ func _refresh_achievement_list() -> void:
 		_layout_pause_achievement_grid(pause_content.custom_minimum_size.x, MOBILE_TUNING.use_mobile_ui(get_viewport().get_visible_rect().size))
 
 
-func _refresh_achievement_list_legacy_unused() -> void:
-	if pause_achievements_label == null or AchievementProgress == null or not AchievementProgress.has_method("get_display_rows"):
-		return
-	var lines: Array[String] = []
-	for row in AchievementProgress.get_display_rows():
-		var unlocked := bool(row.get("unlocked", false))
-		var color := "#f1f5f0" if unlocked else "#777f86"
-		var mark := "已" if unlocked else "未"
-		lines.append("[color=%s]%s %s[/color]" % [color, mark, str(row.get("name", ""))])
-	pause_achievements_label.text = "\n".join(lines)
-
-
 func _drain_pending_toasts() -> void:
 	if GameManager == null or not GameManager.has_method("consume_pending_toasts"):
 		return
@@ -4355,9 +3742,7 @@ func _dangerous_battle() -> bool:
 	var director: Node=GameManager.tactical_director
 	return is_instance_valid(director) and is_instance_valid(director.relay) and is_instance_valid(director.relay.pressure) and director.relay.pressure.enabled and director.relay.pressure.phase in ["warning","active"]
 
-const LOW_HP_EDGE_THICKNESS := 16.0
-const LOW_HP_EDGE_ALPHA := 0.78
-const HURT_MARKER_LENGTH := 48.0
+const LOW_HP_COLOR := Color(0.95, 0.06, 0.06, 0.62)
 # R94.2：pad 是上下留白；為了放進上方 30% 縮字時用比較小的留白（TIGHT_NOTICE_PAD）。
 const TIGHT_NOTICE_PAD := 10.0
 static func toast_size_for_text(text: String, view_width: float, font: Font, font_size: int, lane_width: float = -1.0, pad: float = 24.0) -> Vector2:
@@ -4575,26 +3960,6 @@ const LANDSCAPE_NOTICE_SIZE := 16
 func top_hint_limit(view: Vector2) -> float:
 	return view.y * TOP_HINT_SHARE
 
-# R94.1：反噬改寫成白話「陣形不對，扣血了」，三種寫法都算錯陣提示。
-static func is_wrong_formation_text(text: String) -> bool:
-	return text.contains("錯陣") or text.contains("反噬") or text.contains("陣形不對")
-
-func clear_wrong_formation_notice() -> void:
-	var cleared := false
-	if toast_showing and is_wrong_formation_text(toast_current_text):
-		toast_current_text = ""
-		toast_showing = false
-		toast_remaining = 0.0
-		cleared = true
-	toast_queue = toast_queue.filter(func(m: String) -> bool: return not is_wrong_formation_text(m))
-	if is_instance_valid(toast_panel) and cleared:
-		toast_panel.visible = false
-	if is_instance_valid(tactical_hint) and is_wrong_formation_text(tactical_hint.text):
-		_update_tactical_hint()
-		# R51: the backlash line gave way to the wave; a seal warning shown as a
-		# banner during the backlash now folds into the bar this same frame.
-		if seal_notice_in_bar and is_instance_valid(toast_panel):
-			toast_panel.visible = false
 # R42: the HP bar spans from the heart to the Lv label, between the HP text's
 # top and the XP bar, in every HUD layout.
 static func hp_bar_rect(icon: Rect2, text: Rect2, level: Rect2, xp: Rect2) -> Rect2:
@@ -4664,75 +4029,25 @@ func is_low_hp_warning_shown() -> bool:
 	return low_hp_warning_active(low_hp_ratio)
 
 
-func _drop_ground_marks() -> void:
-	if is_instance_valid(captain_hurt_marker) and captain_hurt_marker.get_parent() != root:
-		captain_hurt_marker.queue_free()
-
-func show_captain_hurt(from_direction: Vector2, hp_ratio: float) -> void:
-	captain_hurt_direction = from_direction.normalized() if from_direction.length_squared() > 0.001 else Vector2.RIGHT
+func show_captain_hurt(_from_direction: Vector2, hp_ratio: float) -> void:
 	low_hp_ratio = clampf(hp_ratio, 0.0, 1.0)
-	captain_hurt_timer = 1.2
 	_refresh_low_hp_warning()
-	if is_instance_valid(captain_hurt_marker):
-		_place_captain_hurt_marker()
-		captain_hurt_marker.visible = true
-
-# R53: the red arrow that shows where the captain was hit from lies on the
-# ground at the captain's feet, under every body, pointing toward the attacker.
-# Until R52 it floated on the HUD 92 px from the screen centre, where it sat on
-# a member (review 16 and 17: an unexplained red triangle on a member's body).
-# Without a captain in the world (a bare HUD in tests) it stays on the HUD.
-const HURT_MARKER_REACH := 46.0
-const HURT_MARKER_SCALE := 0.8
-func _place_captain_hurt_marker() -> void:
-	var captain: Node2D = GameManager.player as Node2D if is_instance_valid(GameManager.player) else null
-	if captain != null and captain.is_inside_tree():
-		if captain_hurt_marker.get_parent() != captain:
-			if captain_hurt_marker.get_parent() != null:
-				captain_hurt_marker.get_parent().remove_child(captain_hurt_marker)
-			captain.add_child(captain_hurt_marker)
-			captain_hurt_marker.z_as_relative = false
-			captain_hurt_marker.z_index = CLARITY.GROUND_Z
-		# on the ground: the foot ring's edge, flattened like the floor
-		captain_hurt_marker.position = Vector2(0, 14) + Vector2(captain_hurt_direction.x, captain_hurt_direction.y * 0.5) * HURT_MARKER_REACH
-		captain_hurt_marker.rotation = captain_hurt_direction.angle() + PI * 0.5
-		captain_hurt_marker.scale = Vector2.ONE * HURT_MARKER_SCALE
-		return
-	if captain_hurt_marker.get_parent() != root and is_instance_valid(root):
-		if captain_hurt_marker.get_parent() != null:
-			captain_hurt_marker.get_parent().remove_child(captain_hurt_marker)
-		root.add_child(captain_hurt_marker)
-		captain_hurt_marker.z_as_relative = true
-		captain_hurt_marker.z_index = 40
-		captain_hurt_marker.scale = Vector2.ONE
-	var view := MOBILE_TUNING.ui_layout_size(get_viewport().get_visible_rect().size) if is_inside_tree() else Vector2(1280, 720)
-	captain_hurt_marker.position = view * 0.5 + captain_hurt_direction * 92.0
-	captain_hurt_marker.rotation = captain_hurt_direction.angle() + PI * 0.5
-
-func captain_hurt_probe() -> Dictionary:
-	if not is_instance_valid(captain_hurt_marker):
-		return {}
-	return {"visible": captain_hurt_marker.is_visible_in_tree(), "on_captain": is_instance_valid(GameManager.player) and captain_hurt_marker.get_parent() == GameManager.player, "z": CLARITY.absolute_z(captain_hurt_marker)}
 
 
 func _refresh_low_hp_warning() -> void:
 	var active := is_low_hp_warning_shown() and GameManager.game_running and not (get_tree().paused if is_inside_tree() and get_tree() != null else false)
-	for edge in low_hp_edges:
-		if is_instance_valid(edge):
-			edge.visible = active
+	if is_instance_valid(low_hp_glow):
+		low_hp_glow.visible = active
 
 
 func _on_battle_notice(message: String,kind: String,urgent: bool) -> void:
 	battle_journal.record(message,kind,urgent)
 	if urgent:
-		# The battle log keeps the counter window. The warning names the two
-		# formations without a second duration that could be mistaken for seal time.
-		# R94.3：後半截改成白話「・較慢陣形・反擊 N 秒」，照新字切（舊字也照樣切掉）。
-		_on_toast_requested(message.get_slice("・較慢陣形", 0).get_slice("・慢封反擊", 0))
+		_on_toast_requested(message)
 
 
 func is_urgent_toast(message: String) -> bool:
-	return message.contains("預警") or message.contains("反噬") or message.contains("封隙") or message.contains("護衛") or message.contains("陣形不對")
+	return message.contains("封印石") or message.contains("封好") or message.contains("最終頭目") or message.contains("護衛")
 
 
 func has_urgent_toast() -> bool:
@@ -4784,16 +4099,10 @@ func _play_toast_queue() -> void:
 	# R43: an urgent notice headed for the phone top bar never opens the banner,
 	# not even for the frame before the bar picks it up.
 	var into_bar := is_instance_valid(tactical_hint) and tactical_hint.visible and merges_urgent_notice(view, mobile, is_urgent_toast(toast_current_text))
-	# R51: a desktop seal warning folds into the bar when the bar names its wave.
-	if not into_bar and is_instance_valid(tactical_hint) and seal_warning_folds(toast_current_text, view):
-		_update_tactical_hint()
-		into_bar = seal_notice_in_bar
 	toast_panel.visible = not get_tree().paused and not formation_picker.visible and not into_bar
 	if into_bar:
 		_update_tactical_hint()
 
 
 func _build_version_text() -> String:
-	var version := str(ProjectSettings.get_setting("application/config/version", "dev"))
-	var build_date := str(ProjectSettings.get_setting("application/config/build_date", "local"))
-	return "v%s  %s" % [version, build_date]
+	return "版本 " + str(ProjectSettings.get_setting("application/config/version", "")).get_slice("-", 0)

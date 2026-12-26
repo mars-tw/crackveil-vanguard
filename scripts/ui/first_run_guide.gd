@@ -3,7 +3,6 @@ extends CanvasLayer
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const WEB_REACHABILITY_PROBE := preload("res://scripts/services/qa_bridge.gd")
 
-const SAVE_PATH := "user://crackveil_guide.cfg"
 const FIRST_RUN_FLAGS := preload("res://scripts/services/first_run_flags.gd")
 const BATTLE_LAYOUT := preload("res://scripts/ui/battle_layout.gd")
 # R94.1：提示卡內文自己量寬度斷行（網頁版引擎斷出「約 8／分鐘」「打一圈／。」，體驗試玩手 003、橫 002）。
@@ -52,11 +51,11 @@ const COACH_MOVE_DISTANCE := 100.0
 const DECISION_PAGES: Array[Dictionary] = [
 	{
 		"title": "怎麼過關",
-		"body": "撐到最終頭目出現，打倒它就過關。地上發光的圈是封隙：隊長走進去站好，可以回血、拿金幣，還會削弱最終頭目。三道封隙都完成，最終頭目會提早出現。"
+		"body": "撐到最終頭目出現，打倒它就過關。地上冒出封印石時，走到旁邊待一下就會封好：全隊回血、拿金幣，最終頭目也會變弱。"
 	},
 	{
 		"title": "隊伍與升級",
-		"body": "升級時選一張卡強化隊伍，也可能招募新隊員。隊長倒下就撤退，記得保護隊長。敵人要出招時，點陣形鈕換陣，守得住也打得快。"
+		"body": "升級時選一張卡強化隊伍，也可能招募新隊員。隊長倒下就撤退，記得保護隊長。地面裂開發紅，就是要被打了，趕快走開。"
 	}
 ]
 
@@ -184,8 +183,8 @@ func _build_coach() -> void:
 
 static func coach_card_text(step_index: int, touch: bool, minutes: int) -> Dictionary:
 	if step_index == 0:
-		return {"title": "怎麼操作 1/2", "body": ("拖左下搖桿移動，隊友會跟著你。按住「旋斬」打一圈。" if touch else "用 WASD 移動，隊友會跟著你。按住空白鍵旋斬。")}
-	return {"title": "怎麼過關 2/2", "body": "撐到最終頭目出現（約 %d 分鐘），打倒它就過關。發光的圈能回血、拿金幣。" % maxi(1, minutes)}
+		return {"title": "怎麼操作 1/2", "body": ("拖左下搖桿移動，隊友會跟著你。按住「%s」持續攻擊。" % GameManager.EXPEDITION_GROWTH.PROFILE[MetaProgress.captain_path][1] if touch else "用 WASD 移動，隊友會跟著你。按住空白鍵發動%s。" % GameManager.EXPEDITION_GROWTH.PROFILE[MetaProgress.captain_path][1])}
+	return {"title": "怎麼過關 2/2", "body": "走到封印石旁會封印、回血。最終頭目約 %d 分鐘後出現，打倒牠就過關。" % maxi(1, minutes)}
 
 
 func _show_coach_card() -> void:
@@ -195,6 +194,7 @@ func _show_coach_card() -> void:
 	var card := coach_card_text(coach_step, MOBILE_TUNING.has_confirmed_touch(), roundi(maxf(60.0, limit) / 60.0))
 	coach_title.text = str(card.title)
 	coach_body_source = str(card.body)
+	coach_button.set_meta("tap_page", coach_step)
 	coach_body.text = coach_body_source
 	coach_history.append(str(card.title))
 	coach_card_started_at = GameManager.elapsed_time
@@ -266,7 +266,7 @@ func _process(_delta: float) -> void:
 		# 暫停中只等「知道了」，不照時間或移動自己換下一張。
 		return
 	var relay: Node = GameManager.tactical_director.get("relay") if is_instance_valid(GameManager.tactical_director) else null
-	# 第一道封隙的帶領步驟開始時，提示卡讓位給地上的箭頭。
+	# 第一座封印石出現時，提示卡先收起來。
 	if is_instance_valid(relay) and relay.has_method("guide_active") and bool(relay.guide_active()):
 		_finish_coach()
 		return
@@ -554,7 +554,6 @@ func _dismiss_guide() -> void:
 	if AudioManager != null and AudioManager.has_method("unlock_audio"):
 		AudioManager.unlock_audio()
 	if dont_show_check.button_pressed:
-		_save_disabled()
 		FIRST_RUN_FLAGS.mark_done(FIRST_RUN_FLAGS.COACH_CARDS)
 	root.visible = false
 	_publish_reachability_probe(get_viewport().get_visible_rect().size)
@@ -597,25 +596,8 @@ func _refresh_page() -> void:
 
 func _controls_page_text() -> String:
 	if MOBILE_TUNING.has_confirmed_touch():
-		return "拖左下搖桿移動，隊友會跟上\n按住右下「旋斬」，放開回能\n點陣形鈕換陣，長按直選\n走進地上發光的圈完成封隙"
-	return "WASD／方向鍵移動，隊友會跟上\n按住空白鍵旋斬，放開回能\nQ 換陣；長按陣形按鈕直選\n走進地上發光的圈完成封隙"
-
-
-func _is_disabled() -> bool:
-	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) != OK:
-		return false
-	return bool(config.get_value("guide", "disabled", false))
-
-
-func _save_disabled() -> void:
-	var config := ConfigFile.new()
-	config.set_value("guide", "disabled", true)
-	var error := config.save(SAVE_PATH)
-	if error != OK:
-		printerr("GUIDE_SETTINGS_SAVE_FAIL: %s" % error)
-		if GameManager != null and GameManager.has_method("queue_toast"):
-			GameManager.queue_toast("教學偏好無法保存，請檢查瀏覽器儲存權限。")
+		return "拖左下搖桿移動，隊友會跟上\n按住右下「"+str(GameManager.EXPEDITION_GROWTH.PROFILE[MetaProgress.captain_path][1])+"」，放開回能\n走到封印石旁就會開始封印\n地面裂開就走開"
+	return "WASD／方向鍵移動，隊友會跟上\n按住空白鍵發動"+str(GameManager.EXPEDITION_GROWTH.PROFILE[MetaProgress.captain_path][1])+"，放開回能\n走到封印石旁就會開始封印\n地面裂開就走開"
 
 
 func _apply_responsive_layout() -> void:

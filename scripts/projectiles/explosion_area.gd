@@ -168,7 +168,7 @@ func _apply_sprite() -> void:
 	if core_flash != null:
 		core_flash.visible = layer_count >= 3
 	if shockwave_sprite != null:
-		shockwave_sprite.texture = SPRITE_LOADER.get_texture(VFX_ROOT + "shockwave_" + suffix)
+		shockwave_sprite.texture = SPRITE_LOADER.get_texture("res://assets/art/r95/vfx_explosion_" + suffix.replace(".png", ".webp"))
 		shockwave_sprite.visible = shockwave_sprite.texture != null
 	if smoke_sprite != null:
 		smoke_sprite.texture = SPRITE_LOADER.get_texture(VFX_ROOT + "smoke_ring_" + suffix)
@@ -198,7 +198,7 @@ func _update_sprite_state() -> void:
 	if shockwave_sprite != null and shockwave_sprite.texture != null:
 		var ring_t: float = clamp(t / 0.82, 0.0, 1.0)
 		var ring_ease: float = 1.0 - pow(1.0 - ring_t, 2.5)
-		SPRITE_LOADER.fit_sprite(shockwave_sprite, shockwave_sprite.texture, radius * lerpf(1.15, 3.8, ring_ease))
+		SPRITE_LOADER.fit_sprite(shockwave_sprite, shockwave_sprite.texture, radius * lerpf(0.9, 2.2, ring_ease))
 		shockwave_sprite.modulate = Color(1.0, 1.0, 1.0, (1.0 - pow(ring_t, 1.6)) * 0.85)
 	if glow != null and glow.visible:
 		ART_RESOURCES.fit_sprite(glow, ART_RESOURCES.get_radial_glow(), radius * (3.15 + t * 0.7))
@@ -214,36 +214,6 @@ func _update_sprite_state() -> void:
 		smoke_sprite.rotation = -0.16 + smoke_t * 0.3
 		var smoke_alpha: float = sin(pow(smoke_t, 0.82) * PI) * pow(1.0 - smoke_t, 0.28) * 0.5
 		smoke_sprite.modulate = Color(0.52, 0.46, 0.5, smoke_alpha)
-	queue_redraw()
-
-
-func _draw() -> void:
-	if not is_active:
-		return
-	var lifetime: float = maxf(0.001, float(stats.get("effect_lifetime", 0.32)))
-	var t: float = clampf(age / lifetime, 0.0, 1.0)
-	if t >= 0.96:
-		return
-	var radius: float = float(stats.get("area_radius", 82.0))
-	var color: Color = stats.get("color", Color(1.0, 0.6, 0.25))
-	var bright_c := color.lerp(Color(1.0, 0.97, 0.88), 0.62)
-	var damp := 0.62 if friendly_burst else 0.92
-	# Crisp expanding double shockwave ring
-	var ease_out := 1.0 - pow(1.0 - t, 2.6)
-	var ring_a := pow(1.0 - t, 1.5) * damp
-	draw_arc(Vector2.ZERO, radius * lerpf(0.28, 1.08, ease_out), 0.0, TAU, 40, Color(bright_c.r, bright_c.g, bright_c.b, ring_a * 0.72), maxf(1.2, (1.0 - t) * 4.2), true)
-	draw_arc(Vector2.ZERO, radius * lerpf(0.18, 0.86, ease_out), 0.0, TAU, 32, Color(color.r, color.g, color.b, ring_a * 0.44), maxf(1.0, (1.0 - t) * 2.4), true)
-	# Crisp radial speed-line burst streaks in the opening impact frames
-	if t < 0.45:
-		var streak_t := t / 0.45
-		var streak_a := (1.0 - streak_t) * damp * 0.78
-		var rays := 6 if mobile_lod_active else 8
-		for i in range(rays):
-			var a := TAU * float(i) / float(rays) + 0.24
-			var dir := Vector2.RIGHT.rotated(a)
-			var inner_d := radius * lerpf(0.14, 0.56, streak_t)
-			var outer_d := radius * lerpf(0.42, 1.04, streak_t)
-			draw_line(dir * inner_d, dir * outer_d, Color(bright_c.r, bright_c.g, bright_c.b, streak_a), maxf(1.0, (1.0 - streak_t) * 2.6), true)
 
 
 func _visual_lifetime() -> float:

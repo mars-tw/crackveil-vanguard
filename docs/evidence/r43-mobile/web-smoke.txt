@@ -1,1 +1,0 @@
-WEB_SMOKE_PASS version=0.28.0-r43 quick_start=true actual_input=true combat=true loop_world=true

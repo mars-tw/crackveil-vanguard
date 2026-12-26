@@ -111,7 +111,8 @@ func _ready() -> void:
 			for id in GameManager.STARTING_BUILD.roster(GameManager.pending_starting_team,GameManager.pending_starting_node):
 				squad_manager.squad_data.starting_heroes.append(load("res://resources/heroes/%s.tres" % id))
 			if GameManager.pending_starting_node=="bond_construct": squad_manager.squad_data.max_members=8
-		leader = squad_manager.start_squad()
+		var saved_squad: Variant = GameManager._pending_resume_snapshot.get("squad")
+		leader = squad_manager.start_squad(saved_squad if saved_squad is Dictionary else {})
 	if leader is Node2D:
 		leader.global_position = Vector2(0, 1000)
 		for member in get_tree().get_nodes_in_group("heroes"):
@@ -123,6 +124,8 @@ func _ready() -> void:
 			camera.reset_smoothing()
 			camera.force_update_scroll()
 	_attach_leader_light(leader as Node2D)
+	# start_run consumes the snapshot before the summon director is mounted.
+	var saved_summon: Variant = GameManager._pending_resume_snapshot.get("coin_summon")
 	GameManager.start_run(self, leader, squad_manager, false)
 	if is_instance_valid(leader) and is_instance_valid(leader.get("visual")):
 		var path := preload("res://scripts/arena/captain_paths.gd").new()
@@ -153,6 +156,13 @@ func _ready() -> void:
 	summon_screen.draw_requested.connect(Callable(GameManager, "purchase_summon"))
 	summon_screen.choice_selected.connect(Callable(GameManager, "complete_summon"))
 	summon_screen.closed.connect(Callable(GameManager, "close_summon_shop"))
+	if saved_summon is Dictionary:
+		summons.restore_snapshot(saved_summon)
+		var paid := summons.get_pending_result()
+		if not paid.is_empty():
+			GameManager.paid_summon = paid
+			GameManager.paid_summon["paid_cost"] = summons.preview_cost("skill")
+			GameManager.open_summon_shop()
 	var is_phone := MOBILE_TUNING.layout_tier(MOBILE_TUNING.ui_layout_size(get_viewport_rect().size)) == MOBILE_TUNING.LayoutTier.PHONE
 	# R94：自動戰鬥不再替玩家選升級卡（auto_upgrade_enabled 只留給測試機器人）；手機第一局、
 	# 或還沒完成第一次封隙前預設關，之後照玩家上次的選擇（first_run_flags.gd）。
@@ -246,6 +256,8 @@ func _exit_tree() -> void:
 
 func _on_restart_requested() -> void:
 	if not is_inside_tree(): return
+	# 選了「再打一次」就留在同一關
+	GameManager._newly_cleared = ""
 	clear_phase_two_hazards()
 	if GameManager.active_starting_formal and not GameManager.pending_starting_settlements.is_empty():
 		GameManager.open_preparation_on_menu=true
@@ -271,6 +283,10 @@ func _on_main_menu_requested() -> void:
 	# A second queued touch/mouse callback may arrive after scene removal.
 	if not is_inside_tree():
 		return
+	# A pause snapshot predates gear comparisons, salvage and spirit orders.
+	# Commit the final paused state, including the wallet, before detaching.
+	if GameManager.manual_paused and GameManager.game_running:
+		GameManager.save_active_run_snapshot()
 	clear_phase_two_hazards()
 	get_tree().paused = false
 	GameManager.game_running = false
@@ -406,7 +422,7 @@ func clear_phase_two_hazards() -> void:
 	if active_phase_two_hazards.is_empty():
 		return
 	active_phase_two_hazards.clear()
-	queue_redraw()
+	_redraw_hazards()
 
 
 func _on_boss_phase_two_hazard_requested(boss_name: String, stage_id: String, boss_pos: Vector2) -> void:
@@ -486,7 +502,7 @@ func spawn_phase_two_biome_hazard(boss_name: String, stage_id: String, boss_pos:
 		active_phase_two_hazards.append(entry)
 	while active_phase_two_hazards.size() > MAX_PHASE_TWO_HAZARDS:
 		active_phase_two_hazards.pop_front()
-	queue_redraw()
+	_redraw_hazards()
 	return spawned
 
 
@@ -504,7 +520,7 @@ func _tick_phase_two_hazards(delta: float) -> void:
 			_detonate_phase_two_hazard(h)
 		if age >= warn_dur + linger_dur:
 			active_phase_two_hazards.remove_at(i)
-	queue_redraw()
+	_redraw_hazards()
 
 
 func _point_in_phase_two_hazard(h: Dictionary, world_pos: Vector2) -> bool:
@@ -542,7 +558,10 @@ func _detonate_phase_two_hazard(h: Dictionary) -> void:
 		if not _point_in_phase_two_hazard(h, (hero as Node2D).global_position):
 			continue
 		if hero.has_method("take_damage"):
-			hero.take_damage(dmg, origin)
+			if hero.has_method("get_channel_debug_state"):
+				hero.take_damage(dmg,origin,false,"boss_skill")
+			else:
+				hero.take_damage(dmg, origin)
 		if slow_str > 0.0 and slow_dur > 0.0 and hero.has_method("apply_movement_slow"):
 			hero.apply_movement_slow(slow_dur, slow_str)
 		h["hits"] = int(h.get("hits", 0)) + 1
@@ -550,71 +569,60 @@ func _detonate_phase_two_hazard(h: Dictionary) -> void:
 		EntityFactory.spawn_death_burst(origin, h.get("color", Color("ff8a3d")), 1.85, "burst")
 
 
-func _draw() -> void:
-	if active_phase_two_hazards.is_empty():
+# 頭目第二階段的大招：地面照關卡的屬性裂開，時間到整片竄出來。
+const FIELD := preload("res://scripts/services/field_art.gd")
+const HAZARD_ART := {"garden": "stone", "ember": "fire", "storm": "storm", "frost": "ice", "veil": "void", "forge": "fire", "dunes": "sand", "tide": "water"}
+var hazard_ground: Node2D
+var hazard_props: Node2D
+
+
+func _ensure_hazard_layers() -> void:
+	if is_instance_valid(hazard_ground):
 		return
+	hazard_ground = FIELD.layer(self, FIELD.Z_GROUND, _draw_hazard_ground)
+	hazard_props = FIELD.layer(self, FIELD.Z_PROP, _draw_hazard_blast)
+
+
+func _redraw_hazards() -> void:
+	_ensure_hazard_layers()
+	hazard_ground.queue_redraw()
+	hazard_props.queue_redraw()
+
+
+static func hazard_fade(h: Dictionary) -> float:
+	var over := float(h.age) - float(h.warn_duration)
+	return clampf(1.0 - over / maxf(0.01, float(h.linger_duration)), 0.0, 1.0) if over > 0.0 else 1.0
+
+
+# 一塊危險地要鋪哪些點。
+static func hazard_spots(h: Dictionary) -> Array[Vector2]:
+	var radius := float(h.radius)
+	match str(h.kind):
+		"annulus": return FIELD.ring_spots(h.origin, (float(h.inner_radius) + radius) * 0.5, 62.0)
+		"lane": return FIELD.lane_spots(h.origin, h.origin + (h.direction as Vector2) * radius, float(h.half_width))
+	return FIELD.disc_spots(h.origin, radius * 0.86)
+
+
+func _draw_hazard_ground() -> void:
 	for h in active_phase_two_hazards:
-		var local_origin := to_local(h.get("origin", Vector2.ZERO))
-		var radius := maxf(8.0, float(h.get("radius", 96.0)))
-		var age := float(h.get("age", 0.0))
-		var warn_dur := maxf(0.01, float(h.get("warn_duration", 1.25)))
-		var linger_dur := maxf(0.01, float(h.get("linger_duration", 0.6)))
-		var detonated := bool(h.get("detonated", false))
-		var warn_t := clampf(age / warn_dur, 0.0, 1.0)
-		var fade := 1.0 if not detonated else clampf(1.0 - (age - warn_dur) / linger_dur, 0.0, 1.0)
-		if fade <= 0.0:
-			continue
-		var col: Color = h.get("color", Color("ff8a3d"))
-		var acc: Color = h.get("accent", Color("ffd27a"))
-		var kind := str(h.get("kind", "ring"))
-		var fill_alpha := (0.14 + 0.10 * warn_t) if not detonated else 0.38 * fade
-		if kind == "annulus":
-			var inner_r := clampf(float(h.get("inner_radius", 60.0)), 4.0, radius - 4.0)
-			var mid_r := (inner_r + radius) * 0.5
-			var band_w := maxf(4.0, radius - inner_r)
-			draw_arc(local_origin, mid_r, 0.0, TAU, 64, Color(col, fill_alpha), band_w, true)
-			draw_arc(local_origin, inner_r, 0.0, TAU, 40, Color("ffe6a6", 0.92 * fade), 2.5, true)
-			draw_arc(local_origin, radius, 0.0, TAU, 56, Color("0d1426", 0.85 * fade), 7.0, true)
-			draw_arc(local_origin, radius, 0.0, TAU, 56, Color(col, 0.95 * fade), 3.0, true)
-			if not detonated:
-				draw_arc(local_origin, radius + 9.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - warn_t), 48, Color(acc, 0.95), 3.5, true)
-			else:
-				draw_arc(local_origin, radius * (1.0 + 0.15 * (1.0 - fade)), 0.0, TAU, 56, Color(acc, 0.9 * fade), 4.0, true)
-		elif kind == "lane":
-			var dir: Vector2 = h.get("direction", Vector2.RIGHT)
-			if dir.length_squared() < 0.0001:
-				dir = Vector2.RIGHT
-			dir = dir.normalized()
-			var side := dir.orthogonal()
-			var end_pt := local_origin + dir * radius
-			var hw := maxf(4.0, float(h.get("half_width", 28.0)))
-			var quad := PackedVector2Array([
-				local_origin + side * hw,
-				end_pt + side * hw,
-				end_pt - side * hw,
-				local_origin - side * hw,
-			])
-			draw_colored_polygon(quad, Color(col, fill_alpha))
-			var outline := PackedVector2Array([quad[0], quad[1], quad[2], quad[3], quad[0]])
-			draw_polyline(outline, Color("0d1426", 0.85 * fade), 6.0, true)
-			draw_polyline(outline, Color(col, 0.95 * fade), 2.5, true)
-			if not detonated:
-				var inner_hw := maxf(2.0, hw * warn_t)
-				var inner_quad := PackedVector2Array([
-					local_origin + side * inner_hw,
-					end_pt + side * inner_hw,
-					end_pt - side * inner_hw,
-					local_origin - side * inner_hw,
-				])
-				draw_colored_polygon(inner_quad, Color(acc, 0.20 + 0.22 * warn_t))
-			else:
-				draw_line(local_origin, end_pt, Color(acc, 0.92 * fade), maxf(2.0, hw * 0.85 * fade), true)
+		var art := str(HAZARD_ART.get(h.stage_id, "void"))
+		var heat := clampf(float(h.age) / float(h.warn_duration), 0.0, 1.0)
+		var fade := hazard_fade(h)
+		match str(h.kind):
+			"annulus":
+				for at in FIELD.ring_spots(h.origin, (float(h.inner_radius) + float(h.radius)) * 0.5, 74.0):
+					FIELD.crack(hazard_ground, art, at, (float(h.radius) - float(h.inner_radius)) * 0.5, heat, fade)
+			"lane":
+				FIELD.crack_lane(hazard_ground, art, h.origin, h.origin + (h.direction as Vector2) * float(h.radius), float(h.half_width), heat, fade)
+			_:
+				FIELD.crack(hazard_ground, art, h.origin, float(h.radius), heat, fade)
+
+
+func _draw_hazard_blast() -> void:
+	for h in active_phase_two_hazards:
+		var art := str(HAZARD_ART.get(h.stage_id, "void"))
+		var since := float(h.age) - float(h.warn_duration)
+		if since < 0.0:
+			FIELD.simmer(hazard_props, art, hazard_spots(h), float(h.age), clampf(float(h.age) / float(h.warn_duration), 0.0, 1.0))
 		else:
-			draw_circle(local_origin, radius, Color(col, fill_alpha))
-			draw_arc(local_origin, radius, 0.0, TAU, 48, Color("0d1426", 0.85 * fade), 7.0, true)
-			draw_arc(local_origin, radius, 0.0, TAU, 48, Color(col, 0.95 * fade), 3.0, true)
-			if not detonated:
-				draw_arc(local_origin, maxf(4.0, radius * warn_t), 0.0, TAU, 36, Color(acc, 0.78), 2.2, true)
-				draw_arc(local_origin, radius + 9.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - warn_t), 40, Color(col, 0.95), 3.5, true)
-			else:
-				draw_arc(local_origin, radius * (1.0 + 0.25 * (1.0 - fade)), 0.0, TAU, 48, Color(acc, 0.9 * fade), 4.5, true)
+			FIELD.erupt(hazard_props, art, hazard_spots(h), since, hazard_fade(h))

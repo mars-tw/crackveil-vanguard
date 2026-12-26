@@ -27,7 +27,8 @@ func mark_dirty() -> void:
 
 
 func _sync_orbiters() -> void:
-	if owner_player == null or data == null:
+	if not available():
+		orbit_dirty = true
 		return
 
 	var live_orbiters: Array[Node] = []

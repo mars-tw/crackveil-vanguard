@@ -39,10 +39,76 @@ func setup(run_arena: Node2D, seed_value: int) -> void:
 	skill_draws = 0
 	skill_pity = 0
 	_load_collection()
-	for id in PET.IDS:
-		if int(collection.get(id, 0)) > 0:
+	for id in MetaProgress.pet_lineup():
+		if PET.IDS.has(id) and int(collection.get(id, 0)) > 0:
 			_spawn_pet(id)
 	_emit()
+
+
+# Pets have their own cross-run save. A sortie owns its spells, skill pity,
+# private draw stream and at most one paid, unclaimed skill selection.
+func snapshot() -> Dictionary:
+	var data := {
+		"party":MetaProgress.pet_lineup(),
+		"skill_levels":skill_levels.duplicate(), "skill_draws":skill_draws,
+		"skill_pity":skill_pity, "serial":serial, "rng_state":str(private_rng.state),
+		"last_cast":{}
+	}
+	for id in skill_nodes:
+		if is_instance_valid(skill_nodes[id]):
+			data.last_cast[id] = skill_nodes[id].last_cast_time
+	if pending.get("kind") == "skill" and pending.get("paid") == true:
+		var keys: Array[String] = []
+		for option in pending.choice_options:
+			keys.append(_choice_key(option))
+		data["paid_choices"] = keys
+	return data
+
+
+func _choice_key(option: Dictionary) -> String:
+	if option.id == "summon_skill":
+		return "spell|" + str(option.skill_id)
+	return GameManager._upgrade_level_key(option)
+
+
+func restore_snapshot(data: Dictionary) -> void:
+	# Called once after setup, with the party and weapon upgrades in place.
+	serial = maxi(0, str(data.get("serial", 0)).to_int())
+	skill_draws = maxi(0, str(data.get("skill_draws", 0)).to_int())
+	skill_pity = clampi(str(data.get("skill_pity", 0)).to_int(), 0, 4)
+	# Decimal text also survives a JSON round trip without losing 64-bit precision.
+	var state := str(data.get("rng_state", ""))
+	if state.is_valid_int():
+		private_rng.state = state.to_int()
+	if data.get("skill_levels") is Dictionary:
+		for id in SKILL.IDS:
+			var level := clampi(str(data.skill_levels.get(id, 0)).to_int(), 0, SKILL.MAX_LEVEL)
+			if level > 0:
+				_set_skill_level(id, level)
+				if data.get("last_cast") is Dictionary:
+					var last := str(data.last_cast.get(id, -999)).to_float()
+					skill_nodes[id].last_cast_time = clampf(last, -999.0, GameManager.elapsed_time)
+	if serial > 0 and data.get("paid_choices") is Array:
+		_restore_paid_choices(data.paid_choices)
+	_emit()
+
+
+func _restore_paid_choices(keys: Array) -> void:
+	if keys.is_empty() or keys.size() > 3:
+		return
+	# Only materialize current, legal catalog entries. Never replay a purchase,
+	# roll new options or execute definitions copied from a save file.
+	var available := {}
+	for option in _summon_candidates() + SKILL.get_live_legal_pool():
+		available[_choice_key(option)] = option
+	var choices: Array[Dictionary] = []
+	for key in keys:
+		if available.has(key):
+			choices.append(available[key])
+			available.erase(key)
+	if not choices.is_empty():
+		pending = {"ok":true, "kind":"skill", "draw_id":"summon:%d:%d" % [generation, serial],
+			"cost":preview_cost("skill"), "choice_options":choices, "pet":{}, "reason":"", "paid":true}
 
 
 func preview_cost(kind: String) -> int:
@@ -51,7 +117,7 @@ func preview_cost(kind: String) -> int:
 
 func can_draw(kind: String) -> Dictionary:
 	if not COSTS.has(kind):
-		return {"ok":false, "reason":"未知的抽取類型。"}
+		return {"ok":false, "reason":"暫時打不開，請再試一次。"}
 	if not GameManager.game_running or GameManager.is_game_over:
 		return {"ok":false, "reason":"出擊後才能抽取。"}
 	if not pending.is_empty():
@@ -61,7 +127,7 @@ func can_draw(kind: String) -> Dictionary:
 	if kind == "pet" and _pet_candidates().is_empty():
 		return {"ok":false, "reason":"三隻寵物都已五星，無須再抽。"}
 	if kind == "skill" and _summon_candidates().is_empty() and SKILL.get_live_legal_pool().is_empty():
-		return {"ok":false, "reason":"目前沒有可提升的技能；不會扣款。"}
+		return {"ok":false, "reason":"能升的都升滿了，這次不扣金幣。"}
 	return {"ok":true, "reason":""}
 
 
@@ -76,7 +142,7 @@ func request_draw(kind: String) -> Dictionary:
 		options = _roll_skill_options()
 		if options.is_empty():
 			private_rng.state = rng_before
-			return {"ok":false, "cost":0, "reason":"沒有合法選項；不會扣款。"}
+			return {"ok":false, "cost":0, "reason":"能升的都升滿了，這次不扣金幣。"}
 	else:
 		var candidates := _pet_candidates()
 		var unowned: Array[String] = []
@@ -151,8 +217,13 @@ func commit_draw(draw_id: String, choice_index: int = 0) -> Dictionary:
 			private_rng.state = int(pending.rng_before)
 			pending.clear()
 			return {"ok":false, "reason":"寵物收藏未能存檔，請退回本次金幣。"}
-		_spawn_pet(str(pet.id))
+		var deployed:=MetaProgress.pet_lineup().has(pet.id)
+		if not deployed and pet.new:
+			deployed=MetaProgress.try_field_coin_pet(pet.id)
+		if deployed:_spawn_pet(str(pet.id))
+		result["deployed"]=deployed
 		result["message"] = "%s%s · %d 星" % ["新夥伴：" if bool(pet.new) else "重複升星：", str(pet.name), int(pet.stars)]
+		result.message+=" · 已出戰" if deployed else " · 已收藏，回大廳編隊"
 	pending.clear()
 	draw_committed.emit(result)
 	_emit()
@@ -161,21 +232,25 @@ func commit_draw(draw_id: String, choice_index: int = 0) -> Dictionary:
 
 func grant_skill(skill_id: String) -> Dictionary:
 	if not SKILL.IDS.has(skill_id) or not is_instance_valid(arena):
-		return {"ok":false, "reason":"法術資料不存在。"}
+		return {"ok":false, "reason":"暫時打不開，請再試一次。"}
 	var current := int(skill_levels.get(skill_id, 0))
 	if current >= SKILL.MAX_LEVEL:
 		return {"ok":false, "reason":"這個法術已達五級。"}
-	skill_levels[skill_id] = current + 1
+	_set_skill_level(skill_id, current + 1)
+	_emit()
+	return {"ok":true, "id":skill_id, "name":str(SKILL.get_skill(skill_id).name), "level":current + 1}
+
+
+func _set_skill_level(skill_id: String, level: int) -> void:
+	skill_levels[skill_id] = level
 	if is_instance_valid(skill_nodes.get(skill_id)):
-		skill_nodes[skill_id].set_level(current + 1)
+		skill_nodes[skill_id].set_level(level)
 	else:
 		var node: Node = SKILL_SCRIPT.new()
 		node.name = "SummonedSkill_" + skill_id
 		arena.add_child(node)
-		node.setup(skill_id, current + 1)
+		node.setup(skill_id, level)
 		skill_nodes[skill_id] = node
-	_emit()
-	return {"ok":true, "id":skill_id, "name":str(SKILL.get_skill(skill_id).name), "level":current + 1}
 
 
 func _summon_candidates() -> Array[Dictionary]:
@@ -232,6 +307,7 @@ func _pet_candidates() -> Array[String]:
 
 
 func _spawn_pet(id: String) -> void:
+	if not PET.IDS.has(id) or not id in MetaProgress.pet_lineup() or int(collection.get(id,0))<=0:return
 	if is_instance_valid(pet_nodes.get(id)):
 		pet_nodes[id].apply_stars(int(collection[id]))
 		return

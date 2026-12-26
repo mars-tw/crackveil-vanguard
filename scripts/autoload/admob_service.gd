@@ -1,14 +1,14 @@
 extends Node
 
-# R92: Production Google AdMob Rewarded Ad Service (Poing Godot AdMob v5.1.0 for iOS + Android).
+# R92: Google AdMob test rewards (Poing Godot AdMob v5.1.0 for iOS + Android).
 # Automatically runs UMP consent + MobileAds.initialize() + continuous RewardedAd preloading on mobile.
 #
 # R93 隱私同意與追蹤權限（ATT）：
 # - 同意流程交給 Google UMP。歐盟、英國等地區先顯示 GDPR 同意表單；iOS 在 AdMob 後台設好
 #   「IDFA 說明訊息」後，UMP 會先顯示說明，再由 UMP SDK 自己跳出系統的追蹤權限詢問。
 #   Poing 外掛沒有另外的 ATT 方法，也不需要自己呼叫。
-# - Apple 不准在 App 啟動的瞬間跳追蹤詢問，所以等主畫面真的畫出來、App 在前景、再多等一下才開始；
-#   玩家在那之前就點廣告，會在點擊當下開始（那時畫面一定已經可見）。
+# - 玩家第一次自己點廣告時才問，打開遊戲時不跳任何視窗，也不送出廣告請求。
+#   問過的人之後打開遊戲會在背景安靜更新一次，允許的話先把廣告載好；需要重新詢問時一樣等他點廣告。
 # - 僅在 UMP 允許請求時初始化和載入。資訊不完整時保留正常遊戲及獎勵額度。
 # - UMP 回報需要隱私選項（PrivacyOptionsRequirementStatus.REQUIRED）時，設定頁顯示「廣告隱私設定」，
 #   讓玩家之後重新開啟表單改變選擇；不需要時與網頁版都不顯示。
@@ -32,8 +32,10 @@ const CONSENT_IDLE := 0
 const CONSENT_WAITING := 1
 const CONSENT_RUNNING := 2
 const CONSENT_DONE := 3
-## 主畫面第一次畫完後再等這麼久才開始同意流程，避開啟動瞬間。
+## 問過的人：主畫面第一次畫完後再等這麼久才在背景更新，避開啟動瞬間。
 const CONSENT_START_DELAY_SEC := 1.5
+## 玩家點過廣告、走過一次同意流程後才有這個檔
+const ASKED_PATH := "user://crackveil_ads_asked.cfg"
 
 var _initialized: bool = false
 var _initializing: bool = false
@@ -50,8 +52,19 @@ var _waiting_to_show_on_load: bool = false
 var _earned_this_show: bool = false
 var _showing := false
 var _request_serial := 0
+var _wait_serial := 0
+var _form_open := false
 var _load_serial := 0
 const MAX_WAIT := 16.0
+## AdMob 的廣告載好一小時就失效。放太久的先丟掉重載，不然玩家按下去只會看到播放失敗。
+const AD_MAX_AGE := 3300.0
+var _loaded_at := 0.0
+## 沒載到就越等越久（12 秒起、最長 5 分鐘），不要沒網路時每 12 秒一直要。
+var _load_misses := 0
+var _retry_serial := 0
+## 廣告蓋上來多久之後，遊戲畫面還收得到手指，代表廣告其實已經不在了（關閉通知沒送到）。
+const LOST_CLOSE_AFTER_MSEC := 8000
+var _shown_at := 0
 var _loading_overlay: CanvasLayer = null
 
 var _consent_state: int = CONSENT_IDLE
@@ -67,7 +80,7 @@ var _privacy_form_presenter: Callable = Callable()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if not is_native_mobile_enabled():
+	if not is_native_mobile_enabled() or not FileAccess.file_exists(ASKED_PATH):
 		return
 	_wait_for_visible_menu_then_start_consent()
 
@@ -89,10 +102,6 @@ func is_native_mobile_enabled() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return false
 	return Engine.has_singleton("PoingGodotAdMob") or Engine.has_singleton("PoingGodotAdMobAds") or OS.has_feature("ios") or OS.has_feature("android")
-
-
-func has_loaded_rewarded() -> bool:
-	return _rewarded_ad != null
 
 
 func get_consent_state() -> int:
@@ -133,7 +142,8 @@ func _try_start_consent() -> void:
 
 func _on_consent_update_success() -> void:
 	_refresh_privacy_options()
-	if _ump().consent_information.get_is_consent_form_available():
+	# 同意視窗只在玩家正在等廣告時出現，背景更新時不跳。
+	if _waiting_to_show_on_load and _ump().consent_information.get_is_consent_form_available():
 		_ump().load_consent_form(_on_consent_form_loaded, _on_consent_form_failed)
 	else:
 		_finish_consent()
@@ -145,7 +155,8 @@ func _on_consent_update_failure(_err) -> void:
 
 func _on_consent_form_loaded(form) -> void:
 	var status := int(_ump().consent_information.get_consent_status())
-	if status == CONSENT_STATUS_REQUIRED:
+	if status == CONSENT_STATUS_REQUIRED and _waiting_to_show_on_load:
+		_form_open = true
 		# 這裡會依後台設定顯示 GDPR 表單及／或 IDFA 說明；IDFA 說明關掉後 UMP 接著跳系統 ATT 詢問。
 		form.show(_on_consent_form_dismissed)
 	else:
@@ -157,6 +168,7 @@ func _on_consent_form_failed(_err) -> void:
 
 
 func _on_consent_form_dismissed(_err) -> void:
+	_form_open = false
 	_finish_consent()
 
 
@@ -178,6 +190,9 @@ func _finish_consent() -> void:
 	if _consent_state == CONSENT_DONE:
 		return
 	_refresh_privacy_options()
+	if _waiting_to_show_on_load:
+		# 看同意視窗花掉的時間不算在等廣告的時間裡
+		_start_wait_timer()
 	if not _can_request():
 		_consent_state = CONSENT_IDLE
 		if _waiting_to_show_on_load:
@@ -222,6 +237,11 @@ func preload_rewarded_ad() -> void:
 func show_rewarded(offer_id: String, on_earned: Callable, on_closed: Callable = Callable()) -> bool:
 	if not is_native_mobile_enabled():
 		return false
+	# 最後一道：不管從哪裡叫，第一場打完以前都不跳同意視窗、不送廣告請求。
+	if not AD_REWARDS.may_watch(get_tree(), offer_id):
+		if on_closed.is_valid():
+			on_closed.call_deferred()
+		return true
 	if _pending_offer_id != "" or _showing or _privacy_form_open or offer_id.is_empty() or not on_earned.is_valid():
 		# Handled locally. Do not fall through to a different SDK or the offline overlay.
 		if on_closed.is_valid():
@@ -235,16 +255,19 @@ func show_rewarded(offer_id: String, on_earned: Callable, on_closed: Callable = 
 	_pending_on_earned = on_earned
 	_pending_on_closed = on_closed
 	_earned_this_show = false
+	if _rewarded_ad != null and absf(Time.get_unix_time_from_system() - _loaded_at) > AD_MAX_AGE:
+		_destroy_ad()
 	if _rewarded_ad != null:
 		_present_loaded_ad()
 		return true
 	# Not preloaded yet: show brief loading modal and auto-show as soon as load succeeds
 	_waiting_to_show_on_load = true
-	get_tree().create_timer(MAX_WAIT,true,false,true).timeout.connect(_expire_wait.bind(_request_serial))
-	_show_loading_overlay("正在載入激勵廣告，請稍候…")
+	_start_wait_timer()
+	_show_loading_overlay("正在準備廣告，請等一下…")
 	if _consent_state == CONSENT_WAITING:
 		# 玩家主動點了廣告，畫面一定已經可見：現在就跑同意流程，跑完會初始化並自動播放。
 		_consent_delay_done = true
+		FileAccess.open(ASKED_PATH, FileAccess.WRITE)
 		_try_start_consent()
 	elif _consent_state == CONSENT_DONE and not _initialized:
 		_initialize_mobile_ads()
@@ -252,13 +275,18 @@ func show_rewarded(offer_id: String, on_earned: Callable, on_closed: Callable = 
 	return true
 
 
+func _start_wait_timer() -> void:
+	_wait_serial += 1
+	get_tree().create_timer(MAX_WAIT, true, false, true).timeout.connect(_expire_wait.bind(_wait_serial))
+
+
 func _expire_wait(serial: int) -> void:
-	if serial != _request_serial or not _waiting_to_show_on_load:
+	if serial != _wait_serial or not _waiting_to_show_on_load or _form_open:
 		return
 	_load_serial += 1
 	_loading_rewarded = false
 	_cancel_wait()
-	_show_notice("連線較慢，這次不扣次數。稍後可再試。")
+	_show_notice("網路有點慢，廣告還沒來，次數沒有扣。等一下再試。")
 
 
 func _cancel_wait() -> void:
@@ -266,6 +294,35 @@ func _cancel_wait() -> void:
 		return
 	_hide_loading_overlay()
 	_end_request()
+
+
+## Android 返回鍵用：正在等廣告載入就取消等待。
+func cancel_waiting() -> bool:
+	if not _waiting_to_show_on_load:
+		return false
+	_cancel_wait()
+	return true
+
+
+func is_showing() -> bool:
+	return _showing
+
+
+## 廣告在畫面上時整個遊戲停住。iPhone 播全螢幕廣告不會讓 App 進背景，遊戲會在廣告後面繼續跑：
+## 復活獎勵在廣告播完那一刻就生效，玩家還沒關掉廣告，隊長的 3 秒無敵已經用完又被打倒。
+func _hold_game(on: bool) -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		return
+	if on:
+		gm._request_system_pause("ad")
+	else:
+		gm._release_system_pause("ad")
+
+
+func _input(event: InputEvent) -> void:
+	if _showing and event is InputEventScreenTouch and event.pressed and Time.get_ticks_msec() - _shown_at > LOST_CLOSE_AFTER_MSEC:
+		_on_ad_dismissed(_request_serial)
 
 
 func _end_request() -> void:
@@ -291,6 +348,8 @@ func _present_loaded_ad() -> void:
 	_content_callback.on_ad_showed_full_screen_content = _hide_loading_overlay
 	_waiting_to_show_on_load = false
 	_hide_loading_overlay()
+	_shown_at = Time.get_ticks_msec()
+	_hold_game(true)
 	_set_audio_paused(true)
 	_rewarded_ad.full_screen_content_callback = _content_callback
 	_rewarded_ad.show(_reward_listener)
@@ -303,6 +362,8 @@ func _on_ad_loaded(ad, serial: int = -1) -> void:
 		return
 	_loading_rewarded = false
 	_rewarded_ad = ad
+	_loaded_at = Time.get_unix_time_from_system()
+	_load_misses = 0
 	if _waiting_to_show_on_load:
 		_present_loaded_ad()
 
@@ -315,11 +376,18 @@ func _on_ad_failed_to_load(_err, serial: int = -1) -> void:
 		_waiting_to_show_on_load = false
 		_hide_loading_overlay()
 		_set_audio_paused(false)
-		_show_notice("目前暫無可用廣告，請確認網路連線後稍後再試。")
+		_show_notice("現在沒有廣告可以播，次數沒有扣。看看網路，等一下再試。")
 		_end_request()
-	# Retry preload quietly in background after 12 seconds
+	# Retry quietly in the background; only the newest timer may fire a request.
+	_load_misses += 1
+	_retry_serial += 1
 	if is_inside_tree():
-		get_tree().create_timer(12.0, true).timeout.connect(preload_rewarded_ad)
+		get_tree().create_timer(minf(300.0, 12.0 * pow(2.0, _load_misses - 1)), true).timeout.connect(_retry_preload.bind(_retry_serial))
+
+
+func _retry_preload(serial: int) -> void:
+	if serial == _retry_serial:
+		preload_rewarded_ad()
 
 
 func _on_user_earned_reward(_item, serial: int = -1) -> void:
@@ -337,7 +405,11 @@ func _on_ad_dismissed(serial: int = -1) -> void:
 		return
 	_set_audio_paused(false)
 	_destroy_ad()
+	var watched := _earned_this_show
 	_end_request()
+	_hold_game(false)
+	if not watched:
+		_show_notice("廣告沒看完，這次沒有獎勵，次數也沒有扣。")
 	preload_rewarded_ad()
 
 
@@ -346,8 +418,9 @@ func _on_ad_failed_to_show(_err, serial: int = -1) -> void:
 		return
 	_set_audio_paused(false)
 	_destroy_ad()
-	_show_notice("廣告播放失敗，正在重新載入，請稍後再試。")
 	_end_request()
+	_hold_game(false)
+	_show_notice("這支廣告沒播出來，次數沒有扣，等一下再試。")
 	preload_rewarded_ad()
 
 
@@ -499,5 +572,5 @@ func _hide_loading_overlay() -> void:
 
 func _show_notice(msg: String) -> void:
 	var gm := get_node_or_null("/root/GameManager")
-	if gm != null and gm.has_method("queue_toast"):
-		gm.call("queue_toast", msg)
+	if gm != null and gm.has_method("announce"):
+		gm.call("announce", msg)

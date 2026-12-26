@@ -14,8 +14,5 @@ static func day_reward(day_index: int) -> Dictionary:
 	var idx := clampi(day_index, 1, REWARDS.size()) - 1
 	return REWARDS[idx].duplicate(true)
 
-static func all_days() -> Array[Dictionary]:
-	return REWARDS.duplicate(true)
-
 static func next_day_index(streak: int) -> int:
 	return (maxi(0, streak) % REWARDS.size()) + 1

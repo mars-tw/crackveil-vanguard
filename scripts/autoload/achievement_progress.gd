@@ -7,8 +7,8 @@ const SAVE_PATH := "user://crackveil_achievements.cfg"
 const DEFINITIONS: Array[Dictionary] = [
 	{
 		"id": "first_elite_kill",
-		"name": "精英首獵",
-		"description": "首次擊殺精英。",
+		"name": "菁英首獵",
+		"description": "首次打倒菁英。",
 		"reward_shards": 150,
 		"reward_tickets": 1
 	},
@@ -22,7 +22,7 @@ const DEFINITIONS: Array[Dictionary] = [
 	{
 		"id": "first_boss_kill",
 		"name": "守門者倒下",
-		"description": "首次擊破 Boss。",
+		"description": "第一次打倒首領。",
 		"reward_shards": 300,
 		"reward_tickets": 2
 	},
@@ -36,21 +36,21 @@ const DEFINITIONS: Array[Dictionary] = [
 	{
 		"id": "affix_split_seen",
 		"name": "裂殖目擊",
-		"description": "首次遭遇裂殖精英。",
+		"description": "首次遇到裂殖菁英。",
 		"reward_shards": 150,
 		"reward_tickets": 1
 	},
 	{
 		"id": "affix_field_seen",
-		"name": "磁滯目擊",
-		"description": "首次遭遇磁滯精英。",
+		"name": "力場目擊",
+		"description": "首次遇到力場菁英。",
 		"reward_shards": 150,
 		"reward_tickets": 1
 	},
 	{
 		"id": "affix_swift_seen",
-		"name": "疾閃目擊",
-		"description": "首次遭遇疾閃精英。",
+		"name": "迅捷目擊",
+		"description": "首次遇到迅捷菁英。",
 		"reward_shards": 150,
 		"reward_tickets": 1
 	},
@@ -77,6 +77,7 @@ const DEFINITIONS: Array[Dictionary] = [
 	}
 ]
 
+const SAFE_CONFIG := preload("res://scripts/services/safe_config.gd")
 var unlocked: Dictionary = {}
 var run_unlocked_ids: Array[String] = []
 var save_path: String = SAVE_PATH
@@ -95,9 +96,9 @@ func start_run() -> void:
 func load_progress() -> void:
 	unlocked.clear()
 	var config := ConfigFile.new()
-	var error := config.load(save_path)
+	var error := SAFE_CONFIG.fetch(config, save_path)
 	if error != OK:
-		if FileAccess.file_exists(save_path):
+		if error != ERR_FILE_NOT_FOUND:
 			save_progress()
 			_queue_load_failure_toast()
 		return
@@ -114,7 +115,7 @@ func save_progress() -> void:
 		config.set_value("achievements", achievement_id, unlocked.has(achievement_id))
 		if unlocked.has(achievement_id):
 			config.set_value("unlocked_at", achievement_id, int(unlocked.get(achievement_id, 0)))
-	config.save(save_path)
+	SAFE_CONFIG.store(config, save_path)
 
 
 func reset_progress() -> void:
@@ -221,10 +222,6 @@ func get_display_rows() -> Array[Dictionary]:
 	return rows
 
 
-func get_run_unlocked_ids() -> Array[String]:
-	return run_unlocked_ids.duplicate()
-
-
 func get_run_unlocked_definitions() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for achievement_id in run_unlocked_ids:
@@ -243,5 +240,5 @@ func get_total_count() -> int:
 
 
 func _queue_load_failure_toast() -> void:
-	if GameManager != null and GameManager.has_method("queue_toast"):
-		GameManager.queue_toast("成就檔載入失敗，已安全重置。")
+	if GameManager != null and GameManager.has_method("announce"):
+		GameManager.announce("成就紀錄壞掉了，讀不回來，會重新開始記。")

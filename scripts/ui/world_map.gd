@@ -16,30 +16,28 @@ class RouteCanvas extends Control:
 	var points: Array[Vector2] = []
 	var cleared: Array[bool] = []
 	var selected: int = -1
-	# R53: the route is drawn between the cards, never through them: each leg
-	# is a polyline from one card's edge to the next card's edge, ending in an
-	# arrowhead that points at the next stage.
+	# 每一段從一張卡的邊走到下一張卡的邊，不從卡片中間穿過去。
 	var legs: Array = []
-	const ARROW := 8.0
+	const GLOW := preload("res://assets/art/radial_glow.png")
+	const STEP := 15.0
+	# 兩關之間是一路亮過去的小光點，不畫線也不畫箭頭
 	func _draw() -> void:
 		for index in range(legs.size()):
 			var leg: PackedVector2Array = legs[index]
-			if leg.size() < 2:
-				continue
-			var color := Color(0.86, 0.73, 0.44, 0.75)
-			if index < cleared.size() and cleared[index]:
-				color = Color(0.99, 0.86, 0.55, 0.95)
-			draw_polyline(leg, Color(0.025, 0.035, 0.065, 0.85), 7.0, true)
-			draw_polyline(leg, color, 2.4, true)
-			var tip: Vector2 = leg[leg.size() - 1]
-			var along := (tip - leg[leg.size() - 2]).normalized()
-			var side := Vector2(-along.y, along.x)
-			var head := PackedVector2Array([tip, tip - along * ARROW * 1.4 + side * ARROW * 0.8, tip - along * ARROW * 1.4 - side * ARROW * 0.8])
-			draw_colored_polygon(head, Color(0.025, 0.035, 0.065, 0.85))
-			draw_colored_polygon(PackedVector2Array([tip - along * 1.5, tip - along * ARROW * 1.2 + side * ARROW * 0.6, tip - along * ARROW * 1.2 - side * ARROW * 0.6]), color)
-		for index in range(points.size()):
-			if index == selected:
-				draw_arc(points[index], 29.0, 0.0, TAU, 32, Color(1.0, 0.87, 0.52, 0.85), 2.0, true)
+			var passed: bool = index < cleared.size() and cleared[index]
+			var tone := Color(1.0, 0.86, 0.5, 0.95) if passed else Color(0.8, 0.84, 0.95, 0.5)
+			var rest := STEP * 0.5
+			for part in range(leg.size() - 1):
+				var length := leg[part].distance_to(leg[part + 1])
+				while rest < length:
+					_light(leg[part].lerp(leg[part + 1], rest / length), 7.0 if passed else 5.0, tone)
+					rest += STEP
+				rest -= length
+		if selected >= 0 and selected < points.size():
+			_light(points[selected], 46.0, Color(1.0, 0.85, 0.5, 0.8))
+
+	func _light(at: Vector2, reach: float, tone: Color) -> void:
+		draw_texture_rect(GLOW, Rect2(at - Vector2.ONE * reach, Vector2.ONE * reach * 2.0), false, tone)
 
 var root: Control
 var map_texture: TextureRect
@@ -578,7 +576,7 @@ func _update_selection() -> void:
 	endless_button.disabled = not cleared.has(selected_id) or starting
 	endless_button.text = ("無盡" if layout_size.x < 360 else "無盡遠征") if cleared.has(selected_id) else "未解鎖"
 	detail_boss.text = "守關者：%s  ·  難度 %s" % [str(selected.get("boss_name", "")), str(selected.get("difficulty", 1))]
-	detail_description.text = str(selected.get("description", "選擇一個節點，準備出擊。"))
+	detail_description.text = str(selected.get("description", "點一個地方，準備出擊。"))
 	if not cleared.has(selected_id):
 		var fc_text := CATALOG.first_clear_summary_text(selected_id)
 		var unlock_feat := str(selected.get("unlock_feature_label", ""))

@@ -1,6 +1,8 @@
 class_name CrackveilVirtualJoystick
 extends Control
 
+const BASE_ART := preload("res://assets/art/r111/badge_ring.webp")
+const KNOB_ART := preload("res://assets/art/r111/badge_seal.webp")
 signal direction_changed(direction: Vector2)
 
 @export var stick_radius: float = 86.0
@@ -74,16 +76,6 @@ func _gui_input(event: InputEvent) -> void:
 		var motion := event as InputEventMouseMotion
 		_update_direction(motion.position)
 		accept_event()
-
-
-func get_direction() -> Vector2:
-	return direction
-
-
-func force_direction_for_test(new_direction: Vector2) -> void:
-	direction = new_direction.limit_length(1.0)
-	direction_changed.emit(direction)
-	queue_redraw()
 
 
 func configure_for_viewport(viewport_size: Vector2, mobile: bool, size_index: int = 1, tablet: bool = false) -> Vector2:
@@ -163,24 +155,14 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	var center := dynamic_center if center_active else _default_center()
 	var radius := stick_radius * feedback_scale
-	var base_alpha := (0.18 if center_active else 0.03) if phone_compact else (0.40 if center_active else 0.15)
-	var ring_alpha := (0.65 if center_active else 0.22) if phone_compact else (0.7 if center_active else 0.32)
-	var knob_alpha := (0.8 if center_active else 0.28) if phone_compact else (0.9 if center_active else 0.52)
-	var base_color := Color(0.025, 0.075, 0.12, base_alpha)
-	var ring_color := Color(0.42, 0.86, 1.0, ring_alpha)
-	var knob_color := Color(0.46, 0.9, 1.0, knob_alpha)
-	# 疊兩層半透明圓與偏心亮斑，做出不靠 shader 的低成本玻璃感。
-	if phone_compact and center_active:
-		draw_circle(center, radius + 8.0, Color(0.0, 0.02, 0.06, 0.10))
-	elif not phone_compact:
-		draw_circle(center, radius + 10.0, Color(0.0, 0.02, 0.06, 0.26))
-	draw_circle(center, radius + 6.0, base_color)
-	draw_arc(center, radius, 0.0, TAU, 48, ring_color, 3.0)
-	draw_arc(center, radius - 7.0, -2.75, -0.35, 32, Color(0.82, 0.98, 1.0, 0.24), 2.0)
+	# 銅盤當底座、鑲晶的圓盤當握把，都是手繪圖。沒在用的時候淡一點，不擋視線。
+	var base_alpha := (0.62 if center_active else 0.30) if phone_compact else (0.66 if center_active else 0.42)
+	var knob_alpha := (0.95 if center_active else 0.55) if phone_compact else (1.0 if center_active else 0.72)
+	var rim := radius + 8.0
+	draw_texture_rect(BASE_ART, Rect2(center - Vector2.ONE * rim, Vector2.ONE * rim * 2.0), false, Color(1, 1, 1, base_alpha))
 	var knob_center := center + direction * radius
-	draw_circle(knob_center, knob_radius + 4.0, Color(0.0, 0.04, 0.08, 0.42))
-	draw_circle(knob_center, knob_radius, knob_color)
-	draw_circle(knob_center - Vector2(knob_radius * 0.2, knob_radius * 0.24), knob_radius * 0.42, Color(1.0, 1.0, 1.0, 0.66))
+	var grip := knob_radius + 5.0
+	draw_texture_rect(KNOB_ART, Rect2(knob_center - Vector2.ONE * grip, Vector2.ONE * grip * 2.0), false, Color(1, 1, 1, knob_alpha))
 
 
 func _animate_feedback(target_scale: float) -> void:

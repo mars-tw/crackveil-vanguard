@@ -114,15 +114,6 @@ static func squad_screen_area(context: Node) -> Rect2:
 		area = body if not area.has_area() else area.merge(body)
 	return area
 
-# The largest share of any one body that `rect` covers (0 = clear of all).
-static func body_cover_share(rect: Rect2, bodies: Array) -> float:
-	var worst := 0.0
-	for body in bodies:
-		var b: Rect2 = body
-		if b.has_area() and rect.intersects(b):
-			worst = maxf(worst, rect.intersection(b).get_area() / b.get_area())
-	return worst
-
 static func hits_bodies(rect: Rect2, bodies: Array) -> bool:
 	for body in bodies:
 		if rect.intersects(body):

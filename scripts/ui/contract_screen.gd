@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const ICONS := preload("res://scripts/services/equipment_icon_catalog.gd")
 const MOBILE_TUNING := preload("res://scripts/services/mobile_tuning.gd")
 const WEB_REACHABILITY_PROBE := preload("res://scripts/services/qa_bridge.gd")
 
@@ -85,7 +86,7 @@ func _build_ui() -> void:
 	panel.add_child(title_label)
 
 	subtitle_label = Label.new()
-	subtitle_label.text = "選一條本局規則——它會改變這一局的玩法"
+	subtitle_label.text = "選一條規則，這一局就照它的玩法走"
 	subtitle_label.anchor_left = 0.0
 	subtitle_label.anchor_right = 1.0
 	subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -116,7 +117,7 @@ func _build_ui() -> void:
 
 	seed_input = LineEdit.new()
 	seed_input.name = "SeedInput"
-	seed_input.placeholder_text = "輸入種子，空白隨機"
+	seed_input.placeholder_text = "輸入地圖代碼，留空就隨機"
 	seed_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	seed_input.text_submitted.connect(_on_seed_submitted)
 	seed_row.add_child(seed_input)
@@ -127,7 +128,7 @@ func _build_ui() -> void:
 	seed_row.add_child(seed_paste_button)
 
 	seed_start_button = Button.new()
-	seed_start_button.text = "種子開局"
+	seed_start_button.text = "用代碼開局"
 	seed_start_button.pressed.connect(_on_seed_start_pressed)
 	seed_row.add_child(seed_start_button)
 
@@ -182,6 +183,7 @@ func show_options(options: Array) -> void:
 		_set_card_font_size(button, 20)
 		_apply_contract_card_style(button, index)
 		button.pressed.connect(_on_contract_pressed.bind(option))
+		ICONS.corner_art(button, str(option.get("id", "")))
 		card_grid.add_child(button)
 		option_buttons.append(button)
 		_render_card(button)
@@ -371,7 +373,7 @@ func _refresh_meta_panel() -> void:
 		unlocks.append("第4張契約")
 	if bool(progress.get("opening_choice_unlocked", false)):
 		unlocks.append("起始選擇+1")
-	var unlock_text := "解鎖 " + ("、".join(unlocks) if not unlocks.is_empty() else "未解鎖")
+	var unlock_text := ("解鎖 " + "、".join(unlocks)) if not unlocks.is_empty() else "還沒有解鎖項目"
 	meta_label.text = "殘響碎片 %d    累積 %d    %s" % [
 		int(progress.get("shards", 0)),
 		int(progress.get("lifetime_shards", 0)),

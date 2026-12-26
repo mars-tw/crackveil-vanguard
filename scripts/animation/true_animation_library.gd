@@ -135,9 +135,3 @@ static func get_external_atlas_instance_id() -> int:
 	if _external_atlas == null:
 		_external_atlas = load(EXTERNAL_ATLAS_PATH) as Texture2D
 	return 0 if _external_atlas == null else int(_external_atlas.get_instance_id())
-
-
-static func clear_cache_for_tests() -> void:
-	_frames_cache.clear()
-	_atlas = null
-	_external_atlas = null

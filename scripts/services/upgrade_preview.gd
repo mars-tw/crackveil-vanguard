@@ -289,7 +289,7 @@ static func card_main_text(option: Dictionary) -> String:
 
 
 static func card_secondary_text(option: Dictionary) -> String:
-	# Claude R10: the effect itself comes first, then the bond link, then stage
+	# the effect itself comes first, then the bond link, then stage
 	# progress; at most three lines so nothing runs past the card bottom.
 	var parts := PackedStringArray()
 	if str(option.get("id", "")) == "upgrade_hero_weapon":

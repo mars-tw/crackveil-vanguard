@@ -3,11 +3,12 @@ extends Node
 ## R93.2：防誤觸。結算和出擊整備共用。
 ## 戰敗時玩家常還在連按技能鍵：畫面一出現，連按的點擊就落在「免費整備」「依此出擊」上，
 ## 結算、復活機會一下就被跳過。
-## 1. arm() 之後 seconds 秒內，點擊與觸控在進到按鈕之前就吃掉（用真實時間，暫停中也照算）。
+## 1. arm() 之後 seconds 秒內，點擊與觸控在進到按鈕之前就吃掉（暫停中也照算；開頁卡住的時間不算，見 second_tap.gd 的 steady）。
 ## 2. arm() 當下還按著的那根手指（或滑鼠鍵），放開之前一律不算，就算已經過了 seconds 秒。
 ## 3. 被擋下的點擊如果還在連按（兩下間隔不到 QUIET_MSEC），就再往後擋，停手之後才接受點擊。
 ## protect 是空的就擋整個畫面；有放按鈕時只擋落在這些按鈕上的點擊。
 
+const CLOCK := preload("res://scripts/ui/second_tap.gd")
 const DEFAULT_SECONDS := 1.2
 const QUIET_MSEC := 350
 
@@ -30,7 +31,7 @@ func _init() -> void:
 
 
 func arm(seconds: float = DEFAULT_SECONDS) -> void:
-	until_msec = Time.get_ticks_msec() + int(seconds * 1000.0)
+	until_msec = CLOCK.steady() + int(seconds * 1000.0)
 	blocked = held.duplicate()
 	# 畫面剛建好時還沒收過按下的事件（例如換場景後才建出的整備頁），改問引擎滑鼠左鍵是否按著。
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -47,12 +48,12 @@ func is_watching() -> bool:
 
 
 func is_time_guard_active() -> bool:
-	return is_watching() and Time.get_ticks_msec() < until_msec
+	return is_watching() and CLOCK.steady() < until_msec
 
 
 ## 還在擋：秒數未到，或畫面出現時按著的指頭還沒放開。
 func is_active() -> bool:
-	return is_watching() and (Time.get_ticks_msec() < until_msec or not blocked.is_empty())
+	return is_watching() and (CLOCK.steady() < until_msec or not blocked.is_empty())
 
 
 func _input(event: InputEvent) -> void:
@@ -95,7 +96,7 @@ func _input(event: InputEvent) -> void:
 	if is_time_guard_active() and _covers(position):
 		get_viewport().set_input_as_handled()
 		if pressed:
-			until_msec = maxi(until_msec, Time.get_ticks_msec() + QUIET_MSEC)
+			until_msec = maxi(until_msec, CLOCK.steady() + QUIET_MSEC)
 
 
 func _covers(position: Vector2) -> bool:

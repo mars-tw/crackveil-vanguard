@@ -1,0 +1,138 @@
+{
+  "bases": [
+    {"id":"base01","name":"巡隊長刀","slot":"mainhand","role":"captain","trait":"普攻第三斬傷害提高 3%。","source":"village"},
+    {"id":"base02","name":"拾骨短杖","slot":"mainhand","role":"necromancer","trait":"守靈普攻傷害提高 2%。","source":"drop"},
+    {"id":"base03","name":"銅線引雷杖","slot":"mainhand","role":"storm","trait":"連鎖閃電首擊傷害提高 3%。","source":"forge"},
+    {"id":"base04","name":"石英導電球","slot":"offhand","role":"storm","trait":"連鎖閃電的跳躍距離增加 4%。","source":"village"},
+    {"id":"base05","name":"斥候圓盾","slot":"offhand","role":"captain","trait":"完美閃避時，護盾額外吸收 5 點傷害。每次衝刺限 1 次。","source":"drop"},
+    {"id":"base06","name":"銀扣招魂冊","slot":"offhand","role":"necromancer","trait":"守靈搜尋敵人的距離增加 5%。","source":"forge"},
+    {"id":"base07","name":"村衛皮盔","slot":"helm","role":"all","trait":"隊長生命上限增加 5 點。","source":"village"},
+    {"id":"base08","name":"山狼面罩","slot":"helm","role":"all","trait":"隊長對菁英的普攻傷害提高 3%。","source":"drop"},
+    {"id":"base09","name":"雙層鐵盔","slot":"helm","role":"all","trait":"每名首領首次以技能擊中隊長時，抵銷 6 點傷害。","source":"forge"},
+    {"id":"base10","name":"厚布護衣","slot":"guard","role":"all","trait":"隊長生命上限增加 8 點。","source":"village"},
+    {"id":"base11","name":"石鱗背心","slot":"guard","role":"all","trait":"隊長受到普通敵人的直接傷害降低 1%。","source":"drop"},
+    {"id":"base12","name":"鋼片胸甲","slot":"guard","role":"all","trait":"隊長切換至圓陣時獲得 6 點護盾，持續 2 秒，冷卻 8 秒。","source":"forge"},
+    {"id":"base13","name":"防滑手套","slot":"gloves","role":"all","trait":"隊長普攻傷害提高 1%。","source":"village"},
+    {"id":"base14","name":"灰鷹護手","slot":"gloves","role":"all","trait":"衝刺結束後 2 秒內，下一次拔刀斬傷害提高 4%。每次衝刺限 1 次。","source":"drop"},
+    {"id":"base15","name":"鋼絲纏手","slot":"gloves","role":"all","trait":"連續 3 段旋斬都命中時回復 2 點旋斬能量，冷卻 5 秒。","source":"forge"},
+    {"id":"base16","name":"採集腰包","slot":"belt","role":"all","trait":"全隊撿東西的距離變遠一點。","source":"village"},
+    {"id":"base17","name":"河狸皮腰帶","slot":"belt","role":"all","trait":"隊長生命低於 40% 時，移速提高 3%。","source":"drop"},
+    {"id":"base18","name":"雙扣行軍帶","slot":"belt","role":"all","trait":"換陣冷卻時間縮短 2%。","source":"forge"},
+    {"id":"base19","name":"輕布行路鞋","slot":"boots","role":"all","trait":"隊長移速提高 1%。","source":"village"},
+    {"id":"base20","name":"沙狐短靴","slot":"boots","role":"all","trait":"衝刺結束後，隊長移速提高 4%，持續 1.5 秒，冷卻 4 秒。","source":"drop"},
+    {"id":"base21","name":"止滑釘靴","slot":"boots","role":"all","trait":"隊長受到的減速效果持續時間縮短 5%。","source":"forge"},
+    {"id":"base22","name":"平安木墜","slot":"amulet","role":"all","trait":"每封好一座封印石，隊長回復 5 點生命。每座限 1 次。","source":"village"},
+    {"id":"base23","name":"回音海螺墜","slot":"amulet","role":"all","trait":"隊長生命高於 80% 時，隊員普攻傷害提高 2%。","source":"drop"},
+    {"id":"base24","name":"鑲銀護心墜","slot":"amulet","role":"all","trait":"隊長獲得的護盾量提高 3%。","source":"forge"},
+    {"id":"base25","name":"學徒銅戒","slot":"ring1","role":"all","trait":"隊長旋斬能量上限增加 3 點。","source":"village"},
+    {"id":"base26","name":"青藤指環","slot":"ring1","role":"all","trait":"隊長普攻命中已減速的敵人時，該擊傷害提高 3%。","source":"drop"},
+    {"id":"base27","name":"刻痕鋼戒","slot":"ring1","role":"all","trait":"主印直接造成的傷害提高 3%。","source":"forge"},
+    {"id":"base28","name":"旅人錫戒","slot":"ring2","role":"all","trait":"隊長受到的治療量提高 2%。","source":"village"},
+    {"id":"base29","name":"赤羽指環","slot":"ring2","role":"all","trait":"隊長連斬達 15 次時，回復 4 點旋斬能量。每段連斬限 1 次，冷卻 8 秒。","source":"drop"},
+    {"id":"base30","name":"磨砂銀戒","slot":"ring2","role":"all","trait":"隊長普攻的爆擊傷害倍率提高 2 個百分點。","source":"forge"},
+    {"id":"base31","name":"微光晶核","slot":"core","role":"all","trait":"隊長每段旋斬傷害提高 1%。","source":"village"},
+    {"id":"base32","name":"岩洞螢石核","slot":"core","role":"all","trait":"封印進行中，封印速度提高 2%。","source":"drop"},
+    {"id":"base33","name":"銅環蓄能核","slot":"core","role":"all","trait":"每次主印發動時回復 3 點旋斬能量，冷卻 5 秒。","source":"forge"},
+    {"id":"base34","name":"守夜短披風","slot":"cloak","role":"all","trait":"隊長受到的遠程彈體傷害降低 1%。","source":"village"},
+    {"id":"base35","name":"林鴞羽披肩","slot":"cloak","role":"all","trait":"散兵陣中，隊員搜尋敵人的距離增加 4%。","source":"drop"},
+    {"id":"base36","name":"織銀防風斗篷","slot":"cloak","role":"all","trait":"隊長連續移動 3 秒後獲得 4 點護盾，持續 2 秒，冷卻 8 秒。","source":"forge"}
+  ],
+  "affixes": [
+    {
+      "id":"aff01","name":"利刃","stat":"basic_damage","slots":["mainhand","gloves","ring1","ring2"],"group":"strike","min":1,"max":3,"unit":"%",
+      "effect":"提高隊長普攻的直接傷害，包含第三斬，不影響裝備追加傷害。"
+    },
+    {
+      "id":"aff02","name":"迴旋","stat":"spin_damage","slots":["mainhand","gloves","core"],"group":"strike","min":2,"max":4,"unit":"%",
+      "effect":"提高旋斬每段命中的直接傷害，不影響拔刀斬。"
+    },
+    {
+      "id":"aff03","name":"出鞘","stat":"draw_cut_damage","slots":["mainhand","offhand","amulet"],"group":"precision","min":2,"max":5,"unit":"%",
+      "effect":"提高拔刀斬對首名命中目標的傷害，每次拔刀限 1 名。"
+    },
+    {
+      "id":"aff04","name":"準星","stat":"basic_crit_chance","slots":["mainhand","helm","ring1","ring2"],"group":"precision","min":0.5,"max":1.5,"unit":"百分點",
+      "effect":"直接加到隊長普攻的爆擊機率，總爆擊機率仍受戰鬥上限限制。"
+    },
+    {
+      "id":"aff05","name":"獵手","stat":"elite_damage","slots":["belt","boots","gloves","amulet"],"group":"prey","min":2,"max":4,"unit":"%",
+      "effect":"提高隊長對菁英的直接傷害。敵人同時是首領時，只適用首領加成。"
+    },
+    {
+      "id":"aff06","name":"討伐","stat":"boss_damage","slots":["mainhand","amulet","core"],"group":"prey","min":1,"max":3,"unit":"%",
+      "effect":"提高隊長對首領的直接傷害，不增加對首領召喚物的傷害。"
+    },
+    {
+      "id":"aff07","name":"列陣","stat":"formation_member_damage","slots":["offhand","guard","cloak"],"group":"support","min":1,"max":3,"unit":"%",
+      "effect":"使用楔形陣時，提高存活隊員的普攻傷害，不含隊長、戰寵或守靈。"
+    },
+    {
+      "id":"aff08","name":"馭靈","stat":"companion_damage","slots":["mainhand","offhand","helm","core"],"group":"support","min":2,"max":4,"unit":"%",
+      "effect":"提高戰寵和守靈的直接攻擊傷害，不影響其爆炸、治療或護盾。"
+    },
+    {
+      "id":"aff09","name":"健壯","stat":"max_hp_flat","slots":["helm","guard","belt"],"group":"vitality","min":6,"max":12,"unit":"點",
+      "effect":"隊長生命上限完成百分比計算後再加上此數值。續關時不重複補血。"
+    },
+    {
+      "id":"aff10","name":"養傷","stat":"healing_received","slots":["guard","gloves","ring1","ring2"],"group":"vitality","min":2,"max":4,"unit":"%",
+      "effect":"提高隊長實際收到的治療量，不超過生命上限，不影響復活生命值。"
+    },
+    {
+      "id":"aff11","name":"換防","stat":"formation_shield_flat","slots":["offhand","guard","helm"],"group":"shield","min":4,"max":8,"unit":"點",
+      "effect":"成功換陣時給隊長等額護盾，持續 2 秒。同詞綴數值合計後觸發 1 次，共用 8 秒冷卻。"
+    },
+    {
+      "id":"aff12","name":"護持","stat":"shield_duration","slots":["guard","amulet","cloak"],"group":"shield","min":0.1,"max":0.3,"unit":"秒",
+      "effect":"延長隊長新獲得的限時護盾。每次施加只計 1 次，刷新護盾時不累加剩餘時間。"
+    },
+    {
+      "id":"aff13","name":"卸力","stat":"melee_reduction","slots":["offhand","guard","boots"],"group":"resist","min":1,"max":2,"unit":"%",
+      "effect":"降低隊長受到的近戰直接傷害，與其他減傷共用戰鬥上限。"
+    },
+    {
+      "id":"aff14","name":"避箭","stat":"projectile_reduction","slots":["helm","belt","cloak"],"group":"resist","min":1,"max":2,"unit":"%",
+      "effect":"降低隊長受到的遠程彈體直接傷害，與其他減傷共用戰鬥上限。"
+    },
+    {
+      "id":"aff15","name":"健步","stat":"move_speed","slots":["boots","belt","cloak"],"group":"mobility","min":1,"max":2,"unit":"%",
+      "effect":"提高隊長步行速度，不改變衝刺速度或距離。"
+    },
+    {
+      "id":"aff16","name":"疾返","stat":"dash_cooldown_reduction","slots":["boots","gloves","ring1","ring2"],"group":"mobility","min":1,"max":3,"unit":"%",
+      "effect":"縮短衝刺的基礎冷卻時間，與其他縮短效果合計後仍至少 1 秒。"
+    },
+    {
+      "id":"aff17","name":"收集","stat":"pickup_flat","slots":["boots","belt","gloves"],"group":"range","min":6,"max":14,"unit":" 撿取距離",
+      "effect":"增加隊長撿取經驗與戰利品的半徑，不改變掉落機率。"
+    },
+    {
+      "id":"aff18","name":"遠望","stat":"member_target_range","slots":["offhand","helm","cloak"],"group":"range","min":2,"max":5,"unit":"%",
+      "effect":"提高隊員遠程武器搜尋敵人的距離，不延長彈體壽命。"
+    },
+    {
+      "id":"aff19","name":"定陣","stat":"seal_speed","slots":["core","belt","boots"],"group":"seal","min":1,"max":3,"unit":"%",
+      "effect":"隊長守在封印石旁時，封印速度提高。"
+    },
+    {
+      "id":"aff20","name":"歸心","stat":"seal_heal_flat","slots":["amulet","guard","cloak"],"group":"seal","min":4,"max":8,"unit":"點",
+      "effect":"每封好一座封印石，隊長額外回復等額生命。每座限 1 次，每局至多 3 次，續關不再發放。"
+    },
+    {
+      "id":"aff21","name":"蓄勢","stat":"spin_energy_capacity","slots":["mainhand","core","ring1","ring2"],"group":"energy","min":3,"max":6,"unit":"點",
+      "effect":"增加隊長旋斬能量上限，不降低每段能量消耗。"
+    },
+    {
+      "id":"aff22","name":"回氣","stat":"spin_regen_flat","slots":["helm","belt","gloves"],"group":"energy","min":1,"max":2,"unit":"點／秒",
+      "effect":"旋斬結束且能量開始自然回復時，每秒額外回復等額能量，不超過能量上限。"
+    },
+    {
+      "id":"aff23","name":"催印","stat":"mark_cooldown_reduction","slots":["offhand","core","amulet"],"group":"tempo","min":1,"max":3,"unit":"%",
+      "effect":"主印發動時縮短本次冷卻時間，與其他冷卻效果合計後至少保留 0.6 秒。"
+    },
+    {
+      "id":"aff24","name":"整隊","stat":"formation_cooldown_reduction","slots":["cloak","belt","helm"],"group":"tempo","min":1,"max":3,"unit":"%",
+      "effect":"成功換陣後縮短下一次換陣的等待時間，合計後至少保留 1 秒。"
+    }
+  ]
+}
