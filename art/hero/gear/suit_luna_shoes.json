@@ -1,0 +1,16 @@
+{
+ "id": "suit_luna_shoes",
+ "label": "銀月劍士・靴",
+ "set": "luna",
+ "slot": "suit_look",
+ "part": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.7
+ },
+ "tris": 1800
+}

@@ -1,0 +1,22 @@
+{
+ "id": "r12_a24",
+ "label": "寄殼金蟲",
+ "slot": "belt",
+ "hides": [],
+ "tier": 7,
+ "glow": true,
+ "tex_base": "r12_a24",
+ "grade": {
+  "sat": 1.045,
+  "metal": 0.83,
+  "rough": 1.08,
+  "emi": 0.94,
+  "patina": 0.075,
+  "patina_col": [
+   0.32,
+   0.225,
+   0.145
+  ]
+ },
+ "tris": 1260
+}

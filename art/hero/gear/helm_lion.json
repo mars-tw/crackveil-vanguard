@@ -1,0 +1,15 @@
+{
+ "id": "helm_lion",
+ "label": "餘燼獅盔",
+ "set": "legend",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 2.1
+ },
+ "tris": 1600
+}

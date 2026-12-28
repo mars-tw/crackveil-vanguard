@@ -1,0 +1,13 @@
+{
+ "id": "e_base18",
+ "label": "雙扣行軍帶",
+ "set": "keep",
+ "slot": "belt",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.6
+ },
+ "tris": 1100
+}

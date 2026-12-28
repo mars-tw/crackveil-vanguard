@@ -1,0 +1,15 @@
+{
+ "id": "helm_base45",
+ "label": "靛羽盔",
+ "set": "basic",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 0.7
+ },
+ "tris": 1499
+}

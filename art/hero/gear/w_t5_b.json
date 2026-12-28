@@ -1,0 +1,22 @@
+{
+ "id": "w_t5_b",
+ "label": "蒼月空庭・戰刃",
+ "set": "",
+ "slot": "weapon",
+ "hides": [],
+ "glow": true,
+ "tier": 5,
+ "tex_base": "r6_stone_weapon",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.065,
+  "patina": 0,
+  "emi": 0.656
+ },
+ "blade": 0.854,
+ "wide": 0.126,
+ "tris": 840,
+ "loose": true
+}

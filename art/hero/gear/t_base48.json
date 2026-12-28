@@ -1,0 +1,19 @@
+{
+ "id": "t_base48",
+ "label": "北境鱗甲",
+ "set": "basic",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 1.9
+ },
+ "tris": 3200
+}

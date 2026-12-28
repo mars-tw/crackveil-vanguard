@@ -1,0 +1,16 @@
+{
+ "id": "g_set013",
+ "label": "白狼破陣手甲",
+ "set": "wolf",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 1500
+}

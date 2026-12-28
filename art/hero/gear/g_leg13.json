@@ -1,0 +1,16 @@
+{
+ "id": "g_leg13",
+ "label": "碎霜握刃手甲",
+ "set": "legend",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 1500
+}

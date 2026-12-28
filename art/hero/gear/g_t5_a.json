@@ -1,0 +1,23 @@
+{
+ "id": "g_t5_a",
+ "label": "血月白狼・護手",
+ "set": "",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "glow": true,
+ "tier": 5,
+ "tex_base": "r6_wolf",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.025,
+  "patina": 0,
+  "emi": 1.004
+ },
+ "tris": 1188,
+ "loose": true
+}

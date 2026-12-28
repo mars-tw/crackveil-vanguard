@@ -1,0 +1,13 @@
+{
+ "id": "s_protooff",
+ "label": "訓練木盾",
+ "set": "proto",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 1100
+}

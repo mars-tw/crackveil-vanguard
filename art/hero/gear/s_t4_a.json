@@ -1,0 +1,34 @@
+{
+ "id": "s_t4_a",
+ "label": "雙色尖釘重盾",
+ "slot": "offhand",
+ "hides": [],
+ "tris": 1574,
+ "glow": false,
+ "tier": 4,
+ "tex_base": "s_base05",
+ "tex_acc": "mat_t4",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   1.02,
+   0.96,
+   0.78
+  ],
+  "sat": 1.08,
+  "metal": 1.22,
+  "rough": 0.76,
+  "patina": 0.25,
+  "patina_col": [
+   0.88,
+   0.72,
+   0.34
+  ],
+  "emi": 0.15
+ },
+ "accessories": [
+  "shd_rim_spikes",
+  "shd_boss_crest"
+ ],
+ "clip_fixed": 0
+}

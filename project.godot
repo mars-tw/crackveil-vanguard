@@ -13,36 +13,27 @@ config_version=5
 general/android/app_id="ca-app-pub-3940256099942544~3347511713"
 general/ios/app_id="ca-app-pub-3940256099942544~1458002511"
 
-[animation]
-
-compatibility/default_parent_skeleton_in_mesh_instance_3d=true
-
 [application]
 
 config/name="Crackveil Vanguard"
-config/version="1.2.10-content-r112"
-run/main_scene="res://scenes/ui/MainMenu.tscn"
-config/quit_on_go_back=false
+config/version="2.0.0"
+run/main_scene="res://scenes/Boot.tscn"
 config/features=PackedStringArray("4.7")
 boot_splash/bg_color=Color(0.015, 0.027, 0.059, 1)
-boot_splash/image="res://assets/art/r102/vanguard.png"
+boot_splash/show_image=false
 config/icon="res://web/icons/icon_512x512.png"
-config/build_date="2026-12-24"
+config/name.windows="裂隙先鋒 2.0"
 
 [audio]
 
 general/ios/session_category=3
+general/ios/mix_with_others=true
 
 [autoload]
 
-GameManager="*res://scripts/autoload/game_manager.gd"
-PlayerSettings="*res://scripts/autoload/player_settings.gd"
-EntityFactory="*res://scripts/autoload/entity_factory.gd"
-MetaProgress="*res://scripts/autoload/meta_progress.gd"
-AchievementProgress="*res://scripts/autoload/achievement_progress.gd"
-AudioManager="*res://scripts/autoload/audio_manager.gd"
-AdMobService="*res://scripts/autoload/admob_service.gd"
-CloudSync="*res://scripts/services/cloud_sync.gd"
+E="*res://scripts/run/events.gd"
+AudioDirector="*res://scripts/audio/audio_director.gd"
+Ears="*res://scripts/audio/ears.gd"
 
 [display]
 
@@ -56,12 +47,11 @@ window/handheld/orientation=4
 
 enabled=PackedStringArray("res://addons/admob/plugin.cfg")
 
-[gui]
-
-theme/custom="res://assets/fonts/default_theme.tres"
-
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_s3tc_bptc=true
 textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/size=1024
+lights_and_shadows/directional_shadow/size.mobile=1024

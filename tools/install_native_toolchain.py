@@ -25,16 +25,21 @@ def open_url(url, timeout):
     return urllib.request.urlopen(request, timeout=timeout)
 
 
+def checksum(path, algorithm):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, algorithm).hexdigest()
+
+
 def fetch(url, path, digest, size=None, algorithm="sha256"):
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_file() and (size is None or path.stat().st_size == size):
-        if hashlib.new(algorithm, path.read_bytes()).hexdigest() == digest:
+        if checksum(path, algorithm) == digest:
             return
     temporary = path.with_suffix(path.suffix + ".download")
     with open_url(url, 180) as source, temporary.open("wb") as out:
         while chunk := source.read(1024 * 1024):
             out.write(chunk)
-    if (size is not None and temporary.stat().st_size != size) or hashlib.new(algorithm, temporary.read_bytes()).hexdigest() != digest:
+    if (size is not None and temporary.stat().st_size != size) or checksum(temporary, algorithm) != digest:
         raise ValueError("Official download size/digest mismatch")
     temporary.replace(path)
 
@@ -107,7 +112,7 @@ def main():
             if leaf in {"android_debug.apk", "android_release.apk", "android_source.zip", "ios.zip", "version.txt"}:
                 (templates / leaf).write_bytes(archive.read(name))
     if platform.system() == "Darwin":
-        subprocess.run(["xattr", "-cr", str(editor / "Godot.app")], check=False)
+        subprocess.run(["xattr", "-cr", str(editor / "Godot.app")], timeout=60, check=False)
     bundletool = output / "bundletool-1.18.3.jar"
     fetch("https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar", bundletool, BUNDLETOOL_SHA)
     android_build_tools = None

@@ -1,0 +1,13 @@
+{
+ "id": "s_base06",
+ "label": "銀扣招魂冊",
+ "set": "basic",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.8
+ },
+ "tris": 1914
+}

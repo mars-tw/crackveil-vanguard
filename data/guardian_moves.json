@@ -1,0 +1,426 @@
+{
+ "crystal_boss": [
+  {
+   "move": "直撲",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 850,
+   "strike_ms": 460,
+   "hit_ms": [
+    331
+   ],
+   "evade": "側移引撞柱"
+  },
+  {
+   "move": "晶尾橫掃",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 920,
+   "strike_ms": 710,
+   "hit_ms": [
+    280
+   ],
+   "evade": "繞至頭前"
+  },
+  {
+   "move": "碎晶長嘯",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 1150,
+   "strike_ms": 910,
+   "hit_ms": [
+    180,
+    420,
+    660
+   ],
+   "evade": "斜退至扇區外"
+  }
+ ],
+ "sunken_boss": [
+  {
+   "move": "雙鉗夾擊",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 1060,
+   "strike_ms": 560,
+   "hit_ms": [
+    179
+   ],
+   "evade": "守住中線"
+  },
+  {
+   "move": "潮鐘",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 1220,
+   "strike_ms": 830,
+   "hit_ms": [
+    310
+   ],
+   "evade": "退到近身範圍外"
+  },
+  {
+   "move": "破堤",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 900,
+   "strike_ms": 720,
+   "hit_ms": [
+    240,
+    520
+   ],
+   "evade": "走向已揮過的一側"
+  }
+ ],
+ "forge_boss": [
+  {
+   "move": "鑄鐵震波",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 1280,
+   "strike_ms": 630,
+   "hit_ms": [
+    202,
+    362
+   ],
+   "evade": "往側邊閃",
+   "phase2_hit_ms": [
+    202,
+    362,
+    522
+   ]
+  },
+  {
+   "move": "角挑",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 880,
+   "strike_ms": 630,
+   "hit_ms": [
+    340
+   ],
+   "evade": "避開頭前短距離"
+  },
+  {
+   "move": "熔渣拋落",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 1310,
+   "strike_ms": 1050,
+   "hit_ms": [
+    420,
+    790
+   ],
+   "evade": "離開先後亮出的落點"
+  }
+ ],
+ "skyisle_boss": [
+  {
+   "move": "俯衝",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 980,
+   "strike_ms": 560,
+   "hit_ms": [
+    403
+   ],
+   "evade": "離開裂紋"
+  },
+  {
+   "move": "翼雷",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 1150,
+   "strike_ms": 740,
+   "hit_ms": [
+    210,
+    470
+   ],
+   "evade": "留在中央空隙"
+  },
+  {
+   "move": "回掠",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 860,
+   "strike_ms": 900,
+   "hit_ms": [
+    250,
+    690
+   ],
+   "evade": "橫移後等回程結束"
+  }
+ ],
+ "astro_boss": [
+  {
+   "move": "星槍",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 1150,
+   "strike_ms": 670,
+   "hit_ms": [
+    214
+   ],
+   "evade": "穿過星槍間隙"
+  },
+  {
+   "move": "子午切",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 930,
+   "strike_ms": 790,
+   "hit_ms": [
+    260
+   ],
+   "evade": "向垂直方向走"
+  },
+  {
+   "move": "逆行",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 1240,
+   "strike_ms": 1140,
+   "hit_ms": [
+    170,
+    520,
+    870
+   ],
+   "evade": "跨出原先的退路"
+  }
+ ],
+ "mirror_boss": [
+  {
+   "move": "破鏡",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 1180,
+   "strike_ms": 850,
+   "hit_ms": [
+    290
+   ],
+   "evade": "離開頭前水面"
+  },
+  {
+   "move": "冰尾迴弧",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 1030,
+   "strike_ms": 770,
+   "hit_ms": [
+    290
+   ],
+   "evade": "穿過頭前缺口"
+  },
+  {
+   "move": "折光突刺",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 970,
+   "strike_ms": 910,
+   "hit_ms": [
+    340,
+    700
+   ],
+   "evade": "避開折點"
+  }
+ ],
+ "throne_boss": [
+  {
+   "move": "合盾推進",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 1150,
+   "strike_ms": 550,
+   "hit_ms": [
+    200
+   ],
+   "evade": "繞至側後方"
+  },
+  {
+   "move": "王印",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 1240,
+   "strike_ms": 860,
+   "hit_ms": [
+    0
+   ],
+   "evade": "離開前方重擊區"
+  },
+  {
+   "move": "倒轉時針",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 1380,
+   "strike_ms": 1230,
+   "hit_ms": [
+    210,
+    590,
+    970
+   ],
+   "evade": "移到已落下的盾側"
+  }
+ ],
+ "r9_b01_moon": [
+  {
+   "move": "沉月重砸",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 980,
+   "strike_ms": 1220,
+   "hit_ms": [
+    260
+   ],
+   "evade": "離開雙拳前方",
+   "phase2_hit_ms": [
+    260,
+    810
+   ]
+  },
+  {
+   "move": "斷垣橫掃",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 860,
+   "strike_ms": 920,
+   "hit_ms": [
+    170
+   ],
+   "evade": "退到臂長外"
+  },
+  {
+   "move": "崩柱肩撞",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 950,
+   "strike_ms": 1040,
+   "hit_ms": [
+    700
+   ],
+   "evade": "側移引撞柱"
+  }
+ ],
+ "r9_b02_tower": [
+  {
+   "move": "城門衝撞",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 1050,
+   "strike_ms": 870,
+   "hit_ms": [
+    515
+   ],
+   "evade": "側移繞到肩塔旁"
+  },
+  {
+   "move": "裂垛重踏",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 950,
+   "strike_ms": 850,
+   "hit_ms": [
+    180
+   ],
+   "evade": "退到前足之外"
+  },
+  {
+   "move": "塔心齊射",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 1200,
+   "strike_ms": 980,
+   "hit_ms": [
+    180,
+    590
+   ],
+   "evade": "離開兩側落點",
+   "phase2_hit_ms": [
+    180,
+    515,
+    820
+   ]
+  }
+ ],
+ "r9_b03_bell": [
+  {
+   "move": "沉鐘落",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 1020,
+   "strike_ms": 880,
+   "hit_ms": [
+    320
+   ],
+   "evade": "離開鎖定點"
+  },
+  {
+   "move": "鐘槌橫掃",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 920,
+   "strike_ms": 790,
+   "hit_ms": [
+    230
+   ],
+   "evade": "繞至背後"
+  },
+  {
+   "move": "逆鳴",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 1250,
+   "strike_ms": 1100,
+   "hit_ms": [
+    160,
+    560
+   ],
+   "evade": "避開兩道震波",
+   "phase2_hit_ms": [
+    160,
+    530,
+    880
+   ]
+  }
+ ],
+ "r9_b04_eclipse": [
+  {
+   "move": "獵月撲殺",
+   "tell": "tell",
+   "strike": "strike",
+   "tell_ms": 860,
+   "strike_ms": 820,
+   "hit_ms": [
+    375
+   ],
+   "evade": "向側面閃避",
+   "phase2_hit_ms": [
+    300,
+    695
+   ]
+  },
+  {
+   "move": "鐮尾迴旋",
+   "tell": "tell2",
+   "strike": "strike2",
+   "tell_ms": 970,
+   "strike_ms": 860,
+   "hit_ms": [
+    260
+   ],
+   "evade": "貼近獵后正面"
+  },
+  {
+   "move": "黑月長嘯",
+   "tell": "tell3",
+   "strike": "strike3",
+   "tell_ms": 1190,
+   "strike_ms": 1150,
+   "hit_ms": [
+    160,
+    510,
+    865
+   ],
+   "evade": "橫移躲開三道扇形音波"
+  }
+ ]
+}

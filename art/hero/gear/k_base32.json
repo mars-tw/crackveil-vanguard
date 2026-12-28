@@ -1,0 +1,20 @@
+{
+ "id": "k_base32",
+ "label": "岩洞螢石核",
+ "set": "basic",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  0.45,
+  1,
+  0.5
+ ],
+ "same": "k_leg31",
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 600
+}

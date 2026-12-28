@@ -1,0 +1,15 @@
+{
+ "id": "b_uniq07",
+ "label": "流沙逆行靴",
+ "set": "uniq",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1398
+}

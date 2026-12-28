@@ -1,0 +1,13 @@
+{
+ "id": "e_uniq06",
+ "label": "藏影束帶",
+ "set": "uniq",
+ "slot": "belt",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "seconds": {
+  "合計": 1.7
+ },
+ "tris": 1300
+}

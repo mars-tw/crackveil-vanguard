@@ -1,0 +1,20 @@
+{
+ "id": "s_t5_a",
+ "label": "血月白狼・戰盾",
+ "set": "",
+ "slot": "offhand",
+ "hides": [],
+ "glow": true,
+ "tier": 5,
+ "tex_base": "r6_wolf_offhand",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.025,
+  "patina": 0,
+  "emi": 1.004
+ },
+ "tris": 890,
+ "loose": true
+}

@@ -1,0 +1,15 @@
+{
+ "id": "lamp_pants",
+ "label": "舊長褲與纏腰",
+ "set": "lamp",
+ "slot": "bottom",
+ "hides": [
+  "legs"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 3.8
+ },
+ "tris": 1648
+}

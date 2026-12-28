@@ -1,0 +1,19 @@
+{
+ "id": "t_base10",
+ "label": "厚布護衣",
+ "set": "guard",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 2.7
+ },
+ "tris": 2600
+}

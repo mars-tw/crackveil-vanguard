@@ -1,0 +1,26 @@
+{
+ "id": "set_tide_head",
+ "label": "深潮海皇・戰盔",
+ "set": "tide",
+ "slot": "head",
+ "hides": [
+  "face",
+  "hair",
+  "skin",
+  "eye",
+  "lash",
+  "brow"
+ ],
+ "glow": true,
+ "tier": 6,
+ "tex_base": "r6_tide",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.025,
+  "patina": 0,
+  "emi": 1.004
+ },
+ "tris": 935
+}

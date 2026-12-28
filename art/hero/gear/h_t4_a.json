@@ -1,0 +1,36 @@
+{
+ "id": "h_t4_a",
+ "label": "雙色冠羽戰盔",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "tris": 1440,
+ "glow": false,
+ "tier": 4,
+ "tex_base": "helm_iron",
+ "tex_acc": "mat_t4",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   1.02,
+   0.96,
+   0.78
+  ],
+  "sat": 1.08,
+  "metal": 1.22,
+  "rough": 0.76,
+  "patina": 0.25,
+  "patina_col": [
+   0.88,
+   0.72,
+   0.34
+  ],
+  "emi": 0.15
+ },
+ "accessories": [
+  "plume_crest",
+  "face_visor"
+ ],
+ "clip_fixed": 0
+}

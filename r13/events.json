@@ -1,0 +1,100 @@
+{
+  "rescue": {"name":"受困的旅人", "states": {
+    "ready": {"text":"「先趕走門口那兩隻石犬，我再把鑰匙丟給你。」","choices":{"start":["引開石犬","chase"]}},
+    "chase": {"text":"打倒看門的石犬。","spawn":{"hound":2},"clear":"key"},
+    "key": {"text":"鑰匙落在腳邊。旅人的手還在發抖。","choices":{"free":["打開鐵籠","free"]}},
+    "free": {"status":"won","text":"「多虧你來了。這袋金幣拿去吧。」","gold":32,"sand":0}
+  }},
+  "escort": {"name":"護送燈車", "states": {
+    "ready": {"text":"跟著燈車走滿 8 秒。15 秒內送到，別挨第 3 下。","choices":{"start":["出發","road"]}},
+    "road": {"text":"靠近燈車才能往前走。","spawn":{"crow":2,"hound":1},"limit":15,"timeout":"late","guard":8,"arrive":"safe","hits":3,"hurt":"broken"},
+    "safe": {"status":"won","text":"燈車過了橋，車夫分你一袋鍛砂。","gold":12,"sand":2},
+    "late": {"status":"failed","text":"橋已經收起來了，燈車過不去。"},
+    "broken": {"status":"failed","text":"你挨了 3 下，燈車失去掩護，退回村了。"}
+  }},
+  "trial": {"name":"限時試煉", "states": {
+    "ready": {"text":"沙漏一翻，12 秒內打倒 4 隻怪。","choices":{"start":["翻轉沙漏","rush"]}},
+    "rush": {"text":"趁砂還沒漏完，把怪清掉。","spawn":{"hound":3,"crow":1},"limit":12,"timeout":"late","clear":"pass"},
+    "late": {"status":"failed","text":"砂漏光了，還有怪沒清完。"},
+    "pass": {"status":"won","text":"沙漏底下掉出一塊鍛砂。","gold":30,"sand":1}
+  }},
+  "merchant": {"name":"秘密商人", "states": {
+    "ready": {"text":"「我趕著收攤，只換一回。你缺什麼？」","choices":{"sand":["30 金幣換 2 鍛砂","sand"],"gold":["1 鍛砂換 12 金幣","gold"]}},
+    "sand": {"status":"won","text":"「鍛砂怕潮，收好喔。」","gold":-30,"sand":2},
+    "gold": {"status":"won","text":"「你點一下，剛好十二枚。」","gold":12,"sand":-1}
+  }},
+  "gambler": {"name":"橋下的賭徒", "states": {
+    "ready": {"text":"「免押金，猜一回單雙。猜中送你 36 枚金幣。」","choices":{"odd":["猜單","odd"],"even":["猜雙","even"]},"die":true},
+    "right": {"status":"won","text":"骰子是 {roll} 點。你猜中了！","gold":36,"sand":0},
+    "wrong": {"status":"failed","text":"骰子是 {roll} 點。沒猜中，下回再來吧。"}
+  }},
+  "altar": {"name":"祭壇的兩端", "states": {
+    "ready": {"text":"左盤有金幣，右盤有鍛砂。拿走一邊，另一邊就會沉下去。","choices":{"coins":["取 28 金幣","coins"],"ore":["取 2 鍛砂","ore"]}},
+    "coins": {"status":"won","text":"金幣才剛到手，鍛砂就沉進了石座。","gold":28,"sand":0},
+    "ore": {"status":"won","text":"你收好鍛砂。石座裡傳出金幣滾動的聲音。","gold":0,"sand":2}
+  }},
+  "meteor": {"name":"流星墜地", "states": {
+    "ready": {"text":"隕石要砸下來了！引來流星後，3 秒內離開坑邊。","choices":{"start":["引來流星","fall"]}},
+    "fall": {"text":"快離開坑邊，等隕石落地再回來。","limit":3,"timeout":"cooled","near_timeout":"burned"},
+    "burned": {"status":"failed","text":"你離落點太近，熱浪把礦石震碎了。"},
+    "cooled": {"text":"坑裡有塊還在冒煙的礦石。回去撿吧。","choices":{"pick":["撿起隕鐵","pick"]},"limit":10,"timeout":"cold"},
+    "cold": {"status":"failed","text":"隕鐵已經冷透，和岩壁黏在一起了。"},
+    "pick": {"status":"won","text":"你從隕鐵上刮下三份鍛砂。","gold":0,"sand":3}
+  }},
+  "ghost": {"name":"提燈人的遺願", "states": {
+    "ready": {"text":"「那隻鴉叼走了我的燈芯。能幫我帶回來嗎？」","choices":{"start":["找回燈芯","hunt"]}},
+    "hunt": {"text":"打倒叼走燈芯的拾燈鴉。","spawn":{"crow":1},"clear":"wick"},
+    "wick": {"text":"燈芯還是暖的。回去替提燈人點燈吧。","choices":{"light":["裝回燈芯","rest"]},"limit":12,"timeout":"lost"},
+    "lost": {"status":"failed","text":"燈芯冷了，提燈人的身影也散了。"},
+    "rest": {"status":"won","text":"「終於看得見回家的路了。謝謝你。」","gold":18,"sand":1}
+  }},
+  "well": {"name":"井底的錢袋", "states": {
+    "ready": {"text":"拉住井繩 3 秒。挨打就得重拉。","choices":{"start":["拉井繩","pull"]}},
+    "pull": {"text":"靠近水井，別讓石犬咬到你。","spawn":{"hound":1},"guard":3,"arrive":"bag","reset_hit":true,"limit":10,"timeout":"snap"},
+    "bag": {"status":"won","text":"水桶下綁著一小袋金幣。","gold":24,"sand":0},
+    "snap": {"status":"failed","text":"繩子泡得太久，一拉就斷了。"}
+  }},
+  "nest": {"name":"巢裡的動靜", "states": {
+    "ready": {"text":"藤殼底下有東西在爬。敲開後，先清掉第一群。","choices":{"start":["敲開外殼","outer"]}},
+    "outer": {"text":"打倒守在巢口的石犬。","spawn":{"hound":2},"clear":"choose"},
+    "choose": {"text":"裡面還有一層。帶著金幣走，還是再打一群？","choices":{"leave":["拿 16 金幣","small"],"deeper":["挖到巢底","inner"]}},
+    "inner": {"text":"清掉巢底的怪，就能拿走整袋。","spawn":{"crab":1,"crow":2},"clear":"large"},
+    "small": {"status":"won","text":"你帶走了巢口的金幣。","gold":16,"sand":0},
+    "large": {"status":"won","text":"巢底壓著一只破錢袋，旁邊還有鍛砂。","gold":38,"sand":2}
+  }},
+  "bell": {"name":"回聲鐘", "states": {
+    "ready": {"text":"鐘樓傳來三聲。輕、重、輕。照著敲。","choices":{"soft":["輕敲","second"],"loud":["重敲","off"]}},
+    "second": {"text":"第一聲對了。","choices":{"soft2":["輕敲","off"],"loud2":["重敲","third"]},"limit":4,"timeout":"late"},
+    "third": {"text":"再敲最後一下。","choices":{"soft3":["輕敲","right"],"loud3":["重敲","off"]},"limit":4,"timeout":"late"},
+    "right": {"status":"won","text":"鐘舌鬆開，金幣掉了滿地。","gold":34,"sand":0},
+    "off": {"status":"failed","text":"敲錯了，回聲被鐘聲蓋住了。"},
+    "late": {"status":"failed","text":"隔得太久，回聲散了。"}
+  }},
+  "forge": {"name":"鐵砧上的餘火", "states": {
+    "ready": {"text":"燒到橘紅色再下槌。太早會裂，太晚會熔掉。","choices":{"start":["添炭","heating"]}},
+    "heating": {"text":"鐵還是暗紅色，先等等。","choices":{"strike":["下槌","early"]},"limit":2,"timeout":"hot"},
+    "hot": {"text":"橘紅色了，快下槌！","choices":{"strike":["下槌","done"]},"limit":2,"timeout":"late"},
+    "early": {"status":"failed","text":"鐵還不夠熱，一敲就裂了。"},
+    "late": {"status":"failed","text":"爐火太旺，鐵都熔了。"},
+    "done": {"status":"won","text":"火候剛好，敲出了兩份鍛砂。","gold":0,"sand":2}
+  }},
+  "roots": {"name":"藤心的脈搏", "states": {
+    "ready": {"text":"藤心一碰就會縮起來。先斬斷兩旁的藤蔓。","choices":{"start":["砍左邊","right"]}},
+    "right": {"text":"快砍另一邊，左邊的藤蔓就要長回來了。","choices":{"cut":["砍右邊","heart"]},"limit":4,"timeout":"sealed"},
+    "heart": {"text":"趁藤蔓還沒合攏，取出藤心。","choices":{"pluck":["取出藤心","done"]},"limit":3,"timeout":"sealed"},
+    "sealed": {"status":"failed","text":"藤蔓又纏在一起，藤心藏回去了。"},
+    "done": {"status":"won","text":"藤心裡藏著一枚金扣和鍛砂。","gold":15,"sand":1}
+  }},
+  "archive": {"name":"守夜人的書台", "states": {
+    "ready": {"text":"書頁上寫著「有口卻不吃飯，一敲就喊醒全村」。是哪一樣？","choices":{"well":["古井","wrong"],"bell":["銅鐘","right"],"lamp":["油燈","wrong"]}},
+    "right": {"status":"won","text":"書台下彈出一格暗抽屜。","gold":12,"sand":1},
+    "wrong": {"status":"failed","text":"墨跡褪了，暗抽屜沒打開。"}
+  }},
+  "beacon": {"name":"烽火求援", "states": {
+    "ready": {"text":"點起烽火，守住 6 秒。離開火盆，火就會熄。","choices":{"start":["點火","guard"]}},
+    "guard": {"text":"留在火盆旁，撐到援兵看見烽火。","spawn":{"crow":2,"hound":2},"guard":6,"arrive":"lit","leave":"out","hits":2,"hurt":"hurt"},
+    "out": {"status":"failed","text":"你離火盆太遠，烽火熄了。"},
+    "hurt": {"status":"failed","text":"你挨了兩下，沒能護住火苗。"},
+    "lit": {"status":"won","text":"對岸也亮起烽火。援兵收到消息了。","gold":26,"sand":2}
+  }}
+}

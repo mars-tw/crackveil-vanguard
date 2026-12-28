@@ -1,0 +1,13 @@
+{
+ "id": "oath_crown_1",
+ "label": "燼火之冠",
+ "set": "look",
+ "slot": "head_look",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "seconds": {
+  "合計": 1.8
+ },
+ "tris": 1300
+}

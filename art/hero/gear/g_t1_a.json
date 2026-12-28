@@ -1,0 +1,35 @@
+{
+ "id": "g_t1_a",
+ "label": "麻繩纏手破布套",
+ "slot": "gloves",
+ "hides": [
+  "hand"
+ ],
+ "tris": 1341,
+ "glow": false,
+ "tier": 1,
+ "tex_base": "g_base13",
+ "tex_acc": "mat_t1",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.58,
+   0.52,
+   0.48
+  ],
+  "sat": 0.35,
+  "metal": 0.28,
+  "rough": 1.45,
+  "patina": 0.78,
+  "patina_col": [
+   0.36,
+   0.19,
+   0.11
+  ],
+  "emi": 0.0
+ },
+ "accessories": [
+  "rope_wristwrap"
+ ],
+ "clip_fixed": 51
+}

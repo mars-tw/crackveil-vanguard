@@ -1,0 +1,5405 @@
+{
+ "routes": {
+  "foe": {
+   "hound": {
+    "tell": "r17_foe_hound_tell",
+    "struck": "r17_foe_hound_struck",
+    "died": "r17_foe_hound_died"
+   },
+   "r9_m01_hound": {
+    "tell": "r17_foe_hound_tell",
+    "struck": "r17_foe_hound_struck",
+    "died": "r17_foe_hound_died"
+   },
+   "stone_hound": {
+    "tell": "r17_foe_hound_tell",
+    "struck": "r17_foe_hound_struck",
+    "died": "r17_foe_hound_died"
+   },
+   "puppet": {
+    "tell": "r17_foe_puppet_tell",
+    "struck": "r17_foe_puppet_struck",
+    "died": "r17_foe_puppet_died"
+   },
+   "r9_m05_puppet": {
+    "tell": "r17_foe_puppet_tell",
+    "struck": "r17_foe_puppet_struck",
+    "died": "r17_foe_puppet_died"
+   },
+   "lamp_puppet": {
+    "tell": "r17_foe_puppet_tell",
+    "struck": "r17_foe_puppet_struck",
+    "died": "r17_foe_puppet_died"
+   },
+   "crow": {
+    "tell": "r17_foe_crow_tell",
+    "struck": "r17_foe_crow_struck",
+    "died": "r17_foe_crow_died"
+   },
+   "r9_m04_crow": {
+    "tell": "r17_foe_crow_tell",
+    "struck": "r17_foe_crow_struck",
+    "died": "r17_foe_crow_died"
+   },
+   "oil_crow": {
+    "tell": "r17_foe_crow_tell",
+    "struck": "r17_foe_crow_struck",
+    "died": "r17_foe_crow_died"
+   },
+   "r9_m06_scorpion": {
+    "tell": "r17_foe_r9_m06_scorpion_tell",
+    "struck": "r17_foe_r9_m06_scorpion_struck",
+    "died": "r17_foe_r9_m06_scorpion_died"
+   },
+   "r9_m07_moth": {
+    "tell": "r17_foe_r9_m07_moth_tell",
+    "struck": "r17_foe_r9_m07_moth_struck",
+    "died": "r17_foe_r9_m07_moth_died"
+   },
+   "r9_e01_mantis": {
+    "tell": "r17_foe_r9_e01_mantis_tell",
+    "struck": "r17_foe_r9_e01_mantis_struck",
+    "died": "r17_foe_r9_e01_mantis_died"
+   },
+   "r11_m01": {
+    "tell": "r17_foe_r11_m01_tell",
+    "struck": "r17_foe_r11_m01_struck",
+    "died": "r17_foe_r11_m01_died"
+   },
+   "r11_m02": {
+    "tell": "r17_foe_r11_m02_tell",
+    "struck": "r17_foe_r11_m02_struck",
+    "died": "r17_foe_r11_m02_died"
+   },
+   "crab": {
+    "tell": "r17_foe_crab_tell",
+    "struck": "r17_foe_crab_struck",
+    "died": "r17_foe_crab_died"
+   },
+   "r9_m02_crab": {
+    "tell": "r17_foe_crab_tell",
+    "struck": "r17_foe_crab_struck",
+    "died": "r17_foe_crab_died"
+   },
+   "capital_crab": {
+    "tell": "r17_foe_crab_tell",
+    "struck": "r17_foe_crab_struck",
+    "died": "r17_foe_crab_died"
+   },
+   "r9_m08_lizard": {
+    "tell": "r17_foe_r9_m08_lizard_tell",
+    "struck": "r17_foe_r9_m08_lizard_struck",
+    "died": "r17_foe_r9_m08_lizard_died"
+   },
+   "r9_m09_ballista": {
+    "tell": "r17_foe_r9_m09_ballista_tell",
+    "struck": "r17_foe_r9_m09_ballista_struck",
+    "died": "r17_foe_r9_m09_ballista_died"
+   },
+   "r9_e02_rhino": {
+    "tell": "r17_foe_r9_e02_rhino_tell",
+    "struck": "r17_foe_r9_e02_rhino_struck",
+    "died": "r17_foe_r9_e02_rhino_died"
+   },
+   "r11_m07": {
+    "tell": "r17_foe_r11_m07_tell",
+    "struck": "r17_foe_r11_m07_struck",
+    "died": "r17_foe_r11_m07_died"
+   },
+   "r11_m10": {
+    "tell": "r17_foe_r11_m10_tell",
+    "struck": "r17_foe_r11_m10_struck",
+    "died": "r17_foe_r11_m10_died"
+   },
+   "bearer": {
+    "tell": "r17_foe_bearer_tell",
+    "struck": "r17_foe_bearer_struck",
+    "died": "r17_foe_bearer_died"
+   },
+   "r9_m03_bearer": {
+    "tell": "r17_foe_bearer_tell",
+    "struck": "r17_foe_bearer_struck",
+    "died": "r17_foe_bearer_died"
+   },
+   "heap": {
+    "tell": "r17_foe_heap_tell",
+    "struck": "r17_foe_heap_struck",
+    "died": "r17_foe_heap_died"
+   },
+   "heap_hound": {
+    "tell": "r17_foe_heap_tell",
+    "struck": "r17_foe_heap_struck",
+    "died": "r17_foe_heap_died"
+   },
+   "r9_m10_viper": {
+    "tell": "r17_foe_r9_m10_viper_tell",
+    "struck": "r17_foe_r9_m10_viper_struck",
+    "died": "r17_foe_r9_m10_viper_died"
+   },
+   "r9_m11_owl": {
+    "tell": "r17_foe_r9_m11_owl_tell",
+    "struck": "r17_foe_r9_m11_owl_struck",
+    "died": "r17_foe_r9_m11_owl_died"
+   },
+   "r9_e03_monk": {
+    "tell": "r17_foe_r9_e03_monk_tell",
+    "struck": "r17_foe_r9_e03_monk_struck",
+    "died": "r17_foe_r9_e03_monk_died"
+   },
+   "r11_m04": {
+    "tell": "r17_foe_r11_m04_tell",
+    "struck": "r17_foe_r11_m04_struck",
+    "died": "r17_foe_r11_m04_died"
+   },
+   "r11_m05": {
+    "tell": "r17_foe_r11_m05_tell",
+    "struck": "r17_foe_r11_m05_struck",
+    "died": "r17_foe_r11_m05_died"
+   },
+   "r11_m27": {
+    "tell": "r17_foe_r11_m27_tell",
+    "struck": "r17_foe_r11_m27_struck",
+    "died": "r17_foe_r11_m27_died"
+   },
+   "r4_m04_crystal": {
+    "tell": "r17_foe_r4_m04_crystal_tell",
+    "struck": "r17_foe_r4_m04_crystal_struck",
+    "died": "r17_foe_r4_m04_crystal_died"
+   },
+   "r11_m08": {
+    "tell": "r17_foe_r11_m08_tell",
+    "struck": "r17_foe_r11_m08_struck",
+    "died": "r17_foe_r11_m08_died"
+   },
+   "r11_m09": {
+    "tell": "r17_foe_r11_m09_tell",
+    "struck": "r17_foe_r11_m09_struck",
+    "died": "r17_foe_r11_m09_died"
+   },
+   "r11_m15": {
+    "tell": "r17_foe_r11_m15_tell",
+    "struck": "r17_foe_r11_m15_struck",
+    "died": "r17_foe_r11_m15_died"
+   },
+   "r4_m05_sunken": {
+    "tell": "r17_foe_r4_m05_sunken_tell",
+    "struck": "r17_foe_r4_m05_sunken_struck",
+    "died": "r17_foe_r4_m05_sunken_died"
+   },
+   "r11_m13": {
+    "tell": "r17_foe_r11_m13_tell",
+    "struck": "r17_foe_r11_m13_struck",
+    "died": "r17_foe_r11_m13_died"
+   },
+   "r11_m18": {
+    "tell": "r17_foe_r11_m18_tell",
+    "struck": "r17_foe_r11_m18_struck",
+    "died": "r17_foe_r11_m18_died"
+   },
+   "r11_m20": {
+    "tell": "r17_foe_r11_m20_tell",
+    "struck": "r17_foe_r11_m20_struck",
+    "died": "r17_foe_r11_m20_died"
+   },
+   "r11_m23": {
+    "tell": "r17_foe_r11_m23_tell",
+    "struck": "r17_foe_r11_m23_struck",
+    "died": "r17_foe_r11_m23_died"
+   },
+   "r4_m06_forge": {
+    "tell": "r17_foe_r4_m06_forge_tell",
+    "struck": "r17_foe_r4_m06_forge_struck",
+    "died": "r17_foe_r4_m06_forge_died"
+   },
+   "r11_m11": {
+    "tell": "r17_foe_r11_m11_tell",
+    "struck": "r17_foe_r11_m11_struck",
+    "died": "r17_foe_r11_m11_died"
+   },
+   "r11_m12": {
+    "tell": "r17_foe_r11_m12_tell",
+    "struck": "r17_foe_r11_m12_struck",
+    "died": "r17_foe_r11_m12_died"
+   },
+   "r11_m16": {
+    "tell": "r17_foe_r11_m16_tell",
+    "struck": "r17_foe_r11_m16_struck",
+    "died": "r17_foe_r11_m16_died"
+   },
+   "r11_m26": {
+    "tell": "r17_foe_r11_m26_tell",
+    "struck": "r17_foe_r11_m26_struck",
+    "died": "r17_foe_r11_m26_died"
+   },
+   "r4_m07_skyisle": {
+    "tell": "r17_foe_r4_m07_skyisle_tell",
+    "struck": "r17_foe_r4_m07_skyisle_struck",
+    "died": "r17_foe_r4_m07_skyisle_died"
+   },
+   "r11_m14": {
+    "tell": "r17_foe_r11_m14_tell",
+    "struck": "r17_foe_r11_m14_struck",
+    "died": "r17_foe_r11_m14_died"
+   },
+   "r11_m17": {
+    "tell": "r17_foe_r11_m17_tell",
+    "struck": "r17_foe_r11_m17_struck",
+    "died": "r17_foe_r11_m17_died"
+   },
+   "r11_m19": {
+    "tell": "r17_foe_r11_m19_tell",
+    "struck": "r17_foe_r11_m19_struck",
+    "died": "r17_foe_r11_m19_died"
+   },
+   "r4_m08_astro": {
+    "tell": "r17_foe_r4_m08_astro_tell",
+    "struck": "r17_foe_r4_m08_astro_struck",
+    "died": "r17_foe_r4_m08_astro_died"
+   },
+   "r11_m03": {
+    "tell": "r17_foe_r11_m03_tell",
+    "struck": "r17_foe_r11_m03_struck",
+    "died": "r17_foe_r11_m03_died"
+   },
+   "r11_m06": {
+    "tell": "r17_foe_r11_m06_tell",
+    "struck": "r17_foe_r11_m06_struck",
+    "died": "r17_foe_r11_m06_died"
+   },
+   "r11_m21": {
+    "tell": "r17_foe_r11_m21_tell",
+    "struck": "r17_foe_r11_m21_struck",
+    "died": "r17_foe_r11_m21_died"
+   },
+   "r11_m24": {
+    "tell": "r17_foe_r11_m24_tell",
+    "struck": "r17_foe_r11_m24_struck",
+    "died": "r17_foe_r11_m24_died"
+   },
+   "r4_m09_mirror": {
+    "tell": "r17_foe_r4_m09_mirror_tell",
+    "struck": "r17_foe_r4_m09_mirror_struck",
+    "died": "r17_foe_r4_m09_mirror_died"
+   },
+   "r11_m22": {
+    "tell": "r17_foe_r11_m22_tell",
+    "struck": "r17_foe_r11_m22_struck",
+    "died": "r17_foe_r11_m22_died"
+   },
+   "r11_m25": {
+    "tell": "r17_foe_r11_m25_tell",
+    "struck": "r17_foe_r11_m25_struck",
+    "died": "r17_foe_r11_m25_died"
+   },
+   "bell_bearer": {
+    "tell": "r17_foe_bearer_tell",
+    "struck": "r17_foe_bearer_struck",
+    "died": "r17_foe_bearer_died"
+   }
+  },
+  "boss": {
+   "r9_b01_moon": {
+    "phase": "r17_boss_r9_b01_moon_phase",
+    "tell": "r17_boss_r9_b01_moon_tell",
+    "struck": "r17_boss_r9_b01_moon_struck",
+    "down": "r17_boss_r9_b01_moon_down"
+   },
+   "oni": {
+    "phase": "r17_boss_r9_b01_moon_phase",
+    "tell": "r17_boss_r9_b01_moon_tell",
+    "struck": "r17_boss_r9_b01_moon_struck",
+    "down": "r17_boss_r9_b01_moon_down"
+   },
+   "r9_b02_tower": {
+    "phase": "r17_boss_r9_b02_tower_phase",
+    "tell": "r17_boss_r9_b02_tower_tell",
+    "struck": "r17_boss_r9_b02_tower_struck",
+    "down": "r17_boss_r9_b02_tower_down"
+   },
+   "r9_b03_bell": {
+    "phase": "r17_boss_r9_b03_bell_phase",
+    "tell": "r17_boss_r9_b03_bell_tell",
+    "struck": "r17_boss_r9_b03_bell_struck",
+    "down": "r17_boss_r9_b03_bell_down"
+   },
+   "r4_b04_crystal": {
+    "phase": "r17_boss_r4_b04_crystal_phase",
+    "tell": "r17_boss_r4_b04_crystal_tell",
+    "struck": "r17_boss_r4_b04_crystal_struck",
+    "down": "r17_boss_r4_b04_crystal_down"
+   },
+   "crystal_boss": {
+    "phase": "r17_boss_r4_b04_crystal_phase",
+    "tell": "r17_boss_r4_b04_crystal_tell",
+    "struck": "r17_boss_r4_b04_crystal_struck",
+    "down": "r17_boss_r4_b04_crystal_down"
+   },
+   "r4_b05_sunken": {
+    "phase": "r17_boss_r4_b05_sunken_phase",
+    "tell": "r17_boss_r4_b05_sunken_tell",
+    "struck": "r17_boss_r4_b05_sunken_struck",
+    "down": "r17_boss_r4_b05_sunken_down"
+   },
+   "sunken_boss": {
+    "phase": "r17_boss_r4_b05_sunken_phase",
+    "tell": "r17_boss_r4_b05_sunken_tell",
+    "struck": "r17_boss_r4_b05_sunken_struck",
+    "down": "r17_boss_r4_b05_sunken_down"
+   },
+   "r4_b06_forge": {
+    "phase": "r17_boss_r4_b06_forge_phase",
+    "tell": "r17_boss_r4_b06_forge_tell",
+    "struck": "r17_boss_r4_b06_forge_struck",
+    "down": "r17_boss_r4_b06_forge_down"
+   },
+   "forge_boss": {
+    "phase": "r17_boss_r4_b06_forge_phase",
+    "tell": "r17_boss_r4_b06_forge_tell",
+    "struck": "r17_boss_r4_b06_forge_struck",
+    "down": "r17_boss_r4_b06_forge_down"
+   },
+   "r4_b07_skyisle": {
+    "phase": "r17_boss_r4_b07_skyisle_phase",
+    "tell": "r17_boss_r4_b07_skyisle_tell",
+    "struck": "r17_boss_r4_b07_skyisle_struck",
+    "down": "r17_boss_r4_b07_skyisle_down"
+   },
+   "skyisle_boss": {
+    "phase": "r17_boss_r4_b07_skyisle_phase",
+    "tell": "r17_boss_r4_b07_skyisle_tell",
+    "struck": "r17_boss_r4_b07_skyisle_struck",
+    "down": "r17_boss_r4_b07_skyisle_down"
+   },
+   "r4_b08_astro": {
+    "phase": "r17_boss_r4_b08_astro_phase",
+    "tell": "r17_boss_r4_b08_astro_tell",
+    "struck": "r17_boss_r4_b08_astro_struck",
+    "down": "r17_boss_r4_b08_astro_down"
+   },
+   "astro_boss": {
+    "phase": "r17_boss_r4_b08_astro_phase",
+    "tell": "r17_boss_r4_b08_astro_tell",
+    "struck": "r17_boss_r4_b08_astro_struck",
+    "down": "r17_boss_r4_b08_astro_down"
+   },
+   "r4_b09_mirror": {
+    "phase": "r17_boss_r4_b09_mirror_phase",
+    "tell": "r17_boss_r4_b09_mirror_tell",
+    "struck": "r17_boss_r4_b09_mirror_struck",
+    "down": "r17_boss_r4_b09_mirror_down"
+   },
+   "mirror_boss": {
+    "phase": "r17_boss_r4_b09_mirror_phase",
+    "tell": "r17_boss_r4_b09_mirror_tell",
+    "struck": "r17_boss_r4_b09_mirror_struck",
+    "down": "r17_boss_r4_b09_mirror_down"
+   },
+   "r4_b10_throne": {
+    "phase": "r17_boss_r4_b10_throne_phase",
+    "tell": "r17_boss_r4_b10_throne_tell",
+    "struck": "r17_boss_r4_b10_throne_struck",
+    "down": "r17_boss_r4_b10_throne_down"
+   },
+   "throne_boss": {
+    "phase": "r17_boss_r4_b10_throne_phase",
+    "tell": "r17_boss_r4_b10_throne_tell",
+    "struck": "r17_boss_r4_b10_throne_struck",
+    "down": "r17_boss_r4_b10_throne_down"
+   },
+   "r9_b04_eclipse": {
+    "phase": "r17_boss_r9_b04_eclipse_phase",
+    "tell": "r17_boss_r9_b04_eclipse_tell",
+    "struck": "r17_boss_r9_b04_eclipse_struck",
+    "down": "r17_boss_r9_b04_eclipse_down"
+   },
+   "warden": {
+    "phase": "r17_boss_warden_phase",
+    "tell": "r17_boss_warden_tell",
+    "struck": "r17_boss_warden_struck",
+    "down": "r17_boss_warden_down"
+   },
+   "moon_oni": {
+    "phase": "r17_boss_moon_oni_phase",
+    "tell": "r17_boss_moon_oni_tell",
+    "struck": "r17_boss_moon_oni_struck",
+    "down": "r17_boss_moon_oni_down"
+   },
+   "lamp_warden": {
+    "phase": "r17_boss_lamp_warden_phase",
+    "tell": "r17_boss_lamp_warden_tell",
+    "struck": "r17_boss_lamp_warden_struck",
+    "down": "r17_boss_lamp_warden_down"
+   },
+   "bell_bearer": {
+    "phase": "r17_boss_bell_bearer_phase",
+    "tell": "r17_boss_bell_bearer_tell",
+    "struck": "r17_boss_bell_bearer_struck",
+    "down": "r17_boss_bell_bearer_down"
+   },
+   "garden": {
+    "phase": "r17_boss_garden_phase",
+    "tell": "r17_boss_garden_tell",
+    "struck": "r17_boss_garden_struck",
+    "down": "r17_boss_garden_down"
+   },
+   "ember": {
+    "phase": "r17_boss_ember_phase",
+    "tell": "r17_boss_ember_tell",
+    "struck": "r17_boss_ember_struck",
+    "down": "r17_boss_ember_down"
+   }
+  },
+  "hero": {
+   "vanguard": {
+    "atk1": "r17_hero_vanguard_atk1",
+    "atk2": "r17_hero_vanguard_atk2",
+    "atk3": "r17_hero_vanguard_atk3",
+    "skill": "r17_hero_vanguard_skill",
+    "dodge": "r17_hero_vanguard_dodge",
+    "spin_land": "r17_hero_vanguard_spin_land",
+    "dash_start": "r17_hero_vanguard_dash_start",
+    "dash_cut": "r17_hero_vanguard_dash_cut",
+    "lamp_throw": "r17_hero_vanguard_lamp_throw",
+    "lamp_burst": "r17_hero_vanguard_lamp_burst"
+   },
+   "necromancer": {
+    "atk1": "r17_hero_necromancer_atk1",
+    "atk2": "r17_hero_necromancer_atk2",
+    "atk3": "r17_hero_necromancer_atk3",
+    "skill": "r17_hero_necromancer_skill",
+    "dodge": "r17_hero_necromancer_dodge",
+    "summon": "r17_hero_necromancer_summon",
+    "bone_spear": "r17_hero_necromancer_bone_spear",
+    "corrosion": "r17_hero_necromancer_corrosion",
+    "drain": "r17_hero_necromancer_drain"
+   },
+   "storm": {
+    "atk1": "r17_hero_storm_atk1",
+    "atk2": "r17_hero_storm_atk2",
+    "atk3": "r17_hero_storm_atk3",
+    "skill": "r17_hero_storm_skill",
+    "dodge": "r17_hero_storm_dodge",
+    "chain": "r17_hero_storm_chain",
+    "bolt": "r17_hero_storm_bolt",
+    "orb": "r17_hero_storm_orb",
+    "blink": "r17_hero_storm_blink"
+   }
+  },
+  "item": {
+   "identify": {
+    "": "r17_identify"
+   },
+   "identify_all": {
+    "": "r17_identify_all"
+   },
+   "drop_darkgold": {
+    "": "r17_drop_darkgold"
+   }
+  },
+  "shrine": {
+   "s01": {
+    "activate": "r17_shrine_s01"
+   },
+   "s02": {
+    "activate": "r17_shrine_s02"
+   },
+   "s03": {
+    "activate": "r17_shrine_s03"
+   },
+   "s04": {
+    "activate": "r17_shrine_s04"
+   },
+   "s05": {
+    "activate": "r17_shrine_s05"
+   },
+   "s06": {
+    "activate": "r17_shrine_s06"
+   },
+   "s07": {
+    "activate": "r17_shrine_s07"
+   },
+   "s08": {
+    "activate": "r17_shrine_s08"
+   },
+   "s09": {
+    "activate": "r17_shrine_s09"
+   },
+   "s10": {
+    "activate": "r17_shrine_s10"
+   }
+  },
+  "chest": {
+   "c01": {
+    "activate": "r17_chest_c01"
+   },
+   "c02": {
+    "activate": "r17_chest_c02"
+   },
+   "c03": {
+    "activate": "r17_chest_c03"
+   },
+   "c04": {
+    "activate": "r17_chest_c04",
+    "cleared": "r17_chest_cleared"
+   }
+  },
+  "villager": {
+   "smith": {
+    "greet": "r17_greet_smith"
+   },
+   "appraiser": {
+    "greet": "r17_greet_appraiser"
+   },
+   "officer": {
+    "greet": "r17_greet_officer"
+   },
+   "innkeeper": {
+    "greet": "r17_greet_innkeeper"
+   },
+   "merchant": {
+    "greet": "r17_greet_merchant"
+   },
+   "jeweler": {
+    "greet": "r17_greet_jeweler"
+   },
+   "keeper": {
+    "greet": "r17_greet_keeper"
+   },
+   "seer": {
+    "greet": "r17_greet_seer"
+   },
+   "collector": {
+    "greet": "r17_greet_collector"
+   },
+   "traveler": {
+    "greet": "r17_greet_traveler"
+   }
+  }
+ },
+ "sfx": {
+  "r17_boss_r9_b01_moon_phase": {
+   "files": [
+    "r17/boss_r9_b01_moon_phase_1.ogg",
+    "r17/boss_r9_b01_moon_phase_2.ogg",
+    "r17/boss_r9_b01_moon_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.121,
+    1.344,
+    0.174
+   ],
+   "use": "蒼月石鬼・登場與轉階"
+  },
+  "r17_boss_r9_b01_moon_tell": {
+   "files": [
+    "r17/boss_r9_b01_moon_tell_1.ogg",
+    "r17/boss_r9_b01_moon_tell_2.ogg",
+    "r17/boss_r9_b01_moon_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.166,
+    0.563,
+    0.175
+   ],
+   "use": "蒼月石鬼・起手"
+  },
+  "r17_boss_r9_b01_moon_struck": {
+   "files": [
+    "r17/boss_r9_b01_moon_struck_1.ogg",
+    "r17/boss_r9_b01_moon_struck_2.ogg",
+    "r17/boss_r9_b01_moon_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.019,
+    0.019,
+    0.0
+   ],
+   "use": "蒼月石鬼・攻擊"
+  },
+  "r17_boss_r9_b01_moon_down": {
+   "files": [
+    "r17/boss_r9_b01_moon_down_1.ogg",
+    "r17/boss_r9_b01_moon_down_2.ogg",
+    "r17/boss_r9_b01_moon_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.209,
+    0.0,
+    0.001
+   ],
+   "use": "蒼月石鬼・倒下"
+  },
+  "r17_boss_r9_b02_tower_phase": {
+   "files": [
+    "r17/boss_r9_b02_tower_phase_1.ogg",
+    "r17/boss_r9_b02_tower_phase_2.ogg",
+    "r17/boss_r9_b02_tower_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.001,
+    0.094,
+    0.06
+   ],
+   "use": "斷塔鎮將・登場與轉階"
+  },
+  "r17_boss_r9_b02_tower_tell": {
+   "files": [
+    "r17/boss_r9_b02_tower_tell_1.ogg",
+    "r17/boss_r9_b02_tower_tell_2.ogg",
+    "r17/boss_r9_b02_tower_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.209,
+    0.41,
+    0.31
+   ],
+   "use": "斷塔鎮將・起手"
+  },
+  "r17_boss_r9_b02_tower_struck": {
+   "files": [
+    "r17/boss_r9_b02_tower_struck_1.ogg",
+    "r17/boss_r9_b02_tower_struck_2.ogg",
+    "r17/boss_r9_b02_tower_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.043,
+    0.214,
+    0.034
+   ],
+   "use": "斷塔鎮將・攻擊"
+  },
+  "r17_boss_r9_b02_tower_down": {
+   "files": [
+    "r17/boss_r9_b02_tower_down_1.ogg",
+    "r17/boss_r9_b02_tower_down_2.ogg",
+    "r17/boss_r9_b02_tower_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.594,
+    0.612,
+    0.075
+   ],
+   "use": "斷塔鎮將・倒下"
+  },
+  "r17_boss_r9_b03_bell_phase": {
+   "files": [
+    "r17/boss_r9_b03_bell_phase_1.ogg",
+    "r17/boss_r9_b03_bell_phase_2.ogg",
+    "r17/boss_r9_b03_bell_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.0,
+    0.047,
+    0.033
+   ],
+   "use": "逆鐘執刑者・登場與轉階"
+  },
+  "r17_boss_r9_b03_bell_tell": {
+   "files": [
+    "r17/boss_r9_b03_bell_tell_1.ogg",
+    "r17/boss_r9_b03_bell_tell_2.ogg",
+    "r17/boss_r9_b03_bell_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.0,
+    0.009,
+    0.296
+   ],
+   "use": "逆鐘執刑者・起手"
+  },
+  "r17_boss_r9_b03_bell_struck": {
+   "files": [
+    "r17/boss_r9_b03_bell_struck_1.ogg",
+    "r17/boss_r9_b03_bell_struck_2.ogg",
+    "r17/boss_r9_b03_bell_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.154,
+    0.08,
+    0.073
+   ],
+   "use": "逆鐘執刑者・攻擊"
+  },
+  "r17_boss_r9_b03_bell_down": {
+   "files": [
+    "r17/boss_r9_b03_bell_down_1.ogg",
+    "r17/boss_r9_b03_bell_down_2.ogg",
+    "r17/boss_r9_b03_bell_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.292,
+    0.296,
+    0.481
+   ],
+   "use": "逆鐘執刑者・倒下"
+  },
+  "r17_boss_r4_b04_crystal_phase": {
+   "files": [
+    "r17/boss_r4_b04_crystal_phase_1.ogg",
+    "r17/boss_r4_b04_crystal_phase_2.ogg",
+    "r17/boss_r4_b04_crystal_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.126,
+    0.623,
+    0.127
+   ],
+   "use": "晶冠狼皇・登場與轉階"
+  },
+  "r17_boss_r4_b04_crystal_tell": {
+   "files": [
+    "r17/boss_r4_b04_crystal_tell_1.ogg",
+    "r17/boss_r4_b04_crystal_tell_2.ogg",
+    "r17/boss_r4_b04_crystal_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.147,
+    0.127,
+    0.191
+   ],
+   "use": "晶冠狼皇・起手"
+  },
+  "r17_boss_r4_b04_crystal_struck": {
+   "files": [
+    "r17/boss_r4_b04_crystal_struck_1.ogg",
+    "r17/boss_r4_b04_crystal_struck_2.ogg",
+    "r17/boss_r4_b04_crystal_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.021,
+    0.018,
+    0.018
+   ],
+   "use": "晶冠狼皇・攻擊"
+  },
+  "r17_boss_r4_b04_crystal_down": {
+   "files": [
+    "r17/boss_r4_b04_crystal_down_1.ogg",
+    "r17/boss_r4_b04_crystal_down_2.ogg",
+    "r17/boss_r4_b04_crystal_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "use": "晶冠狼皇・倒下"
+  },
+  "r17_boss_r4_b05_sunken_phase": {
+   "files": [
+    "r17/boss_r4_b05_sunken_phase_1.ogg",
+    "r17/boss_r4_b05_sunken_phase_2.ogg",
+    "r17/boss_r4_b05_sunken_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.972,
+    0.983,
+    0.928
+   ],
+   "use": "深潮祭司・登場與轉階"
+  },
+  "r17_boss_r4_b05_sunken_tell": {
+   "files": [
+    "r17/boss_r4_b05_sunken_tell_1.ogg",
+    "r17/boss_r4_b05_sunken_tell_2.ogg",
+    "r17/boss_r4_b05_sunken_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.008,
+    0.003,
+    0.002
+   ],
+   "use": "深潮祭司・起手"
+  },
+  "r17_boss_r4_b05_sunken_struck": {
+   "files": [
+    "r17/boss_r4_b05_sunken_struck_1.ogg",
+    "r17/boss_r4_b05_sunken_struck_2.ogg",
+    "r17/boss_r4_b05_sunken_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.023,
+    0.095,
+    0.145
+   ],
+   "use": "深潮祭司・攻擊"
+  },
+  "r17_boss_r4_b05_sunken_down": {
+   "files": [
+    "r17/boss_r4_b05_sunken_down_1.ogg",
+    "r17/boss_r4_b05_sunken_down_2.ogg",
+    "r17/boss_r4_b05_sunken_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.378,
+    1.01,
+    0.667
+   ],
+   "use": "深潮祭司・倒下"
+  },
+  "r17_boss_r4_b06_forge_phase": {
+   "files": [
+    "r17/boss_r4_b06_forge_phase_1.ogg",
+    "r17/boss_r4_b06_forge_phase_2.ogg",
+    "r17/boss_r4_b06_forge_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.417,
+    0.51,
+    0.292
+   ],
+   "use": "熔爐巨鍛・登場與轉階"
+  },
+  "r17_boss_r4_b06_forge_tell": {
+   "files": [
+    "r17/boss_r4_b06_forge_tell_1.ogg",
+    "r17/boss_r4_b06_forge_tell_2.ogg",
+    "r17/boss_r4_b06_forge_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.454,
+    0.427,
+    0.489
+   ],
+   "use": "熔爐巨鍛・起手"
+  },
+  "r17_boss_r4_b06_forge_struck": {
+   "files": [
+    "r17/boss_r4_b06_forge_struck_1.ogg",
+    "r17/boss_r4_b06_forge_struck_2.ogg",
+    "r17/boss_r4_b06_forge_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.272,
+    0.05,
+    0.303
+   ],
+   "use": "熔爐巨鍛・攻擊"
+  },
+  "r17_boss_r4_b06_forge_down": {
+   "files": [
+    "r17/boss_r4_b06_forge_down_1.ogg",
+    "r17/boss_r4_b06_forge_down_2.ogg",
+    "r17/boss_r4_b06_forge_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.513,
+    0.014,
+    0.009
+   ],
+   "use": "熔爐巨鍛・倒下"
+  },
+  "r17_boss_r4_b07_skyisle_phase": {
+   "files": [
+    "r17/boss_r4_b07_skyisle_phase_1.ogg",
+    "r17/boss_r4_b07_skyisle_phase_2.ogg",
+    "r17/boss_r4_b07_skyisle_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.391,
+    0.32,
+    0.337
+   ],
+   "use": "雷翼獸皇・登場與轉階"
+  },
+  "r17_boss_r4_b07_skyisle_tell": {
+   "files": [
+    "r17/boss_r4_b07_skyisle_tell_1.ogg",
+    "r17/boss_r4_b07_skyisle_tell_2.ogg",
+    "r17/boss_r4_b07_skyisle_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.569,
+    0.552,
+    0.684
+   ],
+   "use": "雷翼獸皇・起手"
+  },
+  "r17_boss_r4_b07_skyisle_struck": {
+   "files": [
+    "r17/boss_r4_b07_skyisle_struck_1.ogg",
+    "r17/boss_r4_b07_skyisle_struck_2.ogg",
+    "r17/boss_r4_b07_skyisle_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.011,
+    0.012,
+    0.021
+   ],
+   "use": "雷翼獸皇・攻擊"
+  },
+  "r17_boss_r4_b07_skyisle_down": {
+   "files": [
+    "r17/boss_r4_b07_skyisle_down_1.ogg",
+    "r17/boss_r4_b07_skyisle_down_2.ogg",
+    "r17/boss_r4_b07_skyisle_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.499,
+    0.476,
+    0.517
+   ],
+   "use": "雷翼獸皇・倒下"
+  },
+  "r17_boss_r4_b08_astro_phase": {
+   "files": [
+    "r17/boss_r4_b08_astro_phase_1.ogg",
+    "r17/boss_r4_b08_astro_phase_2.ogg",
+    "r17/boss_r4_b08_astro_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.001,
+    0.0,
+    0.001
+   ],
+   "use": "帷幕星主・登場與轉階"
+  },
+  "r17_boss_r4_b08_astro_tell": {
+   "files": [
+    "r17/boss_r4_b08_astro_tell_1.ogg",
+    "r17/boss_r4_b08_astro_tell_2.ogg",
+    "r17/boss_r4_b08_astro_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.304,
+    0.165,
+    0.321
+   ],
+   "use": "帷幕星主・起手"
+  },
+  "r17_boss_r4_b08_astro_struck": {
+   "files": [
+    "r17/boss_r4_b08_astro_struck_1.ogg",
+    "r17/boss_r4_b08_astro_struck_2.ogg",
+    "r17/boss_r4_b08_astro_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.036,
+    0.087,
+    0.054
+   ],
+   "use": "帷幕星主・攻擊"
+  },
+  "r17_boss_r4_b08_astro_down": {
+   "files": [
+    "r17/boss_r4_b08_astro_down_1.ogg",
+    "r17/boss_r4_b08_astro_down_2.ogg",
+    "r17/boss_r4_b08_astro_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.195,
+    0.203,
+    0.208
+   ],
+   "use": "帷幕星主・倒下"
+  },
+  "r17_boss_r4_b09_mirror_phase": {
+   "files": [
+    "r17/boss_r4_b09_mirror_phase_1.ogg",
+    "r17/boss_r4_b09_mirror_phase_2.ogg",
+    "r17/boss_r4_b09_mirror_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.173,
+    0.153,
+    0.173
+   ],
+   "use": "霜鏡靈主・登場與轉階"
+  },
+  "r17_boss_r4_b09_mirror_tell": {
+   "files": [
+    "r17/boss_r4_b09_mirror_tell_1.ogg",
+    "r17/boss_r4_b09_mirror_tell_2.ogg",
+    "r17/boss_r4_b09_mirror_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.002,
+    0.002,
+    0.0
+   ],
+   "use": "霜鏡靈主・起手"
+  },
+  "r17_boss_r4_b09_mirror_struck": {
+   "files": [
+    "r17/boss_r4_b09_mirror_struck_1.ogg",
+    "r17/boss_r4_b09_mirror_struck_2.ogg",
+    "r17/boss_r4_b09_mirror_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.041,
+    0.041,
+    0.026
+   ],
+   "use": "霜鏡靈主・攻擊"
+  },
+  "r17_boss_r4_b09_mirror_down": {
+   "files": [
+    "r17/boss_r4_b09_mirror_down_1.ogg",
+    "r17/boss_r4_b09_mirror_down_2.ogg",
+    "r17/boss_r4_b09_mirror_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.001,
+    0.0,
+    0.0
+   ],
+   "use": "霜鏡靈主・倒下"
+  },
+  "r17_boss_r4_b10_throne_phase": {
+   "files": [
+    "r17/boss_r4_b10_throne_phase_1.ogg",
+    "r17/boss_r4_b10_throne_phase_2.ogg",
+    "r17/boss_r4_b10_throne_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.0,
+    0.04,
+    0.0
+   ],
+   "use": "時輪君主・登場與轉階"
+  },
+  "r17_boss_r4_b10_throne_tell": {
+   "files": [
+    "r17/boss_r4_b10_throne_tell_1.ogg",
+    "r17/boss_r4_b10_throne_tell_2.ogg",
+    "r17/boss_r4_b10_throne_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.0,
+    0.543,
+    0.0
+   ],
+   "use": "時輪君主・起手"
+  },
+  "r17_boss_r4_b10_throne_struck": {
+   "files": [
+    "r17/boss_r4_b10_throne_struck_1.ogg",
+    "r17/boss_r4_b10_throne_struck_2.ogg",
+    "r17/boss_r4_b10_throne_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.176,
+    0.16,
+    0.068
+   ],
+   "use": "時輪君主・攻擊"
+  },
+  "r17_boss_r4_b10_throne_down": {
+   "files": [
+    "r17/boss_r4_b10_throne_down_1.ogg",
+    "r17/boss_r4_b10_throne_down_2.ogg",
+    "r17/boss_r4_b10_throne_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.328,
+    0.071,
+    0.537
+   ],
+   "use": "時輪君主・倒下"
+  },
+  "r17_boss_r9_b04_eclipse_phase": {
+   "files": [
+    "r17/boss_r9_b04_eclipse_phase_1.ogg",
+    "r17/boss_r9_b04_eclipse_phase_2.ogg",
+    "r17/boss_r9_b04_eclipse_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.0,
+    0.001,
+    0.022
+   ],
+   "use": "蝕月獵后・登場與轉階"
+  },
+  "r17_boss_r9_b04_eclipse_tell": {
+   "files": [
+    "r17/boss_r9_b04_eclipse_tell_1.ogg",
+    "r17/boss_r9_b04_eclipse_tell_2.ogg",
+    "r17/boss_r9_b04_eclipse_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.284,
+    0.309,
+    0.34
+   ],
+   "use": "蝕月獵后・起手"
+  },
+  "r17_boss_r9_b04_eclipse_struck": {
+   "files": [
+    "r17/boss_r9_b04_eclipse_struck_1.ogg",
+    "r17/boss_r9_b04_eclipse_struck_2.ogg",
+    "r17/boss_r9_b04_eclipse_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.033,
+    0.034,
+    0.126
+   ],
+   "use": "蝕月獵后・攻擊"
+  },
+  "r17_boss_r9_b04_eclipse_down": {
+   "files": [
+    "r17/boss_r9_b04_eclipse_down_1.ogg",
+    "r17/boss_r9_b04_eclipse_down_2.ogg",
+    "r17/boss_r9_b04_eclipse_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.374,
+    0.393,
+    0.354
+   ],
+   "use": "蝕月獵后・倒下"
+  },
+  "r17_boss_warden_phase": {
+   "files": [
+    "r17/boss_warden_phase_1.ogg",
+    "r17/boss_warden_phase_2.ogg",
+    "r17/boss_warden_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.086,
+    0.21,
+    1.254
+   ],
+   "use": "持燈長・登場與轉階"
+  },
+  "r17_boss_warden_tell": {
+   "files": [
+    "r17/boss_warden_tell_1.ogg",
+    "r17/boss_warden_tell_2.ogg",
+    "r17/boss_warden_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.21,
+    0.034,
+    0.232
+   ],
+   "use": "持燈長・起手"
+  },
+  "r17_boss_warden_struck": {
+   "files": [
+    "r17/boss_warden_struck_1.ogg",
+    "r17/boss_warden_struck_2.ogg",
+    "r17/boss_warden_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.041,
+    0.019,
+    0.042
+   ],
+   "use": "持燈長・攻擊"
+  },
+  "r17_boss_warden_down": {
+   "files": [
+    "r17/boss_warden_down_1.ogg",
+    "r17/boss_warden_down_2.ogg",
+    "r17/boss_warden_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.557,
+    0.576,
+    0.138
+   ],
+   "use": "持燈長・倒下"
+  },
+  "r17_boss_moon_oni_phase": {
+   "files": [
+    "r17/boss_moon_oni_phase_1.ogg",
+    "r17/boss_moon_oni_phase_2.ogg",
+    "r17/boss_moon_oni_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.121,
+    1.043,
+    0.129
+   ],
+   "use": "月鬼・登場與轉階"
+  },
+  "r17_boss_moon_oni_tell": {
+   "files": [
+    "r17/boss_moon_oni_tell_1.ogg",
+    "r17/boss_moon_oni_tell_2.ogg",
+    "r17/boss_moon_oni_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.004,
+    0.004,
+    0.004
+   ],
+   "use": "月鬼・起手"
+  },
+  "r17_boss_moon_oni_struck": {
+   "files": [
+    "r17/boss_moon_oni_struck_1.ogg",
+    "r17/boss_moon_oni_struck_2.ogg",
+    "r17/boss_moon_oni_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.014,
+    0.042,
+    0.008
+   ],
+   "use": "月鬼・攻擊"
+  },
+  "r17_boss_moon_oni_down": {
+   "files": [
+    "r17/boss_moon_oni_down_1.ogg",
+    "r17/boss_moon_oni_down_2.ogg",
+    "r17/boss_moon_oni_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.404,
+    0.387,
+    0.451
+   ],
+   "use": "月鬼・倒下"
+  },
+  "r17_boss_lamp_warden_phase": {
+   "files": [
+    "r17/boss_lamp_warden_phase_1.ogg",
+    "r17/boss_lamp_warden_phase_2.ogg",
+    "r17/boss_lamp_warden_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.167,
+    0.085,
+    0.059
+   ],
+   "use": "守燈人・登場與轉階"
+  },
+  "r17_boss_lamp_warden_tell": {
+   "files": [
+    "r17/boss_lamp_warden_tell_1.ogg",
+    "r17/boss_lamp_warden_tell_2.ogg",
+    "r17/boss_lamp_warden_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.099,
+    0.493,
+    0.625
+   ],
+   "use": "守燈人・起手"
+  },
+  "r17_boss_lamp_warden_struck": {
+   "files": [
+    "r17/boss_lamp_warden_struck_1.ogg",
+    "r17/boss_lamp_warden_struck_2.ogg",
+    "r17/boss_lamp_warden_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.0,
+    0.014,
+    0.021
+   ],
+   "use": "守燈人・攻擊"
+  },
+  "r17_boss_lamp_warden_down": {
+   "files": [
+    "r17/boss_lamp_warden_down_1.ogg",
+    "r17/boss_lamp_warden_down_2.ogg",
+    "r17/boss_lamp_warden_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.31,
+    0.321,
+    0.082
+   ],
+   "use": "守燈人・倒下"
+  },
+  "r17_boss_bell_bearer_phase": {
+   "files": [
+    "r17/boss_bell_bearer_phase_1.ogg",
+    "r17/boss_bell_bearer_phase_2.ogg",
+    "r17/boss_bell_bearer_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.099,
+    0.006,
+    0.002
+   ],
+   "use": "喪鐘使・登場與轉階"
+  },
+  "r17_boss_bell_bearer_tell": {
+   "files": [
+    "r17/boss_bell_bearer_tell_1.ogg",
+    "r17/boss_bell_bearer_tell_2.ogg",
+    "r17/boss_bell_bearer_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.112,
+    0.029,
+    0.2
+   ],
+   "use": "喪鐘使・起手"
+  },
+  "r17_boss_bell_bearer_struck": {
+   "files": [
+    "r17/boss_bell_bearer_struck_1.ogg",
+    "r17/boss_bell_bearer_struck_2.ogg",
+    "r17/boss_bell_bearer_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.0,
+    0.045,
+    0.126
+   ],
+   "use": "喪鐘使・攻擊"
+  },
+  "r17_boss_bell_bearer_down": {
+   "files": [
+    "r17/boss_bell_bearer_down_1.ogg",
+    "r17/boss_bell_bearer_down_2.ogg",
+    "r17/boss_bell_bearer_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.497,
+    0.481,
+    0.065
+   ],
+   "use": "喪鐘使・倒下"
+  },
+  "r17_boss_garden_phase": {
+   "files": [
+    "r17/boss_garden_phase_1.ogg",
+    "r17/boss_garden_phase_2.ogg",
+    "r17/boss_garden_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.192,
+    0.372,
+    0.307
+   ],
+   "use": "荊棘狼王・登場與轉階"
+  },
+  "r17_boss_garden_tell": {
+   "files": [
+    "r17/boss_garden_tell_1.ogg",
+    "r17/boss_garden_tell_2.ogg",
+    "r17/boss_garden_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.101,
+    0.0,
+    0.0
+   ],
+   "use": "荊棘狼王・起手"
+  },
+  "r17_boss_garden_struck": {
+   "files": [
+    "r17/boss_garden_struck_1.ogg",
+    "r17/boss_garden_struck_2.ogg",
+    "r17/boss_garden_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.017,
+    0.0,
+    0.054
+   ],
+   "use": "荊棘狼王・攻擊"
+  },
+  "r17_boss_garden_down": {
+   "files": [
+    "r17/boss_garden_down_1.ogg",
+    "r17/boss_garden_down_2.ogg",
+    "r17/boss_garden_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.245,
+    0.512,
+    0.492
+   ],
+   "use": "荊棘狼王・倒下"
+  },
+  "r17_boss_ember_phase": {
+   "files": [
+    "r17/boss_ember_phase_1.ogg",
+    "r17/boss_ember_phase_2.ogg",
+    "r17/boss_ember_phase_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.3,
+   "voices": 1,
+   "gap": 0.68,
+   "duck": 5,
+   "hit_at": [
+    0.373,
+    0.339,
+    0.414
+   ],
+   "use": "緋焰刃魔・登場與轉階"
+  },
+  "r17_boss_ember_tell": {
+   "files": [
+    "r17/boss_ember_tell_1.ogg",
+    "r17/boss_ember_tell_2.ogg",
+    "r17/boss_ember_tell_3.ogg"
+   ],
+   "pitch": 0.018,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.24,
+   "duck": 2,
+   "hit_at": [
+    0.123,
+    0.185,
+    0.183
+   ],
+   "use": "緋焰刃魔・起手"
+  },
+  "r17_boss_ember_struck": {
+   "files": [
+    "r17/boss_ember_struck_1.ogg",
+    "r17/boss_ember_struck_2.ogg",
+    "r17/boss_ember_struck_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.5,
+   "voices": 2,
+   "gap": 0.098,
+   "duck": 2,
+   "hit_at": [
+    0.026,
+    0.028,
+    0.03
+   ],
+   "use": "緋焰刃魔・攻擊"
+  },
+  "r17_boss_ember_down": {
+   "files": [
+    "r17/boss_ember_down_1.ogg",
+    "r17/boss_ember_down_2.ogg",
+    "r17/boss_ember_down_3.ogg"
+   ],
+   "pitch": 0.011,
+   "gain": 0.35,
+   "voices": 1,
+   "gap": 0.78,
+   "duck": 5,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.009
+   ],
+   "use": "緋焰刃魔・倒下"
+  },
+  "r17_foe_r9_e01_mantis_tell": {
+   "files": [
+    "r17/foe_r9_e01_mantis_tell_1.ogg",
+    "r17/foe_r9_e01_mantis_tell_2.ogg",
+    "r17/foe_r9_e01_mantis_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 1,
+   "hit_at": [
+    0.149,
+    0.15,
+    0.141
+   ],
+   "use": "月鐮螳衛・起手"
+  },
+  "r17_foe_r9_e01_mantis_struck": {
+   "files": [
+    "r17/foe_r9_e01_mantis_struck_1.ogg",
+    "r17/foe_r9_e01_mantis_struck_2.ogg",
+    "r17/foe_r9_e01_mantis_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.106,
+    0.168,
+    0.131
+   ],
+   "use": "月鐮螳衛・出手"
+  },
+  "r17_foe_r9_e01_mantis_died": {
+   "files": [
+    "r17/foe_r9_e01_mantis_died_1.ogg",
+    "r17/foe_r9_e01_mantis_died_2.ogg",
+    "r17/foe_r9_e01_mantis_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.004,
+    0.002
+   ],
+   "use": "月鐮螳衛・倒下"
+  },
+  "r17_foe_r9_e02_rhino_tell": {
+   "files": [
+    "r17/foe_r9_e02_rhino_tell_1.ogg",
+    "r17/foe_r9_e02_rhino_tell_2.ogg",
+    "r17/foe_r9_e02_rhino_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 1,
+   "hit_at": [
+    0.169,
+    0.153,
+    0.186
+   ],
+   "use": "斷牆犀將・起手"
+  },
+  "r17_foe_r9_e02_rhino_struck": {
+   "files": [
+    "r17/foe_r9_e02_rhino_struck_1.ogg",
+    "r17/foe_r9_e02_rhino_struck_2.ogg",
+    "r17/foe_r9_e02_rhino_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.042,
+    0.038,
+    0.053
+   ],
+   "use": "斷牆犀將・出手"
+  },
+  "r17_foe_r9_e02_rhino_died": {
+   "files": [
+    "r17/foe_r9_e02_rhino_died_1.ogg",
+    "r17/foe_r9_e02_rhino_died_2.ogg",
+    "r17/foe_r9_e02_rhino_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.261,
+    0.005,
+    0.006
+   ],
+   "use": "斷牆犀將・倒下"
+  },
+  "r17_foe_r9_e03_monk_tell": {
+   "files": [
+    "r17/foe_r9_e03_monk_tell_1.ogg",
+    "r17/foe_r9_e03_monk_tell_2.ogg",
+    "r17/foe_r9_e03_monk_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 1,
+   "hit_at": [
+    0.263,
+    0.0,
+    0.0
+   ],
+   "use": "喪鐘修士・起手"
+  },
+  "r17_foe_r9_e03_monk_struck": {
+   "files": [
+    "r17/foe_r9_e03_monk_struck_1.ogg",
+    "r17/foe_r9_e03_monk_struck_2.ogg",
+    "r17/foe_r9_e03_monk_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.003,
+    0.051,
+    0.059
+   ],
+   "use": "喪鐘修士・出手"
+  },
+  "r17_foe_r9_e03_monk_died": {
+   "files": [
+    "r17/foe_r9_e03_monk_died_1.ogg",
+    "r17/foe_r9_e03_monk_died_2.ogg",
+    "r17/foe_r9_e03_monk_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.667,
+    0.686,
+    0.081
+   ],
+   "use": "喪鐘修士・倒下"
+  },
+  "r17_foe_hound_tell": {
+   "files": [
+    "r17/foe_hound_tell_1.ogg",
+    "r17/foe_hound_tell_2.ogg",
+    "r17/foe_hound_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.091,
+    0.08,
+    0.23
+   ],
+   "use": "石犬・起手"
+  },
+  "r17_foe_hound_struck": {
+   "files": [
+    "r17/foe_hound_struck_1.ogg",
+    "r17/foe_hound_struck_2.ogg",
+    "r17/foe_hound_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.101,
+    0.11,
+    0.095
+   ],
+   "use": "石犬・出手"
+  },
+  "r17_foe_hound_died": {
+   "files": [
+    "r17/foe_hound_died_1.ogg",
+    "r17/foe_hound_died_2.ogg",
+    "r17/foe_hound_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.01,
+    0.001,
+    0.07
+   ],
+   "use": "石犬・倒下"
+  },
+  "r17_foe_puppet_tell": {
+   "files": [
+    "r17/foe_puppet_tell_1.ogg",
+    "r17/foe_puppet_tell_2.ogg",
+    "r17/foe_puppet_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.158,
+    0.036,
+    0.26
+   ],
+   "use": "守燈傀儡・起手"
+  },
+  "r17_foe_puppet_struck": {
+   "files": [
+    "r17/foe_puppet_struck_1.ogg",
+    "r17/foe_puppet_struck_2.ogg",
+    "r17/foe_puppet_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.017,
+    0.017
+   ],
+   "use": "守燈傀儡・出手"
+  },
+  "r17_foe_puppet_died": {
+   "files": [
+    "r17/foe_puppet_died_1.ogg",
+    "r17/foe_puppet_died_2.ogg",
+    "r17/foe_puppet_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.277,
+    0.288,
+    0.0
+   ],
+   "use": "守燈傀儡・倒下"
+  },
+  "r17_foe_crow_tell": {
+   "files": [
+    "r17/foe_crow_tell_1.ogg",
+    "r17/foe_crow_tell_2.ogg",
+    "r17/foe_crow_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.006,
+    0.025,
+    0.011
+   ],
+   "use": "拾燈鴉・起手"
+  },
+  "r17_foe_crow_struck": {
+   "files": [
+    "r17/foe_crow_struck_1.ogg",
+    "r17/foe_crow_struck_2.ogg",
+    "r17/foe_crow_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.254,
+    0.264,
+    0.246
+   ],
+   "use": "拾燈鴉・出手"
+  },
+  "r17_foe_crow_died": {
+   "files": [
+    "r17/foe_crow_died_1.ogg",
+    "r17/foe_crow_died_2.ogg",
+    "r17/foe_crow_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.132
+   ],
+   "use": "拾燈鴉・倒下"
+  },
+  "r17_foe_r9_m06_scorpion_tell": {
+   "files": [
+    "r17/foe_r9_m06_scorpion_tell_1.ogg",
+    "r17/foe_r9_m06_scorpion_tell_2.ogg",
+    "r17/foe_r9_m06_scorpion_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.091,
+    0.424,
+    0.401
+   ],
+   "use": "鉤月蠍・起手"
+  },
+  "r17_foe_r9_m06_scorpion_struck": {
+   "files": [
+    "r17/foe_r9_m06_scorpion_struck_1.ogg",
+    "r17/foe_r9_m06_scorpion_struck_2.ogg",
+    "r17/foe_r9_m06_scorpion_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.021,
+    0.018,
+    0.017
+   ],
+   "use": "鉤月蠍・出手"
+  },
+  "r17_foe_r9_m06_scorpion_died": {
+   "files": [
+    "r17/foe_r9_m06_scorpion_died_1.ogg",
+    "r17/foe_r9_m06_scorpion_died_2.ogg",
+    "r17/foe_r9_m06_scorpion_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.001,
+    0.002,
+    0.001
+   ],
+   "use": "鉤月蠍・倒下"
+  },
+  "r17_foe_r9_m07_moth_tell": {
+   "files": [
+    "r17/foe_r9_m07_moth_tell_1.ogg",
+    "r17/foe_r9_m07_moth_tell_2.ogg",
+    "r17/foe_r9_m07_moth_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.183,
+    0.173,
+    0.163
+   ],
+   "use": "燈芯蛾・起手"
+  },
+  "r17_foe_r9_m07_moth_struck": {
+   "files": [
+    "r17/foe_r9_m07_moth_struck_1.ogg",
+    "r17/foe_r9_m07_moth_struck_2.ogg",
+    "r17/foe_r9_m07_moth_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.224,
+    0.23,
+    0.222
+   ],
+   "use": "燈芯蛾・出手"
+  },
+  "r17_foe_r9_m07_moth_died": {
+   "files": [
+    "r17/foe_r9_m07_moth_died_1.ogg",
+    "r17/foe_r9_m07_moth_died_2.ogg",
+    "r17/foe_r9_m07_moth_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.229,
+    0.235,
+    0.036
+   ],
+   "use": "燈芯蛾・倒下"
+  },
+  "r17_foe_r11_m01_tell": {
+   "files": [
+    "r17/foe_r11_m01_tell_1.ogg",
+    "r17/foe_r11_m01_tell_2.ogg",
+    "r17/foe_r11_m01_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.001,
+    0.0,
+    0.0
+   ],
+   "use": "棺盾骸兵・起手"
+  },
+  "r17_foe_r11_m01_struck": {
+   "files": [
+    "r17/foe_r11_m01_struck_1.ogg",
+    "r17/foe_r11_m01_struck_2.ogg",
+    "r17/foe_r11_m01_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.113,
+    0.189,
+    0.189
+   ],
+   "use": "棺盾骸兵・出手"
+  },
+  "r17_foe_r11_m01_died": {
+   "files": [
+    "r17/foe_r11_m01_died_1.ogg",
+    "r17/foe_r11_m01_died_2.ogg",
+    "r17/foe_r11_m01_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.039,
+    0.025,
+    0.047
+   ],
+   "use": "棺盾骸兵・倒下"
+  },
+  "r17_foe_r11_m02_tell": {
+   "files": [
+    "r17/foe_r11_m02_tell_1.ogg",
+    "r17/foe_r11_m02_tell_2.ogg",
+    "r17/foe_r11_m02_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.007,
+    0.007,
+    0.007
+   ],
+   "use": "肋弓獵手・起手"
+  },
+  "r17_foe_r11_m02_struck": {
+   "files": [
+    "r17/foe_r11_m02_struck_1.ogg",
+    "r17/foe_r11_m02_struck_2.ogg",
+    "r17/foe_r11_m02_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.076,
+    0.078,
+    0.078
+   ],
+   "use": "肋弓獵手・出手"
+  },
+  "r17_foe_r11_m02_died": {
+   "files": [
+    "r17/foe_r11_m02_died_1.ogg",
+    "r17/foe_r11_m02_died_2.ogg",
+    "r17/foe_r11_m02_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.008
+   ],
+   "use": "肋弓獵手・倒下"
+  },
+  "r17_foe_crab_tell": {
+   "files": [
+    "r17/foe_crab_tell_1.ogg",
+    "r17/foe_crab_tell_2.ogg",
+    "r17/foe_crab_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.141,
+    0.45,
+    0.424
+   ],
+   "use": "碎柱蟹・起手"
+  },
+  "r17_foe_crab_struck": {
+   "files": [
+    "r17/foe_crab_struck_1.ogg",
+    "r17/foe_crab_struck_2.ogg",
+    "r17/foe_crab_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.041,
+    0.034,
+    0.009
+   ],
+   "use": "碎柱蟹・出手"
+  },
+  "r17_foe_crab_died": {
+   "files": [
+    "r17/foe_crab_died_1.ogg",
+    "r17/foe_crab_died_2.ogg",
+    "r17/foe_crab_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.008
+   ],
+   "use": "碎柱蟹・倒下"
+  },
+  "r17_foe_r9_m08_lizard_tell": {
+   "files": [
+    "r17/foe_r9_m08_lizard_tell_1.ogg",
+    "r17/foe_r9_m08_lizard_tell_2.ogg",
+    "r17/foe_r9_m08_lizard_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "use": "裂磚蜥・起手"
+  },
+  "r17_foe_r9_m08_lizard_struck": {
+   "files": [
+    "r17/foe_r9_m08_lizard_struck_1.ogg",
+    "r17/foe_r9_m08_lizard_struck_2.ogg",
+    "r17/foe_r9_m08_lizard_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.09,
+    0.093,
+    0.097
+   ],
+   "use": "裂磚蜥・出手"
+  },
+  "r17_foe_r9_m08_lizard_died": {
+   "files": [
+    "r17/foe_r9_m08_lizard_died_1.ogg",
+    "r17/foe_r9_m08_lizard_died_2.ogg",
+    "r17/foe_r9_m08_lizard_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.011,
+    0.006,
+    0.007
+   ],
+   "use": "裂磚蜥・倒下"
+  },
+  "r17_foe_r9_m09_ballista_tell": {
+   "files": [
+    "r17/foe_r9_m09_ballista_tell_1.ogg",
+    "r17/foe_r9_m09_ballista_tell_2.ogg",
+    "r17/foe_r9_m09_ballista_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.02,
+    0.0
+   ],
+   "use": "塔弩蛛・起手"
+  },
+  "r17_foe_r9_m09_ballista_struck": {
+   "files": [
+    "r17/foe_r9_m09_ballista_struck_1.ogg",
+    "r17/foe_r9_m09_ballista_struck_2.ogg",
+    "r17/foe_r9_m09_ballista_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.101,
+    0.097,
+    0.102
+   ],
+   "use": "塔弩蛛・出手"
+  },
+  "r17_foe_r9_m09_ballista_died": {
+   "files": [
+    "r17/foe_r9_m09_ballista_died_1.ogg",
+    "r17/foe_r9_m09_ballista_died_2.ogg",
+    "r17/foe_r9_m09_ballista_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.2,
+    0.09,
+    0.214
+   ],
+   "use": "塔弩蛛・倒下"
+  },
+  "r17_foe_r11_m07_tell": {
+   "files": [
+    "r17/foe_r11_m07_tell_1.ogg",
+    "r17/foe_r11_m07_tell_2.ogg",
+    "r17/foe_r11_m07_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.268,
+    0.29,
+    0.321
+   ],
+   "use": "岩鬃山豬・起手"
+  },
+  "r17_foe_r11_m07_struck": {
+   "files": [
+    "r17/foe_r11_m07_struck_1.ogg",
+    "r17/foe_r11_m07_struck_2.ogg",
+    "r17/foe_r11_m07_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.043,
+    0.031,
+    0.04
+   ],
+   "use": "岩鬃山豬・出手"
+  },
+  "r17_foe_r11_m07_died": {
+   "files": [
+    "r17/foe_r11_m07_died_1.ogg",
+    "r17/foe_r11_m07_died_2.ogg",
+    "r17/foe_r11_m07_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.004,
+    0.017,
+    0.0
+   ],
+   "use": "岩鬃山豬・倒下"
+  },
+  "r17_foe_r11_m10_tell": {
+   "files": [
+    "r17/foe_r11_m10_tell_1.ogg",
+    "r17/foe_r11_m10_tell_2.ogg",
+    "r17/foe_r11_m10_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.295,
+    0.304,
+    0.0
+   ],
+   "use": "走火地雷・起手"
+  },
+  "r17_foe_r11_m10_struck": {
+   "files": [
+    "r17/foe_r11_m10_struck_1.ogg",
+    "r17/foe_r11_m10_struck_2.ogg",
+    "r17/foe_r11_m10_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.008,
+    0.005,
+    0.008
+   ],
+   "use": "走火地雷・出手"
+  },
+  "r17_foe_r11_m10_died": {
+   "files": [
+    "r17/foe_r11_m10_died_1.ogg",
+    "r17/foe_r11_m10_died_2.ogg",
+    "r17/foe_r11_m10_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.093,
+    0.003,
+    0.094
+   ],
+   "use": "走火地雷・倒下"
+  },
+  "r17_foe_bearer_tell": {
+   "files": [
+    "r17/foe_bearer_tell_1.ogg",
+    "r17/foe_bearer_tell_2.ogg",
+    "r17/foe_bearer_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.239,
+    0.008,
+    0.0
+   ],
+   "use": "敲鐘人・起手"
+  },
+  "r17_foe_bearer_struck": {
+   "files": [
+    "r17/foe_bearer_struck_1.ogg",
+    "r17/foe_bearer_struck_2.ogg",
+    "r17/foe_bearer_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.079,
+    0.003,
+    0.002
+   ],
+   "use": "敲鐘人・出手"
+  },
+  "r17_foe_bearer_died": {
+   "files": [
+    "r17/foe_bearer_died_1.ogg",
+    "r17/foe_bearer_died_2.ogg",
+    "r17/foe_bearer_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.142,
+    0.003
+   ],
+   "use": "敲鐘人・倒下"
+  },
+  "r17_foe_heap_tell": {
+   "files": [
+    "r17/foe_heap_tell_1.ogg",
+    "r17/foe_heap_tell_2.ogg",
+    "r17/foe_heap_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.369,
+    0.355,
+    0.387
+   ],
+   "use": "大石犬・起手"
+  },
+  "r17_foe_heap_struck": {
+   "files": [
+    "r17/foe_heap_struck_1.ogg",
+    "r17/foe_heap_struck_2.ogg",
+    "r17/foe_heap_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.056,
+    0.018,
+    0.203
+   ],
+   "use": "大石犬・出手"
+  },
+  "r17_foe_heap_died": {
+   "files": [
+    "r17/foe_heap_died_1.ogg",
+    "r17/foe_heap_died_2.ogg",
+    "r17/foe_heap_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.004,
+    0.001,
+    0.005
+   ],
+   "use": "大石犬・倒下"
+  },
+  "r17_foe_r9_m10_viper_tell": {
+   "files": [
+    "r17/foe_r9_m10_viper_tell_1.ogg",
+    "r17/foe_r9_m10_viper_tell_2.ogg",
+    "r17/foe_r9_m10_viper_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.232,
+    0.224,
+    0.238
+   ],
+   "use": "鐘舌蛇・起手"
+  },
+  "r17_foe_r9_m10_viper_struck": {
+   "files": [
+    "r17/foe_r9_m10_viper_struck_1.ogg",
+    "r17/foe_r9_m10_viper_struck_2.ogg",
+    "r17/foe_r9_m10_viper_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.014,
+    0.015,
+    0.015
+   ],
+   "use": "鐘舌蛇・出手"
+  },
+  "r17_foe_r9_m10_viper_died": {
+   "files": [
+    "r17/foe_r9_m10_viper_died_1.ogg",
+    "r17/foe_r9_m10_viper_died_2.ogg",
+    "r17/foe_r9_m10_viper_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.115,
+    0.112,
+    0.115
+   ],
+   "use": "鐘舌蛇・倒下"
+  },
+  "r17_foe_r9_m11_owl_tell": {
+   "files": [
+    "r17/foe_r9_m11_owl_tell_1.ogg",
+    "r17/foe_r9_m11_owl_tell_2.ogg",
+    "r17/foe_r9_m11_owl_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.009,
+    0.033,
+    0.025
+   ],
+   "use": "銅鈴梟・起手"
+  },
+  "r17_foe_r9_m11_owl_struck": {
+   "files": [
+    "r17/foe_r9_m11_owl_struck_1.ogg",
+    "r17/foe_r9_m11_owl_struck_2.ogg",
+    "r17/foe_r9_m11_owl_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.176,
+    0.167,
+    0.178
+   ],
+   "use": "銅鈴梟・出手"
+  },
+  "r17_foe_r9_m11_owl_died": {
+   "files": [
+    "r17/foe_r9_m11_owl_died_1.ogg",
+    "r17/foe_r9_m11_owl_died_2.ogg",
+    "r17/foe_r9_m11_owl_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.197
+   ],
+   "use": "銅鈴梟・倒下"
+  },
+  "r17_foe_r11_m04_tell": {
+   "files": [
+    "r17/foe_r11_m04_tell_1.ogg",
+    "r17/foe_r11_m04_tell_2.ogg",
+    "r17/foe_r11_m04_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.064,
+    0.064,
+    0.054
+   ],
+   "use": "縫魂婆・起手"
+  },
+  "r17_foe_r11_m04_struck": {
+   "files": [
+    "r17/foe_r11_m04_struck_1.ogg",
+    "r17/foe_r11_m04_struck_2.ogg",
+    "r17/foe_r11_m04_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.295,
+    0.054,
+    0.008
+   ],
+   "use": "縫魂婆・出手"
+  },
+  "r17_foe_r11_m04_died": {
+   "files": [
+    "r17/foe_r11_m04_died_1.ogg",
+    "r17/foe_r11_m04_died_2.ogg",
+    "r17/foe_r11_m04_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.222,
+    0.224,
+    0.221
+   ],
+   "use": "縫魂婆・倒下"
+  },
+  "r17_foe_r11_m05_tell": {
+   "files": [
+    "r17/foe_r11_m05_tell_1.ogg",
+    "r17/foe_r11_m05_tell_2.ogg",
+    "r17/foe_r11_m05_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.008,
+    0.002,
+    0.003
+   ],
+   "use": "屍油囊・起手"
+  },
+  "r17_foe_r11_m05_struck": {
+   "files": [
+    "r17/foe_r11_m05_struck_1.ogg",
+    "r17/foe_r11_m05_struck_2.ogg",
+    "r17/foe_r11_m05_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.291,
+    0.298,
+    0.289
+   ],
+   "use": "屍油囊・出手"
+  },
+  "r17_foe_r11_m05_died": {
+   "files": [
+    "r17/foe_r11_m05_died_1.ogg",
+    "r17/foe_r11_m05_died_2.ogg",
+    "r17/foe_r11_m05_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.015,
+    0.021,
+    0.053
+   ],
+   "use": "屍油囊・倒下"
+  },
+  "r17_foe_r11_m27_tell": {
+   "files": [
+    "r17/foe_r11_m27_tell_1.ogg",
+    "r17/foe_r11_m27_tell_2.ogg",
+    "r17/foe_r11_m27_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.141,
+    0.135,
+    0.143
+   ],
+   "use": "吹笛蛇使・起手"
+  },
+  "r17_foe_r11_m27_struck": {
+   "files": [
+    "r17/foe_r11_m27_struck_1.ogg",
+    "r17/foe_r11_m27_struck_2.ogg",
+    "r17/foe_r11_m27_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.001,
+    0.0
+   ],
+   "use": "吹笛蛇使・出手"
+  },
+  "r17_foe_r11_m27_died": {
+   "files": [
+    "r17/foe_r11_m27_died_1.ogg",
+    "r17/foe_r11_m27_died_2.ogg",
+    "r17/foe_r11_m27_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.108,
+    0.106,
+    0.108
+   ],
+   "use": "吹笛蛇使・倒下"
+  },
+  "r17_foe_r4_m04_crystal_tell": {
+   "files": [
+    "r17/foe_r4_m04_crystal_tell_1.ogg",
+    "r17/foe_r4_m04_crystal_tell_2.ogg",
+    "r17/foe_r4_m04_crystal_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.002,
+    0.002,
+    0.0
+   ],
+   "use": "晶棘鍬甲・起手"
+  },
+  "r17_foe_r4_m04_crystal_struck": {
+   "files": [
+    "r17/foe_r4_m04_crystal_struck_1.ogg",
+    "r17/foe_r4_m04_crystal_struck_2.ogg",
+    "r17/foe_r4_m04_crystal_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.042,
+    0.04,
+    0.046
+   ],
+   "use": "晶棘鍬甲・出手"
+  },
+  "r17_foe_r4_m04_crystal_died": {
+   "files": [
+    "r17/foe_r4_m04_crystal_died_1.ogg",
+    "r17/foe_r4_m04_crystal_died_2.ogg",
+    "r17/foe_r4_m04_crystal_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "use": "晶棘鍬甲・倒下"
+  },
+  "r17_foe_r11_m08_tell": {
+   "files": [
+    "r17/foe_r11_m08_tell_1.ogg",
+    "r17/foe_r11_m08_tell_2.ogg",
+    "r17/foe_r11_m08_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.056,
+    0.047,
+    0.061
+   ],
+   "use": "刃臂螳・起手"
+  },
+  "r17_foe_r11_m08_struck": {
+   "files": [
+    "r17/foe_r11_m08_struck_1.ogg",
+    "r17/foe_r11_m08_struck_2.ogg",
+    "r17/foe_r11_m08_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.021,
+    0.025,
+    0.014
+   ],
+   "use": "刃臂螳・出手"
+  },
+  "r17_foe_r11_m08_died": {
+   "files": [
+    "r17/foe_r11_m08_died_1.ogg",
+    "r17/foe_r11_m08_died_2.ogg",
+    "r17/foe_r11_m08_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.002,
+    0.001
+   ],
+   "use": "刃臂螳・倒下"
+  },
+  "r17_foe_r11_m09_tell": {
+   "files": [
+    "r17/foe_r11_m09_tell_1.ogg",
+    "r17/foe_r11_m09_tell_2.ogg",
+    "r17/foe_r11_m09_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.314,
+    0.315,
+    0.335
+   ],
+   "use": "巢背蟻后・起手"
+  },
+  "r17_foe_r11_m09_struck": {
+   "files": [
+    "r17/foe_r11_m09_struck_1.ogg",
+    "r17/foe_r11_m09_struck_2.ogg",
+    "r17/foe_r11_m09_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.034,
+    0.001,
+    0.003
+   ],
+   "use": "巢背蟻后・出手"
+  },
+  "r17_foe_r11_m09_died": {
+   "files": [
+    "r17/foe_r11_m09_died_1.ogg",
+    "r17/foe_r11_m09_died_2.ogg",
+    "r17/foe_r11_m09_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.004,
+    0.004,
+    0.018
+   ],
+   "use": "巢背蟻后・倒下"
+  },
+  "r17_foe_r11_m15_tell": {
+   "files": [
+    "r17/foe_r11_m15_tell_1.ogg",
+    "r17/foe_r11_m15_tell_2.ogg",
+    "r17/foe_r11_m15_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.041,
+    0.181,
+    0.108
+   ],
+   "use": "苔木泉靈・起手"
+  },
+  "r17_foe_r11_m15_struck": {
+   "files": [
+    "r17/foe_r11_m15_struck_1.ogg",
+    "r17/foe_r11_m15_struck_2.ogg",
+    "r17/foe_r11_m15_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.03,
+    0.241,
+    0.006
+   ],
+   "use": "苔木泉靈・出手"
+  },
+  "r17_foe_r11_m15_died": {
+   "files": [
+    "r17/foe_r11_m15_died_1.ogg",
+    "r17/foe_r11_m15_died_2.ogg",
+    "r17/foe_r11_m15_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.003,
+    0.006,
+    0.003
+   ],
+   "use": "苔木泉靈・倒下"
+  },
+  "r17_foe_r4_m05_sunken_tell": {
+   "files": [
+    "r17/foe_r4_m05_sunken_tell_1.ogg",
+    "r17/foe_r4_m05_sunken_tell_2.ogg",
+    "r17/foe_r4_m05_sunken_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.007,
+    0.003,
+    0.0
+   ],
+   "use": "浮燈魟・起手"
+  },
+  "r17_foe_r4_m05_sunken_struck": {
+   "files": [
+    "r17/foe_r4_m05_sunken_struck_1.ogg",
+    "r17/foe_r4_m05_sunken_struck_2.ogg",
+    "r17/foe_r4_m05_sunken_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.148,
+    0.136,
+    0.149
+   ],
+   "use": "浮燈魟・出手"
+  },
+  "r17_foe_r4_m05_sunken_died": {
+   "files": [
+    "r17/foe_r4_m05_sunken_died_1.ogg",
+    "r17/foe_r4_m05_sunken_died_2.ogg",
+    "r17/foe_r4_m05_sunken_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.025,
+    0.028,
+    0.01
+   ],
+   "use": "浮燈魟・倒下"
+  },
+  "r17_foe_r11_m13_tell": {
+   "files": [
+    "r17/foe_r11_m13_tell_1.ogg",
+    "r17/foe_r11_m13_tell_2.ogg",
+    "r17/foe_r11_m13_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.003
+   ],
+   "use": "冰晶海膽・起手"
+  },
+  "r17_foe_r11_m13_struck": {
+   "files": [
+    "r17/foe_r11_m13_struck_1.ogg",
+    "r17/foe_r11_m13_struck_2.ogg",
+    "r17/foe_r11_m13_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.004
+   ],
+   "use": "冰晶海膽・出手"
+  },
+  "r17_foe_r11_m13_died": {
+   "files": [
+    "r17/foe_r11_m13_died_1.ogg",
+    "r17/foe_r11_m13_died_2.ogg",
+    "r17/foe_r11_m13_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.034,
+    0.025,
+    0.0
+   ],
+   "use": "冰晶海膽・倒下"
+  },
+  "r17_foe_r11_m18_tell": {
+   "files": [
+    "r17/foe_r11_m18_tell_1.ogg",
+    "r17/foe_r11_m18_tell_2.ogg",
+    "r17/foe_r11_m18_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.115,
+    0.113,
+    0.115
+   ],
+   "use": "鐮尾遊魂・起手"
+  },
+  "r17_foe_r11_m18_struck": {
+   "files": [
+    "r17/foe_r11_m18_struck_1.ogg",
+    "r17/foe_r11_m18_struck_2.ogg",
+    "r17/foe_r11_m18_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.021,
+    0.024,
+    0.021
+   ],
+   "use": "鐮尾遊魂・出手"
+  },
+  "r17_foe_r11_m18_died": {
+   "files": [
+    "r17/foe_r11_m18_died_1.ogg",
+    "r17/foe_r11_m18_died_2.ogg",
+    "r17/foe_r11_m18_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.001,
+    0.0
+   ],
+   "use": "鐮尾遊魂・倒下"
+  },
+  "r17_foe_r11_m20_tell": {
+   "files": [
+    "r17/foe_r11_m20_tell_1.ogg",
+    "r17/foe_r11_m20_tell_2.ogg",
+    "r17/foe_r11_m20_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.051,
+    0.099,
+    0.137
+   ],
+   "use": "白帆幽鯊・起手"
+  },
+  "r17_foe_r11_m20_struck": {
+   "files": [
+    "r17/foe_r11_m20_struck_1.ogg",
+    "r17/foe_r11_m20_struck_2.ogg",
+    "r17/foe_r11_m20_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.149,
+    0.156,
+    0.141
+   ],
+   "use": "白帆幽鯊・出手"
+  },
+  "r17_foe_r11_m20_died": {
+   "files": [
+    "r17/foe_r11_m20_died_1.ogg",
+    "r17/foe_r11_m20_died_2.ogg",
+    "r17/foe_r11_m20_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.485,
+    0.468,
+    0.479
+   ],
+   "use": "白帆幽鯊・倒下"
+  },
+  "r17_foe_r11_m23_tell": {
+   "files": [
+    "r17/foe_r11_m23_tell_1.ogg",
+    "r17/foe_r11_m23_tell_2.ogg",
+    "r17/foe_r11_m23_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.003,
+    0.001,
+    0.0
+   ],
+   "use": "靈柩歌者・起手"
+  },
+  "r17_foe_r11_m23_struck": {
+   "files": [
+    "r17/foe_r11_m23_struck_1.ogg",
+    "r17/foe_r11_m23_struck_2.ogg",
+    "r17/foe_r11_m23_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.21,
+    0.199,
+    0.188
+   ],
+   "use": "靈柩歌者・出手"
+  },
+  "r17_foe_r11_m23_died": {
+   "files": [
+    "r17/foe_r11_m23_died_1.ogg",
+    "r17/foe_r11_m23_died_2.ogg",
+    "r17/foe_r11_m23_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.194,
+    0.203,
+    0.214
+   ],
+   "use": "靈柩歌者・倒下"
+  },
+  "r17_foe_r4_m06_forge_tell": {
+   "files": [
+    "r17/foe_r4_m06_forge_tell_1.ogg",
+    "r17/foe_r4_m06_forge_tell_2.ogg",
+    "r17/foe_r4_m06_forge_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.002,
+    0.003,
+    0.004
+   ],
+   "use": "煤甕鼓手・起手"
+  },
+  "r17_foe_r4_m06_forge_struck": {
+   "files": [
+    "r17/foe_r4_m06_forge_struck_1.ogg",
+    "r17/foe_r4_m06_forge_struck_2.ogg",
+    "r17/foe_r4_m06_forge_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.29,
+    0.298,
+    0.279
+   ],
+   "use": "煤甕鼓手・出手"
+  },
+  "r17_foe_r4_m06_forge_died": {
+   "files": [
+    "r17/foe_r4_m06_forge_died_1.ogg",
+    "r17/foe_r4_m06_forge_died_2.ogg",
+    "r17/foe_r4_m06_forge_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.019,
+    0.001,
+    0.032
+   ],
+   "use": "煤甕鼓手・倒下"
+  },
+  "r17_foe_r11_m11_tell": {
+   "files": [
+    "r17/foe_r11_m11_tell_1.ogg",
+    "r17/foe_r11_m11_tell_2.ogg",
+    "r17/foe_r11_m11_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.158,
+    0.421,
+    0.126
+   ],
+   "use": "銅爐蜂巢・起手"
+  },
+  "r17_foe_r11_m11_struck": {
+   "files": [
+    "r17/foe_r11_m11_struck_1.ogg",
+    "r17/foe_r11_m11_struck_2.ogg",
+    "r17/foe_r11_m11_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.006,
+    0.006,
+    0.006
+   ],
+   "use": "銅爐蜂巢・出手"
+  },
+  "r17_foe_r11_m11_died": {
+   "files": [
+    "r17/foe_r11_m11_died_1.ogg",
+    "r17/foe_r11_m11_died_2.ogg",
+    "r17/foe_r11_m11_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.003,
+    0.003
+   ],
+   "use": "銅爐蜂巢・倒下"
+  },
+  "r17_foe_r11_m12_tell": {
+   "files": [
+    "r17/foe_r11_m12_tell_1.ogg",
+    "r17/foe_r11_m12_tell_2.ogg",
+    "r17/foe_r11_m12_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.001,
+    0.003,
+    0.013
+   ],
+   "use": "赤岩拳魔・起手"
+  },
+  "r17_foe_r11_m12_struck": {
+   "files": [
+    "r17/foe_r11_m12_struck_1.ogg",
+    "r17/foe_r11_m12_struck_2.ogg",
+    "r17/foe_r11_m12_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.162,
+    0.18,
+    0.135
+   ],
+   "use": "赤岩拳魔・出手"
+  },
+  "r17_foe_r11_m12_died": {
+   "files": [
+    "r17/foe_r11_m12_died_1.ogg",
+    "r17/foe_r11_m12_died_2.ogg",
+    "r17/foe_r11_m12_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.015,
+    0.012,
+    0.003
+   ],
+   "use": "赤岩拳魔・倒下"
+  },
+  "r17_foe_r11_m16_tell": {
+   "files": [
+    "r17/foe_r11_m16_tell_1.ogg",
+    "r17/foe_r11_m16_tell_2.ogg",
+    "r17/foe_r11_m16_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.057,
+    0.164,
+    0.065
+   ],
+   "use": "裂火椒・起手"
+  },
+  "r17_foe_r11_m16_struck": {
+   "files": [
+    "r17/foe_r11_m16_struck_1.ogg",
+    "r17/foe_r11_m16_struck_2.ogg",
+    "r17/foe_r11_m16_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.017,
+    0.018,
+    0.017
+   ],
+   "use": "裂火椒・出手"
+  },
+  "r17_foe_r11_m16_died": {
+   "files": [
+    "r17/foe_r11_m16_died_1.ogg",
+    "r17/foe_r11_m16_died_2.ogg",
+    "r17/foe_r11_m16_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.254,
+    0.264,
+    0.246
+   ],
+   "use": "裂火椒・倒下"
+  },
+  "r17_foe_r11_m26_tell": {
+   "files": [
+    "r17/foe_r11_m26_tell_1.ogg",
+    "r17/foe_r11_m26_tell_2.ogg",
+    "r17/foe_r11_m26_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.296,
+    0.305,
+    0.286
+   ],
+   "use": "獻火教徒・起手"
+  },
+  "r17_foe_r11_m26_struck": {
+   "files": [
+    "r17/foe_r11_m26_struck_1.ogg",
+    "r17/foe_r11_m26_struck_2.ogg",
+    "r17/foe_r11_m26_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.021,
+    0.022,
+    0.023
+   ],
+   "use": "獻火教徒・出手"
+  },
+  "r17_foe_r11_m26_died": {
+   "files": [
+    "r17/foe_r11_m26_died_1.ogg",
+    "r17/foe_r11_m26_died_2.ogg",
+    "r17/foe_r11_m26_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.012,
+    0.017,
+    0.007
+   ],
+   "use": "獻火教徒・倒下"
+  },
+  "r17_foe_r4_m07_skyisle_tell": {
+   "files": [
+    "r17/foe_r4_m07_skyisle_tell_1.ogg",
+    "r17/foe_r4_m07_skyisle_tell_2.ogg",
+    "r17/foe_r4_m07_skyisle_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.053,
+    0.083,
+    0.074
+   ],
+   "use": "風帆蝠・起手"
+  },
+  "r17_foe_r4_m07_skyisle_struck": {
+   "files": [
+    "r17/foe_r4_m07_skyisle_struck_1.ogg",
+    "r17/foe_r4_m07_skyisle_struck_2.ogg",
+    "r17/foe_r4_m07_skyisle_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.076,
+    0.074,
+    0.08
+   ],
+   "use": "風帆蝠・出手"
+  },
+  "r17_foe_r4_m07_skyisle_died": {
+   "files": [
+    "r17/foe_r4_m07_skyisle_died_1.ogg",
+    "r17/foe_r4_m07_skyisle_died_2.ogg",
+    "r17/foe_r4_m07_skyisle_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.078,
+    0.071,
+    0.068
+   ],
+   "use": "風帆蝠・倒下"
+  },
+  "r17_foe_r11_m14_tell": {
+   "files": [
+    "r17/foe_r11_m14_tell_1.ogg",
+    "r17/foe_r11_m14_tell_2.ogg",
+    "r17/foe_r11_m14_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.452,
+    0.467,
+    0.443
+   ],
+   "use": "奔雷公羊・起手"
+  },
+  "r17_foe_r11_m14_struck": {
+   "files": [
+    "r17/foe_r11_m14_struck_1.ogg",
+    "r17/foe_r11_m14_struck_2.ogg",
+    "r17/foe_r11_m14_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.149,
+    0.148,
+    0.142
+   ],
+   "use": "奔雷公羊・出手"
+  },
+  "r17_foe_r11_m14_died": {
+   "files": [
+    "r17/foe_r11_m14_died_1.ogg",
+    "r17/foe_r11_m14_died_2.ogg",
+    "r17/foe_r11_m14_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.469,
+    0.374,
+    0.402
+   ],
+   "use": "奔雷公羊・倒下"
+  },
+  "r17_foe_r11_m17_tell": {
+   "files": [
+    "r17/foe_r11_m17_tell_1.ogg",
+    "r17/foe_r11_m17_tell_2.ogg",
+    "r17/foe_r11_m17_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.395,
+    0.376,
+    0.462
+   ],
+   "use": "風眼龍捲・起手"
+  },
+  "r17_foe_r11_m17_struck": {
+   "files": [
+    "r17/foe_r11_m17_struck_1.ogg",
+    "r17/foe_r11_m17_struck_2.ogg",
+    "r17/foe_r11_m17_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.002,
+    0.0,
+    0.0
+   ],
+   "use": "風眼龍捲・出手"
+  },
+  "r17_foe_r11_m17_died": {
+   "files": [
+    "r17/foe_r11_m17_died_1.ogg",
+    "r17/foe_r11_m17_died_2.ogg",
+    "r17/foe_r11_m17_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.09,
+    0.082,
+    0.079
+   ],
+   "use": "風眼龍捲・倒下"
+  },
+  "r17_foe_r11_m19_tell": {
+   "files": [
+    "r17/foe_r11_m19_tell_1.ogg",
+    "r17/foe_r11_m19_tell_2.ogg",
+    "r17/foe_r11_m19_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.025,
+    0.031,
+    0.032
+   ],
+   "use": "千眼幽燈・起手"
+  },
+  "r17_foe_r11_m19_struck": {
+   "files": [
+    "r17/foe_r11_m19_struck_1.ogg",
+    "r17/foe_r11_m19_struck_2.ogg",
+    "r17/foe_r11_m19_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.093,
+    0.091,
+    0.094
+   ],
+   "use": "千眼幽燈・出手"
+  },
+  "r17_foe_r11_m19_died": {
+   "files": [
+    "r17/foe_r11_m19_died_1.ogg",
+    "r17/foe_r11_m19_died_2.ogg",
+    "r17/foe_r11_m19_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.189,
+    0.085,
+    0.0
+   ],
+   "use": "千眼幽燈・倒下"
+  },
+  "r17_foe_r4_m08_astro_tell": {
+   "files": [
+    "r17/foe_r4_m08_astro_tell_1.ogg",
+    "r17/foe_r4_m08_astro_tell_2.ogg",
+    "r17/foe_r4_m08_astro_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "use": "星盤衛・起手"
+  },
+  "r17_foe_r4_m08_astro_struck": {
+   "files": [
+    "r17/foe_r4_m08_astro_struck_1.ogg",
+    "r17/foe_r4_m08_astro_struck_2.ogg",
+    "r17/foe_r4_m08_astro_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.006,
+    0.09,
+    0.156
+   ],
+   "use": "星盤衛・出手"
+  },
+  "r17_foe_r4_m08_astro_died": {
+   "files": [
+    "r17/foe_r4_m08_astro_died_1.ogg",
+    "r17/foe_r4_m08_astro_died_2.ogg",
+    "r17/foe_r4_m08_astro_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.001,
+    0.066,
+    0.001
+   ],
+   "use": "星盤衛・倒下"
+  },
+  "r17_foe_r11_m03_tell": {
+   "files": [
+    "r17/foe_r11_m03_tell_1.ogg",
+    "r17/foe_r11_m03_tell_2.ogg",
+    "r17/foe_r11_m03_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.001,
+    0.001
+   ],
+   "use": "骨角奔騎・起手"
+  },
+  "r17_foe_r11_m03_struck": {
+   "files": [
+    "r17/foe_r11_m03_struck_1.ogg",
+    "r17/foe_r11_m03_struck_2.ogg",
+    "r17/foe_r11_m03_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.035,
+    0.018,
+    0.015
+   ],
+   "use": "骨角奔騎・出手"
+  },
+  "r17_foe_r11_m03_died": {
+   "files": [
+    "r17/foe_r11_m03_died_1.ogg",
+    "r17/foe_r11_m03_died_2.ogg",
+    "r17/foe_r11_m03_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.069,
+    0.0,
+    0.01
+   ],
+   "use": "骨角奔騎・倒下"
+  },
+  "r17_foe_r11_m06_tell": {
+   "files": [
+    "r17/foe_r11_m06_tell_1.ogg",
+    "r17/foe_r11_m06_tell_2.ogg",
+    "r17/foe_r11_m06_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.004,
+    0.0,
+    0.001
+   ],
+   "use": "墓冠司祭・起手"
+  },
+  "r17_foe_r11_m06_struck": {
+   "files": [
+    "r17/foe_r11_m06_struck_1.ogg",
+    "r17/foe_r11_m06_struck_2.ogg",
+    "r17/foe_r11_m06_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.187,
+    0.178,
+    0.182
+   ],
+   "use": "墓冠司祭・出手"
+  },
+  "r17_foe_r11_m06_died": {
+   "files": [
+    "r17/foe_r11_m06_died_1.ogg",
+    "r17/foe_r11_m06_died_2.ogg",
+    "r17/foe_r11_m06_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.023,
+    0.006,
+    0.058
+   ],
+   "use": "墓冠司祭・倒下"
+  },
+  "r17_foe_r11_m21_tell": {
+   "files": [
+    "r17/foe_r11_m21_tell_1.ogg",
+    "r17/foe_r11_m21_tell_2.ogg",
+    "r17/foe_r11_m21_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.12,
+    0.113,
+    0.113
+   ],
+   "use": "招魂紙傘・起手"
+  },
+  "r17_foe_r11_m21_struck": {
+   "files": [
+    "r17/foe_r11_m21_struck_1.ogg",
+    "r17/foe_r11_m21_struck_2.ogg",
+    "r17/foe_r11_m21_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.236,
+    0.271,
+    0.001
+   ],
+   "use": "招魂紙傘・出手"
+  },
+  "r17_foe_r11_m21_died": {
+   "files": [
+    "r17/foe_r11_m21_died_1.ogg",
+    "r17/foe_r11_m21_died_2.ogg",
+    "r17/foe_r11_m21_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.048,
+    0.051,
+    0.045
+   ],
+   "use": "招魂紙傘・倒下"
+  },
+  "r17_foe_r11_m24_tell": {
+   "files": [
+    "r17/foe_r11_m24_tell_1.ogg",
+    "r17/foe_r11_m24_tell_2.ogg",
+    "r17/foe_r11_m24_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.144,
+    0.027,
+    0.151
+   ],
+   "use": "鉤索獄卒・起手"
+  },
+  "r17_foe_r11_m24_struck": {
+   "files": [
+    "r17/foe_r11_m24_struck_1.ogg",
+    "r17/foe_r11_m24_struck_2.ogg",
+    "r17/foe_r11_m24_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.032,
+    0.026,
+    0.02
+   ],
+   "use": "鉤索獄卒・出手"
+  },
+  "r17_foe_r11_m24_died": {
+   "files": [
+    "r17/foe_r11_m24_died_1.ogg",
+    "r17/foe_r11_m24_died_2.ogg",
+    "r17/foe_r11_m24_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.003,
+    0.001
+   ],
+   "use": "鉤索獄卒・倒下"
+  },
+  "r17_foe_r4_m09_mirror_tell": {
+   "files": [
+    "r17/foe_r4_m09_mirror_tell_1.ogg",
+    "r17/foe_r4_m09_mirror_tell_2.ogg",
+    "r17/foe_r4_m09_mirror_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.017,
+    0.02,
+    0.007
+   ],
+   "use": "霜蓮水母・起手"
+  },
+  "r17_foe_r4_m09_mirror_struck": {
+   "files": [
+    "r17/foe_r4_m09_mirror_struck_1.ogg",
+    "r17/foe_r4_m09_mirror_struck_2.ogg",
+    "r17/foe_r4_m09_mirror_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.161,
+    0.156,
+    0.189
+   ],
+   "use": "霜蓮水母・出手"
+  },
+  "r17_foe_r4_m09_mirror_died": {
+   "files": [
+    "r17/foe_r4_m09_mirror_died_1.ogg",
+    "r17/foe_r4_m09_mirror_died_2.ogg",
+    "r17/foe_r4_m09_mirror_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.037,
+    0.036
+   ],
+   "use": "霜蓮水母・倒下"
+  },
+  "r17_foe_r11_m22_tell": {
+   "files": [
+    "r17/foe_r11_m22_tell_1.ogg",
+    "r17/foe_r11_m22_tell_2.ogg",
+    "r17/foe_r11_m22_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.005,
+    0.023
+   ],
+   "use": "怨面飛首・起手"
+  },
+  "r17_foe_r11_m22_struck": {
+   "files": [
+    "r17/foe_r11_m22_struck_1.ogg",
+    "r17/foe_r11_m22_struck_2.ogg",
+    "r17/foe_r11_m22_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.182,
+    0.182,
+    0.181
+   ],
+   "use": "怨面飛首・出手"
+  },
+  "r17_foe_r11_m22_died": {
+   "files": [
+    "r17/foe_r11_m22_died_1.ogg",
+    "r17/foe_r11_m22_died_2.ogg",
+    "r17/foe_r11_m22_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.014,
+    0.015,
+    0.014
+   ],
+   "use": "怨面飛首・倒下"
+  },
+  "r17_foe_r11_m25_tell": {
+   "files": [
+    "r17/foe_r11_m25_tell_1.ogg",
+    "r17/foe_r11_m25_tell_2.ogg",
+    "r17/foe_r11_m25_tell_3.ogg"
+   ],
+   "pitch": 0.027,
+   "gain": 1,
+   "voices": 2,
+   "gap": 0.14,
+   "duck": 0,
+   "hit_at": [
+    0.007,
+    0.021,
+    0.009
+   ],
+   "use": "鴉面藥師・起手"
+  },
+  "r17_foe_r11_m25_struck": {
+   "files": [
+    "r17/foe_r11_m25_struck_1.ogg",
+    "r17/foe_r11_m25_struck_2.ogg",
+    "r17/foe_r11_m25_struck_3.ogg"
+   ],
+   "pitch": 0.032,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.105,
+   "duck": 0,
+   "hit_at": [
+    0.17,
+    0.19,
+    0.001
+   ],
+   "use": "鴉面藥師・出手"
+  },
+  "r17_foe_r11_m25_died": {
+   "files": [
+    "r17/foe_r11_m25_died_1.ogg",
+    "r17/foe_r11_m25_died_2.ogg",
+    "r17/foe_r11_m25_died_3.ogg"
+   ],
+   "pitch": 0.035,
+   "gain": 1.3,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [
+    0.017,
+    0.02,
+    0.007
+   ],
+   "use": "鴉面藥師・倒下"
+  },
+  "r17_hero_vanguard_atk1": {
+   "files": [
+    "r17/hero_vanguard_atk1_1.ogg",
+    "r17/hero_vanguard_atk1_2.ogg",
+    "r17/hero_vanguard_atk1_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.06,
+    0.055,
+    0.059
+   ],
+   "use": "先鋒隊長 atk1"
+  },
+  "r17_hero_vanguard_atk2": {
+   "files": [
+    "r17/hero_vanguard_atk2_1.ogg",
+    "r17/hero_vanguard_atk2_2.ogg",
+    "r17/hero_vanguard_atk2_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.086,
+    0.074,
+    0.083
+   ],
+   "use": "先鋒隊長 atk2"
+  },
+  "r17_hero_vanguard_atk3": {
+   "files": [
+    "r17/hero_vanguard_atk3_1.ogg",
+    "r17/hero_vanguard_atk3_2.ogg",
+    "r17/hero_vanguard_atk3_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.113,
+    0.189,
+    0.17
+   ],
+   "use": "先鋒隊長 atk3"
+  },
+  "r17_hero_vanguard_skill": {
+   "files": [
+    "r17/hero_vanguard_skill_1.ogg",
+    "r17/hero_vanguard_skill_2.ogg",
+    "r17/hero_vanguard_skill_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.248,
+    0.278,
+    0.254
+   ],
+   "use": "先鋒隊長 skill"
+  },
+  "r17_hero_vanguard_dodge": {
+   "files": [
+    "r17/hero_vanguard_dodge_1.ogg",
+    "r17/hero_vanguard_dodge_2.ogg",
+    "r17/hero_vanguard_dodge_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.075,
+    0.072,
+    0.073
+   ],
+   "use": "先鋒隊長 dodge"
+  },
+  "r17_hero_vanguard_spin_land": {
+   "files": [
+    "r17/hero_vanguard_spin_land_1.ogg",
+    "r17/hero_vanguard_spin_land_2.ogg",
+    "r17/hero_vanguard_spin_land_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.063,
+    0.042,
+    0.029
+   ],
+   "use": "先鋒隊長 spin_land"
+  },
+  "r17_hero_vanguard_dash_start": {
+   "files": [
+    "r17/hero_vanguard_dash_start_1.ogg",
+    "r17/hero_vanguard_dash_start_2.ogg",
+    "r17/hero_vanguard_dash_start_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.135,
+    0.18,
+    0.136
+   ],
+   "use": "先鋒隊長 dash_start"
+  },
+  "r17_hero_vanguard_dash_cut": {
+   "files": [
+    "r17/hero_vanguard_dash_cut_1.ogg",
+    "r17/hero_vanguard_dash_cut_2.ogg",
+    "r17/hero_vanguard_dash_cut_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.077,
+    0.037,
+    0.026
+   ],
+   "use": "先鋒隊長 dash_cut"
+  },
+  "r17_hero_vanguard_lamp_throw": {
+   "files": [
+    "r17/hero_vanguard_lamp_throw_1.ogg",
+    "r17/hero_vanguard_lamp_throw_2.ogg",
+    "r17/hero_vanguard_lamp_throw_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.101,
+    0.096,
+    0.102
+   ],
+   "use": "先鋒隊長 lamp_throw"
+  },
+  "r17_hero_vanguard_lamp_burst": {
+   "files": [
+    "r17/hero_vanguard_lamp_burst_1.ogg",
+    "r17/hero_vanguard_lamp_burst_2.ogg",
+    "r17/hero_vanguard_lamp_burst_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.003,
+    0.316,
+    0.315
+   ],
+   "use": "先鋒隊長 lamp_burst"
+  },
+  "r17_chest_c01": {
+   "files": [
+    "r17/chest_c01_1.ogg",
+    "r17/chest_c01_2.ogg",
+    "r17/chest_c01_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.5,
+   "voices": 1,
+   "gap": 0.35,
+   "duck": 2,
+   "hit_at": [
+    0.007,
+    0.007,
+    0.007
+   ],
+   "use": "銅扣木箱開啟"
+  },
+  "r17_chest_c02": {
+   "files": [
+    "r17/chest_c02_1.ogg",
+    "r17/chest_c02_2.ogg",
+    "r17/chest_c02_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.5,
+   "voices": 1,
+   "gap": 0.35,
+   "duck": 2,
+   "hit_at": [
+    0.226,
+    0.005,
+    0.232
+   ],
+   "use": "藍銀寶箱開啟"
+  },
+  "r17_chest_c03": {
+   "files": [
+    "r17/chest_c03_1.ogg",
+    "r17/chest_c03_2.ogg",
+    "r17/chest_c03_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.5,
+   "voices": 1,
+   "gap": 0.35,
+   "duck": 2,
+   "hit_at": [
+    0.422,
+    0.399,
+    0.446
+   ],
+   "use": "金獅寶箱開啟"
+  },
+  "r17_chest_c04": {
+   "files": [
+    "r17/chest_c04_1.ogg",
+    "r17/chest_c04_2.ogg",
+    "r17/chest_c04_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.5,
+   "voices": 1,
+   "gap": 0.35,
+   "duck": 2,
+   "hit_at": [
+    0.109,
+    0.32,
+    0.341
+   ],
+   "use": "詛咒寶箱開啟"
+  },
+  "r17_chest_cleared": {
+   "files": [
+    "r17/chest_cleared_1.ogg",
+    "r17/chest_cleared_2.ogg",
+    "r17/chest_cleared_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.5,
+   "voices": 1,
+   "gap": 0.35,
+   "duck": 2,
+   "hit_at": [
+    0.212,
+    0.197,
+    0.225
+   ],
+   "use": "詛咒箱守衛全清才發獎"
+  },
+  "r17_drop_darkgold": {
+   "files": [
+    "r17/drop_darkgold_1.ogg",
+    "r17/drop_darkgold_2.ogg",
+    "r17/drop_darkgold_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.65,
+   "duck": 10,
+   "hit_at": [
+    0.227,
+    0.226,
+    0.241
+   ],
+   "use": "暗金現身，取代普通／傳說掉落聲"
+  },
+  "r17_greet_smith": {
+   "files": [
+    "r17/greet_smith_1.ogg",
+    "r17/greet_smith_2.ogg",
+    "r17/greet_smith_3.ogg"
+   ],
+   "pitch": 0.012,
+   "gain": 0.4,
+   "voices": 1,
+   "gap": 1.35,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.38,
+    0.435
+   ],
+   "use": "剛鐵・鐵匠開啟招呼（無台詞）"
+  },
+  "r17_greet_appraiser": {
+   "files": [
+    "r17/greet_appraiser_1.ogg",
+    "r17/greet_appraiser_2.ogg",
+    "r17/greet_appraiser_3.ogg"
+   ],
+   "pitch": 0.012,
+   "gain": 0.4,
+   "voices": 1,
+   "gap": 1.35,
+   "duck": 0,
+   "hit_at": [
+    0.126,
+    0.119,
+    0.136
+   ],
+   "use": "阿硯・鑑定師開啟招呼（無台詞）"
+  },
+  "r17_greet_officer": {
+   "files": [
+    "r17/greet_officer_1.ogg",
+    "r17/greet_officer_2.ogg",
+    "r17/greet_officer_3.ogg"
+   ],
+   "pitch": 0.012,
+   "gain": 0.4,
+   "voices": 1,
+   "gap": 1.35,
+   "duck": 0,
+   "hit_at": [
+    0.217,
+    0.203,
+    0.23
+   ],
+   "use": "杜衡・任務官開啟招呼（無台詞）"
+  },
+  "r17_greet_innkeeper": {
+   "files": [
+    "r17/greet_innkeeper_1.ogg",
+    "r17/greet_innkeeper_2.ogg",
+    "r17/greet_innkeeper_3.ogg"
+   ],
+   "pitch": 0.012,
+   "gain": 0.4,
+   "voices": 1,
+   "gap": 1.35,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "use": "滿姨・酒館老闆開啟招呼（無台詞）"
+  },
+  "r17_greet_merchant": {
+   "files": [
+    "r17/greet_merchant_1.ogg",
+    "r17/greet_merchant_2.ogg",
+    "r17/greet_merchant_3.ogg"
+   ],
+   "pitch": 0.012,
+   "gain": 0.4,
+   "voices": 1,
+   "gap": 1.35,
+   "duck": 0,
+   "hit_at": [
+    0.067,
+    0.065,
+    0.061
+   ],
+   "use": "金棗・商人開啟招呼（無台詞）"
+  },
+  "r17_greet_jeweler": {
+   "files": [
+    "r17/greet_jeweler_1.ogg",
+    "r17/greet_jeweler_2.ogg",
+    "r17/greet_jeweler_3.ogg"
+   ],
+   "pitch": 0.012,
+   "gain": 0.4,
+   "voices": 1,
+   "gap": 1.35,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "use": "小琢・寶石匠開啟招呼（無台詞）"
+  },
+  "r17_greet_keeper": {
+   "files": [
+    "r17/greet_keeper_1.ogg",
+    "r17/greet_keeper_2.ogg",
+    "r17/greet_keeper_3.ogg"
+   ],
+   "pitch": 0.012,
+   "gain": 0.4,
+   "voices": 1,
+   "gap": 1.35,
+   "duck": 0,
+   "hit_at": [
+    0.409,
+    0.238,
+    0.245
+   ],
+   "use": "阿牧・寵物師開啟招呼（無台詞）"
+  },
+  "r17_greet_seer": {
+   "files": [
+    "r17/greet_seer_1.ogg",
+    "r17/greet_seer_2.ogg",
+    "r17/greet_seer_3.ogg"
+   ],
+   "pitch": 0.012,
+   "gain": 0.4,
+   "voices": 1,
+   "gap": 1.35,
+   "duck": 0,
+   "hit_at": [
+    0.044,
+    0.046,
+    0.041
+   ],
+   "use": "霧婆・占卜師開啟招呼（無台詞）"
+  },
+  "r17_greet_collector": {
+   "files": [
+    "r17/greet_collector_1.ogg",
+    "r17/greet_collector_2.ogg",
+    "r17/greet_collector_3.ogg"
+   ],
+   "pitch": 0.012,
+   "gain": 0.4,
+   "voices": 1,
+   "gap": 1.35,
+   "duck": 0,
+   "hit_at": [
+    0.271,
+    0.256,
+    0.305
+   ],
+   "use": "蒲伯・收藏家開啟招呼（無台詞）"
+  },
+  "r17_greet_traveler": {
+   "files": [
+    "r17/greet_traveler_1.ogg",
+    "r17/greet_traveler_2.ogg",
+    "r17/greet_traveler_3.ogg"
+   ],
+   "pitch": 0.012,
+   "gain": 0.4,
+   "voices": 1,
+   "gap": 1.35,
+   "duck": 0,
+   "hit_at": [
+    0.0,
+    0.007,
+    0.001
+   ],
+   "use": "岑舟・神秘旅人開啟招呼（無台詞）"
+  },
+  "r17_hero_necromancer_atk1": {
+   "files": [
+    "r17/hero_necromancer_atk1_1.ogg",
+    "r17/hero_necromancer_atk1_2.ogg",
+    "r17/hero_necromancer_atk1_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.044,
+    0.147,
+    0.146
+   ],
+   "use": "死靈法師 atk1"
+  },
+  "r17_hero_necromancer_atk2": {
+   "files": [
+    "r17/hero_necromancer_atk2_1.ogg",
+    "r17/hero_necromancer_atk2_2.ogg",
+    "r17/hero_necromancer_atk2_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.194,
+    0.19,
+    0.185
+   ],
+   "use": "死靈法師 atk2"
+  },
+  "r17_hero_necromancer_atk3": {
+   "files": [
+    "r17/hero_necromancer_atk3_1.ogg",
+    "r17/hero_necromancer_atk3_2.ogg",
+    "r17/hero_necromancer_atk3_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.123,
+    0.192,
+    0.152
+   ],
+   "use": "死靈法師 atk3"
+  },
+  "r17_hero_necromancer_skill": {
+   "files": [
+    "r17/hero_necromancer_skill_1.ogg",
+    "r17/hero_necromancer_skill_2.ogg",
+    "r17/hero_necromancer_skill_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.004,
+    0.0,
+    0.001
+   ],
+   "use": "死靈法師 skill"
+  },
+  "r17_hero_necromancer_dodge": {
+   "files": [
+    "r17/hero_necromancer_dodge_1.ogg",
+    "r17/hero_necromancer_dodge_2.ogg",
+    "r17/hero_necromancer_dodge_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.303,
+    0.293,
+    0.305
+   ],
+   "use": "死靈法師 dodge"
+  },
+  "r17_hero_necromancer_summon": {
+   "files": [
+    "r17/hero_necromancer_summon_1.ogg",
+    "r17/hero_necromancer_summon_2.ogg",
+    "r17/hero_necromancer_summon_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.093,
+    0.08,
+    0.09
+   ],
+   "use": "死靈法師 summon"
+  },
+  "r17_hero_necromancer_bone_spear": {
+   "files": [
+    "r17/hero_necromancer_bone_spear_1.ogg",
+    "r17/hero_necromancer_bone_spear_2.ogg",
+    "r17/hero_necromancer_bone_spear_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.017,
+    0.009,
+    0.017
+   ],
+   "use": "死靈法師 bone_spear"
+  },
+  "r17_hero_necromancer_corrosion": {
+   "files": [
+    "r17/hero_necromancer_corrosion_1.ogg",
+    "r17/hero_necromancer_corrosion_2.ogg",
+    "r17/hero_necromancer_corrosion_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.067,
+    0.061,
+    0.063
+   ],
+   "use": "死靈法師 corrosion"
+  },
+  "r17_hero_necromancer_drain": {
+   "files": [
+    "r17/hero_necromancer_drain_1.ogg",
+    "r17/hero_necromancer_drain_2.ogg",
+    "r17/hero_necromancer_drain_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.385,
+    0.426,
+    0.429
+   ],
+   "use": "死靈法師 drain"
+  },
+  "r17_shrine_s01": {
+   "files": [
+    "r17/shrine_s01_1.ogg",
+    "r17/shrine_s01_2.ogg",
+    "r17/shrine_s01_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.46,
+   "duck": 3,
+   "hit_at": [
+    0.253,
+    0.101,
+    0.095
+   ],
+   "use": "雙刃神龕啟動"
+  },
+  "r17_shrine_s02": {
+   "files": [
+    "r17/shrine_s02_1.ogg",
+    "r17/shrine_s02_2.ogg",
+    "r17/shrine_s02_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.46,
+   "duck": 3,
+   "hit_at": [
+    0.217,
+    0.201,
+    0.23
+   ],
+   "use": "日輪神龕啟動"
+  },
+  "r17_shrine_s03": {
+   "files": [
+    "r17/shrine_s03_1.ogg",
+    "r17/shrine_s03_2.ogg",
+    "r17/shrine_s03_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.46,
+   "duck": 3,
+   "hit_at": [
+    0.115,
+    0.099,
+    0.149
+   ],
+   "use": "獅盾神龕啟動"
+  },
+  "r17_shrine_s04": {
+   "files": [
+    "r17/shrine_s04_1.ogg",
+    "r17/shrine_s04_2.ogg",
+    "r17/shrine_s04_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.46,
+   "duck": 3,
+   "hit_at": [
+    0.098,
+    0.093,
+    0.093
+   ],
+   "use": "雷鳴神龕啟動"
+  },
+  "r17_shrine_s05": {
+   "files": [
+    "r17/shrine_s05_1.ogg",
+    "r17/shrine_s05_2.ogg",
+    "r17/shrine_s05_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.46,
+   "duck": 3,
+   "hit_at": [
+    0.134,
+    0.328,
+    0.104
+   ],
+   "use": "甘露神龕啟動"
+  },
+  "r17_shrine_s06": {
+   "files": [
+    "r17/shrine_s06_1.ogg",
+    "r17/shrine_s06_2.ogg",
+    "r17/shrine_s06_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.46,
+   "duck": 3,
+   "hit_at": [
+    0.138,
+    0.14,
+    0.139
+   ],
+   "use": "飛羽神龕啟動"
+  },
+  "r17_shrine_s07": {
+   "files": [
+    "r17/shrine_s07_1.ogg",
+    "r17/shrine_s07_2.ogg",
+    "r17/shrine_s07_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.46,
+   "duck": 3,
+   "hit_at": [
+    0.095,
+    0.09,
+    0.112
+   ],
+   "use": "寒晶神龕啟動"
+  },
+  "r17_shrine_s08": {
+   "files": [
+    "r17/shrine_s08_1.ogg",
+    "r17/shrine_s08_2.ogg",
+    "r17/shrine_s08_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.46,
+   "duck": 3,
+   "hit_at": [
+    0.289,
+    0.3,
+    0.289
+   ],
+   "use": "餘燼神龕啟動"
+  },
+  "r17_shrine_s09": {
+   "files": [
+    "r17/shrine_s09_1.ogg",
+    "r17/shrine_s09_2.ogg",
+    "r17/shrine_s09_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.46,
+   "duck": 3,
+   "hit_at": [
+    0.081,
+    0.072,
+    0.108
+   ],
+   "use": "荊棘神龕啟動"
+  },
+  "r17_shrine_s10": {
+   "files": [
+    "r17/shrine_s10_1.ogg",
+    "r17/shrine_s10_2.ogg",
+    "r17/shrine_s10_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0.6,
+   "voices": 1,
+   "gap": 0.46,
+   "duck": 3,
+   "hit_at": [
+    0.472,
+    0.452,
+    0.493
+   ],
+   "use": "引石神龕啟動"
+  },
+  "r17_identify": {
+   "files": [
+    "r17/identify_1.ogg",
+    "r17/identify_2.ogg",
+    "r17/identify_3.ogg"
+   ],
+   "pitch": 0.01,
+   "gain": 0.5,
+   "voices": 1,
+   "gap": 0.25,
+   "duck": 2,
+   "hit_at": [
+    0.264,
+    0.252,
+    0.265
+   ],
+   "use": "單件鑑定成功"
+  },
+  "r17_identify_all": {
+   "files": [
+    "r17/identify_all_1.ogg",
+    "r17/identify_all_2.ogg",
+    "r17/identify_all_3.ogg"
+   ],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.45,
+   "duck": 3,
+   "hit_at": [
+    0.375,
+    0.365,
+    0.389
+   ],
+   "use": "整批鑑定成功，一次一聲"
+  },
+  "r17_hero_storm_atk1": {
+   "files": [
+    "r17/hero_storm_atk1_1.ogg",
+    "r17/hero_storm_atk1_2.ogg",
+    "r17/hero_storm_atk1_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.064,
+    0.072,
+    0.078
+   ],
+   "use": "雷鳴術士 atk1"
+  },
+  "r17_hero_storm_atk2": {
+   "files": [
+    "r17/hero_storm_atk2_1.ogg",
+    "r17/hero_storm_atk2_2.ogg",
+    "r17/hero_storm_atk2_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.149,
+    0.059,
+    0.062
+   ],
+   "use": "雷鳴術士 atk2"
+  },
+  "r17_hero_storm_atk3": {
+   "files": [
+    "r17/hero_storm_atk3_1.ogg",
+    "r17/hero_storm_atk3_2.ogg",
+    "r17/hero_storm_atk3_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.205,
+    0.195,
+    0.218
+   ],
+   "use": "雷鳴術士 atk3"
+  },
+  "r17_hero_storm_skill": {
+   "files": [
+    "r17/hero_storm_skill_1.ogg",
+    "r17/hero_storm_skill_2.ogg",
+    "r17/hero_storm_skill_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.354,
+    0.321,
+    0.365
+   ],
+   "use": "雷鳴術士 skill"
+  },
+  "r17_hero_storm_dodge": {
+   "files": [
+    "r17/hero_storm_dodge_1.ogg",
+    "r17/hero_storm_dodge_2.ogg",
+    "r17/hero_storm_dodge_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 0,
+   "hit_at": [
+    0.092,
+    0.08,
+    0.075
+   ],
+   "use": "雷鳴術士 dodge"
+  },
+  "r17_hero_storm_chain": {
+   "files": [
+    "r17/hero_storm_chain_1.ogg",
+    "r17/hero_storm_chain_2.ogg",
+    "r17/hero_storm_chain_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.194,
+    0.095,
+    0.204
+   ],
+   "use": "雷鳴術士 chain"
+  },
+  "r17_hero_storm_bolt": {
+   "files": [
+    "r17/hero_storm_bolt_1.ogg",
+    "r17/hero_storm_bolt_2.ogg",
+    "r17/hero_storm_bolt_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.22,
+    0.014,
+    0.034
+   ],
+   "use": "雷鳴術士 bolt"
+  },
+  "r17_hero_storm_orb": {
+   "files": [
+    "r17/hero_storm_orb_1.ogg",
+    "r17/hero_storm_orb_2.ogg",
+    "r17/hero_storm_orb_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.114,
+    0.128,
+    0.115
+   ],
+   "use": "雷鳴術士 orb"
+  },
+  "r17_hero_storm_blink": {
+   "files": [
+    "r17/hero_storm_blink_1.ogg",
+    "r17/hero_storm_blink_2.ogg",
+    "r17/hero_storm_blink_3.ogg"
+   ],
+   "pitch": 0.022,
+   "gain": 0.7,
+   "voices": 2,
+   "gap": 0.055,
+   "duck": 2,
+   "hit_at": [
+    0.063,
+    0.067,
+    0.059
+   ],
+   "use": "雷鳴術士 blink"
+  }
+ }
+}

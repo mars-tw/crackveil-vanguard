@@ -1,0 +1,24 @@
+{
+ "id": "r12_w18",
+ "label": "沙漏裡的葬禮",
+ "slot": "weapon",
+ "hides": [],
+ "tier": 7,
+ "glow": true,
+ "tex_base": "r12_w18",
+ "grade": {
+  "sat": 1.045,
+  "metal": 0.83,
+  "rough": 1.08,
+  "emi": 0.94,
+  "patina": 0.075,
+  "patina_col": [
+   0.32,
+   0.225,
+   0.145
+  ]
+ },
+ "tris": 1440,
+ "blade": 0.697,
+ "wide": 0.13
+}

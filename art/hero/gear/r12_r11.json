@@ -1,0 +1,28 @@
+{
+ "id": "r12_r11",
+ "label": "不熄的窯心",
+ "slot": "core",
+ "hides": [],
+ "tier": 6,
+ "glow": true,
+ "tex_base": "r12_r11",
+ "grade": {
+  "sat": 1.045,
+  "metal": 0.83,
+  "rough": 1.08,
+  "emi": 0.78,
+  "patina": 0.075,
+  "patina_col": [
+   0.32,
+   0.225,
+   0.145
+  ]
+ },
+ "tris": 1120,
+ "light": [
+  1.0,
+  0.31,
+  0.06
+ ],
+ "loose": true
+}

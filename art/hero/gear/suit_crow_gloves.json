@@ -1,0 +1,17 @@
+{
+ "id": "suit_crow_gloves",
+ "label": "幽夜鴉使・手套",
+ "set": "crow",
+ "slot": "suit_look",
+ "part": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.7
+ },
+ "tris": 1500
+}

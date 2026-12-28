@@ -1,0 +1,20 @@
+{
+ "id": "suit_lava_top",
+ "label": "熔岩戰將",
+ "set": "lava",
+ "slot": "suit_look",
+ "part": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 4.2
+ },
+ "tris": 3800
+}

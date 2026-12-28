@@ -1,0 +1,188 @@
+{
+ "說明": "三職業資料：先鋒隊長（拾燈人 vanguard）、死靈法師（皮影師 necromancer）、雷鳴術士（引雷人 storm）。身體、動作組、招式、裝備過濾與專屬光色皆由此驅動。",
+ "vanguard": {
+  "id": "vanguard",
+  "name": "先鋒隊長",
+  "title": "拾燈人",
+  "job_tag": "拾燈人",
+  "desc": "近戰重刀連斬＋旋斬突圍，血厚耐打。",
+  "view": "res://scripts/actors/hero_view.gd",
+  "body": "res://art/hero/base.glb",
+  "skin": "res://art/hero/body/",
+  "anims": "res://art/hero/anims.json",
+  "moves": "res://data/moves.json",
+  "combo": [
+   "atk1",
+   "atk2",
+   "atk3"
+  ],
+  "keys": [
+   "skill",
+   "dodge"
+  ],
+  "resource": "",
+  "hp": 100,
+  "speed": 6.25,
+  "height": 1.8,
+  "aim_range": 2.0,
+  "lamp_col": [
+   1.0,
+   0.56,
+   0.22
+  ],
+  "ribbon_col": [
+   0.86,
+   0.93,
+   1.0
+  ],
+  "wears": [
+   "mainhand",
+   "offhand",
+   "helm",
+   "guard",
+   "gloves",
+   "belt",
+   "boots",
+   "cloak",
+   "lamp",
+   "relic"
+  ],
+  "start": [
+   "base01"
+  ],
+  "own": {
+   "face": "lamp_face",
+   "hair": "lamp_hair",
+   "under": "lamp_vest",
+   "bottom": "lamp_pants",
+   "top": "lamp_coat",
+   "gloves": "lamp_arm",
+   "shoes": "lamp_boots",
+   "back": "lamp_strap",
+   "belt": "lamp_belt",
+   "lamp": "lamp_light"
+  }
+ },
+ "necromancer": {
+  "id": "necromancer",
+  "name": "死靈法師",
+  "title": "皮影師",
+  "job_tag": "皮影師",
+  "desc": "召喚骨兵迎敵，用骨矛貫穿敵陣，施放腐蝕，再靠吸魂回血。",
+  "view": "res://art/r3/adapter/class_view.gd",
+  "body": "res://art/r3/models/necromancer.glb",
+  "skin": "",
+  "anims": "res://art/r3/models/necromancer.json",
+  "moves": "res://data/moves_necro.json",
+  "combo": [
+   "atk1",
+   "atk2",
+   "atk3"
+  ],
+  "keys": [
+   "skill",
+   "dodge"
+  ],
+  "resource": "spirit",
+  "hp": 92,
+  "speed": 6.15,
+  "height": 1.8,
+  "aim_range": 4.2,
+  "lamp_col": [
+   0.42,
+   0.98,
+   0.72
+  ],
+  "ribbon_col": [
+   0.58,
+   1.0,
+   0.78
+  ],
+  "wears": [
+   "mainhand",
+   "offhand",
+   "helm",
+   "guard",
+   "gloves",
+   "belt",
+   "boots",
+   "cloak",
+   "lamp",
+   "relic"
+  ],
+  "start": [
+   "base02",
+   "base06"
+  ],
+  "own": {},
+  "model_scale": 1.16,
+  "front_degrees": 0,
+  "skills": [
+   "summon",
+   "bone_spear",
+   "corrosion",
+   "drain"
+  ]
+ },
+ "storm": {
+  "id": "storm",
+  "name": "雷鳴術士",
+  "title": "引雷人",
+  "job_tag": "引雷人",
+  "desc": "放出電球和連鎖閃電，召來落雷，再用瞬移脫身。",
+  "view": "res://art/r3/adapter/class_view.gd",
+  "body": "res://art/r3/models/storm.glb",
+  "skin": "",
+  "anims": "res://art/r3/models/storm.json",
+  "moves": "res://data/moves_storm.json",
+  "combo": [
+   "atk1",
+   "atk2",
+   "atk3"
+  ],
+  "keys": [
+   "skill",
+   "dodge"
+  ],
+  "resource": "storm",
+  "hp": 94,
+  "speed": 6.55,
+  "height": 1.8,
+  "aim_range": 3.6,
+  "lamp_col": [
+   0.44,
+   0.86,
+   1.0
+  ],
+  "ribbon_col": [
+   0.55,
+   0.88,
+   1.15
+  ],
+  "wears": [
+   "mainhand",
+   "offhand",
+   "helm",
+   "guard",
+   "gloves",
+   "belt",
+   "boots",
+   "cloak",
+   "lamp",
+   "relic"
+  ],
+  "start": [
+   "base03",
+   "base04"
+  ],
+  "own": {},
+  "model_scale": 1.16,
+  "front_degrees": 0,
+  "skills": [
+   "chain",
+   "bolt",
+   "orb",
+   "blink"
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "id": "w_t6_a",
+ "label": "緋焰熔爐・戰刃",
+ "set": "",
+ "slot": "weapon",
+ "hides": [],
+ "glow": true,
+ "tier": 6,
+ "tex_base": "r6_coal_weapon",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.025,
+  "patina": 0,
+  "emi": 1.004
+ },
+ "blade": 0.913,
+ "wide": 0.126,
+ "tris": 840,
+ "loose": true
+}

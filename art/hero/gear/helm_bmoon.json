@@ -1,0 +1,15 @@
+{
+ "id": "helm_bmoon",
+ "label": "月牙骨冠",
+ "set": "boss",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1500
+}

@@ -1,0 +1,14 @@
+{
+ "id": "n_set024",
+ "label": "沉城誓言墜",
+ "set": "neck",
+ "slot": "neck",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 600
+}

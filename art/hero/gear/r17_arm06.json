@@ -1,0 +1,24 @@
+{
+ "id": "r17_arm06",
+ "label": "金翼朝陽臂甲",
+ "slot": "brassard",
+ "set": "",
+ "hides": [],
+ "tier": 7,
+ "tex_base": "r17_arm06",
+ "glow": true,
+ "loose": true,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.83,
+  "rough": 1.055,
+  "emi": 1.01,
+  "patina": 0.04,
+  "patina_col": [
+   0.32,
+   0.225,
+   0.145
+  ]
+ },
+ "tris": 1982
+}

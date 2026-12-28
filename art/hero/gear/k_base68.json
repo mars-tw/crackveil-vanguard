@@ -1,0 +1,19 @@
+{
+ "id": "k_base68",
+ "label": "琥珀碎核",
+ "set": "basic",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  1,
+  0.62,
+  0.2
+ ],
+ "seconds": {
+  "合計": 0.8
+ },
+ "tris": 700
+}

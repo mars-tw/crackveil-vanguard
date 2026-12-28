@@ -1,0 +1,19 @@
+{
+ "id": "t_mantle",
+ "label": "天界聖翼鎧・永恆",
+ "set": "gacha",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 2.8
+ },
+ "tris": 3600
+}

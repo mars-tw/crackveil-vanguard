@@ -1,0 +1,15 @@
+{
+ "id": "b_leg19",
+ "label": "逐沙鐵履",
+ "set": "legend",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.5
+ },
+ "tris": 1400
+}

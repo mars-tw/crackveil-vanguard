@@ -1,0 +1,14 @@
+{
+ "id": "r_codex",
+ "label": "裂隙聖典",
+ "set": "relic",
+ "slot": "relic",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 1914
+}

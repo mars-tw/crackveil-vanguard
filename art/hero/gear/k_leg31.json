@@ -1,0 +1,19 @@
+{
+ "id": "k_leg31",
+ "label": "石鬼裂月核",
+ "set": "core",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  0.45,
+  0.78,
+  1
+ ],
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 600
+}

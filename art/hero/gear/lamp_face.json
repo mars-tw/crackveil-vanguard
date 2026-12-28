@@ -1,0 +1,19 @@
+{
+ "id": "lamp_face",
+ "label": "隊長",
+ "set": "lamp",
+ "slot": "face",
+ "hides": [
+  "skin",
+  "eye",
+  "brow",
+  "lash",
+  "hair"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 2.5
+ },
+ "tris": 1499
+}

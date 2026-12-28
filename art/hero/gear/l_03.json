@@ -1,0 +1,18 @@
+{
+ "id": "l_03",
+ "label": "小宛留的燈",
+ "set": "legend",
+ "slot": "lamp",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "light": [
+  1,
+  0.88,
+  0.7
+ ],
+ "seconds": {
+  "合計": 1.9
+ },
+ "tris": 800
+}

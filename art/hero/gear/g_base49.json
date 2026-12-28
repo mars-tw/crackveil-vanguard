@@ -1,0 +1,16 @@
+{
+ "id": "g_base49",
+ "label": "霧港鐵手",
+ "set": "keep",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.6
+ },
+ "tris": 1500
+}

@@ -1,0 +1,13 @@
+{
+ "id": "lamp_belt",
+ "label": "四盞舊燈",
+ "set": "lamp",
+ "slot": "belt",
+ "hides": [],
+ "texture": 256,
+ "glow": false,
+ "seconds": {
+  "合計": 1.5
+ },
+ "tris": 920
+}

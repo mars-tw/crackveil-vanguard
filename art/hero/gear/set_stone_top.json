@@ -1,0 +1,25 @@
+{
+ "id": "set_stone_top",
+ "label": "蒼月空庭・肩鎧",
+ "set": "stone",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "glow": true,
+ "tier": 5,
+ "tex_base": "r6_stone",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.065,
+  "patina": 0,
+  "emi": 0.656
+ },
+ "tris": 2896
+}

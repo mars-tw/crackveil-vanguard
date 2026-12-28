@@ -1,0 +1,102 @@
+{
+ "id": 10,
+ "code": "throne",
+ "name": "裂隙王座",
+ "boss": "時輪君主",
+ "desc": "避開落雷，繞到君主兩側打熄燈火。",
+ "look": {
+  "wash": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "sky": [
+   1.1,
+   0.9,
+   0.96
+  ],
+  "key": [
+   1.06,
+   0.94,
+   0.88
+  ],
+  "mist": [
+   0.76,
+   0.46,
+   0.28,
+   0.18
+  ]
+ },
+ "rooms": [
+  {
+   "room": "throne",
+   "open": "guard",
+   "guard_seconds": 24,
+   "hazard": "clockwork_all",
+   "waves": [
+    {
+     "puppet": 3,
+     "crab": 2,
+     "at": "home"
+    },
+    {
+     "bearer": 2,
+     "crow": 3,
+     "at": "rush"
+    },
+    {
+     "heap": 2,
+     "puppet": 3,
+     "at": "lead"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "throne",
+   "back": true,
+   "open": "clear",
+   "hazard": "clockwork_all",
+   "waves": [
+    {
+     "heap": 2,
+     "crab": 3,
+     "at": "home"
+    },
+    {
+     "bearer": 2,
+     "puppet": 3,
+     "at": "rush"
+    },
+    {
+     "heap": 2,
+     "crow": 3,
+     "bearer": 1,
+     "at": "lead"
+    }
+   ],
+   "loot": "chrono_7"
+  }
+ ],
+ "final": {
+  "room": "throne_boss",
+  "who": "warden",
+  "boss_name": "時輪君主",
+  "loot": "chrono_8",
+  "dark": true,
+  "hp_mult": 2.6,
+  "mechanic": "clockwork_all",
+  "tint": [
+   1.14,
+   0.94,
+   0.82
+  ],
+  "guardian": {
+   "folder": "res://art/monsters/r4_b10_throne",
+   "scale": 1,
+   "tone": 1,
+   "radius": 1.25
+  },
+  "hint": "繞到兩側熄燈，趁雙盾落下時反擊。"
+ }
+}

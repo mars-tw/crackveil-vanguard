@@ -1,0 +1,19 @@
+{
+ "id": "t_base47",
+ "label": "走私者皮衣",
+ "set": "basic",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 1.7
+ },
+ "tris": 2600
+}

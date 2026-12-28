@@ -1,0 +1,13 @@
+{
+ "id": "e_base17",
+ "label": "河狸皮腰帶",
+ "set": "basic",
+ "slot": "belt",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 0.9
+ },
+ "tris": 7113
+}

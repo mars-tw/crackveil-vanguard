@@ -1,0 +1,17 @@
+{
+ "id": "g_base51",
+ "label": "星鋼拳甲",
+ "set": "basic",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "same": "g_base49",
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 1500
+}

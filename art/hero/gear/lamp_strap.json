@@ -1,0 +1,10 @@
+{
+ "id": "lamp_strap",
+ "label": "斜背燈帶",
+ "set": "lamp",
+ "slot": "back",
+ "hides": [],
+ "texture": 1024,
+ "glow": false,
+ "tris": 576
+}

@@ -1,0 +1,101 @@
+{
+ "id": 9,
+ "code": "mirror",
+ "name": "月映鏡湖",
+ "boss": "霜鏡靈主",
+ "desc": "先熄掉冷燈，阻止敵人回血。打王時別貼得太久。",
+ "look": {
+  "wash": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "sky": [
+   0.88,
+   1.02,
+   1.16
+  ],
+  "key": [
+   0.94,
+   1.02,
+   1.08
+  ],
+  "mist": [
+   0.34,
+   0.78,
+   0.96,
+   0.16
+  ]
+ },
+ "rooms": [
+  {
+   "room": "mirror",
+   "open": "cold",
+   "hazard": "frost_zone",
+   "waves": [
+    {
+     "bearer": 2,
+     "at": "home",
+     "heap": 2,
+     "crab": 2
+    },
+    {
+     "crab": 3,
+     "crow": 3,
+     "at": "rush"
+    },
+    {
+     "heap": 1,
+     "puppet": 3,
+     "at": "lead"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "mirror",
+   "back": true,
+   "open": "guard",
+   "guard_seconds": 24,
+   "hazard": "bloom_heal",
+   "waves": [
+    {
+     "puppet": 3,
+     "at": "home",
+     "crow": 5
+    },
+    {
+     "bearer": 2,
+     "crab": 2,
+     "at": "rush"
+    },
+    {
+     "heap": 2,
+     "crow": 3,
+     "at": "lead"
+    }
+   ],
+   "loot": "frost_7"
+  }
+ ],
+ "final": {
+  "room": "mirror_boss",
+  "who": "oni",
+  "boss_name": "霜鏡靈主",
+  "loot": "frost_8",
+  "hp_mult": 2.3,
+  "mechanic": "frost_aura",
+  "tint": [
+   0.84,
+   1.04,
+   1.18
+  ],
+  "guardian": {
+   "folder": "res://art/monsters/r4_b09_mirror",
+   "scale": 1,
+   "tone": 1,
+   "radius": 1.45
+  },
+  "hint": "退開冰尾，留意第二次突刺。"
+ }
+}

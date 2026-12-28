@@ -1,0 +1,15 @@
+{
+ "id": "w_protomain",
+ "label": "操練長刀",
+ "set": "proto",
+ "slot": "weapon",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "blade": 0.95,
+ "wide": 0.05,
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 700
+}

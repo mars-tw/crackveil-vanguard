@@ -1,0 +1,16 @@
+{
+ "id": "g_base14",
+ "label": "灰鷹護手",
+ "set": "basic",
+ "slot": "gloves",
+ "hides": [
+  "hand"
+ ],
+ "texture": 512,
+ "glow": false,
+ "same": "g_base13",
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 1400
+}

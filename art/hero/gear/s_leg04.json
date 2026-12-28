@@ -1,0 +1,13 @@
+{
+ "id": "s_leg04",
+ "label": "狼王棘背盾",
+ "set": "legend",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 1100
+}

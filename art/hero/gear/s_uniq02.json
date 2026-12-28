@@ -1,0 +1,13 @@
+{
+ "id": "s_uniq02",
+ "label": "棘刺倒鉤盾",
+ "set": "uniq",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1800
+}

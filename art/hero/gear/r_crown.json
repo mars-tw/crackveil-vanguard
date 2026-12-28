@@ -1,0 +1,13 @@
+{
+ "id": "r_crown",
+ "label": "永恆帝冠",
+ "set": "myth",
+ "slot": "relic",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "seconds": {
+  "合計": 1.5
+ },
+ "tris": 900
+}

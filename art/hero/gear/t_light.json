@@ -1,0 +1,19 @@
+{
+ "id": "t_light",
+ "label": "耀陽聖騎・永恆盾",
+ "set": "gacha",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": true,
+ "seconds": {
+  "合計": 2.0
+ },
+ "tris": 2600
+}

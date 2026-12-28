@@ -1,0 +1,33 @@
+{
+ "id": "w_t1_c",
+ "label": "裂刃生鏽舊衛劍",
+ "slot": "weapon",
+ "hides": [],
+ "tris": 837,
+ "glow": false,
+ "tier": 1,
+ "tex_base": "w_base37",
+ "tex_acc": "mat_t1",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.58,
+   0.52,
+   0.48
+  ],
+  "sat": 0.35,
+  "metal": 0.28,
+  "rough": 1.45,
+  "patina": 0.78,
+  "patina_col": [
+   0.36,
+   0.19,
+   0.11
+  ],
+  "emi": 0.0
+ },
+ "accessories": [],
+ "clip_fixed": 0,
+ "blade": 0.902,
+ "wide": 0.04
+}

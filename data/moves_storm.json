@@ -1,0 +1,10 @@
+{"說明":"雷鳴術士（引雷人）招式表：快節奏導雷連擊（命中觸發連鎖閃電）＋九霄雷暴（大招）＋短冷卻雷步閃避。",
+"atk1":{"clip":"atk1","speed":1.72,"hit":[0.13],"chain":0.25,"free":0.25,"power":28,"range":3.6,"cone":0.05,"level":1},
+"atk2":{"clip":"atk2","speed":1.72,"hit":[0.13],"chain":0.29,"free":0.29,"power":32,"range":3.8,"cone":0.05,"level":1},
+"atk3":{"clip":"atk3","speed":1.22,"hit":[0.31],"chain":0.76,"free":0.48,"power":56,"range":4.2,"cone":0.20,"level":2},
+"skill":{"clip":"skill","speed":1.45,"hit":[0.34],"chain":1.00,"free":0.88,"power":105,"range":5.0,"cone":-2,"level":2,"cool":5.2},
+"dodge":{"clip":"dodge","speed":1.8,"hit":[],"chain":0.48,"free":0.48,"push":5.1,"cool":2.0},
+"stop":{"clip":"stop","speed":1.0,"hit":[],"chain":99,"free":0},
+"hurt":{"clip":"hurt","speed":1.0,"hit":[],"chain":0.26,"free":0.26},
+"fall":{"clip":"fall","speed":1.0,"hit":[],"chain":99,"free":99},
+"rise":{"clip":"rise","speed":1.2,"hit":[],"chain":1.2,"free":1.2}}

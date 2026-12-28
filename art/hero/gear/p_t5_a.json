@@ -1,0 +1,22 @@
+{
+ "id": "p_t5_a",
+ "label": "血月白狼・腿甲",
+ "set": "",
+ "slot": "bottom",
+ "hides": [
+  "legs"
+ ],
+ "glow": true,
+ "tier": 5,
+ "tex_base": "r6_wolf",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.025,
+  "patina": 0,
+  "emi": 1.004
+ },
+ "tris": 1555,
+ "loose": true
+}

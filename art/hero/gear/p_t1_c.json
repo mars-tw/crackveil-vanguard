@@ -1,0 +1,33 @@
+{
+ "id": "p_t1_c",
+ "label": "補丁裂邊流民褲",
+ "slot": "bottom",
+ "hides": [
+  "legs"
+ ],
+ "tris": 1224,
+ "glow": false,
+ "tier": 1,
+ "tex_base": "lamp_pants",
+ "tex_acc": "mat_t1",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.58,
+   0.52,
+   0.48
+  ],
+  "sat": 0.35,
+  "metal": 0.28,
+  "rough": 1.45,
+  "patina": 0.78,
+  "patina_col": [
+   0.36,
+   0.19,
+   0.11
+  ],
+  "emi": 0.0
+ },
+ "accessories": [],
+ "clip_fixed": 0
+}

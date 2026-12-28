@@ -1,0 +1,16 @@
+{
+ "id": "helm_uniq03",
+ "label": "餘火空眼盔",
+ "set": "uniq",
+ "slot": "head",
+ "hides": [
+  "hair",
+  "face"
+ ],
+ "texture": 512,
+ "glow": true,
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 1300
+}

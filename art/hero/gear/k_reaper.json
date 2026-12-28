@@ -1,0 +1,19 @@
+{
+ "id": "k_reaper",
+ "label": "幽冥死神・斷界刃",
+ "set": "gacha",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  0.55,
+  0.32,
+  1
+ ],
+ "seconds": {
+  "合計": 2.0
+ },
+ "tris": 700
+}

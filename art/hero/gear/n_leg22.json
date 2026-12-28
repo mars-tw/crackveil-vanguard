@@ -1,0 +1,14 @@
+{
+ "id": "n_leg22",
+ "label": "潮痕護心墜",
+ "set": "neck",
+ "slot": "neck",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 600
+}

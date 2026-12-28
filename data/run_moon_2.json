@@ -1,0 +1,81 @@
+{
+ "說明": "第二趟。同三間反著走：護著火 flame、先滅冷燈 cold、清光 clear，最後是持燈長。",
+ "name": "蒼月空庭",
+ "boss": "持燈長",
+ "rooms": [
+  {
+   "room": "bells",
+   "back": true,
+   "open": "flame",
+   "from": 0,
+   "to": 1,
+   "waves": [
+    {
+     "hound": 8,
+     "at": "home"
+    },
+    {
+     "crow": 3,
+     "hound": 8,
+     "at": "rush"
+    },
+    {
+     "puppet": 2,
+     "hound": 4,
+     "at": "home"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "steps2",
+   "back": true,
+   "open": "cold",
+   "waves": [
+    {
+     "puppet": 3,
+     "hound": 4,
+     "at": "home"
+    },
+    {
+     "crow": 4,
+     "hound": 8,
+     "at": "rush"
+    },
+    {
+     "puppet": 2,
+     "hound": 6,
+     "at": "rush"
+    }
+   ],
+   "loot": "base10"
+  },
+  {
+   "room": "court2",
+   "back": true,
+   "open": "clear",
+   "waves": [
+    {
+     "hound": 12,
+     "at": "home"
+    },
+    {
+     "puppet": 2,
+     "crow": 3,
+     "at": "rush"
+    },
+    {
+     "puppet": 2,
+     "hound": 10,
+     "at": "rush"
+    }
+   ],
+   "cards": true
+  }
+ ],
+ "final": {
+  "room": "ruin",
+  "loot": "leg_04",
+  "who": "warden"
+ }
+}

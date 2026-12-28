@@ -1,0 +1,35 @@
+{
+ "id": "h_t3_a",
+ "label": "鑲邊斥候鋼盔",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "tris": 1307,
+ "glow": false,
+ "tier": 3,
+ "tex_base": "helm_cap",
+ "tex_acc": "mat_t3",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.86,
+   0.94,
+   1.05
+  ],
+  "sat": 0.92,
+  "metal": 1.05,
+  "rough": 0.88,
+  "patina": 0.15,
+  "patina_col": [
+   0.6,
+   0.75,
+   0.95
+  ],
+  "emi": 0.0
+ },
+ "accessories": [
+  "face_visor"
+ ],
+ "clip_fixed": 0
+}

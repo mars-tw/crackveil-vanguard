@@ -1,0 +1,140 @@
+{
+ "id": 3,
+ "code": "ember",
+ "name": "緋星熔庭",
+ "boss": "逆鐘執刑者",
+ "desc": "血月熔庭：滅冷燈、守石、破倒鐘，半血熄月與落焰。",
+ "look": {
+  "wash": [
+   1.22,
+   0.72,
+   0.66
+  ],
+  "sky": [
+   1.45,
+   0.56,
+   0.54
+  ],
+  "key": [
+   1.14,
+   0.86,
+   0.82
+  ],
+  "mist": [
+   0.9,
+   0.32,
+   0.28,
+   0.22
+  ]
+ },
+ "rooms": [
+  {
+   "room": "arbor",
+   "open": "cold",
+   "waves": [
+    {
+     "crab": 1,
+     "hound": 4,
+     "at": "home",
+     "r9_m10_viper": 2
+    },
+    {
+     "crow": 1,
+     "hound": 6,
+     "at": "rush",
+     "r9_m11_owl": 1
+    },
+    {
+     "crab": 1,
+     "hound": 4,
+     "at": "rush"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "watch",
+   "open": "guard",
+   "guard_seconds": 20,
+   "waves": [
+    {
+     "hound": 8,
+     "at": "home"
+    },
+    {
+     "bearer": 1,
+     "hound": 8,
+     "at": "rush"
+    },
+    {
+     "puppet": 2,
+     "crow": 1,
+     "at": "rush",
+     "r9_m11_owl": 1
+    }
+   ],
+   "loot": "leg_13"
+  },
+  {
+   "room": "fallen",
+   "open": "bell",
+   "waves": [
+    {
+     "hound": 9,
+     "at": "home",
+     "r9_e03_monk": 1
+    },
+    {
+     "bearer": 1,
+     "hound": 4,
+     "at": "rush",
+     "r9_m10_viper": 2
+    },
+    {
+     "crab": 2,
+     "hound": 4,
+     "at": "rush"
+    },
+    {
+     "bearer": 1,
+     "puppet": 2,
+     "at": "lead"
+    }
+   ],
+   "cards": true
+  }
+ ],
+ "final": {
+  "room": "terrace",
+  "who": "oni",
+  "boss_name": "逆鐘執刑者",
+  "loot": "leg_07",
+  "dark": true,
+  "hp_mult": 1.0,
+  "mechanic": "ember_rain",
+  "tint": [
+   1.24,
+   0.78,
+   0.72
+  ],
+  "hint": "鐘身升起就離開落點。看見鏈槌抬起，繞到背後。",
+  "guardian": {
+   "folder": "res://art/monsters/r9_b03_bell",
+   "scale": 1,
+   "tone": 1,
+   "radius": 1.34,
+   "moves": "r9_b03_bell"
+  },
+  "eclipse": {
+   "boss_name": "蝕月獵后",
+   "hint": "獵后撲過來就往旁邊閃。鉤尾揚起時躲到牠面前。",
+   "guardian": {
+    "folder": "res://art/monsters/r9_b04_eclipse",
+    "scale": 1,
+    "tone": 1,
+    "radius": 1.23,
+    "moves": "r9_b04_eclipse"
+   }
+  }
+ }
+}

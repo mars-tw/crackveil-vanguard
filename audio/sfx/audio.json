@@ -1,0 +1,584 @@
+{
+ "set": "rift",
+ "name": "裂隙先鋒 2.0",
+ "key": "A 小調",
+ "music": {},
+ "ambience": {
+  "seal_hum": {
+   "file": "seal_hum",
+   "seconds": 6.0,
+   "pad": 0,
+   "use": "月光石的低鳴，越靠近越大聲"
+  },
+  "amb_courtyard": {
+   "file": "amb_courtyard",
+   "seconds": 24.0,
+   "pad": 0,
+   "use": "月庭：雨、風、火盆"
+  },
+  "amb_village": {
+   "file": "amb_village",
+   "seconds": 24.0,
+   "pad": 0,
+   "use": "星燈村：營火、微風"
+  },
+  "amb_summit": {
+   "file": "amb_summit",
+   "seconds": 24.0,
+   "pad": 0,
+   "use": "觀月臺：高處的強風"
+  }
+ },
+ "sfx": {
+  "swing_light": {
+   "files": ["swing_light_1.ogg", "swing_light_2.ogg", "swing_light_3.ogg", "swing_light_4.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.078, 0.067, 0.083, 0.073],
+   "use": "普攻一、二刀揮出"
+  },
+  "swing_heavy": {
+   "files": ["swing_heavy_1.ogg", "swing_heavy_2.ogg", "swing_heavy_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.091, 0.15, 0.145],
+   "use": "第三刀直劈揮出"
+  },
+  "hit_stone": {
+   "files": ["hit_stone_1.ogg", "hit_stone_2.ogg", "hit_stone_3.ogg", "hit_stone_4.ogg", "hit_stone_5.ogg", "hit_stone_6.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 4,
+   "gap": 0.03,
+   "duck": 0,
+   "hit_at": [0.0, 0.0, 0.01, 0.0, 0.003, 0.002],
+   "use": "輕：普攻打中石頭身體"
+  },
+  "hit_bronze": {
+   "files": ["hit_bronze_1.ogg", "hit_bronze_2.ogg", "hit_bronze_3.ogg", "hit_bronze_4.ogg", "hit_bronze_5.ogg", "hit_bronze_6.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 4,
+   "gap": 0.03,
+   "duck": 0,
+   "hit_at": [0.008, 0.001, 0.019, 0.0, 0.007, 0.0],
+   "use": "輕：普攻打中銅（傀儡、燈、鐘）"
+  },
+  "heavy_stone": {
+   "files": ["heavy_stone_1.ogg", "heavy_stone_2.ogg", "heavy_stone_3.ogg", "heavy_stone_4.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 3,
+   "gap": 0.06,
+   "duck": 2,
+   "hit_at": [0.034, 0.009, 0.004, 0.046],
+   "use": "重：第三刀、招式打中石頭"
+  },
+  "heavy_bronze": {
+   "files": ["heavy_bronze_1.ogg", "heavy_bronze_2.ogg", "heavy_bronze_3.ogg", "heavy_bronze_4.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 3,
+   "gap": 0.06,
+   "duck": 2,
+   "hit_at": [0.004, 0.105, 0.049, 0.026],
+   "use": "重：第三刀、招式打中銅"
+  },
+  "kill_stone": {
+   "files": ["kill_stone_1.ogg", "kill_stone_2.ogg", "kill_stone_3.ogg", "kill_stone_4.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 3,
+   "gap": 0.06,
+   "duck": 2,
+   "hit_at": [0.012, 0.002, 0.0, 0.003],
+   "use": "倒：石頭做的怪碎開"
+  },
+  "kill_bronze": {
+   "files": ["kill_bronze_1.ogg", "kill_bronze_2.ogg", "kill_bronze_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.06,
+   "duck": 2,
+   "hit_at": [0.0, 0.001, 0.002],
+   "use": "倒：銅做的怪散架"
+  },
+  "block": {
+   "files": ["block_1.ogg", "block_2.ogg", "block_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.0, 0.0, 0.011],
+   "use": "正面砍在傀儡盾上，砍不進去"
+  },
+  "spin_start": {
+   "files": ["spin_start_1.ogg", "spin_start_2.ogg", "spin_start_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.247, 0.233, 0.242],
+   "use": "旋斬起手"
+  },
+  "spin_land": {
+   "files": ["spin_land_1.ogg", "spin_land_2.ogg", "spin_land_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 3,
+   "hit_at": [0.033, 0.028, 0.029],
+   "use": "旋斬掃開一圈"
+  },
+  "dash_start": {
+   "files": ["dash_start_1.ogg", "dash_start_2.ogg", "dash_start_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.118, 0.112, 0.116],
+   "use": "破陣突衝出"
+  },
+  "dash_cut": {
+   "files": ["dash_cut_1.ogg", "dash_cut_2.ogg", "dash_cut_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.05,
+   "duck": 2,
+   "hit_at": [0.039, 0.034, 0.018],
+   "use": "破陣突切開"
+  },
+  "lamp_throw": {
+   "files": ["lamp_throw_1.ogg", "lamp_throw_2.ogg", "lamp_throw_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.116, 0.105, 0.122],
+   "use": "擲燈丟出"
+  },
+  "lamp_burst": {
+   "files": ["lamp_burst_1.ogg", "lamp_burst_2.ogg", "lamp_burst_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 3,
+   "hit_at": [0.0, 0.0, 0.02],
+   "use": "燈落地炸開、點著火盆"
+  },
+  "dodge": {
+   "files": ["dodge_1.ogg", "dodge_2.ogg", "dodge_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.079, 0.08, 0.084],
+   "use": "閃避翻滾"
+  },
+  "step_stone": {
+   "files": ["step_stone_1.ogg", "step_stone_2.ogg", "step_stone_3.ogg", "step_stone_4.ogg", "step_stone_5.ogg", "step_stone_6.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "use": "隊長走在石板上"
+  },
+  "hero_hurt": {
+   "files": ["hero_hurt_1.ogg", "hero_hurt_2.ogg", "hero_hurt_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.2,
+   "duck": 3,
+   "hit_at": [0.002, 0.002, 0.001],
+   "use": "隊長被打到"
+  },
+  "hero_down": {
+   "files": ["hero_down_1.ogg", "hero_down_2.ogg", "hero_down_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 9,
+   "hit_at": [0.427, 0.419, 0.419],
+   "use": "隊長倒下"
+  },
+  "hound_tell": {
+   "files": ["hound_tell_1.ogg", "hound_tell_2.ogg", "hound_tell_3.ogg", "hound_tell_4.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 3,
+   "gap": 0.12,
+   "duck": 0,
+   "hit_at": [0.21, 0.217, 0.264, 0.185],
+   "use": "石犬壓低要撲：低吼加磨石聲"
+  },
+  "hound_die": {
+   "files": ["hound_die_1.ogg", "hound_die_2.ogg", "hound_die_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 3,
+   "gap": 0.05,
+   "duck": 0,
+   "hit_at": [0.004, 0.001, 0.067],
+   "use": "石犬倒下"
+  },
+  "puppet_tell": {
+   "files": ["puppet_tell_1.ogg", "puppet_tell_2.ogg", "puppet_tell_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.2,
+   "duck": 0,
+   "hit_at": [0.124, 0.031, 0.228],
+   "use": "傀儡舉錘：鐵鍊聲"
+  },
+  "puppet_slam": {
+   "files": ["puppet_slam_1.ogg", "puppet_slam_2.ogg", "puppet_slam_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 2,
+   "hit_at": [0.0, 0.013, 0.015],
+   "use": "傀儡的錘砸到地上"
+  },
+  "puppet_die": {
+   "files": ["puppet_die_1.ogg", "puppet_die_2.ogg", "puppet_die_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.2, 0.088, 0.0],
+   "use": "傀儡倒下、頭燈摔破"
+  },
+  "crow_tell": {
+   "files": ["crow_tell_1.ogg", "crow_tell_2.ogg", "crow_tell_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.2,
+   "duck": 0,
+   "hit_at": [0.009, 0.024, 0.012],
+   "use": "拾燈鴉張翅膀：嘎"
+  },
+  "crow_die": {
+   "files": ["crow_die_1.ogg", "crow_die_2.ogg", "crow_die_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.0, 0.0, 0.0],
+   "use": "拾燈鴉倒下"
+  },
+  "oil_fire": {
+   "files": ["oil_fire_1.ogg", "oil_fire_2.ogg", "oil_fire_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.254, 0.254, 0.254],
+   "use": "燈油落地燒起來"
+  },
+  "crab_tell": {
+   "files": ["crab_tell_1.ogg", "crab_tell_2.ogg", "crab_tell_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.521, 0.52, 0.521],
+   "use": "碎柱蟹刨地：喀喀聲（第二版）"
+  },
+  "crab_die": {
+   "files": ["crab_die_1.ogg", "crab_die_2.ogg", "crab_die_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.0, 0.0, 0.002],
+   "use": "碎柱蟹倒下（第二版）"
+  },
+  "oni_tell": {
+   "files": ["oni_tell_1.ogg", "oni_tell_2.ogg", "oni_tell_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 4,
+   "hit_at": [0.106, 0.811, 0.114],
+   "use": "石鬼舉手：低吼、石頭繃緊"
+  },
+  "oni_slam": {
+   "files": ["oni_slam_1.ogg", "oni_slam_2.ogg", "oni_slam_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 6,
+   "hit_at": [0.064, 0.023, 0.112],
+   "use": "石鬼砸地、裂縫炸開"
+  },
+  "oni_roar": {
+   "files": ["oni_roar_1.ogg", "oni_roar_2.ogg", "oni_roar_3.ogg"],
+   "pitch": 0.02,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 8,
+   "hit_at": [0.097, 0.771, 0.092],
+   "use": "石鬼出場、換階段"
+  },
+  "oni_down": {
+   "files": ["oni_down_1.ogg", "oni_down_2.ogg", "oni_down_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 9,
+   "hit_at": [1.153, 1.152, 0.271],
+   "use": "石鬼一塊一塊垮，燈滾到腳邊"
+  },
+  "pillar_break": {
+   "files": ["pillar_break_1.ogg", "pillar_break_2.ogg", "pillar_break_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 4,
+   "hit_at": [0.024, 0.0, 0.0],
+   "use": "撞斷柱子"
+  },
+  "keeper_tell": {
+   "files": ["keeper_tell_1.ogg", "keeper_tell_2.ogg", "keeper_tell_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 3,
+   "hit_at": [0.13, 0.189, 1.222],
+   "use": "持燈長張盾、要甩燈"
+  },
+  "keeper_shut": {
+   "files": ["keeper_shut_1.ogg", "keeper_shut_2.ogg", "keeper_shut_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 4,
+   "hit_at": [0.135, 0.07, 0.045],
+   "use": "持燈長兩面盾合起來"
+  },
+  "keeper_down": {
+   "files": ["keeper_down_1.ogg", "keeper_down_2.ogg", "keeper_down_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 8,
+   "hit_at": [0.501, 0.501, 0.515],
+   "use": "持燈長倒下"
+  },
+  "bell_small": {
+   "files": ["bell_small_1.ogg", "bell_small_2.ogg", "bell_small_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 8,
+   "hit_at": [0.0, 0.009, 0.0],
+   "use": "小鐘：碎石拼成大石犬（第二版，要蓋過混戰）"
+  },
+  "bell_mid": {
+   "files": ["bell_mid_1.ogg", "bell_mid_2.ogg", "bell_mid_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 8,
+   "hit_at": [0.0, 0.004, 0.031],
+   "use": "中鐘：震地（第二版，要蓋過混戰）"
+  },
+  "bell_big": {
+   "files": ["bell_big_1.ogg", "bell_big_2.ogg", "bell_big_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 8,
+   "hit_at": [0.0, 0.039, 0.0],
+   "use": "大鐘：四盞冷燈全亮（第二版，要蓋過混戰）"
+  },
+  "bell_break": {
+   "files": ["bell_break_1.ogg", "bell_break_2.ogg", "bell_break_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 6,
+   "hit_at": [0.01, 0.244, 0.001],
+   "use": "打破一口鐘，全場怪暈 2 秒（第二版）"
+  },
+  "seal_done": {
+   "files": ["seal_done_1.ogg", "seal_done_2.ogg", "seal_done_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 6,
+   "hit_at": [0.0, 0.003, 0.0],
+   "use": "封好一道"
+  },
+  "door_open": {
+   "files": ["door_open_1.ogg", "door_open_2.ogg", "door_open_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 3,
+   "hit_at": [1.07, 1.053, 1.058],
+   "use": "石門打開"
+  },
+  "bell_warn": {
+   "files": ["bell_warn_1.ogg", "bell_warn_2.ogg", "bell_warn_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 4,
+   "hit_at": [0.144, 0.016, 0.0],
+   "use": "剩 60 秒、30 秒敲一聲"
+  },
+  "wall_break": {
+   "files": ["wall_break_1.ogg", "wall_break_2.ogg", "wall_break_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 9,
+   "hit_at": [0.033, 0.332, 0.355],
+   "use": "時間到，王打穿門"
+  },
+  "floor_crack": {
+   "files": ["floor_crack_1.ogg", "floor_crack_2.ogg", "floor_crack_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 2,
+   "hit_at": [0.015, 0.014, 0.01],
+   "use": "地面裂開（王大招的預告）"
+  },
+  "brazier": {
+   "files": ["brazier_1.ogg", "brazier_2.ogg", "brazier_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.259, 0.259, 0.259],
+   "use": "火盆點著"
+  },
+  "loot_drop": {
+   "files": ["loot_drop_1.ogg", "loot_drop_2.ogg", "loot_drop_3.ogg", "loot_drop_4.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 4,
+   "gap": 0.05,
+   "duck": 0,
+   "hit_at": [0.0, 0.0, 0.0, 0.0],
+   "use": "普通寶物落地"
+  },
+  "loot_legend": {
+   "files": ["loot_legend_1.ogg", "loot_legend_2.ogg", "loot_legend_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 9,
+   "hit_at": [0.015, 0.011, 0.009],
+   "use": "傳說落地：一聲鐘，全場的火往那邊倒"
+  },
+  "equip": {
+   "files": ["equip_1.ogg", "equip_2.ogg", "equip_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.13, 0.13, 0.13],
+   "use": "穿上裝備"
+  },
+  "card_pick": {
+   "files": ["card_pick_1.ogg", "card_pick_2.ogg", "card_pick_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.003, 0.0, 0.006],
+   "use": "門口選強化卡"
+  },
+  "ui_tap": {
+   "files": ["ui_tap_1.ogg", "ui_tap_2.ogg", "ui_tap_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 2,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.0, 0.001, 0.0],
+   "use": "任何按鈕按下"
+  },
+  "ui_open": {
+   "files": ["ui_open_1.ogg", "ui_open_2.ogg", "ui_open_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.03, 0.031, 0.035],
+   "use": "打開一頁"
+  },
+  "ui_back": {
+   "files": ["ui_back_1.ogg", "ui_back_2.ogg", "ui_back_3.ogg"],
+   "pitch": 0,
+   "gain": 0,
+   "voices": 1,
+   "gap": 0.04,
+   "duck": 0,
+   "hit_at": [0.001, 0.003, 0.0],
+   "use": "返回、關閉"
+  },
+  "ui_no": {
+   "files": ["ui_no_1.ogg", "ui_no_2.ogg", "ui_no_3.ogg"],
+   "pitch": 0.05,
+   "gain": 1.5,
+   "voices": 1,
+   "gap": 0.25,
+   "duck": 0,
+   "hit_at": [0.0, 0.0, 0.0],
+   "use": "招式還沒好、不能按"
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "id": "b_veil",
+ "label": "帷幕戰靴",
+ "set": "boss",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 1400
+}

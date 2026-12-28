@@ -1,0 +1,80 @@
+{
+ "說明": "第一趟。open：清光 clear、守住石頭 guard、打破大鐘 bell。",
+ "name": "蒼月空庭",
+ "boss": "蒼月石鬼",
+ "rooms": [
+  {
+   "room": "steps",
+   "open": "clear",
+   "waves": [
+    {
+     "hound": 6,
+     "at": "home"
+    },
+    {
+     "hound": 16,
+     "at": "rush"
+    },
+    {
+     "puppet": 1,
+     "hound": 8,
+     "at": "lead"
+    }
+   ]
+  },
+  {
+   "room": "court",
+   "open": "guard",
+   "guard_seconds": 20,
+   "waves": [
+    {
+     "puppet": 1,
+     "hound": 12,
+     "at": "home"
+    },
+    {
+     "hound": 16,
+     "at": "rush"
+    },
+    {
+     "puppet": 2,
+     "at": "lead"
+    },
+    {
+     "hound": 12,
+     "at": "rush"
+    }
+   ],
+   "loot": "base09",
+   "cards": true
+  },
+  {
+   "room": "bells",
+   "open": "bell",
+   "waves": [
+    {
+     "crow": 2,
+     "hound": 8,
+     "at": "home"
+    },
+    {
+     "hound": 6,
+     "at": "rush"
+    },
+    {
+     "hound": 6,
+     "at": "rush"
+    },
+    {
+     "puppet": 2,
+     "crow": 2,
+     "at": "lead"
+    }
+   ]
+  }
+ ],
+ "final": {
+  "room": "terrace",
+  "loot": "leg_01"
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "id": "helm_set012",
+ "label": "白狼巡林盔",
+ "set": "wolf",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 1800
+}

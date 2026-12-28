@@ -1,0 +1,128 @@
+{
+ "id": 2,
+ "code": "garden",
+ "name": "翠晶花園",
+ "boss": "斷塔鎮將",
+ "desc": "護火盆與滅冷燈；地上冒出荊棘紅圈立刻閃開。",
+ "look": {
+  "wash": [
+   0.82,
+   1.14,
+   0.92
+  ],
+  "sky": [
+   0.78,
+   1.18,
+   0.94
+  ],
+  "key": [
+   0.88,
+   1.12,
+   0.94
+  ],
+  "mist": [
+   0.3,
+   0.72,
+   0.48,
+   0.2
+  ]
+ },
+ "rooms": [
+  {
+   "room": "bells",
+   "back": true,
+   "open": "flame",
+   "from": 0,
+   "to": 1,
+   "waves": [
+    {
+     "hound": 8,
+     "at": "home"
+    },
+    {
+     "crow": 3,
+     "hound": 5,
+     "at": "rush",
+     "r9_m08_lizard": 3
+    },
+    {
+     "puppet": 2,
+     "hound": 4,
+     "at": "home"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "steps2",
+   "back": true,
+   "open": "cold",
+   "hazard": "thorns",
+   "waves": [
+    {
+     "puppet": 3,
+     "hound": 4,
+     "at": "home"
+    },
+    {
+     "crow": 2,
+     "hound": 8,
+     "at": "rush",
+     "r9_m09_ballista": 2
+    },
+    {
+     "puppet": 2,
+     "hound": 6,
+     "at": "rush"
+    }
+   ],
+   "loot": "base10"
+  },
+  {
+   "room": "court2",
+   "back": true,
+   "open": "clear",
+   "hazard": "thorns",
+   "waves": [
+    {
+     "hound": 8,
+     "at": "home",
+     "r9_m08_lizard": 4
+    },
+    {
+     "puppet": 1,
+     "crow": 3,
+     "at": "rush",
+     "r9_e02_rhino": 1
+    },
+    {
+     "crab": 1,
+     "hound": 10,
+     "at": "rush"
+    }
+   ],
+   "cards": true
+  }
+ ],
+ "final": {
+  "room": "ruin",
+  "who": "warden",
+  "boss_name": "斷塔鎮將",
+  "loot": "leg_04",
+  "hp_mult": 1.0,
+  "mechanic": "thorns",
+  "tint": [
+   0.82,
+   1.18,
+   0.92
+  ],
+  "hint": "鎮將低頭時往旁邊閃，再打破兩肩的藍燈。",
+  "guardian": {
+   "folder": "res://art/monsters/r9_b02_tower",
+   "scale": 1,
+   "tone": 1,
+   "radius": 1.38,
+   "moves": "r9_b02_tower"
+  }
+ }
+}

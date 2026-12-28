@@ -1,0 +1,35 @@
+{
+ "id": "p_t2_b",
+ "label": "厚皮縫線獵手褲",
+ "slot": "bottom",
+ "hides": [
+  "legs"
+ ],
+ "tris": 1920,
+ "glow": false,
+ "tier": 2,
+ "tex_base": "lamp_pants",
+ "tex_acc": "mat_t2",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.84,
+   0.85,
+   0.88
+  ],
+  "sat": 0.58,
+  "metal": 0.65,
+  "rough": 1.15,
+  "patina": 0.12,
+  "patina_col": [
+   0.35,
+   0.33,
+   0.32
+  ],
+  "emi": 0.0
+ },
+ "accessories": [
+  "kneepad_iron"
+ ],
+ "clip_fixed": 0
+}

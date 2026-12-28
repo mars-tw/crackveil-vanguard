@@ -1,0 +1,15 @@
+{
+ "id": "g_base13",
+ "label": "防滑手套",
+ "set": "guard",
+ "slot": "gloves",
+ "hides": [
+  "hand"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.5
+ },
+ "tris": 1400
+}

@@ -1,0 +1,103 @@
+{
+ "id": 1,
+ "code": "moon",
+ "name": "蒼月空庭",
+ "boss": "蒼月石鬼",
+ "desc": "石鬼守著空庭：清光、守石、破巨鐘，誘牠撞柱破防。",
+ "look": {},
+ "rooms": [
+  {
+   "room": "steps",
+   "open": "clear",
+   "waves": [
+    {
+     "hound": 6,
+     "at": "home"
+    },
+    {
+     "hound": 13,
+     "at": "rush",
+     "r9_m06_scorpion": 3
+    },
+    {
+     "puppet": 1,
+     "hound": 8,
+     "at": "lead"
+    }
+   ]
+  },
+  {
+   "room": "court",
+   "open": "guard",
+   "guard_seconds": 20,
+   "waves": [
+    {
+     "puppet": 1,
+     "hound": 12,
+     "at": "home"
+    },
+    {
+     "hound": 14,
+     "at": "rush",
+     "r9_m07_moth": 2
+    },
+    {
+     "puppet": 1,
+     "at": "lead",
+     "r9_e01_mantis": 1
+    },
+    {
+     "hound": 12,
+     "at": "rush"
+    }
+   ],
+   "loot": "base09",
+   "cards": true
+  },
+  {
+   "room": "bells",
+   "open": "bell",
+   "waves": [
+    {
+     "crow": 2,
+     "hound": 8,
+     "at": "home"
+    },
+    {
+     "hound": 4,
+     "at": "rush",
+     "r9_m06_scorpion": 2
+    },
+    {
+     "hound": 6,
+     "at": "rush"
+    },
+    {
+     "puppet": 2,
+     "crow": 2,
+     "at": "lead"
+    }
+   ]
+  }
+ ],
+ "final": {
+  "room": "terrace",
+  "who": "oni",
+  "boss_name": "蒼月石鬼",
+  "loot": "leg_01",
+  "hp_mult": 1.0,
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "hint": "石鬼舉拳就退開。牠低頭衝過來時，閃到柱子旁。",
+  "guardian": {
+   "folder": "res://art/monsters/r9_b01_moon",
+   "scale": 1,
+   "tone": 1,
+   "radius": 1.45,
+   "moves": "r9_b01_moon"
+  }
+ }
+}

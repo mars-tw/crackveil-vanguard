@@ -1,0 +1,13 @@
+{
+ "id": "g_base50",
+ "label": "斥候腕帶",
+ "set": "basic",
+ "slot": "gloves",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1398
+}

@@ -1,0 +1,19 @@
+{
+ "id": "k_thunder",
+ "label": "雷鑄重核・永恆",
+ "set": "gacha",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  1,
+  0.45,
+  0.15
+ ],
+ "seconds": {
+  "合計": 1.6
+ },
+ "tris": 700
+}

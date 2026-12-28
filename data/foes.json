@@ -1,0 +1,429 @@
+{
+ "說明": "規則和圖分開：art 指到圖集資料夾。數字是起始值。",
+ "hound": {
+  "name": "石犬",
+  "stuff": "stone",
+  "tall": 1.45,
+  "radius": 0.4,
+  "hp": 30,
+  "speed": 4.3,
+  "reach": 0.75,
+  "tell": 0.55,
+  "rest": 2.4,
+  "power": 5,
+  "art": "res://art/monsters/stone_hound",
+  "leap": 3.5,
+  "rooms": {
+   "steps": {
+    "art": "res://art/monsters/r9_m01_hound",
+    "scale": 1,
+    "tone": 1
+   },
+   "court": {
+    "art": "res://art/monsters/r9_m01_hound",
+    "scale": 1,
+    "tone": 1
+   },
+   "bells": {
+    "art": "res://art/monsters/r9_m01_hound",
+    "scale": 1,
+    "tone": 1
+   },
+   "steps2": {
+    "art": "res://art/monsters/r9_m01_hound",
+    "scale": 1,
+    "tone": 1
+   },
+   "court2": {
+    "art": "res://art/monsters/r9_m01_hound",
+    "scale": 1,
+    "tone": 1
+   },
+   "arbor": {
+    "art": "res://art/monsters/r9_m01_hound",
+    "scale": 1,
+    "tone": 1
+   },
+   "watch": {
+    "art": "res://art/monsters/r9_m01_hound",
+    "scale": 1,
+    "tone": 1
+   },
+   "fallen": {
+    "art": "res://art/monsters/r9_m01_hound",
+    "scale": 1,
+    "tone": 1
+   }
+  }
+ },
+ "puppet": {
+  "name": "守燈傀儡",
+  "stuff": "bronze",
+  "tall": 2.15,
+  "radius": 0.55,
+  "hp": 320,
+  "speed": 1.9,
+  "reach": 1.8,
+  "tell": 0.8,
+  "rest": 2.4,
+  "power": 16,
+  "block": true,
+  "art": "res://art/monsters/lamp_puppet",
+  "rooms": {
+   "astro": {
+    "art": "res://art/monsters/r4_m08_astro",
+    "scale": 1,
+    "tone": 1
+   },
+   "steps": {
+    "art": "res://art/monsters/r9_m05_puppet",
+    "scale": 1,
+    "tone": 1
+   },
+   "court": {
+    "art": "res://art/monsters/r9_m05_puppet",
+    "scale": 1,
+    "tone": 1
+   },
+   "bells": {
+    "art": "res://art/monsters/r9_m05_puppet",
+    "scale": 1,
+    "tone": 1
+   },
+   "steps2": {
+    "art": "res://art/monsters/r9_m05_puppet",
+    "scale": 1,
+    "tone": 1
+   },
+   "court2": {
+    "art": "res://art/monsters/r9_m05_puppet",
+    "scale": 1,
+    "tone": 1
+   },
+   "watch": {
+    "art": "res://art/monsters/r9_m05_puppet",
+    "scale": 1,
+    "tone": 1
+   },
+   "fallen": {
+    "art": "res://art/monsters/r9_m05_puppet",
+    "scale": 1,
+    "tone": 1
+   }
+  }
+ },
+ "oni": {
+  "name": "蒼月石鬼",
+  "stuff": "stone",
+  "art": "res://art/monsters/moon_oni",
+  "radius": 1.45,
+  "hp": 2400,
+  "slam": 14
+ },
+ "crow": {
+  "name": "拾燈鴉",
+  "stuff": "bronze",
+  "tall": 1.15,
+  "radius": 0.35,
+  "hp": 25,
+  "speed": 3.4,
+  "reach": 6.2,
+  "far": 4.8,
+  "lift": 0.55,
+  "tell": 0.7,
+  "rest": 3.4,
+  "power": 3,
+  "art": "res://art/monsters/oil_crow",
+  "rooms": {
+   "skyisle": {
+    "art": "res://art/monsters/r4_m07_skyisle",
+    "scale": 1,
+    "tone": 1
+   },
+   "mirror": {
+    "art": "res://art/monsters/r4_m09_mirror",
+    "scale": 1,
+    "tone": 1
+   },
+   "sunken": {
+    "art": "res://art/monsters/r4_m05_sunken",
+    "scale": 1,
+    "tone": 1
+   },
+   "bells": {
+    "art": "res://art/monsters/r9_m04_crow",
+    "scale": 1,
+    "tone": 1
+   },
+   "steps2": {
+    "art": "res://art/monsters/r9_m04_crow",
+    "scale": 1,
+    "tone": 1
+   },
+   "court2": {
+    "art": "res://art/monsters/r9_m04_crow",
+    "scale": 1,
+    "tone": 1
+   },
+   "arbor": {
+    "art": "res://art/monsters/r9_m04_crow",
+    "scale": 1,
+    "tone": 1
+   },
+   "watch": {
+    "art": "res://art/monsters/r9_m04_crow",
+    "scale": 1,
+    "tone": 1
+   }
+  }
+ },
+ "warden": {
+  "name": "持燈長",
+  "stuff": "stone",
+  "art": "res://art/monsters/lamp_warden",
+  "radius": 1.25,
+  "hp": 2300,
+  "slam": 14
+ },
+ "bearer": {
+  "name": "敲鐘人",
+  "stuff": "bronze",
+  "tall": 1.75,
+  "radius": 0.55,
+  "hp": 150,
+  "speed": 1.8,
+  "reach": 5.6,
+  "far": 4.6,
+  "tell": 1.0,
+  "rest": 4.6,
+  "power": 6,
+  "slow": [
+   0.35,
+   1.6
+  ],
+  "art": "res://art/monsters/bell_bearer",
+  "rooms": {
+   "forge": {
+    "art": "res://art/monsters/r4_m06_forge",
+    "scale": 1,
+    "tone": 1
+   },
+   "watch": {
+    "art": "res://art/monsters/r9_m03_bearer",
+    "scale": 1,
+    "tone": 1
+   },
+   "fallen": {
+    "art": "res://art/monsters/r9_m03_bearer",
+    "scale": 1,
+    "tone": 1
+   }
+  }
+ },
+ "crab": {
+  "name": "碎柱蟹",
+  "stuff": "stone",
+  "tall": 1.35,
+  "radius": 0.5,
+  "hp": 190,
+  "speed": 2.6,
+  "reach": 6.0,
+  "ram": 7.5,
+  "tell": 0.8,
+  "rest": 3.4,
+  "power": 13,
+  "back": 2.0,
+  "art": "res://art/monsters/capital_crab",
+  "rooms": {
+   "crystal": {
+    "art": "res://art/monsters/r4_m04_crystal",
+    "scale": 1,
+    "tone": 1
+   },
+   "court2": {
+    "art": "res://art/monsters/r9_m02_crab",
+    "scale": 1,
+    "tone": 1
+   },
+   "arbor": {
+    "art": "res://art/monsters/r9_m02_crab",
+    "scale": 1,
+    "tone": 1
+   },
+   "fallen": {
+    "art": "res://art/monsters/r9_m02_crab",
+    "scale": 1,
+    "tone": 1
+   }
+  }
+ },
+ "heap": {
+  "name": "大石犬",
+  "stuff": "stone",
+  "tall": 2.15,
+  "radius": 0.95,
+  "hp": 520,
+  "speed": 2.3,
+  "reach": 1.6,
+  "leap": 3.4,
+  "tell": 1.0,
+  "rest": 2.8,
+  "power": 17,
+  "art": "res://art/monsters/heap_hound"
+ },
+ "r9_m06_scorpion": {
+  "name": "鉤月蠍",
+  "stuff": "stone",
+  "tall": 1.22,
+  "radius": 0.4,
+  "hp": 42,
+  "speed": 3.3,
+  "reach": 1.2,
+  "tell": 0.72,
+  "rest": 2.4,
+  "power": 5,
+  "art": "res://art/monsters/r9_m06_scorpion",
+  "leap": 3.52,
+  "scale": 1,
+  "tone": 1
+ },
+ "r9_m07_moth": {
+  "name": "燈芯蛾",
+  "stuff": "bronze",
+  "tall": 1.05,
+  "radius": 0.35,
+  "hp": 24,
+  "speed": 2.8,
+  "reach": 5.2,
+  "far": 4.1,
+  "lift": 0.6,
+  "tell": 0.85,
+  "rest": 3.4,
+  "power": 3,
+  "art": "res://art/monsters/r9_m07_moth",
+  "scale": 1,
+  "tone": 1
+ },
+ "r9_m08_lizard": {
+  "name": "裂磚蜥",
+  "stuff": "stone",
+  "tall": 1.17,
+  "radius": 0.4,
+  "hp": 46,
+  "speed": 4.05,
+  "reach": 0.75,
+  "tell": 0.64,
+  "rest": 2.4,
+  "power": 6,
+  "art": "res://art/monsters/r9_m08_lizard",
+  "leap": 3.6,
+  "scale": 1,
+  "tone": 1
+ },
+ "r9_m09_ballista": {
+  "name": "塔弩蛛",
+  "stuff": "stone",
+  "tall": 1.33,
+  "radius": 0.35,
+  "hp": 55,
+  "speed": 2,
+  "reach": 6.8,
+  "far": 5.4,
+  "lift": 0,
+  "tell": 1.05,
+  "rest": 3.4,
+  "power": 5,
+  "art": "res://art/monsters/r9_m09_ballista",
+  "scale": 1,
+  "tone": 1
+ },
+ "r9_m10_viper": {
+  "name": "鐘舌蛇",
+  "stuff": "stone",
+  "tall": 1.38,
+  "radius": 0.4,
+  "hp": 48,
+  "speed": 4.3,
+  "reach": 1.2,
+  "tell": 0.68,
+  "rest": 2.4,
+  "power": 7,
+  "art": "res://art/monsters/r9_m10_viper",
+  "leap": 3.55,
+  "scale": 1,
+  "tone": 1
+ },
+ "r9_m11_owl": {
+  "name": "銅鈴梟",
+  "stuff": "bronze",
+  "tall": 1.35,
+  "radius": 0.35,
+  "hp": 46,
+  "speed": 3.4,
+  "reach": 6,
+  "far": 4.4,
+  "lift": 0.72,
+  "tell": 0.83,
+  "rest": 3.4,
+  "power": 5,
+  "art": "res://art/monsters/r9_m11_owl",
+  "scale": 1,
+  "tone": 1
+ },
+ "r9_e01_mantis": {
+  "name": "月鐮螳衛",
+  "stuff": "stone",
+  "tall": 2.02,
+  "radius": 0.73,
+  "hp": 380,
+  "speed": 2.9,
+  "reach": 1.75,
+  "leap": 3.72,
+  "tell": 1.04,
+  "rest": 2.8,
+  "power": 13,
+  "art": "res://art/monsters/r9_e01_mantis",
+  "scale": 1,
+  "tone": 1,
+  "elite": true
+ },
+ "r9_e02_rhino": {
+  "name": "斷牆犀將",
+  "stuff": "stone",
+  "tall": 2.25,
+  "radius": 0.86,
+  "hp": 465,
+  "speed": 2.6,
+  "reach": 6.35,
+  "ram": 8,
+  "tell": 1.15,
+  "rest": 3.4,
+  "power": 15,
+  "back": 1.75,
+  "art": "res://art/monsters/r9_e02_rhino",
+  "scale": 1,
+  "tone": 1,
+  "elite": true
+ },
+ "r9_e03_monk": {
+  "name": "喪鐘修士",
+  "stuff": "bronze",
+  "tall": 2.14,
+  "radius": 0.64,
+  "hp": 405,
+  "speed": 1.8,
+  "reach": 4.2,
+  "far": 3.28,
+  "tell": 1.22,
+  "rest": 4.15,
+  "power": 9,
+  "slow": [
+   0.4,
+   1.75
+  ],
+  "art": "res://art/monsters/r9_e03_monk",
+  "scale": 1,
+  "tone": 1,
+  "elite": true
+ }
+}

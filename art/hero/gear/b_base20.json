@@ -1,0 +1,16 @@
+{
+ "id": "b_base20",
+ "label": "沙狐短靴",
+ "set": "basic",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "same": "b_set014",
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 1398
+}

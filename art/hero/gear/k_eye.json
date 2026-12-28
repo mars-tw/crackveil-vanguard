@@ -1,0 +1,19 @@
+{
+ "id": "k_eye",
+ "label": "弒帷神核・永恆",
+ "set": "gacha",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  0.62,
+  0.35,
+  1
+ ],
+ "seconds": {
+  "合計": 1.6
+ },
+ "tris": 700
+}

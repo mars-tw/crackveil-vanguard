@@ -1,0 +1,21 @@
+{
+ "id": "set_wall_bottom",
+ "label": "沉城磐壁・腿甲",
+ "set": "wall",
+ "slot": "bottom",
+ "hides": [
+  "legs"
+ ],
+ "glow": true,
+ "tier": 5,
+ "tex_base": "r6_wall",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.025,
+  "patina": 0,
+  "emi": 0.763
+ },
+ "tris": 1632
+}

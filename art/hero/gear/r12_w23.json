@@ -1,0 +1,24 @@
+{
+ "id": "r12_w23",
+ "label": "蛀空的疫誌",
+ "slot": "weapon",
+ "hides": [],
+ "tier": 6,
+ "glow": true,
+ "tex_base": "r12_w23",
+ "grade": {
+  "sat": 1.045,
+  "metal": 0.83,
+  "rough": 1.08,
+  "emi": 0.78,
+  "patina": 0.075,
+  "patina_col": [
+   0.32,
+   0.225,
+   0.145
+  ]
+ },
+ "tris": 1439,
+ "blade": 0.22,
+ "wide": 0.13
+}

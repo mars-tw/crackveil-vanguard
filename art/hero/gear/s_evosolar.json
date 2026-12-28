@@ -1,0 +1,13 @@
+{
+ "id": "s_evosolar",
+ "label": "耀陽不滅聖盾",
+ "set": "evo",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 1300
+}

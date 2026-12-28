@@ -1,0 +1,146 @@
+{
+ "說明": "戰寵和造型。戰寵不加戰力。圖放 art/pets/<編號>/，做好就自動能帶出門。小寵物的小圖放 art/pets/small/<種類>.png。",
+ "pets": {
+  "ad_pet_star_dragon": {
+   "name": "星穹金龍・創世",
+   "fly": 0.5,
+   "radius": 0.35
+  },
+  "ad_pet_eclipse_phoenix": {
+   "name": "日蝕鳳凰・永生",
+   "fly": 0.7,
+   "radius": 0.3
+  },
+  "ad_pet_void_unicorn": {
+   "name": "虛空靈獸・極",
+   "fly": 0,
+   "radius": 0.3
+  },
+  "ad_pet_thunder_kirin": {
+   "name": "九霄雷麟・霸主",
+   "fly": 0,
+   "radius": 0.3
+  },
+  "ad_pet_frost_dragon": {
+   "name": "極凍巨龍・霜皇",
+   "fly": 0.5,
+   "radius": 0.35
+  },
+  "ad_pet_abyss_owl": {
+   "name": "深淵靈鷹・全知",
+   "fly": 0.7,
+   "radius": 0.3
+  },
+  "fire_fox": {
+   "name": "焰尾靈狐",
+   "fly": 0,
+   "radius": 0.3
+  },
+  "thunder_bird": {
+   "name": "星雷羽鷹",
+   "fly": 0.6,
+   "radius": 0.3
+  },
+  "spirit_rabbit": {
+   "name": "翠玉靈兔",
+   "fly": 0,
+   "radius": 0.3
+  },
+  "oath_3": {
+   "name": "星翼雪狼",
+   "fly": 0,
+   "radius": 0.3
+  },
+  "oath_4": {
+   "name": "燼羽鳳凰",
+   "fly": 0.7,
+   "radius": 0.3
+  },
+  "oath_5": {
+   "name": "靈火貓",
+   "fly": 0,
+   "radius": 0.3
+  }
+ },
+ "small": {
+  "pn_00": "小貓",
+  "pn_01": "小狗",
+  "pn_02": "小龜",
+  "pn_03": "小蛙",
+  "pn_04": "小雞",
+  "pn_05": "小熊",
+  "pn_06": "小鳥",
+  "pn_07": "小蟲",
+  "pn_08": "小狐",
+  "pn_09": "小狼",
+  "pn_10": "小兔",
+  "pn_11": "小蛇",
+  "pn_12": "小魚",
+  "pn_13": "胖鼠",
+  "pn_14": "小鴨",
+  "pn_15": "小羊",
+  "pn_16": "小豆",
+  "pn_17": "小蟹",
+  "pn_18": "小鹿",
+  "pn_19": "小豬",
+  "pr_00": "石頭獸",
+  "pr_01": "發條蛙",
+  "pr_02": "氣球靈",
+  "pr_03": "紙箱貓",
+  "pr_04": "拖鞋龜",
+  "pr_05": "木頭鴨",
+  "pr_06": "棉花羊",
+  "pr_07": "茶杯熊",
+  "pr_08": "跳跳兔",
+  "pr_09": "燈籠魚",
+  "pr_10": "泥巴豬",
+  "pr_11": "樹葉狐",
+  "pr_12": "海綿蟹",
+  "pr_13": "布偶狼",
+  "pr_14": "草帽雞"
+ },
+ "coats": {
+  "skin_default": {
+   "name": "原本的",
+   "c": "ffffff",
+   "glow": "000000"
+  },
+  "skin_aurora": {
+   "name": "極光聖銀",
+   "c": "c9e4ea",
+   "glow": "8fffe0"
+  },
+  "skin_crimson": {
+   "name": "熔核赤金",
+   "c": "e8a35c",
+   "glow": "ff8a47"
+  },
+  "skin_astral": {
+   "name": "星海紫宸",
+   "c": "a386d6",
+   "glow": "c98bff"
+  }
+ },
+ "dyes": [
+  {
+   "name": "不染",
+   "c": "ffffff"
+  },
+  {
+   "name": "冰藍",
+   "c": "93d2ff"
+  },
+  {
+   "name": "赤銅",
+   "c": "ffaf91"
+  },
+  {
+   "name": "暮紫",
+   "c": "c5a4ff"
+  },
+  {
+   "name": "翡翠",
+   "c": "98ffcd"
+  }
+ ]
+}

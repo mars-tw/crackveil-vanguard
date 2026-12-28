@@ -1,6 +1,6 @@
 .godot/
 .import/
-android/
+/android/
 export/
 build/
 release/

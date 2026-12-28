@@ -1,0 +1,20 @@
+{
+  "paths": [
+    {"id":"scout", "name":"左翼探路", "order":["event","shrine","door","chest"], "side":[-0.45,-0.70,0.80,0.38]},
+    {"id":"cache", "name":"右廊尋寶", "order":["chest","door","event","shrine"], "side":[0.50,0.80,0.20,-0.48]},
+    {"id":"chapel", "name":"穿堂祈福", "order":["shrine","event","chest","door"], "side":[-0.30,0.48,-0.43,-0.80]},
+    {"id":"passage", "name":"側門迂迴", "order":["door","chest","shrine","event"], "side":[-0.82,-0.22,0.65,0.38]}
+  ],
+  "events":["rescue","escort","trial","merchant","gambler","altar","meteor","ghost","well","nest","bell","forge","roots","archive","beacon"],
+  "avoid":{"bell":["bell"],"flame":["escort","beacon"],"guard":["trial"]},
+  "counts":{"props":60,"shrines":10,"doors":6,"min_props":4,"max_props":6},
+  "chests":{"c01":55,"c02":28,"c03":12,"c04":5},
+  "monsters":["hound","crow","bearer","crab","puppet","heap"],
+  "exchanges":[
+    [{"hound":1},{"crow":1}],
+    [{"bearer":1},{"crab":1}],
+    [{"puppet":1},{"bearer":1,"crab":1}],
+    [{"heap":1},{"puppet":1,"crab":1}]
+  ],
+  "max_wave":16
+}

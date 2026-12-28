@@ -1,0 +1,19 @@
+{
+ "id": "k_genesis",
+ "label": "創世神核",
+ "set": "core",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  1,
+  0.82,
+  0.45
+ ],
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 700
+}

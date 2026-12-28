@@ -1,0 +1,15 @@
+{
+ "id": "w_set011",
+ "label": "白狼斬棘刀",
+ "set": "wolf",
+ "slot": "weapon",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "blade": 1.05,
+ "wide": 0.12,
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 1100
+}

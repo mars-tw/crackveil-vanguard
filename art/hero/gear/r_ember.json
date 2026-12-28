@@ -1,0 +1,14 @@
+{
+ "id": "r_ember",
+ "label": "熔火指環",
+ "set": "relic",
+ "slot": "relic",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 800
+}

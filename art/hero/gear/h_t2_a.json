@@ -1,0 +1,33 @@
+{
+ "id": "h_t2_a",
+ "label": "素鐵步兵帽",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "tris": 1200,
+ "glow": false,
+ "tier": 2,
+ "tex_base": "helm_base43",
+ "tex_acc": "mat_t2",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.84,
+   0.85,
+   0.88
+  ],
+  "sat": 0.58,
+  "metal": 0.65,
+  "rough": 1.15,
+  "patina": 0.12,
+  "patina_col": [
+   0.35,
+   0.33,
+   0.32
+  ],
+  "emi": 0.0
+ },
+ "accessories": [],
+ "clip_fixed": 0
+}

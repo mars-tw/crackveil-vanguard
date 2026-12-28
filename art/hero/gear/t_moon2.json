@@ -1,0 +1,19 @@
+{
+ "id": "t_moon2",
+ "label": "空庭柱心鎧",
+ "set": "moon",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 2.3
+ },
+ "tris": 2600
+}

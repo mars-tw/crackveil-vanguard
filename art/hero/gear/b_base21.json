@@ -1,0 +1,16 @@
+{
+ "id": "b_base21",
+ "label": "止滑釘靴",
+ "set": "basic",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "same": "b_base55",
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1400
+}

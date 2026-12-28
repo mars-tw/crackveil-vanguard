@@ -1,0 +1,15 @@
+{
+ "id": "b_base57",
+ "label": "蒼穹戰靴",
+ "set": "basic",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 2.1
+ },
+ "tris": 1398
+}

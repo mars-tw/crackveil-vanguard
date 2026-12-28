@@ -1,0 +1,440 @@
+{
+  "vanguard": [
+    {"id":"vanguard_lampblade","name":"燈刃","branch":"斬擊","level":1,"event":"land3","when":"普攻第三擊命中","cd":2.6,"variants":[
+      {"name":"燎邊","desc":"3.7 公尺，前方最多 4 人各受 44% 傷害。點燃 2 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"burn","range":3.7,"limit":4,"power":44},
+      {"name":"焰心","desc":"5.6 公尺，血量最高的敵人受 74% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#FFD571","op":"slay","range":5.6,"limit":1,"power":74},
+      {"name":"暖光","desc":"3.1 公尺，周圍最多 6 人各受 36% 傷害。回復 5 點生命。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"heal","range":3.1,"limit":6,"power":36},
+      {"name":"引路","desc":"6.3 公尺，直線最多 5 人各受 51% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"mark","range":6.3,"limit":5,"power":51}
+    ]},
+    {"id":"vanguard_sundering","name":"裂甲","branch":"斬擊","level":9,"event":"land3","when":"普攻第三擊命中","cd":3.2,"variants":[
+      {"name":"剝鐵","desc":"3.7 公尺，前方最多 4 人各受 48% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"mark","range":3.7,"limit":4,"power":48},
+      {"name":"砸盔","desc":"5.6 公尺，血量最高的敵人受 81% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FFD571","op":"stun","range":5.6,"limit":1,"power":81},
+      {"name":"震退","desc":"3.1 公尺，周圍最多 6 人各受 39% 傷害。擊退小怪。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"push","range":3.1,"limit":6,"power":39},
+      {"name":"鑿心","desc":"6.3 公尺，直線最多 5 人各受 56% 傷害。敵血量高於七成時增傷 50%。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"open","range":6.3,"limit":5,"power":56}
+    ]},
+    {"id":"vanguard_twins","name":"雙牙","branch":"斬擊","level":21,"event":"land3","when":"普攻第三擊命中","cd":2.3,"variants":[
+      {"name":"交錯","desc":"3.7 公尺，前方最多 4 人各受 40% 傷害。下次普攻命中必定暴擊。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"crit","range":3.7,"limit":4,"power":40},
+      {"name":"獨獵","desc":"5.6 公尺，血量最高的敵人受 67% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FFD571","op":"lone","range":5.6,"limit":1,"power":67},
+      {"name":"舔血","desc":"3.1 公尺，周圍最多 6 人各受 33% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"leech","range":3.1,"limit":6,"power":33},
+      {"name":"咬喉","desc":"6.3 公尺，直線最多 5 人各受 46% 傷害。敵血量低於三成時增傷 80%。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"slay","range":6.3,"limit":5,"power":46}
+    ]},
+    {"id":"vanguard_unchained","name":"斷鎖","branch":"斬擊","level":38,"event":"land3","when":"普攻第三擊命中","cd":3,"variants":[
+      {"name":"纏足","desc":"3.7 公尺，前方最多 4 人各受 49% 傷害。小怪緩速 40%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"slow","range":3.7,"limit":4,"power":49},
+      {"name":"鎖首","desc":"5.6 公尺，血量最高的敵人受 82% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FFD571","op":"stun","range":5.6,"limit":1,"power":82},
+      {"name":"脫身","desc":"3.1 公尺，周圍最多 6 人各受 40% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"dodge","range":3.1,"limit":6,"power":40},
+      {"name":"拘魂","desc":"6.3 公尺，直線最多 5 人各受 57% 傷害。拉近小怪。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"pull","range":6.3,"limit":5,"power":57}
+    ]},
+    {"id":"vanguard_draw","name":"拔刀","branch":"斬擊","level":59,"event":"land3","when":"普攻第三擊命中","cd":2.7,"variants":[
+      {"name":"迎鋒","desc":"3.7 公尺，前方最多 4 人各受 43% 傷害。敵血量高於七成時增傷 50%。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"open","range":3.7,"limit":4,"power":43},
+      {"name":"入鞘","desc":"5.6 公尺，血量最高的敵人受 72% 傷害。招式冷卻縮短 0.7 秒。","shape":"drop","form":"墜擊","color":"#FFD571","op":"skill","range":5.6,"limit":1,"power":72},
+      {"name":"風步","desc":"3.1 公尺，周圍最多 6 人各受 35% 傷害。跑速提高 20%，持續 2 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"haste","range":3.1,"limit":6,"power":35},
+      {"name":"一閃","desc":"6.3 公尺，直線最多 5 人各受 50% 傷害。下次普攻命中必定暴擊。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"crit","range":6.3,"limit":5,"power":50}
+    ]},
+    {"id":"vanguard_greatcut","name":"巨斬","branch":"斬擊","level":85,"event":"land3","when":"普攻第三擊命中","cd":4.6,"variants":[
+      {"name":"餘震","desc":"3.7 公尺，前方最多 4 人各受 65% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"push","range":3.7,"limit":4,"power":65},
+      {"name":"斬決","desc":"5.6 公尺，血量最高的敵人受 109% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#FFD571","op":"slay","range":5.6,"limit":1,"power":109},
+      {"name":"霸體","desc":"3.1 公尺，周圍最多 6 人各受 53% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"guard","range":3.1,"limit":6,"power":53},
+      {"name":"破鋒","desc":"6.3 公尺，直線最多 5 人各受 75% 傷害。範圍內僅一敵時增傷 60%。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"lone","range":6.3,"limit":5,"power":75}
+    ]},
+    {"id":"vanguard_bulwark","name":"鐵壁","branch":"守勢","level":1,"event":"hurt","when":"受到傷害","cd":5.5,"variants":[
+      {"name":"格擋","desc":"4.1 公尺，前方最多 4 人各受 51% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"guard","range":4.1,"limit":4,"power":51},
+      {"name":"反震","desc":"6 公尺，血量最高的敵人受 86% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FFD571","op":"stun","range":6,"limit":1,"power":86},
+      {"name":"擋風","desc":"3.5 公尺，周圍最多 6 人各受 42% 傷害。回復 5 點生命。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"heal","range":3.5,"limit":6,"power":42},
+      {"name":"開路","desc":"6.7 公尺，直線最多 5 人各受 59% 傷害。擊退小怪。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"push","range":6.7,"limit":5,"power":59}
+    ]},
+    {"id":"vanguard_boss","name":"盾角","branch":"守勢","level":9,"event":"hurt","when":"受到傷害","cd":6.4,"variants":[
+      {"name":"推山","desc":"4.1 公尺，前方最多 4 人各受 66% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"push","range":4.1,"limit":4,"power":66},
+      {"name":"撞盔","desc":"6 公尺，血量最高的敵人受 111% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FFD571","op":"lone","range":6,"limit":1,"power":111},
+      {"name":"震腳","desc":"3.5 公尺，周圍最多 6 人各受 54% 傷害。小怪緩速 40%，持續 2 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"slow","range":3.5,"limit":6,"power":54},
+      {"name":"碎面","desc":"6.7 公尺，直線最多 5 人各受 77% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"mark","range":6.7,"limit":5,"power":77}
+    ]},
+    {"id":"vanguard_spike","name":"刺甲","branch":"守勢","level":21,"event":"hurt","when":"受到傷害","cd":6.8,"variants":[
+      {"name":"飲血","desc":"4.1 公尺，前方最多 4 人各受 70% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"leech","range":4.1,"limit":4,"power":70},
+      {"name":"釘心","desc":"6 公尺，血量最高的敵人受 118% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#FFD571","op":"slay","range":6,"limit":1,"power":118},
+      {"name":"毒蒺","desc":"3.5 公尺，周圍最多 6 人各受 57% 傷害。中毒 2 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"rot","range":3.5,"limit":6,"power":57},
+      {"name":"穿甲","desc":"6.7 公尺，直線最多 5 人各受 81% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"mark","range":6.7,"limit":5,"power":81}
+    ]},
+    {"id":"vanguard_recoil","name":"反震","branch":"守勢","level":38,"event":"hurt","when":"受到傷害","cd":4.8,"variants":[
+      {"name":"卸力","desc":"4.1 公尺，前方最多 4 人各受 55% 傷害。閃避冷卻縮短 0.5 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"dodge","range":4.1,"limit":4,"power":55},
+      {"name":"借勢","desc":"6 公尺，血量最高的敵人受 92% 傷害。下次普攻命中必定暴擊。","shape":"drop","form":"墜擊","color":"#FFD571","op":"crit","range":6,"limit":1,"power":92},
+      {"name":"迴響","desc":"3.5 公尺，周圍最多 6 人各受 45% 傷害。擊退小怪。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"push","range":3.5,"limit":6,"power":45},
+      {"name":"震怒","desc":"6.7 公尺，直線最多 5 人各受 64% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"fury","range":6.7,"limit":5,"power":64}
+    ]},
+    {"id":"vanguard_shelter","name":"守燈","branch":"守勢","level":59,"event":"hurt","when":"受到傷害","cd":5.2,"variants":[
+      {"name":"撥火","desc":"4.1 公尺，前方最多 4 人各受 54% 傷害。點燃 2 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"burn","range":4.1,"limit":4,"power":54},
+      {"name":"引燭","desc":"6 公尺，血量最高的敵人受 91% 傷害。拉近小怪。","shape":"drop","form":"墜擊","color":"#FFD571","op":"pull","range":6,"limit":1,"power":91},
+      {"name":"回暖","desc":"3.5 公尺，周圍最多 6 人各受 44% 傷害。回復 5 點生命。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"heal","range":3.5,"limit":6,"power":44},
+      {"name":"燭芯","desc":"6.7 公尺，直線最多 5 人各受 63% 傷害。招式冷卻縮短 0.7 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"skill","range":6.7,"limit":5,"power":63}
+    ]},
+    {"id":"vanguard_gate","name":"城門","branch":"守勢","level":85,"event":"hurt","when":"受到傷害","cd":9.5,"variants":[
+      {"name":"落閘","desc":"4.1 公尺，前方最多 4 人各受 81% 傷害。暈眩小怪 0.7 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"stun","range":4.1,"limit":4,"power":81},
+      {"name":"絞盤","desc":"6 公尺，血量最高的敵人受 136% 傷害。拉近小怪。","shape":"drop","form":"墜擊","color":"#FFD571","op":"pull","range":6,"limit":1,"power":136},
+      {"name":"閉城","desc":"3.5 公尺，周圍最多 6 人各受 66% 傷害。擋下下一次攻擊。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"ward","range":3.5,"limit":6,"power":66},
+      {"name":"破門","desc":"6.7 公尺，直線最多 5 人各受 94% 傷害。敵血量高於七成時增傷 50%。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"open","range":6.7,"limit":5,"power":94}
+    ]},
+    {"id":"vanguard_ambush","name":"突襲","branch":"衝鋒","level":1,"event":"dodgeland","when":"閃避落地","cd":4,"variants":[
+      {"name":"搶先","desc":"4 公尺，前方最多 4 人各受 43% 傷害。敵血量高於七成時增傷 50%。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"open","range":4,"limit":4,"power":43},
+      {"name":"伏擊","desc":"5.9 公尺，血量最高的敵人受 72% 傷害。下次普攻命中必定暴擊。","shape":"drop","form":"墜擊","color":"#FFD571","op":"crit","range":5.9,"limit":1,"power":72},
+      {"name":"變步","desc":"3.4 公尺，周圍最多 6 人各受 35% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"dodge","range":3.4,"limit":6,"power":35},
+      {"name":"踏風","desc":"6.6 公尺，直線最多 5 人各受 50% 傷害。跑速提高 20%，持續 2 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"haste","range":6.6,"limit":5,"power":50}
+    ]},
+    {"id":"vanguard_hook","name":"鉤索","branch":"衝鋒","level":9,"event":"dodgeland","when":"閃避落地","cd":4.6,"variants":[
+      {"name":"掃鏈","desc":"4 公尺，前方最多 4 人各受 50% 傷害。小怪緩速 40%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"slow","range":4,"limit":4,"power":50},
+      {"name":"縛首","desc":"5.9 公尺，血量最高的敵人受 84% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FFD571","op":"stun","range":5.9,"limit":1,"power":84},
+      {"name":"收網","desc":"3.4 公尺，周圍最多 6 人各受 41% 傷害。拉近小怪。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"pull","range":3.4,"limit":6,"power":41},
+      {"name":"倒刺","desc":"6.6 公尺，直線最多 5 人各受 58% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"leech","range":6.6,"limit":5,"power":58}
+    ]},
+    {"id":"vanguard_ram","name":"衝槌","branch":"衝鋒","level":21,"event":"dodgeland","when":"閃避落地","cd":5.6,"variants":[
+      {"name":"橫撞","desc":"4 公尺，前方最多 4 人各受 58% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"push","range":4,"limit":4,"power":58},
+      {"name":"攻城","desc":"5.9 公尺，血量最高的敵人受 97% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FFD571","op":"lone","range":5.9,"limit":1,"power":97},
+      {"name":"回甲","desc":"3.4 公尺，周圍最多 6 人各受 48% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"guard","range":3.4,"limit":6,"power":48},
+      {"name":"奔襲","desc":"6.6 公尺，直線最多 5 人各受 67% 傷害。敵血量高於七成時增傷 50%。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"open","range":6.6,"limit":5,"power":67}
+    ]},
+    {"id":"vanguard_fault","name":"裂地","branch":"衝鋒","level":38,"event":"dodgeland","when":"閃避落地","cd":6,"variants":[
+      {"name":"餘震","desc":"4 公尺，前方最多 4 人各受 67% 傷害。暈眩小怪 0.7 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"stun","range":4,"limit":4,"power":67},
+      {"name":"熔心","desc":"5.9 公尺，血量最高的敵人受 113% 傷害。點燃 2 秒。","shape":"drop","form":"墜擊","color":"#FFD571","op":"burn","range":5.9,"limit":1,"power":113},
+      {"name":"泥濘","desc":"3.4 公尺，周圍最多 6 人各受 55% 傷害。小怪緩速 40%，持續 2 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"slow","range":3.4,"limit":6,"power":55},
+      {"name":"崩脈","desc":"6.6 公尺，直線最多 5 人各受 78% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"mark","range":6.6,"limit":5,"power":78}
+    ]},
+    {"id":"vanguard_backstep","name":"逆步","branch":"衝鋒","level":59,"event":"dodgeland","when":"閃避落地","cd":4.2,"variants":[
+      {"name":"逆風","desc":"4 公尺，前方最多 4 人各受 45% 傷害。跑速提高 20%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"haste","range":4,"limit":4,"power":45},
+      {"name":"誘敵","desc":"5.9 公尺，血量最高的敵人受 76% 傷害。拉近小怪。","shape":"drop","form":"墜擊","color":"#FFD571","op":"pull","range":5.9,"limit":1,"power":76},
+      {"name":"回身","desc":"3.4 公尺，周圍最多 6 人各受 37% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"dodge","range":3.4,"limit":6,"power":37},
+      {"name":"再起","desc":"6.6 公尺，直線最多 5 人各受 52% 傷害。招式冷卻縮短 0.7 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"skill","range":6.6,"limit":5,"power":52}
+    ]},
+    {"id":"vanguard_breach","name":"破陣","branch":"衝鋒","level":85,"event":"dodgeland","when":"閃避落地","cd":6.7,"variants":[
+      {"name":"分海","desc":"4 公尺，前方最多 4 人各受 72% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"push","range":4,"limit":4,"power":72},
+      {"name":"斬將","desc":"5.9 公尺，血量最高的敵人受 121% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#FFD571","op":"slay","range":5.9,"limit":1,"power":121},
+      {"name":"震懾","desc":"3.4 公尺，周圍最多 6 人各受 59% 傷害。暈眩小怪 0.7 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"stun","range":3.4,"limit":6,"power":59},
+      {"name":"衝冠","desc":"6.6 公尺，直線最多 5 人各受 84% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"fury","range":6.6,"limit":5,"power":84}
+    ]},
+    {"id":"vanguard_torch","name":"燈火","branch":"軍令","level":1,"event":"landskill","when":"招式命中","cd":5.2,"variants":[
+      {"name":"撒油","desc":"4.6 公尺，前方最多 4 人各受 65% 傷害。點燃 2 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"burn","range":4.6,"limit":4,"power":65},
+      {"name":"熔核","desc":"6.5 公尺，血量最高的敵人受 109% 傷害。敵血量高於七成時增傷 50%。","shape":"drop","form":"墜擊","color":"#FFD571","op":"open","range":6.5,"limit":1,"power":109},
+      {"name":"續燈","desc":"4 公尺，周圍最多 6 人各受 53% 傷害。回復 5 點生命。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"heal","range":4,"limit":6,"power":53},
+      {"name":"點芯","desc":"7.2 公尺，直線最多 5 人各受 75% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"mark","range":7.2,"limit":5,"power":75}
+    ]},
+    {"id":"vanguard_horn","name":"角笛","branch":"軍令","level":9,"event":"landskill","when":"招式命中","cd":5.6,"variants":[
+      {"name":"進軍","desc":"4.6 公尺，前方最多 4 人各受 68% 傷害。跑速提高 20%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"haste","range":4.6,"limit":4,"power":68},
+      {"name":"鳴響","desc":"6.5 公尺，血量最高的敵人受 114% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FFD571","op":"stun","range":6.5,"limit":1,"power":114},
+      {"name":"退守","desc":"4 公尺，周圍最多 6 人各受 56% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"guard","range":4,"limit":6,"power":56},
+      {"name":"突圍","desc":"7.2 公尺，直線最多 5 人各受 79% 傷害。擊退小怪。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"push","range":7.2,"limit":5,"power":79}
+    ]},
+    {"id":"vanguard_banner","name":"軍旗","branch":"軍令","level":21,"event":"landskill","when":"招式命中","cd":6.2,"variants":[
+      {"name":"集結","desc":"4.6 公尺，前方最多 4 人各受 72% 傷害。拉近小怪。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"pull","range":4.6,"limit":4,"power":72},
+      {"name":"決鬥","desc":"6.5 公尺，血量最高的敵人受 121% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FFD571","op":"lone","range":6.5,"limit":1,"power":121},
+      {"name":"振奮","desc":"4 公尺，周圍最多 6 人各受 59% 傷害。招式增傷 20%，持續 3 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"fury","range":4,"limit":6,"power":59},
+      {"name":"領軍","desc":"7.2 公尺，直線最多 5 人各受 84% 傷害。下次普攻命中必定暴擊。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"crit","range":7.2,"limit":5,"power":84}
+    ]},
+    {"id":"vanguard_brand","name":"火印","branch":"軍令","level":38,"event":"landskill","when":"招式命中","cd":6.5,"variants":[
+      {"name":"烙傷","desc":"4.6 公尺，前方最多 4 人各受 79% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"mark","range":4.6,"limit":4,"power":79},
+      {"name":"燒結","desc":"6.5 公尺，血量最高的敵人受 133% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#FFD571","op":"slay","range":6.5,"limit":1,"power":133},
+      {"name":"燎原","desc":"4 公尺，周圍最多 6 人各受 65% 傷害。點燃 2 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"burn","range":4,"limit":6,"power":65},
+      {"name":"熱血","desc":"7.2 公尺，直線最多 5 人各受 92% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"leech","range":7.2,"limit":5,"power":92}
+    ]},
+    {"id":"vanguard_drum","name":"戰鼓","branch":"軍令","level":59,"event":"landskill","when":"招式命中","cd":5,"variants":[
+      {"name":"催戰","desc":"4.6 公尺，前方最多 4 人各受 61% 傷害。招式冷卻縮短 0.7 秒。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"skill","range":4.6,"limit":4,"power":61},
+      {"name":"破膽","desc":"6.5 公尺，血量最高的敵人受 102% 傷害。擊退小怪。","shape":"drop","form":"墜擊","color":"#FFD571","op":"push","range":6.5,"limit":1,"power":102},
+      {"name":"換陣","desc":"4 公尺，周圍最多 6 人各受 50% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"dodge","range":4,"limit":6,"power":50},
+      {"name":"擂鼓","desc":"7.2 公尺，直線最多 5 人各受 71% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"fury","range":7.2,"limit":5,"power":71}
+    ]},
+    {"id":"vanguard_sunrise","name":"旭日","branch":"軍令","level":85,"event":"landskill","when":"招式命中","cd":10,"variants":[
+      {"name":"破曉","desc":"4.6 公尺，前方最多 4 人各受 97% 傷害。敵血量高於七成時增傷 50%。","shape":"sweep","form":"橫掃","color":"#FF9139","op":"open","range":4.6,"limit":4,"power":97},
+      {"name":"日冕","desc":"6.5 公尺，血量最高的敵人受 163% 傷害。點燃 2 秒。","shape":"drop","form":"墜擊","color":"#FFD571","op":"burn","range":6.5,"limit":1,"power":163},
+      {"name":"曙光","desc":"4 公尺，周圍最多 6 人各受 80% 傷害。擋下下一次攻擊。","shape":"ring","form":"環繞","color":"#8DE2CD","op":"ward","range":4,"limit":6,"power":80},
+      {"name":"昇陽","desc":"7.2 公尺，直線最多 5 人各受 113% 傷害。回復 5 點生命。","shape":"pierce","form":"穿刺","color":"#F95C57","op":"heal","range":7.2,"limit":5,"power":113}
+    ]}
+  ],
+  "necromancer": [
+    {"id":"necromancer_soldier","name":"骨兵","branch":"召骨","level":1,"event":"landskill","when":"招式命中","cd":4.9,"variants":[
+      {"name":"列陣","desc":"5 公尺，前方最多 4 人各受 59% 傷害。小怪緩速 40%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"slow","range":5,"limit":4,"power":59},
+      {"name":"擒首","desc":"6.9 公尺，血量最高的敵人受 99% 傷害。拉近小怪。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"pull","range":6.9,"limit":1,"power":99},
+      {"name":"護主","desc":"4.4 公尺，周圍最多 6 人各受 48% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"guard","range":4.4,"limit":6,"power":48},
+      {"name":"啃噬","desc":"7.6 公尺，直線最多 5 人各受 68% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"leech","range":7.6,"limit":5,"power":68}
+    ]},
+    {"id":"necromancer_sentry","name":"盾衛","branch":"召骨","level":9,"event":"landskill","when":"招式命中","cd":5.7,"variants":[
+      {"name":"推牆","desc":"5 公尺，前方最多 4 人各受 64% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"push","range":5,"limit":4,"power":64},
+      {"name":"鎮壓","desc":"6.9 公尺，血量最高的敵人受 108% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"stun","range":6.9,"limit":1,"power":108},
+      {"name":"死守","desc":"4.4 公尺，周圍最多 6 人各受 52% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"guard","range":4.4,"limit":6,"power":52},
+      {"name":"列槍","desc":"7.6 公尺，直線最多 5 人各受 74% 傷害。敵血量高於七成時增傷 50%。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"open","range":7.6,"limit":5,"power":74}
+    ]},
+    {"id":"necromancer_hound","name":"骨犬","branch":"召骨","level":21,"event":"landskill","when":"招式命中","cd":5.5,"variants":[
+      {"name":"群獵","desc":"5 公尺，前方最多 4 人各受 67% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"leech","range":5,"limit":4,"power":67},
+      {"name":"斷喉","desc":"6.9 公尺，血量最高的敵人受 113% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"slay","range":6.9,"limit":1,"power":113},
+      {"name":"圍捕","desc":"4.4 公尺，周圍最多 6 人各受 55% 傷害。小怪緩速 40%，持續 2 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"slow","range":4.4,"limit":6,"power":55},
+      {"name":"追跡","desc":"7.6 公尺，直線最多 5 人各受 78% 傷害。跑速提高 20%，持續 2 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"haste","range":7.6,"limit":5,"power":78}
+    ]},
+    {"id":"necromancer_ravens","name":"鴉群","branch":"召骨","level":38,"event":"landskill","when":"招式命中","cd":5.4,"variants":[
+      {"name":"瘟羽","desc":"5 公尺，前方最多 4 人各受 63% 傷害。中毒 2 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"rot","range":5,"limit":4,"power":63},
+      {"name":"啄眼","desc":"6.9 公尺，血量最高的敵人受 106% 傷害。下次普攻命中必定暴擊。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"crit","range":6.9,"limit":1,"power":106},
+      {"name":"收翅","desc":"4.4 公尺，周圍最多 6 人各受 52% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"dodge","range":4.4,"limit":6,"power":52},
+      {"name":"窺魂","desc":"7.6 公尺，直線最多 5 人各受 73% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"mark","range":7.6,"limit":5,"power":73}
+    ]},
+    {"id":"necromancer_general","name":"骨將","branch":"召骨","level":59,"event":"landskill","when":"招式命中","cd":6.2,"variants":[
+      {"name":"軍令","desc":"5 公尺，前方最多 4 人各受 77% 傷害。招式增傷 20%，持續 3 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"fury","range":5,"limit":4,"power":77},
+      {"name":"單挑","desc":"6.9 公尺，血量最高的敵人受 129% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"lone","range":6.9,"limit":1,"power":129},
+      {"name":"盾陣","desc":"4.4 公尺，周圍最多 6 人各受 63% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"guard","range":4.4,"limit":6,"power":63},
+      {"name":"騎射","desc":"7.6 公尺，直線最多 5 人各受 89% 傷害。敵血量高於七成時增傷 50%。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"open","range":7.6,"limit":5,"power":89}
+    ]},
+    {"id":"necromancer_sovereign","name":"鬼王","branch":"召骨","level":85,"event":"landskill","when":"招式命中","cd":10.5,"variants":[
+      {"name":"吞魄","desc":"5 公尺，前方最多 4 人各受 99% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"leech","range":5,"limit":4,"power":99},
+      {"name":"處決","desc":"6.9 公尺，血量最高的敵人受 166% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"slay","range":6.9,"limit":1,"power":166},
+      {"name":"森羅","desc":"4.4 公尺，周圍最多 6 人各受 81% 傷害。擋下下一次攻擊。","shape":"ring","form":"環繞","color":"#51E1CD","op":"ward","range":4.4,"limit":6,"power":81},
+      {"name":"鬼焰","desc":"7.6 公尺，直線最多 5 人各受 115% 傷害。點燃 2 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"burn","range":7.6,"limit":5,"power":115}
+    ]},
+    {"id":"necromancer_spear","name":"骨矛","branch":"骨術","level":1,"event":"land3","when":"普攻第三擊命中","cd":2.5,"variants":[
+      {"name":"剔骨","desc":"5.4 公尺，前方最多 4 人各受 41% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"mark","range":5.4,"limit":4,"power":41},
+      {"name":"貫首","desc":"7.3 公尺，血量最高的敵人受 69% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"lone","range":7.3,"limit":1,"power":69},
+      {"name":"骨牢","desc":"4.8 公尺，周圍最多 6 人各受 34% 傷害。小怪緩速 40%，持續 2 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"slow","range":4.8,"limit":6,"power":34},
+      {"name":"鉤骨","desc":"8 公尺，直線最多 5 人各受 48% 傷害。拉近小怪。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"pull","range":8,"limit":5,"power":48}
+    ]},
+    {"id":"necromancer_rib","name":"肋刃","branch":"骨術","level":9,"event":"land3","when":"普攻第三擊命中","cd":2.9,"variants":[
+      {"name":"放血","desc":"5.4 公尺，前方最多 4 人各受 46% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"leech","range":5.4,"limit":4,"power":46},
+      {"name":"肋刺","desc":"7.3 公尺，血量最高的敵人受 77% 傷害。下次普攻命中必定暴擊。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"crit","range":7.3,"limit":1,"power":77},
+      {"name":"胸甲","desc":"4.8 公尺，周圍最多 6 人各受 38% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"guard","range":4.8,"limit":6,"power":38},
+      {"name":"穿肺","desc":"8 公尺，直線最多 5 人各受 53% 傷害。敵血量高於七成時增傷 50%。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"open","range":8,"limit":5,"power":53}
+    ]},
+    {"id":"necromancer_lash","name":"脊鞭","branch":"骨術","level":21,"event":"land3","when":"普攻第三擊命中","cd":2.8,"variants":[
+      {"name":"收鞭","desc":"5.4 公尺，前方最多 4 人各受 45% 傷害。拉近小怪。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"pull","range":5.4,"limit":4,"power":45},
+      {"name":"鞭笞","desc":"7.3 公尺，血量最高的敵人受 76% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"stun","range":7.3,"limit":1,"power":76},
+      {"name":"驅逐","desc":"4.8 公尺，周圍最多 6 人各受 37% 傷害。擊退小怪。","shape":"ring","form":"環繞","color":"#51E1CD","op":"push","range":4.8,"limit":6,"power":37},
+      {"name":"裂節","desc":"8 公尺，直線最多 5 人各受 52% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"mark","range":8,"limit":5,"power":52}
+    ]},
+    {"id":"necromancer_skull","name":"碎顱","branch":"骨術","level":38,"event":"land3","when":"普攻第三擊命中","cd":3.6,"variants":[
+      {"name":"敲鐘","desc":"5.4 公尺，前方最多 4 人各受 54% 傷害。暈眩小怪 0.7 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"stun","range":5.4,"limit":4,"power":54},
+      {"name":"崩解","desc":"7.3 公尺，血量最高的敵人受 91% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"slay","range":7.3,"limit":1,"power":91},
+      {"name":"震魂","desc":"4.8 公尺，周圍最多 6 人各受 44% 傷害。小怪緩速 40%，持續 2 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"slow","range":4.8,"limit":6,"power":44},
+      {"name":"髓毒","desc":"8 公尺，直線最多 5 人各受 63% 傷害。中毒 2 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"rot","range":8,"limit":5,"power":63}
+    ]},
+    {"id":"necromancer_fangs","name":"牙陣","branch":"骨術","level":59,"event":"land3","when":"普攻第三擊命中","cd":3.1,"variants":[
+      {"name":"狩獵","desc":"5.4 公尺，前方最多 4 人各受 49% 傷害。跑速提高 20%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"haste","range":5.4,"limit":4,"power":49},
+      {"name":"鬼咬","desc":"7.3 公尺，血量最高的敵人受 82% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"lone","range":7.3,"limit":1,"power":82},
+      {"name":"絞殺","desc":"4.8 公尺，周圍最多 6 人各受 40% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"ring","form":"環繞","color":"#51E1CD","op":"leech","range":4.8,"limit":6,"power":40},
+      {"name":"毒牙","desc":"8 公尺，直線最多 5 人各受 57% 傷害。中毒 2 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"rot","range":8,"limit":5,"power":57}
+    ]},
+    {"id":"necromancer_spire","name":"白塔","branch":"骨術","level":85,"event":"land3","when":"普攻第三擊命中","cd":4.9,"variants":[
+      {"name":"壓境","desc":"5.4 公尺，前方最多 4 人各受 69% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"push","range":5.4,"limit":4,"power":69},
+      {"name":"鎮魂","desc":"7.3 公尺，血量最高的敵人受 116% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"stun","range":7.3,"limit":1,"power":116},
+      {"name":"白城","desc":"4.8 公尺，周圍最多 6 人各受 57% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"guard","range":4.8,"limit":6,"power":57},
+      {"name":"破雲","desc":"8 公尺，直線最多 5 人各受 80% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"fury","range":8,"limit":5,"power":80}
+    ]},
+    {"id":"necromancer_corrosion","name":"腐蝕","branch":"腐敗","level":1,"event":"dodgeland","when":"閃避落地","cd":4.2,"variants":[
+      {"name":"蝕肉","desc":"4.6 公尺，前方最多 4 人各受 46% 傷害。中毒 2 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"rot","range":4.6,"limit":4,"power":46},
+      {"name":"蝕骨","desc":"6.5 公尺，血量最高的敵人受 77% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"mark","range":6.5,"limit":1,"power":77},
+      {"name":"酸霧","desc":"4 公尺，周圍最多 6 人各受 38% 傷害。小怪緩速 40%，持續 2 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"slow","range":4,"limit":6,"power":38},
+      {"name":"噬髓","desc":"7.2 公尺，直線最多 5 人各受 53% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"leech","range":7.2,"limit":5,"power":53}
+    ]},
+    {"id":"necromancer_toxin","name":"毒瓶","branch":"腐敗","level":9,"event":"dodgeland","when":"閃避落地","cd":4.7,"variants":[
+      {"name":"潑灑","desc":"4.6 公尺，前方最多 4 人各受 51% 傷害。小怪緩速 40%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"slow","range":4.6,"limit":4,"power":51},
+      {"name":"濃縮","desc":"6.5 公尺，血量最高的敵人受 86% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"lone","range":6.5,"limit":1,"power":86},
+      {"name":"藥霧","desc":"4 公尺，周圍最多 6 人各受 42% 傷害。回復 5 點生命。","shape":"ring","form":"環繞","color":"#51E1CD","op":"heal","range":4,"limit":6,"power":42},
+      {"name":"爆瓶","desc":"7.2 公尺，直線最多 5 人各受 59% 傷害。中毒 2 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"rot","range":7.2,"limit":5,"power":59}
+    ]},
+    {"id":"necromancer_moth","name":"蝕蛾","branch":"腐敗","level":21,"event":"dodgeland","when":"閃避落地","cd":3.7,"variants":[
+      {"name":"飛粉","desc":"4.6 公尺，前方最多 4 人各受 40% 傷害。中毒 2 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"rot","range":4.6,"limit":4,"power":40},
+      {"name":"蛹裂","desc":"6.5 公尺，血量最高的敵人受 67% 傷害。敵血量高於七成時增傷 50%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"open","range":6.5,"limit":1,"power":67},
+      {"name":"蛻翅","desc":"4 公尺，周圍最多 6 人各受 33% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"dodge","range":4,"limit":6,"power":33},
+      {"name":"蛀魂","desc":"7.2 公尺，直線最多 5 人各受 46% 傷害。招式冷卻縮短 0.7 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"skill","range":7.2,"limit":5,"power":46}
+    ]},
+    {"id":"necromancer_briar","name":"血棘","branch":"腐敗","level":38,"event":"dodgeland","when":"閃避落地","cd":4.9,"variants":[
+      {"name":"滲血","desc":"4.6 公尺，前方最多 4 人各受 54% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"leech","range":4.6,"limit":4,"power":54},
+      {"name":"倒刺","desc":"6.5 公尺，血量最高的敵人受 91% 傷害。拉近小怪。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"pull","range":6.5,"limit":1,"power":91},
+      {"name":"叢生","desc":"4 公尺，周圍最多 6 人各受 44% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"guard","range":4,"limit":6,"power":44},
+      {"name":"紮根","desc":"7.2 公尺，直線最多 5 人各受 63% 傷害。暈眩小怪 0.7 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"stun","range":7.2,"limit":5,"power":63}
+    ]},
+    {"id":"necromancer_swamp","name":"瘴沼","branch":"腐敗","level":59,"event":"dodgeland","when":"閃避落地","cd":5.3,"variants":[
+      {"name":"沼氣","desc":"4.6 公尺，前方最多 4 人各受 58% 傷害。點燃 2 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"burn","range":4.6,"limit":4,"power":58},
+      {"name":"泥足","desc":"6.5 公尺，血量最高的敵人受 97% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"stun","range":6.5,"limit":1,"power":97},
+      {"name":"淤泥","desc":"4 公尺，周圍最多 6 人各受 48% 傷害。小怪緩速 40%，持續 2 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"slow","range":4,"limit":6,"power":48},
+      {"name":"腐流","desc":"7.2 公尺，直線最多 5 人各受 67% 傷害。中毒 2 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"rot","range":7.2,"limit":5,"power":67}
+    ]},
+    {"id":"necromancer_knell","name":"腐鐘","branch":"腐敗","level":85,"event":"dodgeland","when":"閃避落地","cd":7.3,"variants":[
+      {"name":"訃告","desc":"4.6 公尺，前方最多 4 人各受 74% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"mark","range":4.6,"limit":4,"power":74},
+      {"name":"奪命","desc":"6.5 公尺，血量最高的敵人受 124% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"slay","range":6.5,"limit":1,"power":124},
+      {"name":"鐘擺","desc":"4 公尺，周圍最多 6 人各受 61% 傷害。擊退小怪。","shape":"ring","form":"環繞","color":"#51E1CD","op":"push","range":4,"limit":6,"power":61},
+      {"name":"絕響","desc":"7.2 公尺，直線最多 5 人各受 86% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"fury","range":7.2,"limit":5,"power":86}
+    ]},
+    {"id":"necromancer_drain","name":"吸魂","branch":"攝魂","level":1,"event":"kill","when":"擊殺敵人","cd":3.8,"variants":[
+      {"name":"奪氣","desc":"5.5 公尺，前方最多 4 人各受 44% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"leech","range":5.5,"limit":4,"power":44},
+      {"name":"沉眠","desc":"7.4 公尺，血量最高的敵人受 74% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"stun","range":7.4,"limit":1,"power":74},
+      {"name":"歸魂","desc":"4.9 公尺，周圍最多 6 人各受 36% 傷害。回復 5 點生命。","shape":"ring","form":"環繞","color":"#51E1CD","op":"heal","range":4.9,"limit":6,"power":36},
+      {"name":"牽絲","desc":"8.1 公尺，直線最多 5 人各受 51% 傷害。拉近小怪。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"pull","range":8.1,"limit":5,"power":51}
+    ]},
+    {"id":"necromancer_candle","name":"鬼燭","branch":"攝魂","level":9,"event":"kill","when":"擊殺敵人","cd":4,"variants":[
+      {"name":"燃魂","desc":"5.5 公尺，前方最多 4 人各受 45% 傷害。點燃 2 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"burn","range":5.5,"limit":4,"power":45},
+      {"name":"陰火","desc":"7.4 公尺，血量最高的敵人受 76% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"mark","range":7.4,"limit":1,"power":76},
+      {"name":"回魂","desc":"4.9 公尺，周圍最多 6 人各受 37% 傷害。招式冷卻縮短 0.7 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"skill","range":4.9,"limit":6,"power":37},
+      {"name":"指路","desc":"8.1 公尺，直線最多 5 人各受 52% 傷害。跑速提高 20%，持續 2 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"haste","range":8.1,"limit":5,"power":52}
+    ]},
+    {"id":"necromancer_mirror","name":"靈鏡","branch":"攝魂","level":21,"event":"kill","when":"擊殺敵人","cd":4.6,"variants":[
+      {"name":"映傷","desc":"5.5 公尺，前方最多 4 人各受 51% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"push","range":5.5,"limit":4,"power":51},
+      {"name":"照妖","desc":"7.4 公尺，血量最高的敵人受 86% 傷害。敵血量高於七成時增傷 50%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"open","range":7.4,"limit":1,"power":86},
+      {"name":"護鏡","desc":"4.9 公尺，周圍最多 6 人各受 42% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"guard","range":4.9,"limit":6,"power":42},
+      {"name":"穿鏡","desc":"8.1 公尺，直線最多 5 人各受 59% 傷害。下次普攻命中必定暴擊。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"crit","range":8.1,"limit":5,"power":59}
+    ]},
+    {"id":"necromancer_scythe","name":"冥鐮","branch":"攝魂","level":38,"event":"kill","when":"擊殺敵人","cd":5.2,"variants":[
+      {"name":"勾魂","desc":"5.5 公尺，前方最多 4 人各受 60% 傷害。拉近小怪。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"pull","range":5.5,"limit":4,"power":60},
+      {"name":"斷命","desc":"7.4 公尺，血量最高的敵人受 101% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"slay","range":7.4,"limit":1,"power":101},
+      {"name":"收割","desc":"4.9 公尺，周圍最多 6 人各受 49% 傷害。每命中一敵回復 2 點，最多 6 點。","shape":"ring","form":"環繞","color":"#51E1CD","op":"leech","range":4.9,"limit":6,"power":49},
+      {"name":"掃墓","desc":"8.1 公尺，直線最多 5 人各受 70% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"fury","range":8.1,"limit":5,"power":70}
+    ]},
+    {"id":"necromancer_cage","name":"骨牢","branch":"攝魂","level":59,"event":"kill","when":"擊殺敵人","cd":4.7,"variants":[
+      {"name":"寒獄","desc":"5.5 公尺，前方最多 4 人各受 54% 傷害。小怪緩速 40%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"slow","range":5.5,"limit":4,"power":54},
+      {"name":"牢門","desc":"7.4 公尺，血量最高的敵人受 91% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"lone","range":7.4,"limit":1,"power":91},
+      {"name":"禁足","desc":"4.9 公尺，周圍最多 6 人各受 44% 傷害。暈眩小怪 0.7 秒。","shape":"ring","form":"環繞","color":"#51E1CD","op":"stun","range":4.9,"limit":6,"power":44},
+      {"name":"刺籠","desc":"8.1 公尺，直線最多 5 人各受 63% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"mark","range":8.1,"limit":5,"power":63}
+    ]},
+    {"id":"necromancer_hourglass","name":"奪命","branch":"攝魂","level":85,"event":"kill","when":"擊殺敵人","cd":9,"variants":[
+      {"name":"斷魂","desc":"5.5 公尺，前方最多 4 人各受 83% 傷害。下次普攻命中必定暴擊。","shape":"sweep","form":"橫掃","color":"#7BE463","op":"crit","range":5.5,"limit":4,"power":83},
+      {"name":"壽盡","desc":"7.4 公尺，血量最高的敵人受 139% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#CC86FF","op":"slay","range":7.4,"limit":1,"power":139},
+      {"name":"借命","desc":"4.9 公尺，周圍最多 6 人各受 68% 傷害。擋下下一次攻擊。","shape":"ring","form":"環繞","color":"#51E1CD","op":"ward","range":4.9,"limit":6,"power":68},
+      {"name":"催命","desc":"8.1 公尺，直線最多 5 人各受 96% 傷害。招式冷卻縮短 0.7 秒。","shape":"pierce","form":"穿刺","color":"#E4E3A8","op":"skill","range":8.1,"limit":5,"power":96}
+    ]}
+  ],
+  "storm": [
+    {"id":"storm_chain","name":"連雷","branch":"引電","level":1,"event":"land3","when":"普攻第三擊命中","cd":2.7,"variants":[
+      {"name":"麻痺","desc":"5.2 公尺，前方最多 4 人各受 44% 傷害。小怪緩速 40%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"slow","range":5.2,"limit":4,"power":44},
+      {"name":"轟鳴","desc":"7.1 公尺，血量最高的敵人受 74% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"stun","range":7.1,"limit":1,"power":74},
+      {"name":"迴電","desc":"4.6 公尺，周圍最多 6 人各受 36% 傷害。招式冷卻縮短 0.7 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"skill","range":4.6,"limit":6,"power":36},
+      {"name":"導流","desc":"7.8 公尺，直線最多 5 人各受 51% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"mark","range":7.8,"limit":5,"power":51}
+    ]},
+    {"id":"storm_conductor","name":"導針","branch":"引電","level":9,"event":"land3","when":"普攻第三擊命中","cd":2.4,"variants":[
+      {"name":"磁吸","desc":"5.2 公尺，前方最多 4 人各受 38% 傷害。拉近小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"pull","range":5.2,"limit":4,"power":38},
+      {"name":"避雷","desc":"7.1 公尺，血量最高的敵人受 64% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"lone","range":7.1,"limit":1,"power":64},
+      {"name":"導地","desc":"4.6 公尺，周圍最多 6 人各受 31% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"guard","range":4.6,"limit":6,"power":31},
+      {"name":"積電","desc":"7.8 公尺，直線最多 5 人各受 44% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"fury","range":7.8,"limit":5,"power":44}
+    ]},
+    {"id":"storm_arc","name":"弧刃","branch":"引電","level":21,"event":"land3","when":"普攻第三擊命中","cd":3.1,"variants":[
+      {"name":"掃光","desc":"5.2 公尺，前方最多 4 人各受 48% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"push","range":5.2,"limit":4,"power":48},
+      {"name":"裂雲","desc":"7.1 公尺，血量最高的敵人受 81% 傷害。敵血量高於七成時增傷 50%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"open","range":7.1,"limit":1,"power":81},
+      {"name":"風行","desc":"4.6 公尺，周圍最多 6 人各受 39% 傷害。跑速提高 20%，持續 2 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"haste","range":4.6,"limit":6,"power":39},
+      {"name":"電閃","desc":"7.8 公尺，直線最多 5 人各受 56% 傷害。下次普攻命中必定暴擊。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"crit","range":7.8,"limit":5,"power":56}
+    ]},
+    {"id":"storm_web","name":"雷網","branch":"引電","level":38,"event":"land3","when":"普攻第三擊命中","cd":2.9,"variants":[
+      {"name":"困獸","desc":"5.2 公尺，前方最多 4 人各受 43% 傷害。小怪緩速 40%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"slow","range":5.2,"limit":4,"power":43},
+      {"name":"收網","desc":"7.1 公尺，血量最高的敵人受 72% 傷害。拉近小怪。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"pull","range":7.1,"limit":1,"power":72},
+      {"name":"脫逃","desc":"4.6 公尺，周圍最多 6 人各受 35% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"dodge","range":4.6,"limit":6,"power":35},
+      {"name":"網刺","desc":"7.8 公尺，直線最多 5 人各受 50% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"mark","range":7.8,"limit":5,"power":50}
+    ]},
+    {"id":"storm_bipolar","name":"雙極","branch":"引電","level":59,"event":"land3","when":"普攻第三擊命中","cd":3.4,"variants":[
+      {"name":"斥力","desc":"5.2 公尺，前方最多 4 人各受 53% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"push","range":5.2,"limit":4,"power":53},
+      {"name":"磁極","desc":"7.1 公尺，血量最高的敵人受 89% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"lone","range":7.1,"limit":1,"power":89},
+      {"name":"吸力","desc":"4.6 公尺，周圍最多 6 人各受 43% 傷害。拉近小怪。","shape":"ring","form":"環繞","color":"#79DDFC","op":"pull","range":4.6,"limit":6,"power":43},
+      {"name":"極斬","desc":"7.8 公尺，直線最多 5 人各受 61% 傷害。敵血量低於三成時增傷 80%。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"slay","range":7.8,"limit":5,"power":61}
+    ]},
+    {"id":"storm_current","name":"奔流","branch":"引電","level":85,"event":"land3","when":"普攻第三擊命中","cd":4.5,"variants":[
+      {"name":"漲潮","desc":"5.2 公尺，前方最多 4 人各受 65% 傷害。跑速提高 20%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"haste","range":5.2,"limit":4,"power":65},
+      {"name":"決堤","desc":"7.1 公尺，血量最高的敵人受 109% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"stun","range":7.1,"limit":1,"power":109},
+      {"name":"漩渦","desc":"4.6 公尺，周圍最多 6 人各受 53% 傷害。小怪緩速 40%，持續 2 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"slow","range":4.6,"limit":6,"power":53},
+      {"name":"激流","desc":"7.8 公尺，直線最多 5 人各受 75% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"fury","range":7.8,"limit":5,"power":75}
+    ]},
+    {"id":"storm_bolt","name":"落雷","branch":"天雷","level":1,"event":"landskill","when":"招式命中","cd":5,"variants":[
+      {"name":"焦土","desc":"5.4 公尺，前方最多 4 人各受 61% 傷害。點燃 2 秒。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"burn","range":5.4,"limit":4,"power":61},
+      {"name":"直擊","desc":"7.3 公尺，血量最高的敵人受 102% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"lone","range":7.3,"limit":1,"power":102},
+      {"name":"靜電","desc":"4.8 公尺，周圍最多 6 人各受 50% 傷害。小怪緩速 40%，持續 2 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"slow","range":4.8,"limit":6,"power":50},
+      {"name":"破雲","desc":"8 公尺，直線最多 5 人各受 71% 傷害。敵血量高於七成時增傷 50%。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"open","range":8,"limit":5,"power":71}
+    ]},
+    {"id":"storm_anvil","name":"雲砧","branch":"天雷","level":9,"event":"landskill","when":"招式命中","cd":5.6,"variants":[
+      {"name":"積雨","desc":"5.4 公尺，前方最多 4 人各受 69% 傷害。拉近小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"pull","range":5.4,"limit":4,"power":69},
+      {"name":"砧落","desc":"7.3 公尺，血量最高的敵人受 117% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"stun","range":7.3,"limit":1,"power":117},
+      {"name":"低雲","desc":"4.8 公尺，周圍最多 6 人各受 58% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"guard","range":4.8,"limit":6,"power":58},
+      {"name":"暴雨","desc":"8 公尺，直線最多 5 人各受 80% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"mark","range":8,"limit":5,"power":80}
+    ]},
+    {"id":"storm_hammer","name":"雷鎚","branch":"天雷","level":21,"event":"landskill","when":"招式命中","cd":6.6,"variants":[
+      {"name":"震退","desc":"5.4 公尺，前方最多 4 人各受 79% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"push","range":5.4,"limit":4,"power":79},
+      {"name":"轟頂","desc":"7.3 公尺，血量最高的敵人受 133% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"slay","range":7.3,"limit":1,"power":133},
+      {"name":"回電","desc":"4.8 公尺，周圍最多 6 人各受 65% 傷害。招式冷卻縮短 0.7 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"skill","range":4.8,"limit":6,"power":65},
+      {"name":"裂盔","desc":"8 公尺，直線最多 5 人各受 92% 傷害。下次普攻命中必定暴擊。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"crit","range":8,"limit":5,"power":92}
+    ]},
+    {"id":"storm_pillar","name":"天柱","branch":"天雷","level":38,"event":"landskill","when":"招式命中","cd":7.1,"variants":[
+      {"name":"列柱","desc":"5.4 公尺，前方最多 4 人各受 81% 傷害。敵血量高於七成時增傷 50%。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"open","range":5.4,"limit":4,"power":81},
+      {"name":"鎮地","desc":"7.3 公尺，血量最高的敵人受 136% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"stun","range":7.3,"limit":1,"power":136},
+      {"name":"天幕","desc":"4.8 公尺，周圍最多 6 人各受 66% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"guard","range":4.8,"limit":6,"power":66},
+      {"name":"裂天","desc":"8 公尺，直線最多 5 人各受 94% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"fury","range":8,"limit":5,"power":94}
+    ]},
+    {"id":"storm_eye","name":"風眼","branch":"天雷","level":59,"event":"landskill","when":"招式命中","cd":5.3,"variants":[
+      {"name":"內捲","desc":"5.4 公尺，前方最多 4 人各受 66% 傷害。拉近小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"pull","range":5.4,"limit":4,"power":66},
+      {"name":"破眼","desc":"7.3 公尺，血量最高的敵人受 111% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"lone","range":7.3,"limit":1,"power":111},
+      {"name":"風牆","desc":"4.8 公尺，周圍最多 6 人各受 54% 傷害。擊退小怪。","shape":"ring","form":"環繞","color":"#79DDFC","op":"push","range":4.8,"limit":6,"power":54},
+      {"name":"疾行","desc":"8 公尺，直線最多 5 人各受 77% 傷害。跑速提高 20%，持續 2 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"haste","range":8,"limit":5,"power":77}
+    ]},
+    {"id":"storm_judgement","name":"天罰","branch":"天雷","level":85,"event":"landskill","when":"招式命中","cd":10.5,"variants":[
+      {"name":"示警","desc":"5.4 公尺，前方最多 4 人各受 101% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"mark","range":5.4,"limit":4,"power":101},
+      {"name":"定罪","desc":"7.3 公尺，血量最高的敵人受 170% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"slay","range":7.3,"limit":1,"power":170},
+      {"name":"赦令","desc":"4.8 公尺，周圍最多 6 人各受 83% 傷害。擋下下一次攻擊。","shape":"ring","form":"環繞","color":"#79DDFC","op":"ward","range":4.8,"limit":6,"power":83},
+      {"name":"誅邪","desc":"8 公尺，直線最多 5 人各受 117% 傷害。點燃 2 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"burn","range":8,"limit":5,"power":117}
+    ]},
+    {"id":"storm_orb","name":"電球","branch":"球雷","level":1,"event":"hurt","when":"受到傷害","cd":4.8,"variants":[
+      {"name":"斥電","desc":"4.7 公尺，前方最多 4 人各受 53% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"push","range":4.7,"limit":4,"power":53},
+      {"name":"磁暴","desc":"6.6 公尺，血量最高的敵人受 89% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"stun","range":6.6,"limit":1,"power":89},
+      {"name":"護球","desc":"4.1 公尺，周圍最多 6 人各受 43% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"guard","range":4.1,"limit":6,"power":43},
+      {"name":"蓄電","desc":"7.3 公尺，直線最多 5 人各受 61% 傷害。招式冷卻縮短 0.7 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"skill","range":7.3,"limit":5,"power":61}
+    ]},
+    {"id":"storm_orbit","name":"星環","branch":"球雷","level":9,"event":"hurt","when":"受到傷害","cd":5.5,"variants":[
+      {"name":"公轉","desc":"4.7 公尺，前方最多 4 人各受 63% 傷害。小怪緩速 40%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"slow","range":4.7,"limit":4,"power":63},
+      {"name":"彗落","desc":"6.6 公尺，血量最高的敵人受 106% 傷害。敵血量高於七成時增傷 50%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"open","range":6.6,"limit":1,"power":106},
+      {"name":"聚星","desc":"4.1 公尺，周圍最多 6 人各受 52% 傷害。拉近小怪。","shape":"ring","form":"環繞","color":"#79DDFC","op":"pull","range":4.1,"limit":6,"power":52},
+      {"name":"星光","desc":"7.3 公尺，直線最多 5 人各受 73% 傷害。回復 5 點生命。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"heal","range":7.3,"limit":5,"power":73}
+    ]},
+    {"id":"storm_cage","name":"電籠","branch":"球雷","level":21,"event":"hurt","when":"受到傷害","cd":5.1,"variants":[
+      {"name":"鎖電","desc":"4.7 公尺，前方最多 4 人各受 58% 傷害。拉近小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"pull","range":4.7,"limit":4,"power":58},
+      {"name":"短路","desc":"6.6 公尺，血量最高的敵人受 97% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"stun","range":6.6,"limit":1,"power":97},
+      {"name":"逃逸","desc":"4.1 公尺，周圍最多 6 人各受 48% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"dodge","range":4.1,"limit":6,"power":48},
+      {"name":"漏電","desc":"7.3 公尺，直線最多 5 人各受 67% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"mark","range":7.3,"limit":5,"power":67}
+    ]},
+    {"id":"storm_prism","name":"稜鏡","branch":"球雷","level":38,"event":"hurt","when":"受到傷害","cd":6.3,"variants":[
+      {"name":"散射","desc":"4.7 公尺，前方最多 4 人各受 71% 傷害。敵血量高於七成時增傷 50%。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"open","range":4.7,"limit":4,"power":71},
+      {"name":"聚焦","desc":"6.6 公尺，血量最高的敵人受 119% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"lone","range":6.6,"limit":1,"power":119},
+      {"name":"折光","desc":"4.1 公尺，周圍最多 6 人各受 58% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"guard","range":4.1,"limit":6,"power":58},
+      {"name":"破鏡","desc":"7.3 公尺，直線最多 5 人各受 82% 傷害。下次普攻命中必定暴擊。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"crit","range":7.3,"limit":5,"power":82}
+    ]},
+    {"id":"storm_aurora","name":"極光","branch":"球雷","level":59,"event":"hurt","when":"受到傷害","cd":5.8,"variants":[
+      {"name":"極夜","desc":"4.7 公尺，前方最多 4 人各受 64% 傷害。小怪緩速 40%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"slow","range":4.7,"limit":4,"power":64},
+      {"name":"晨星","desc":"6.6 公尺，血量最高的敵人受 108% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"mark","range":6.6,"limit":1,"power":108},
+      {"name":"天光","desc":"4.1 公尺，周圍最多 6 人各受 52% 傷害。回復 5 點生命。","shape":"ring","form":"環繞","color":"#79DDFC","op":"heal","range":4.1,"limit":6,"power":52},
+      {"name":"極晝","desc":"7.3 公尺，直線最多 5 人各受 74% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"fury","range":7.3,"limit":5,"power":74}
+    ]},
+    {"id":"storm_starsea","name":"星海","branch":"球雷","level":85,"event":"hurt","when":"受到傷害","cd":10,"variants":[
+      {"name":"星風","desc":"4.7 公尺，前方最多 4 人各受 94% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"push","range":4.7,"limit":4,"power":94},
+      {"name":"墜星","desc":"6.6 公尺，血量最高的敵人受 158% 傷害。敵血量低於三成時增傷 80%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"slay","range":6.6,"limit":1,"power":158},
+      {"name":"星幕","desc":"4.1 公尺，周圍最多 6 人各受 77% 傷害。擋下下一次攻擊。","shape":"ring","form":"環繞","color":"#79DDFC","op":"ward","range":4.1,"limit":6,"power":77},
+      {"name":"流星","desc":"7.3 公尺，直線最多 5 人各受 109% 傷害。招式冷卻縮短 0.7 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"skill","range":7.3,"limit":5,"power":109}
+    ]},
+    {"id":"storm_blink","name":"瞬移","branch":"雷步","level":1,"event":"dodgeland","when":"閃避落地","cd":3.9,"variants":[
+      {"name":"驚雷","desc":"4.9 公尺，前方最多 4 人各受 42% 傷害。暈眩小怪 0.7 秒。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"stun","range":4.9,"limit":4,"power":42},
+      {"name":"伏雷","desc":"6.8 公尺，血量最高的敵人受 71% 傷害。敵血量高於七成時增傷 50%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"open","range":6.8,"limit":1,"power":71},
+      {"name":"挪移","desc":"4.3 公尺，周圍最多 6 人各受 34% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"dodge","range":4.3,"limit":6,"power":34},
+      {"name":"追雷","desc":"7.5 公尺，直線最多 5 人各受 49% 傷害。跑速提高 20%，持續 2 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"haste","range":7.5,"limit":5,"power":49}
+    ]},
+    {"id":"storm_wings","name":"雷翼","branch":"雷步","level":9,"event":"dodgeland","when":"閃避落地","cd":4.4,"variants":[
+      {"name":"展翼","desc":"4.9 公尺，前方最多 4 人各受 48% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"push","range":4.9,"limit":4,"power":48},
+      {"name":"振翅","desc":"6.8 公尺，血量最高的敵人受 81% 傷害。下次普攻命中必定暴擊。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"crit","range":6.8,"limit":1,"power":81},
+      {"name":"覆羽","desc":"4.3 公尺，周圍最多 6 人各受 39% 傷害。獲得 8 點護盾，持續 3 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"guard","range":4.3,"limit":6,"power":39},
+      {"name":"飛掠","desc":"7.5 公尺，直線最多 5 人各受 56% 傷害。跑速提高 20%，持續 2 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"haste","range":7.5,"limit":5,"power":56}
+    ]},
+    {"id":"storm_gate","name":"風門","branch":"雷步","level":21,"event":"dodgeland","when":"閃避落地","cd":5.1,"variants":[
+      {"name":"風壓","desc":"4.9 公尺，前方最多 4 人各受 54% 傷害。拉近小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"pull","range":4.9,"limit":4,"power":54},
+      {"name":"穿門","desc":"6.8 公尺，血量最高的敵人受 91% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"lone","range":6.8,"limit":1,"power":91},
+      {"name":"迴風","desc":"4.3 公尺，周圍最多 6 人各受 44% 傷害。小怪緩速 40%，持續 2 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"slow","range":4.3,"limit":6,"power":44},
+      {"name":"順風","desc":"7.5 公尺，直線最多 5 人各受 63% 傷害。招式冷卻縮短 0.7 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"skill","range":7.5,"limit":5,"power":63}
+    ]},
+    {"id":"storm_shadow","name":"殘影","branch":"雷步","level":38,"event":"dodgeland","when":"閃避落地","cd":4.3,"variants":[
+      {"name":"誘導","desc":"4.9 公尺，前方最多 4 人各受 45% 傷害。使敵人易傷 20%，持續 3 秒。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"mark","range":4.9,"limit":4,"power":45},
+      {"name":"換影","desc":"6.8 公尺，血量最高的敵人受 76% 傷害。暈眩小怪 0.7 秒。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"stun","range":6.8,"limit":1,"power":76},
+      {"name":"散影","desc":"4.3 公尺，周圍最多 6 人各受 37% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"dodge","range":4.3,"limit":6,"power":37},
+      {"name":"追影","desc":"7.5 公尺，直線最多 5 人各受 52% 傷害。敵血量低於三成時增傷 80%。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"slay","range":7.5,"limit":5,"power":52}
+    ]},
+    {"id":"storm_fracture","name":"裂空","branch":"雷步","level":59,"event":"dodgeland","when":"閃避落地","cd":5.8,"variants":[
+      {"name":"分界","desc":"4.9 公尺，前方最多 4 人各受 63% 傷害。擊退小怪。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"push","range":4.9,"limit":4,"power":63},
+      {"name":"破空","desc":"6.8 公尺，血量最高的敵人受 106% 傷害。敵血量高於七成時增傷 50%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"open","range":6.8,"limit":1,"power":106},
+      {"name":"虛隙","desc":"4.3 公尺，周圍最多 6 人各受 52% 傷害。拉近小怪。","shape":"ring","form":"環繞","color":"#79DDFC","op":"pull","range":4.3,"limit":6,"power":52},
+      {"name":"亂流","desc":"7.5 公尺，直線最多 5 人各受 73% 傷害。招式增傷 20%，持續 3 秒。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"fury","range":7.5,"limit":5,"power":73}
+    ]},
+    {"id":"storm_swift","name":"神速","branch":"雷步","level":85,"event":"dodgeland","when":"閃避落地","cd":6.9,"variants":[
+      {"name":"疾襲","desc":"4.9 公尺，前方最多 4 人各受 71% 傷害。跑速提高 20%，持續 2 秒。","shape":"sweep","form":"橫掃","color":"#FFC632","op":"haste","range":4.9,"limit":4,"power":71},
+      {"name":"奔雷","desc":"6.8 公尺，血量最高的敵人受 119% 傷害。範圍內僅一敵時增傷 60%。","shape":"drop","form":"墜擊","color":"#FBEE90","op":"lone","range":6.8,"limit":1,"power":119},
+      {"name":"迴身","desc":"4.3 公尺，周圍最多 6 人各受 58% 傷害。閃避冷卻縮短 0.5 秒。","shape":"ring","form":"環繞","color":"#79DDFC","op":"dodge","range":4.3,"limit":6,"power":58},
+      {"name":"先機","desc":"7.5 公尺，直線最多 5 人各受 82% 傷害。下次普攻命中必定暴擊。","shape":"pierce","form":"穿刺","color":"#B7A4FF","op":"crit","range":7.5,"limit":5,"power":82}
+    ]}
+  ]
+}

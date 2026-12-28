@@ -1,0 +1,19 @@
+{
+ "id": "k_prism",
+ "label": "星輝晶鏡核・星界",
+ "set": "gacha",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  1,
+  0.92,
+  0.75
+ ],
+ "seconds": {
+  "合計": 1.7
+ },
+ "tris": 700
+}

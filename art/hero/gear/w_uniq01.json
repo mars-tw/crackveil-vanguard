@@ -1,0 +1,15 @@
+{
+ "id": "w_uniq01",
+ "label": "夜半雙刃",
+ "set": "uniq",
+ "slot": "weapon",
+ "hides": [],
+ "texture": 1024,
+ "glow": true,
+ "blade": 1.05,
+ "wide": 0.14,
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 1300
+}

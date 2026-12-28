@@ -1,0 +1,100 @@
+{
+ "id": 7,
+ "code": "skyisle",
+ "name": "雷霆浮空島",
+ "boss": "雷翼獸皇",
+ "desc": "雷翼獸皇俯衝前，先離開地上的裂紋。",
+ "look": {
+  "wash": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "sky": [
+   0.92,
+   0.96,
+   1.15
+  ],
+  "key": [
+   0.96,
+   0.98,
+   1.06
+  ],
+  "mist": [
+   0.3,
+   0.56,
+   0.92,
+   0.16
+  ]
+ },
+ "rooms": [
+  {
+   "room": "skyisle",
+   "open": "guard",
+   "guard_seconds": 22,
+   "hazard": "lightning",
+   "waves": [
+    {
+     "crow": 5,
+     "at": "home"
+    },
+    {
+     "crab": 2,
+     "at": "rush",
+     "crow": 5,
+     "hound": 2
+    },
+    {
+     "bearer": 1,
+     "crow": 3,
+     "at": "lead"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "skyisle",
+   "back": true,
+   "open": "clear",
+   "hazard": "lightning",
+   "waves": [
+    {
+     "crow": 2,
+     "at": "home",
+     "crab": 5
+    },
+    {
+     "crab": 2,
+     "puppet": 2,
+     "at": "rush"
+    },
+    {
+     "heap": 1,
+     "crow": 3,
+     "at": "lead"
+    }
+   ],
+   "loot": "storm_7"
+  }
+ ],
+ "final": {
+  "room": "skyisle_boss",
+  "who": "crow",
+  "boss_name": "雷翼獸皇",
+  "loot": "storm_8",
+  "hp_mult": 1.9,
+  "mechanic": "lightning",
+  "tint": [
+   0.92,
+   1.02,
+   1.18
+  ],
+  "hint": "雷翼獸皇俯衝前，先離開地上的裂紋。",
+  "guardian": {
+   "folder": "res://art/monsters/r4_b07_skyisle",
+   "scale": 1,
+   "tone": 1,
+   "radius": 1.05
+  }
+ }
+}

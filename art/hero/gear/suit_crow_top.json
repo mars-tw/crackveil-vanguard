@@ -1,0 +1,20 @@
+{
+ "id": "suit_crow_top",
+ "label": "幽夜鴉使",
+ "set": "crow",
+ "slot": "suit_look",
+ "part": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 2.8
+ },
+ "tris": 3800
+}

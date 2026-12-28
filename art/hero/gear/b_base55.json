@@ -1,0 +1,15 @@
+{
+ "id": "b_base55",
+ "label": "礦道鐵靴",
+ "set": "keep",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1400
+}

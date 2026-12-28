@@ -1,0 +1,15 @@
+{
+ "id": "w_base38",
+ "label": "鹿骨祭杖",
+ "set": "basic",
+ "slot": "weapon",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "blade": 1.05,
+ "wide": 0.05,
+ "seconds": {
+  "合計": 0.6
+ },
+ "tris": 900
+}

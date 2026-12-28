@@ -1,0 +1,15 @@
+{
+ "id": "b_greaves",
+ "label": "疾星戰靴・深淵",
+ "set": "gacha",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": true,
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 1400
+}

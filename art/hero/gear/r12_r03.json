@@ -1,0 +1,23 @@
+{
+ "id": "r12_r03",
+ "label": "霜花留客",
+ "slot": "ring1",
+ "hides": [],
+ "tier": 6,
+ "glow": true,
+ "tex_base": "r12_r03",
+ "grade": {
+  "sat": 1.045,
+  "metal": 0.83,
+  "rough": 1.08,
+  "emi": 0.78,
+  "patina": 0.075,
+  "patina_col": [
+   0.32,
+   0.225,
+   0.145
+  ]
+ },
+ "tris": 1120,
+ "loose": true
+}

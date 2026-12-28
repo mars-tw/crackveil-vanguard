@@ -1,0 +1,15 @@
+{
+ "id": "helm_iron",
+ "label": "雙層鐵盔",
+ "set": "keep",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.9
+ },
+ "tris": 1200
+}

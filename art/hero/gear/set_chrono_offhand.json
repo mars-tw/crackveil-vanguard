@@ -1,0 +1,19 @@
+{
+ "id": "set_chrono_offhand",
+ "label": "時輪審判・戰盾",
+ "set": "chrono",
+ "slot": "offhand",
+ "hides": [],
+ "glow": true,
+ "tier": 7,
+ "tex_base": "r6_chrono_offhand",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.065,
+  "patina": 0,
+  "emi": 1.256
+ },
+ "tris": 890
+}

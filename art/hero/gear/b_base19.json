@@ -1,0 +1,15 @@
+{
+ "id": "b_base19",
+ "label": "輕布行路鞋",
+ "set": "guard",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 1400
+}

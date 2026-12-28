@@ -1,0 +1,16 @@
+{
+ "id": "helm_base08",
+ "label": "山狼面罩",
+ "set": "basic",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "texture": 512,
+ "glow": false,
+ "same": "helm_set012",
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 1800
+}

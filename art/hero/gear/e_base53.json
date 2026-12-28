@@ -1,0 +1,13 @@
+{
+ "id": "e_base53",
+ "label": "遠行皮帶",
+ "set": "basic",
+ "slot": "belt",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 0.8
+ },
+ "tris": 1100
+}

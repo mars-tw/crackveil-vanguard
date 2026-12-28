@@ -1,0 +1,14 @@
+{
+ "id": "e_base52",
+ "label": "舊軍束帶",
+ "set": "basic",
+ "slot": "belt",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "same": "e_base18",
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1100
+}

@@ -1,0 +1,19 @@
+{
+ "id": "t_voidr",
+ "label": "虛界戰甲・永恆",
+ "set": "gacha",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 2.6
+ },
+ "tris": 2600
+}

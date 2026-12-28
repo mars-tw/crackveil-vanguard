@@ -1,0 +1,907 @@
+{
+  "1": {
+    "rooms": [
+      {
+        "room": "steps",
+        "waves": [
+          {
+            "hound": 6,
+            "at": "home"
+          },
+          {
+            "hound": 13,
+            "at": "rush",
+            "r9_m06_scorpion": 3
+          },
+          {
+            "puppet": 1,
+            "hound": 7,
+            "at": "lead",
+            "r11_m01": 1
+          }
+        ],
+        "variants": {},
+        "load": [
+          "hound",
+          "puppet",
+          "r11_m01",
+          "r9_m06_scorpion"
+        ]
+      },
+      {
+        "room": "court",
+        "waves": [
+          {
+            "puppet": 1,
+            "hound": 12,
+            "at": "home"
+          },
+          {
+            "hound": 13,
+            "at": "rush",
+            "r9_m07_moth": 2,
+            "r11_m02": 1
+          },
+          {
+            "puppet": 1,
+            "at": "lead",
+            "r9_e01_mantis": 1
+          },
+          {
+            "hound": 12,
+            "at": "rush"
+          }
+        ],
+        "variants": {},
+        "load": [
+          "hound",
+          "puppet",
+          "r11_m02",
+          "r9_e01_mantis",
+          "r9_m07_moth"
+        ]
+      },
+      {
+        "room": "bells",
+        "waves": [
+          {
+            "crow": 2,
+            "hound": 7,
+            "at": "home",
+            "r11_m01": 1
+          },
+          {
+            "hound": 4,
+            "at": "rush",
+            "r9_m06_scorpion": 2
+          },
+          {
+            "hound": 5,
+            "at": "rush",
+            "r11_m02": 1
+          },
+          {
+            "puppet": 2,
+            "crow": 2,
+            "at": "lead"
+          }
+        ],
+        "variants": {},
+        "load": [
+          "crow",
+          "hound",
+          "puppet",
+          "r11_m01",
+          "r11_m02",
+          "r9_m06_scorpion"
+        ]
+      }
+    ]
+  },
+  "2": {
+    "rooms": [
+      {
+        "room": "bells",
+        "waves": [
+          {
+            "hound": 8,
+            "at": "home"
+          },
+          {
+            "crow": 3,
+            "hound": 5,
+            "at": "rush",
+            "r9_m08_lizard": 3
+          },
+          {
+            "puppet": 2,
+            "hound": 3,
+            "at": "home",
+            "r11_m10": 1
+          }
+        ],
+        "variants": {},
+        "load": [
+          "crow",
+          "hound",
+          "puppet",
+          "r11_m10",
+          "r9_m08_lizard"
+        ]
+      },
+      {
+        "room": "steps2",
+        "waves": [
+          {
+            "puppet": 3,
+            "hound": 3,
+            "at": "home",
+            "r11_m07": 1
+          },
+          {
+            "crow": 2,
+            "hound": 8,
+            "at": "rush",
+            "r9_m09_ballista": 2
+          },
+          {
+            "puppet": 2,
+            "hound": 4,
+            "at": "rush",
+            "r11_m10": 2
+          }
+        ],
+        "variants": {},
+        "load": [
+          "crow",
+          "hound",
+          "puppet",
+          "r11_m07",
+          "r11_m10",
+          "r9_m09_ballista"
+        ]
+      },
+      {
+        "room": "court2",
+        "waves": [
+          {
+            "hound": 6,
+            "at": "home",
+            "r9_m08_lizard": 4,
+            "r11_m07": 2
+          },
+          {
+            "puppet": 1,
+            "crow": 3,
+            "at": "rush",
+            "r9_e02_rhino": 1
+          },
+          {
+            "crab": 1,
+            "hound": 8,
+            "at": "rush",
+            "r11_m10": 2
+          }
+        ],
+        "variants": {},
+        "load": [
+          "crab",
+          "crow",
+          "hound",
+          "puppet",
+          "r11_m07",
+          "r11_m10",
+          "r9_e02_rhino",
+          "r9_m08_lizard"
+        ]
+      }
+    ]
+  },
+  "3": {
+    "rooms": [
+      {
+        "room": "arbor",
+        "waves": [
+          {
+            "crab": 1,
+            "hound": 4,
+            "at": "home",
+            "r9_m10_viper": 2
+          },
+          {
+            "crow": 1,
+            "hound": 5,
+            "at": "rush",
+            "r9_m11_owl": 1,
+            "r11_m05": 1
+          },
+          {
+            "crab": 1,
+            "hound": 4,
+            "at": "rush"
+          }
+        ],
+        "variants": {
+          "r9_m10_viper": {
+            "role": "support",
+            "slow": [
+              0.27,
+              1.8
+            ],
+            "power": 4
+          }
+        },
+        "load": [
+          "crab",
+          "crow",
+          "hound",
+          "r11_m05",
+          "r9_m10_viper",
+          "r9_m11_owl"
+        ]
+      },
+      {
+        "room": "watch",
+        "waves": [
+          {
+            "hound": 8,
+            "at": "home"
+          },
+          {
+            "bearer": 1,
+            "hound": 7,
+            "at": "rush",
+            "r11_m04": 1
+          },
+          {
+            "puppet": 1,
+            "crow": 1,
+            "at": "rush",
+            "r9_m11_owl": 1,
+            "r11_m27": 1
+          }
+        ],
+        "variants": {},
+        "load": [
+          "bearer",
+          "crow",
+          "heap",
+          "hound",
+          "puppet",
+          "r11_m04",
+          "r11_m27",
+          "r9_m10_viper",
+          "r9_m11_owl"
+        ]
+      },
+      {
+        "room": "fallen",
+        "waves": [
+          {
+            "hound": 7,
+            "at": "home",
+            "r9_e03_monk": 1,
+            "r11_m05": 2
+          },
+          {
+            "bearer": 1,
+            "hound": 4,
+            "at": "rush",
+            "r9_m10_viper": 2
+          },
+          {
+            "crab": 2,
+            "hound": 3,
+            "at": "rush",
+            "r11_m04": 1
+          },
+          {
+            "bearer": 1,
+            "puppet": 1,
+            "at": "lead",
+            "r11_m27": 1
+          }
+        ],
+        "variants": {},
+        "load": [
+          "bearer",
+          "crab",
+          "heap",
+          "hound",
+          "puppet",
+          "r11_m04",
+          "r11_m05",
+          "r11_m27",
+          "r9_e03_monk",
+          "r9_m10_viper"
+        ]
+      }
+    ]
+  },
+  "4": {
+    "rooms": [
+      {
+        "room": "crystal",
+        "waves": [
+          {
+            "crab": 3,
+            "at": "home",
+            "r11_m08": 2
+          },
+          {
+            "bearer": 1,
+            "at": "rush",
+            "crab": 5,
+            "r9_m06_scorpion": 2
+          },
+          {
+            "heap": 1,
+            "crow": 1,
+            "at": "lead",
+            "r11_m15": 1
+          }
+        ],
+        "variants": {
+          "r9_m06_scorpion": {
+            "role": "support",
+            "slow": [
+              0.32,
+              1.6
+            ],
+            "power": 4
+          }
+        },
+        "load": [
+          "bearer",
+          "crow",
+          "heap",
+          "r11_m08",
+          "r11_m15",
+          "r4_m04_crystal",
+          "r9_m06_scorpion"
+        ]
+      },
+      {
+        "room": "crystal",
+        "waves": [
+          {
+            "crab": 2,
+            "crow": 3,
+            "at": "home",
+            "r9_m07_moth": 2
+          },
+          {
+            "puppet": 1,
+            "at": "rush",
+            "crow": 5,
+            "r11_m09": 1,
+            "r11_m08": 2
+          },
+          {
+            "bearer": 1,
+            "crab": 1,
+            "at": "lead",
+            "r11_m15": 1
+          }
+        ],
+        "variants": {
+          "r9_m07_moth": {
+            "role": "burst",
+            "reach": 1.6,
+            "blast_radius": 2.19,
+            "tell": 1.12,
+            "power": 12,
+            "speed": 3.25
+          }
+        },
+        "load": [
+          "bearer",
+          "crow",
+          "heap",
+          "puppet",
+          "r11_m08",
+          "r11_m09",
+          "r11_m15",
+          "r4_m04_crystal",
+          "r9_m07_moth"
+        ]
+      }
+    ]
+  },
+  "5": {
+    "rooms": [
+      {
+        "room": "sunken",
+        "waves": [
+          {
+            "crab": 2,
+            "crow": 3,
+            "at": "home",
+            "r11_m13": 2
+          },
+          {
+            "puppet": 2,
+            "at": "rush",
+            "crow": 5,
+            "r11_m18": 2
+          },
+          {
+            "bearer": 1,
+            "crab": 1,
+            "at": "lead",
+            "r11_m20": 1
+          }
+        ],
+        "variants": {},
+        "load": [
+          "bearer",
+          "crab",
+          "heap",
+          "puppet",
+          "r11_m13",
+          "r11_m18",
+          "r11_m20",
+          "r4_m05_sunken"
+        ]
+      },
+      {
+        "room": "sunken",
+        "waves": [
+          {
+            "crow": 2,
+            "at": "home",
+            "crab": 3,
+            "r11_m20": 2
+          },
+          {
+            "crab": 1,
+            "puppet": 2,
+            "at": "rush",
+            "r11_m18": 2
+          },
+          {
+            "heap": 1,
+            "crow": 1,
+            "at": "lead",
+            "r11_m23": 1,
+            "r11_m13": 1
+          }
+        ],
+        "variants": {},
+        "load": [
+          "crab",
+          "heap",
+          "puppet",
+          "r11_m13",
+          "r11_m18",
+          "r11_m20",
+          "r11_m23",
+          "r4_m05_sunken"
+        ]
+      }
+    ]
+  },
+  "6": {
+    "rooms": [
+      {
+        "room": "forge",
+        "waves": [
+          {
+            "crab": 1,
+            "at": "home",
+            "bearer": 3,
+            "r11_m16": 1
+          },
+          {
+            "bearer": 3,
+            "puppet": 2,
+            "at": "rush",
+            "r11_m10": 2
+          },
+          {
+            "heap": 1,
+            "crab": 1,
+            "at": "lead",
+            "r11_m12": 1
+          }
+        ],
+        "variants": {
+          "bearer": {
+            "role": "ranged",
+            "reach": 5.6,
+            "far": 4.6
+          }
+        },
+        "load": [
+          "crab",
+          "heap",
+          "puppet",
+          "r11_m10",
+          "r11_m12",
+          "r11_m16",
+          "r4_m06_forge"
+        ]
+      },
+      {
+        "room": "forge",
+        "waves": [
+          {
+            "crab": 2,
+            "at": "home",
+            "puppet": 1,
+            "r11_m12": 2,
+            "r11_m16": 1
+          },
+          {
+            "bearer": 2,
+            "crow": 1,
+            "at": "rush",
+            "r11_m11": 1
+          },
+          {
+            "heap": 1,
+            "puppet": 1,
+            "at": "lead",
+            "r11_m26": 1
+          }
+        ],
+        "variants": {
+          "bearer": {
+            "role": "ranged",
+            "reach": 5.6,
+            "far": 4.6
+          }
+        },
+        "load": [
+          "crab",
+          "crow",
+          "heap",
+          "puppet",
+          "r11_m10",
+          "r11_m11",
+          "r11_m12",
+          "r11_m16",
+          "r11_m26",
+          "r4_m06_forge"
+        ]
+      }
+    ]
+  },
+  "7": {
+    "rooms": [
+      {
+        "room": "skyisle",
+        "waves": [
+          {
+            "crow": 3,
+            "at": "home",
+            "r11_m19": 2
+          },
+          {
+            "crab": 2,
+            "at": "rush",
+            "crow": 5,
+            "r11_m14": 2
+          },
+          {
+            "bearer": 1,
+            "crow": 2,
+            "at": "lead",
+            "r11_m17": 1
+          }
+        ],
+        "variants": {},
+        "load": [
+          "bearer",
+          "crab",
+          "heap",
+          "r11_m14",
+          "r11_m17",
+          "r11_m19",
+          "r4_m07_skyisle"
+        ]
+      },
+      {
+        "room": "skyisle",
+        "waves": [
+          {
+            "crow": 2,
+            "at": "home",
+            "crab": 2,
+            "r11_m07": 2,
+            "r11_m14": 1
+          },
+          {
+            "crab": 2,
+            "puppet": 1,
+            "at": "rush",
+            "r9_m11_owl": 1
+          },
+          {
+            "heap": 1,
+            "crow": 1,
+            "at": "lead",
+            "r11_m19": 2
+          }
+        ],
+        "variants": {
+          "crow": {
+            "role": "burst",
+            "reach": 1.65,
+            "blast_radius": 2.2,
+            "tell": 1.17,
+            "power": 13,
+            "speed": 3.15
+          },
+          "r9_m11_owl": {
+            "role": "charge",
+            "ram": 7.6,
+            "reach": 5.9,
+            "tell": 1.02,
+            "power": 11
+          }
+        },
+        "load": [
+          "crab",
+          "heap",
+          "puppet",
+          "r11_m07",
+          "r11_m14",
+          "r11_m19",
+          "r4_m07_skyisle",
+          "r9_m11_owl"
+        ]
+      }
+    ]
+  },
+  "8": {
+    "rooms": [
+      {
+        "room": "astro",
+        "waves": [
+          {
+            "puppet": 2,
+            "at": "home",
+            "r11_m01": 1
+          },
+          {
+            "bearer": 2,
+            "crow": 2,
+            "at": "rush",
+            "r11_m21": 1
+          },
+          {
+            "heap": 1,
+            "puppet": 1,
+            "at": "lead",
+            "r11_m24": 1
+          }
+        ],
+        "variants": {
+          "puppet": {
+            "role": "support",
+            "reach": 5.4,
+            "far": 4.1,
+            "heal_fraction": 0.09,
+            "aid_radius": 4.5,
+            "rest": 5.0,
+            "power": 6
+          },
+          "heap": {
+            "role": "summon",
+            "reach": 5.7,
+            "far": 4.35,
+            "spawn": "hound",
+            "limit": 2,
+            "rest": 6.4,
+            "power": 7
+          }
+        },
+        "load": [
+          "bearer",
+          "crow",
+          "heap",
+          "hound",
+          "r11_m01",
+          "r11_m21",
+          "r11_m24",
+          "r4_m08_astro"
+        ]
+      },
+      {
+        "room": "astro",
+        "waves": [
+          {
+            "at": "home",
+            "bearer": 3,
+            "r11_m03": 2
+          },
+          {
+            "puppet": 1,
+            "crow": 2,
+            "at": "rush",
+            "r11_m01": 2
+          },
+          {
+            "heap": 2,
+            "at": "lead",
+            "r11_m06": 1
+          }
+        ],
+        "variants": {},
+        "load": [
+          "bearer",
+          "crow",
+          "heap",
+          "r11_m01",
+          "r11_m03",
+          "r11_m06",
+          "r4_m08_astro"
+        ]
+      }
+    ]
+  },
+  "9": {
+    "rooms": [
+      {
+        "room": "mirror",
+        "waves": [
+          {
+            "bearer": 2,
+            "at": "home",
+            "heap": 1,
+            "r11_m20": 1,
+            "r11_m18": 2
+          },
+          {
+            "crab": 3,
+            "crow": 2,
+            "at": "rush",
+            "r11_m19": 1
+          },
+          {
+            "heap": 1,
+            "puppet": 2,
+            "at": "lead",
+            "r11_m23": 1
+          }
+        ],
+        "variants": {},
+        "load": [
+          "bearer",
+          "crab",
+          "heap",
+          "puppet",
+          "r11_m18",
+          "r11_m19",
+          "r11_m20",
+          "r11_m23",
+          "r4_m09_mirror"
+        ]
+      },
+      {
+        "room": "mirror",
+        "waves": [
+          {
+            "puppet": 3,
+            "at": "home",
+            "crow": 3,
+            "r11_m22": 2
+          },
+          {
+            "bearer": 1,
+            "crab": 1,
+            "at": "rush",
+            "r11_m20": 1,
+            "r11_m25": 1
+          },
+          {
+            "heap": 1,
+            "crow": 3,
+            "at": "lead",
+            "r11_m18": 1
+          }
+        ],
+        "variants": {},
+        "load": [
+          "bearer",
+          "crab",
+          "heap",
+          "puppet",
+          "r11_m18",
+          "r11_m20",
+          "r11_m22",
+          "r11_m25",
+          "r4_m09_mirror"
+        ]
+      }
+    ]
+  },
+  "10": {
+    "rooms": [
+      {
+        "room": "throne",
+        "waves": [
+          {
+            "puppet": 1,
+            "crab": 2,
+            "at": "home",
+            "r11_m24": 2
+          },
+          {
+            "bearer": 1,
+            "crow": 2,
+            "at": "rush",
+            "r11_m26": 1,
+            "r11_m04": 1
+          },
+          {
+            "heap": 1,
+            "puppet": 1,
+            "at": "lead",
+            "r11_m03": 1,
+            "r11_m01": 2
+          }
+        ],
+        "variants": {},
+        "load": [
+          "bearer",
+          "crab",
+          "crow",
+          "heap",
+          "puppet",
+          "r11_m01",
+          "r11_m03",
+          "r11_m04",
+          "r11_m24",
+          "r11_m26"
+        ]
+      },
+      {
+        "room": "throne",
+        "waves": [
+          {
+            "heap": 1,
+            "crab": 2,
+            "at": "home",
+            "r11_m24": 1,
+            "r11_m03": 1
+          },
+          {
+            "bearer": 2,
+            "puppet": 2,
+            "at": "rush",
+            "r11_m25": 1
+          },
+          {
+            "heap": 2,
+            "crow": 1,
+            "at": "lead",
+            "r11_m06": 1,
+            "r11_m01": 2
+          }
+        ],
+        "variants": {
+          "r11_m24": {
+            "role": "charge",
+            "ram": 7.15,
+            "reach": 5.2,
+            "rest": 3.9
+          }
+        },
+        "load": [
+          "bearer",
+          "crab",
+          "crow",
+          "heap",
+          "puppet",
+          "r11_m01",
+          "r11_m03",
+          "r11_m06",
+          "r11_m24",
+          "r11_m25"
+        ]
+      }
+    ]
+  }
+}

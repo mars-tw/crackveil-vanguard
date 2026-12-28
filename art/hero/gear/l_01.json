@@ -1,0 +1,18 @@
+{
+ "id": "l_01",
+ "label": "阿葵的滾邊燈",
+ "set": "guard",
+ "slot": "lamp",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "light": [
+  1,
+  0.55,
+  0.2
+ ],
+ "seconds": {
+  "合計": 1.6
+ },
+ "tris": 800
+}

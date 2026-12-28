@@ -1,0 +1,39 @@
+{
+ "說明": "首頁按鈕。最多 8 個（含右上設定共 7 個）。on 是 false 的位置先留著，頁面做好才打開。",
+ "buttons": [
+  {
+   "id": "go",
+   "text": "出　擊",
+   "on": true
+  },
+  {
+   "id": "gear",
+   "text": "裝　備",
+   "on": true
+  },
+  {
+   "id": "growth",
+   "text": "成　長",
+   "on": true,
+   "from": 2
+  },
+  {
+   "id": "stage",
+   "text": "選關卡",
+   "on": true,
+   "from": 1
+  },
+  {
+   "id": "summon",
+   "text": "召　喚",
+   "on": true,
+   "need": "summon"
+  },
+  {
+   "id": "mates",
+   "text": "夥　伴",
+   "on": true,
+   "need": "mates"
+  }
+ ]
+}

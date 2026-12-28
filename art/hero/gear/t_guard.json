@@ -1,0 +1,19 @@
+{
+ "id": "t_guard",
+ "label": "蒼穹聖鎧・永恆",
+ "set": "gacha",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 1.9
+ },
+ "tris": 2600
+}

@@ -1,0 +1,15 @@
+{
+ "id": "b_fwings",
+ "label": "流光疾翼靴・星界",
+ "set": "gacha",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 2200
+}

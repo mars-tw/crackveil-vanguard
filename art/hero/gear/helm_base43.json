@@ -1,0 +1,16 @@
+{
+ "id": "helm_base43",
+ "label": "斑駁戰盔",
+ "set": "basic",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "texture": 512,
+ "glow": false,
+ "same": "helm_iron",
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 1200
+}

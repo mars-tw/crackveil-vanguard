@@ -1,0 +1,16 @@
+{
+ "id": "lamp_arm",
+ "label": "月石臂甲",
+ "set": "lamp",
+ "slot": "gloves",
+ "hides": [
+  "hand_r",
+  "tips_r"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 4.5
+ },
+ "tris": 2300
+}

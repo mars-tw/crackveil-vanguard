@@ -1,0 +1,35 @@
+{
+ "id": "p_t3_c",
+ "label": "鐵扣護腿騎兵褲",
+ "slot": "bottom",
+ "hides": [
+  "legs"
+ ],
+ "tris": 1920,
+ "glow": false,
+ "tier": 3,
+ "tex_base": "lamp_pants",
+ "tex_acc": "mat_t3",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.86,
+   0.94,
+   1.05
+  ],
+  "sat": 0.92,
+  "metal": 1.05,
+  "rough": 0.88,
+  "patina": 0.15,
+  "patina_col": [
+   0.6,
+   0.75,
+   0.95
+  ],
+  "emi": 0.0
+ },
+ "accessories": [
+  "cuisses_plate"
+ ],
+ "clip_fixed": 30
+}

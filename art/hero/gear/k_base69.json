@@ -1,0 +1,20 @@
+{
+ "id": "k_base69",
+ "label": "凝霜稜晶",
+ "set": "basic",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "light": [
+  0.8,
+  0.92,
+  1
+ ],
+ "same": "k_prism",
+ "seconds": {
+  "合計": 1.9
+ },
+ "tris": 700
+}

@@ -1,0 +1,41 @@
+[
+  {"id":"m01","stage":1,"npc":"officer","name":"杜衡","title":"空白那一格","offer":"我點了兩次，都少一個人。你先清出一條路，我去空庭找名牌。","metric":"kills","need":5,"goal":"打倒魔物","reward":50,"return_line":"怪散了，雪地裡有一排腳印。怎麼走到石鬼跟前就沒了？"},
+  {"id":"m02","stage":1,"npc":"innkeeper","name":"滿姨","title":"放下那盞燈","offer":"石鬼懷裡有東西在亮。你幫我看看，燈把上有沒有綁紅繩？","metric":"boss","need":1,"goal":"打倒蒼月石鬼","reward":75,"return_line":"這盞我認得。阿葵嫌提把燙，我拿圍裙的帶子給他繞了兩圈。"},
+  {"id":"m03","stage":1,"npc":"appraiser","name":"阿硯","title":"燈底的綠粉","offer":"回村把燈借我瞧瞧。先別擦，底下有點東西。","metric":"clear","need":1,"goal":"通關帶回提燈","reward":90,"return_line":"綠的是塔磚粉。靠翠晶花園那座塔，去年才補過這種磚。"},
+
+  {"id":"m04","stage":2,"npc":"smith","name":"剛鐵","title":"打結的左手","offer":"花園裡的紅繩打了結，上頭還纏著怪。用招把牠們轟開吧。","metric":"skill","need":2,"goal":"施放技能","reward":65,"return_line":"結頭朝左。那小子跟我學了三年，右手還是打得亂七八糟。"},
+  {"id":"m05","stage":2,"npc":"officer","name":"杜衡","title":"斷塔的路條","offer":"鎮將堵著塔門。你開路，我把沿途的繩結全記下來。","metric":"boss","need":1,"goal":"打倒斷塔鎮將","reward":95,"return_line":"對過了，這些結一路朝村裡打。阿葵在替誰指路？"},
+  {"id":"m06","stage":2,"npc":"innkeeper","name":"滿姨","title":"鈴鐺不響","offer":"紅繩上那兩顆小鈴鐺，拿回來給我聽聽。","metric":"clear","need":1,"goal":"通關帶回小鈴鐺","reward":115,"return_line":"難怪不響，裡頭塞了紙條。兩張都寫著「別敲鐘」。"},
+
+  {"id":"m07","stage":3,"npc":"appraiser","name":"阿硯","title":"鐘擺的空隙","offer":"怪撲過來，往旁邊閃。我趁牠們追你，鑽進去瞧瞧那口鐘。","metric":"dodge","need":2,"goal":"閃避","reward":80,"return_line":"我看見鐘底裂了一大條縫。怪了，敲起來早該啞了。"},
+  {"id":"m08","stage":3,"npc":"smith","name":"剛鐵","title":"誰還在敲","offer":"敲鐘的手交給你。等他停了，我才好把鐘拆下來。","metric":"boss","need":1,"goal":"打倒逆鐘執刑者","reward":115,"return_line":"我連鐘槌都卸了，還有人在喊隊長。你聽見沒？"},
+  {"id":"m09","stage":3,"npc":"officer","name":"杜衡","title":"鐘裡的話","offer":"帶一片碎鐘回村。我請小琢過橋來聽，他分得出誰在講話。","metric":"clear","need":1,"goal":"通關帶回碎鐘","reward":140,"return_line":"是阿葵。他說千萬別把牌掛回去。小琢要去後山再聽一回。"},
+
+  {"id":"m10","stage":4,"npc":"jeweler","name":"小琢","title":"借柱子聽一聲","offer":"柱子旁邊吵成這樣，我哪聽得清楚。幫我把那群怪趕走。","metric":"kills","need":10,"goal":"打倒魔物","reward":95,"return_line":"噓，尾音還在。裡面有人在刻字，一刀，停一下，又一刀。"},
+  {"id":"m11","stage":4,"npc":"keeper","name":"阿牧","title":"狼群在躲什麼","offer":"小傢伙都往山下跑。狼皇在撞晶柱，快去攔住牠。","metric":"boss","need":1,"goal":"打倒晶冠狼皇","reward":135,"return_line":"阿灰鑽進裂縫，叼出一塊名牌。你看，牠翻過來又聞了一次。"},
+  {"id":"m12","stage":4,"npc":"appraiser","name":"阿硯","title":"背面那一刀","offer":"把牌帶來。你指著的這道痕，我得拿鏡子照。","metric":"clear","need":1,"goal":"通關帶回名牌","reward":165,"return_line":"正面阿葵，背面是你。新刻的字裡卡著貝殼，得往海邊找。"},
+
+  {"id":"m13","stage":5,"npc":"merchant","name":"金棗","title":"我娘的帳本","offer":"我娘把帳本藏在神殿了。使幾招引開那些怪，我去搬箱子。","metric":"skill","need":3,"goal":"施放技能","reward":110,"return_line":"搬出來了。你看，每回有人帶火回村，隔天就少一個名字。"},
+  {"id":"m14","stage":5,"npc":"officer","name":"杜衡","title":"泡水的那一頁","offer":"祭司守著最後一頁。少了那頁，誰替誰值夜就查不清了。","metric":"boss","need":1,"goal":"打倒深潮祭司","reward":155,"return_line":"這行寫的是阿葵。紙薄得透光，底下還有你的筆畫。"},
+  {"id":"m15","stage":5,"npc":"smith","name":"剛鐵","title":"刀口對得上","offer":"收好那頁，回來找我。那道刮痕……我認得。","metric":"clear","need":1,"goal":"通關帶回帳頁","reward":190,"return_line":"是我刮的。鍛爐邊還有副模子，你拿回來，我從頭講。"},
+
+  {"id":"m16","stage":6,"npc":"keeper","name":"阿牧","title":"爐邊的小腳印","offer":"小黑跑進鍛爐了！你先清清路，我蹲下來叫牠。","metric":"kills","need":12,"goal":"打倒魔物","reward":125,"return_line":"找到了，牠咬著一隻舊手套。炭叔說，這是阿葵做工戴的。"},
+  {"id":"m17","stage":6,"npc":"smith","name":"剛鐵","title":"一副雙面模","offer":"巨鍛把模子壓在腳底下了。幫我收拾他，模子我來拿。","metric":"boss","need":1,"goal":"打倒熔爐巨鍛","reward":175,"return_line":"阿葵要我打雙面牌，說好輪班。那天你躺了三天，我哪敢說不。"},
+  {"id":"m18","stage":6,"npc":"innkeeper","name":"滿姨","title":"還不能熄燈","offer":"把模子帶回來吧。炭叔的手抖成那樣，今晚別讓他一個人待著。","metric":"clear","need":1,"goal":"通關帶回模子","reward":215,"return_line":"門口來了個渾身濕透的，說橋底還有人，燈熄了就找不到路。"},
+
+  {"id":"m19","stage":7,"npc":"traveler","name":"岑舟","title":"浮島的郵差","offer":"郵差要上島就被圍住。你往前打，我護著他走最後一段。","metric":"kills","need":14,"goal":"打倒魔物","reward":140,"return_line":"他記得路。最後一封信掉在哪裡，他說抬頭就看得見。"},
+  {"id":"m20","stage":7,"npc":"keeper","name":"阿牧","title":"翅膀下的郵袋","offer":"郵袋就在獸皇翅膀底下。牠一直朝我撲，我連靠都靠不過去。","metric":"boss","need":1,"goal":"打倒雷翼獸皇","reward":195,"return_line":"外頭淋成這樣，裡面的信全是乾的。牠一直把信護在肚子底下。"},
+  {"id":"m21","stage":7,"npc":"collector","name":"蒲伯","title":"退回的家書","offer":"信交給我吧。我家那一抽屜舊門牌，總算派得上用場。","metric":"clear","need":1,"goal":"通關帶回家書","reward":240,"return_line":"名字全對上了，還差住址。霧婆說觀測臺有張圖，能找到這些人家。"},
+
+  {"id":"m22","stage":8,"npc":"seer","name":"霧婆","title":"從星縫裡看","offer":"你往旁邊閃幾下，把怪引遠點。我來看看觀測臺的地板。","metric":"dodge","need":3,"goal":"閃避","reward":155,"return_line":"地上這條巷子彎兩次，往右轉就是你家。我小時候常走那條路。"},
+  {"id":"m23","stage":8,"npc":"jeweler","name":"小琢","title":"星圖的背面","offer":"星主擋著光。我得看清楚，那些亮點究竟從哪頭照過來。","metric":"boss","need":1,"goal":"打倒帷幕星主","reward":215,"return_line":"把圖翻過來。光從橋底下照上來，提燈的全是失蹤的人。"},
+  {"id":"m24","stage":8,"npc":"traveler","name":"岑舟","title":"橋下的住址","offer":"帶星圖回來，我指給你看，當年我從哪裡爬上岸。","metric":"clear","need":1,"goal":"通關帶回星圖","reward":265,"return_line":"橋上叫一聲，我就往前走一步。想帶阿葵回來，得先去鏡湖找他。"},
+
+  {"id":"m25","stage":9,"npc":"collector","name":"蒲伯","title":"湖邊的舊門牌","offer":"我把門牌借你。湖邊那群怪先收拾乾淨，別讓牠們把號碼踩花了。","metric":"kills","need":16,"goal":"打倒魔物","reward":170,"return_line":"你說水裡有個人朝門牌招手？他還認得回家的路。"},
+  {"id":"m26","stage":9,"npc":"seer","name":"霧婆","title":"鏡子裡的回音","offer":"鏡子裡那位一直搶著替人答話。讓他安靜，這回換你聽阿葵講。","metric":"boss","need":1,"goal":"打倒霜鏡靈主","reward":235,"return_line":"原來掛回他的牌，底下就得換你站。怪不得他一直叫你別掛。"},
+  {"id":"m27","stage":9,"npc":"innkeeper","name":"滿姨","title":"我去橋上等","offer":"回村跟我說，他有沒有看見我舉的燈？我站上凳子了耶。","metric":"clear","need":1,"goal":"通關捎回口信","reward":290,"return_line":"他看見了喔。好，那我今晚就站這裡。等鐘停，我第一個喊。"},
+
+  {"id":"m28","stage":10,"npc":"smith","name":"剛鐵","title":"鉗子借你","offer":"王座前的怪先打掉。等你空出手來，拿這支鉗子沿著縫撬。","metric":"kills","need":18,"goal":"打倒魔物","reward":185,"return_line":"撬成兩片了吧？一人一片，這回誰也不用再替誰值夜。"},
+  {"id":"m29","stage":10,"npc":"officer","name":"杜衡","title":"最後一次點名","offer":"我把名字照離家的日子排好了。等你讓王座那口鐘停下來，我就喊。","metric":"boss","need":1,"goal":"打倒時輪君主","reward":255,"return_line":"聽見了嗎？每喊一個名字，橋那頭就有一個人答「有」。"},
+  {"id":"m30","stage":10,"npc":"innkeeper","name":"滿姨","title":"兩排腳印","offer":"慢慢走，帶阿葵回來。我有件事想當面問他。","metric":"clear","need":1,"goal":"通關帶阿葵回村","reward":315,"return_line":"阿葵，說好就去一下的呢？好啦，坐。這回湯涼了，姨再熱就好。"}
+]

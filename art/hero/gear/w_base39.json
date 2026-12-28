@@ -1,0 +1,15 @@
+{
+ "id": "w_base39",
+ "label": "冰紋電杖",
+ "set": "basic",
+ "slot": "weapon",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "blade": 1.05,
+ "wide": 0.05,
+ "seconds": {
+  "合計": 0.9
+ },
+ "tris": 900
+}

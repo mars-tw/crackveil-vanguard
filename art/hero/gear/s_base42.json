@@ -1,0 +1,13 @@
+{
+ "id": "s_base42",
+ "label": "幽藍占星球",
+ "set": "basic",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "seconds": {
+  "合計": 0.9
+ },
+ "tris": 800
+}

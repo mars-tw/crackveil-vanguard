@@ -1,0 +1,3706 @@
+{
+ "說明": "裝備效果。說明文字在企劃清單，這裡只有「什麼時候、條件、做什麼、冷卻」。零件在 scripts/run/effects.gd。數字寫得清楚的加成由 tools/make_catalog.py 自動讀。checks/gear_test.gd 會一件一件驗。",
+ "items": {
+  "base05": {
+   "rules": [
+    {
+     "on": "near",
+     "do": [
+      [
+       "shield",
+       5,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "base09": {
+   "rules": [
+    {
+     "on": "boss",
+     "do": [
+      [
+       "pad",
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  "base12": {
+   "rules": [
+    {
+     "on": "seal",
+     "do": [
+      [
+       "shield",
+       6,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "base14": {
+   "rules": [
+    {
+     "on": "dodge",
+     "do": [
+      [
+       "buff",
+       {
+        "atk.power": [
+         "x",
+         1.04
+        ]
+       },
+       "swing",
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "base15": {
+   "rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "n": 3
+     },
+     "cd": 5,
+     "do": [
+      [
+       "cool",
+       "skill",
+       0.3
+      ]
+     ]
+    }
+   ]
+  },
+  "base16": {
+   "mods": {
+    "pickup": [
+     "+",
+     0.15
+    ]
+   }
+  },
+  "base17": {
+   "rules": [
+    {
+     "on": "while",
+     "mods": {
+      "run": [
+       "x",
+       1.03
+      ]
+     },
+     "if": {
+      "below": 0.4
+     }
+    }
+   ]
+  },
+  "base19": {
+   "mods": {
+    "run": [
+     "x",
+     1.01
+    ]
+   }
+  },
+  "base20": {
+   "rules": [
+    {
+     "on": "dodgeland",
+     "cd": 4,
+     "do": [
+      [
+       "buff",
+       {
+        "run": [
+         "x",
+         1.04
+        ]
+       },
+       1.5
+      ]
+     ]
+    }
+   ]
+  },
+  "base22": {
+   "mods": {
+    "seal.flat": [
+     "+",
+     5
+    ]
+   }
+  },
+  "base24": {
+   "mods": {
+    "shield.power": [
+     "x",
+     1.03
+    ]
+   }
+  },
+  "base26": {
+   "mods": {
+    "vs.slow": [
+     "x",
+     1.03
+    ]
+   }
+  },
+  "base29": {
+   "rules": [
+    {
+     "on": "combo",
+     "cd": 8,
+     "do": [
+      [
+       "cool",
+       "skill",
+       0.5
+      ]
+     ]
+    }
+   ]
+  },
+  "base30": {
+   "mods": {
+    "crit.power": [
+     "+",
+     0.02
+    ]
+   }
+  },
+  "base31": {
+   "mods": {
+    "skill.power": [
+     "x",
+     1.01
+    ]
+   }
+  },
+  "base32": {
+   "mods": {
+    "seal.heal": [
+     "+",
+     0.02
+    ]
+   }
+  },
+  "base33": {
+   "rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "kills": 1
+     },
+     "cd": 5,
+     "do": [
+      [
+       "cool",
+       "skill",
+       0.4
+      ]
+     ]
+    }
+   ]
+  },
+  "base34": {
+   "mods": {
+    "take.far": [
+     "x",
+     0.99
+    ]
+   }
+  },
+  "base35": {
+   "mods": {
+    "atk.range": [
+     "x",
+     1.04
+    ]
+   }
+  },
+  "base36": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 3,
+     "repeat": 3,
+     "cd": 8,
+     "do": [
+      [
+       "shield",
+       4,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "base28": {
+   "mods": {
+    "heal.power": [
+     "x",
+     1.02
+    ]
+   }
+  },
+  "base52": {
+   "mods": {
+    "skill.cool": [
+     "x",
+     0.99
+    ]
+   }
+  },
+  "gold_01": {
+   "rules": [
+    {
+     "on": "land3",
+     "cd": 1,
+     "do": [
+      [
+       "patch",
+       "front",
+       {
+        "r": 1.6,
+        "t": 2,
+        "vuln": 1.05,
+        "tint": [
+         1,
+         0.75,
+         0.3
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_02": {
+   "rules": [
+    {
+     "on": "skill",
+     "do": [
+      [
+       "buff",
+       {
+        "take": [
+         "x",
+         0.95
+        ]
+       },
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "red_01": {
+   "rules": [
+    {
+     "on": "land3",
+     "cd": 1,
+     "do": [
+      [
+       "patch",
+       "front",
+       {
+        "r": 1.5,
+        "t": 2,
+        "dmg": 0.5
+       }
+      ],
+      [
+       "crack",
+       1.2
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_03": {
+   "rules": [
+    {
+     "on": "hurt",
+     "cd": 6,
+     "do": [
+      [
+       "push",
+       2.5,
+       7
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_04": {
+   "rules": [
+    {
+     "on": "hit",
+     "every": 30,
+     "do": [
+      [
+       "heal",
+       0.03
+      ]
+     ]
+    }
+   ]
+  },
+  "red_02": {
+   "rules": [
+    {
+     "on": "hurt",
+     "every": 3,
+     "do": [
+      [
+       "push",
+       2.6,
+       8
+      ],
+      [
+       "blast",
+       2.5,
+       0.5
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_05": {
+   "rules": [
+    {
+     "on": "while",
+     "mods": {
+      "foe.tell": [
+       "x",
+       1.2
+      ]
+     },
+     "if": {
+      "above": 0.8
+     }
+    }
+   ]
+  },
+  "gold_06": {
+   "rules": [
+    {
+     "on": "pickup",
+     "cd": 2,
+     "do": [
+      [
+       "magnet"
+      ]
+     ]
+    }
+   ]
+  },
+  "red_03": {
+   "mods": {
+    "vs.weak": [
+     "x",
+     1.1
+    ]
+   },
+   "rules": [
+    {
+     "on": "hit",
+     "if": {
+      "weak": 0.3
+     },
+     "cd": 0.3,
+     "do": [
+      [
+       "shove",
+       5
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_07": {
+   "rules": [
+    {
+     "on": "seal",
+     "do": [
+      [
+       "buff",
+       {
+        "take": [
+         "x",
+         0.95
+        ]
+       },
+       5
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_08": {
+   "rules": [
+    {
+     "on": "time",
+     "if": {
+      "seal": true
+     },
+     "s": 1,
+     "do": [
+      [
+       "heal",
+       0.005
+      ]
+     ]
+    }
+   ]
+  },
+  "red_04": {
+   "rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "below": 0.3
+     },
+     "once": true,
+     "do": [
+      [
+       "solid",
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_09": {
+   "rules": [
+    {
+     "on": "crit",
+     "cd": 0.4,
+     "do": [
+      [
+       "chain",
+       0.5,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_10": {
+   "rules": [
+    {
+     "on": "landskill",
+     "cd": 10,
+     "do": [
+      [
+       "cool",
+       "dodge",
+       99
+      ]
+     ]
+    }
+   ]
+  },
+  "red_05": {
+   "rules": [
+    {
+     "on": "hit",
+     "cd": 0.25,
+     "do": [
+      [
+       "again",
+       0.2
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_12": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 1,
+     "repeat": 1.5,
+     "max": 20,
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 0.8,
+        "t": 5,
+        "heal": 1,
+        "once": true,
+        "tint": [
+         0.3,
+         0.9,
+         0.4
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "red_06": {
+   "rules": [
+    {
+     "on": "skillhit",
+     "cd": 2,
+     "do": [
+      [
+       "drag"
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_13": {
+   "rules": [
+    {
+     "on": "dodge",
+     "do": [
+      [
+       "stun",
+       1.6,
+       0.3
+      ]
+     ]
+    },
+    {
+     "on": "dodgeland",
+     "do": [
+      [
+       "stun",
+       1.6,
+       0.3
+      ]
+     ]
+    }
+   ]
+  },
+  "red_07": {
+   "rules": [
+    {
+     "on": "dodge",
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 0.9,
+        "t": 2,
+        "dmg": 0.5
+       }
+      ]
+     ]
+    },
+    {
+     "on": "dodgeland",
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 0.9,
+        "t": 2,
+        "dmg": 0.5
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_15": {
+   "mods": {
+    "boss.early": [
+     "+",
+     0.2
+    ]
+   }
+  },
+  "gold_16": {
+   "mods": {
+    "overheal": [
+     "+",
+     0.08
+    ]
+   }
+  },
+  "red_08": {
+   "rules": [
+    {
+     "on": "killlead",
+     "every": 3,
+     "do": [
+      [
+       "cool",
+       "skill",
+       99
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_17": {
+   "rules": [
+    {
+     "on": "room",
+     "do": [
+      [
+       "crit",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_18": {
+   "rules": [
+    {
+     "on": "nearfar",
+     "cd": 1,
+     "do": [
+      [
+       "again",
+       0.4
+      ]
+     ]
+    }
+   ]
+  },
+  "red_09": {
+   "rules": [
+    {
+     "on": "time",
+     "if": {
+      "boss": true
+     },
+     "s": 10,
+     "do": [
+      [
+       "crit",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_19": {
+   "rules": [
+    {
+     "on": "skillhit",
+     "if": {
+      "lead": true
+     },
+     "do": [
+      [
+       "mark",
+       1.04,
+       4
+      ]
+     ]
+    }
+   ]
+  },
+  "red_10": {
+   "rules": [
+    {
+     "on": "landskill",
+     "cd": 1,
+     "do": [
+      [
+       "blast",
+       2.8,
+       0.3
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_21": {
+   "rules": [
+    {
+     "on": "room",
+     "do": [
+      [
+       "buff",
+       {
+        "skill.power": [
+         "x",
+         1.2
+        ]
+       },
+       "skill",
+       600
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_22": {
+   "rules": [
+    {
+     "on": "seal",
+     "do": [
+      [
+       "regen",
+       0.01,
+       6
+      ]
+     ]
+    }
+   ]
+  },
+  "red_11": {
+   "mods": {
+    "perk.spread": [
+     "=",
+     1
+    ],
+    "burn": [
+     "x",
+     1.1
+    ]
+   },
+   "lamp": [
+    1.6,
+    0.25,
+    0.16
+   ]
+  },
+  "gold_23": {
+   "rules": [
+    {
+     "on": "room",
+     "do": [
+      [
+       "buff",
+       {
+        "run": [
+         "x",
+         1.05
+        ]
+       },
+       10
+      ]
+     ]
+    }
+   ]
+  },
+  "gold_24": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 2,
+     "repeat": 4,
+     "do": [
+      [
+       "buff",
+       {
+        "dodge.push": [
+         "x",
+         1.5
+        ]
+       },
+       "dodge",
+       4
+      ]
+     ]
+    }
+   ]
+  },
+  "red_12": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 0.5,
+     "repeat": 0.4,
+     "do": [
+      [
+       "burn",
+       1.2,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_01": {
+   "rules": [
+    {
+     "on": "land3",
+     "cd": 4,
+     "do": [
+      [
+       "blade",
+       0.45
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_04": {
+   "rules": [
+    {
+     "on": "dodgeland",
+     "cd": 9,
+     "do": [
+      [
+       "blast",
+       2.4,
+       0.6
+      ],
+      [
+       "push",
+       2.6,
+       9
+      ],
+      [
+       "shield",
+       0.1,
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_07": {
+   "rules": [
+    {
+     "on": "landskill",
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 2.8,
+        "t": 3,
+        "dmg": 0.5
+       }
+      ]
+     ]
+    },
+    {
+     "on": "landskill",
+     "if": {
+      "kills": 3
+     },
+     "do": [
+      [
+       "heal",
+       0.04
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_10": {
+   "rules": [
+    {
+     "on": "landskill",
+     "do": [
+      [
+       "push",
+       3.5,
+       8
+      ]
+     ]
+    },
+    {
+     "on": "seal",
+     "do": [
+      [
+       "shield",
+       0.08,
+       4
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_13": {
+   "rules": [
+    {
+     "on": "hit1",
+     "do": [
+      [
+       "slow",
+       0,
+       0.25,
+       2
+      ]
+     ]
+    },
+    {
+     "on": "hit2",
+     "do": [
+      [
+       "slow",
+       0,
+       0.25,
+       2
+      ]
+     ]
+    },
+    {
+     "on": "hit3",
+     "if": {
+      "slowed": true
+     },
+     "cd": 0.5,
+     "do": [
+      [
+       "again",
+       0.4
+      ],
+      [
+       "chain",
+       0.3,
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_16": {
+   "rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "n": 1
+     },
+     "cd": 5,
+     "do": [
+      [
+       "echo",
+       0.35,
+       1.0
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_19": {
+   "rules": [
+    {
+     "on": "skill",
+     "do": [
+      [
+       "pull",
+       4.8,
+       8
+      ]
+     ]
+    },
+    {
+     "on": "run",
+     "s": 2,
+     "repeat": 2,
+     "do": [
+      [
+       "cool",
+       "skill",
+       0.6
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_22": {
+   "rules": [
+    {
+     "on": "skillhit",
+     "if": {
+      "lead": true
+     },
+     "cd": 7,
+     "do": [
+      [
+       "shield",
+       0.08,
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_25": {
+   "rules": [
+    {
+     "on": "combo",
+     "cd": 10,
+     "do": [
+      [
+       "blast",
+       2.8,
+       0.6
+      ],
+      [
+       "buff",
+       {
+        "atk.power": [
+         "x",
+         1.16
+        ]
+       },
+       4
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_28": {
+   "rules": [
+    {
+     "on": "land3",
+     "if": {
+      "n": 1
+     },
+     "cd": 3,
+     "do": [
+      [
+       "cool",
+       "skill",
+       0.5
+      ],
+      [
+       "cool",
+       "dodge",
+       0.5
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_31": {
+   "rules": [
+    {
+     "on": "seal",
+     "do": [
+      [
+       "buff",
+       {
+        "skill.range": [
+         "x",
+         1.15
+        ],
+        "skill.power": [
+         "x",
+         1.35
+        ]
+       },
+       "skill",
+       10
+      ]
+     ]
+    },
+    {
+     "on": "skill",
+     "if": {
+      "buffed": "leg_31:0"
+     },
+     "do": [
+      [
+       "crack",
+       2.2
+      ]
+     ]
+    }
+   ]
+  },
+  "leg_34": {
+   "rules": [
+    {
+     "on": "dodge",
+     "do": [
+      [
+       "push",
+       2.4,
+       7
+      ]
+     ]
+    },
+    {
+     "on": "dodgeland",
+     "do": [
+      [
+       "buff",
+       {
+        "run": [
+         "x",
+         1.18
+        ]
+       },
+       2
+      ]
+     ]
+    },
+    {
+     "on": "hit",
+     "if": {
+      "dodged": 2.6
+     },
+     "cd": 8,
+     "do": [
+      [
+       "heal",
+       0.03
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_01": {
+   "mods": {
+    "skill.power": [
+     "x",
+     0.82
+    ]
+   },
+   "rules": [
+    {
+     "on": "hit",
+     "cd": 0.2,
+     "do": [
+      [
+       "again",
+       0.5
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_02": {
+   "mods": {
+    "run": [
+     "x",
+     0.92
+    ]
+   },
+   "rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true
+     },
+     "do": [
+      [
+       "spike",
+       0.12
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_03": {
+   "mods": {
+    "hp": [
+     "x",
+     0.9
+    ]
+   },
+   "rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "below": 0.5
+     },
+     "do": [
+      [
+       "buff",
+       {
+        "crit": [
+         "+",
+         0.18
+        ]
+       },
+       4
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_04": {
+   "mods": {
+    "dodge.cool": [
+     "+",
+     0.6
+    ]
+   },
+   "rules": [
+    {
+     "on": "still",
+     "s": 2,
+     "repeat": 5,
+     "do": [
+      [
+       "shield",
+       0.15,
+       4
+      ],
+      [
+       "stun",
+       1.9,
+       0.8
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_05": {
+   "mods": {
+    "vs.slow": [
+     "x",
+     1.3
+    ],
+    "atk1.speed": [
+     "x",
+     0.9
+    ],
+    "atk2.speed": [
+     "x",
+     0.9
+    ],
+    "atk3.speed": [
+     "x",
+     0.9
+    ]
+   },
+   "rules": [
+    {
+     "on": "hit",
+     "if": {
+      "slowed": true
+     },
+     "cd": 0.5,
+     "do": [
+      [
+       "chain",
+       0.25,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_06": {
+   "mods": {
+    "pickup": [
+     "x",
+     0.75
+    ]
+   },
+   "rules": [
+    {
+     "on": "dodge",
+     "do": [
+      [
+       "vanish",
+       2
+      ],
+      [
+       "buff",
+       {
+        "run": [
+         "x",
+         1.25
+        ]
+       },
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_07": {
+   "rules": [
+    {
+     "on": "while",
+     "mods": {
+      "seal.speed": [
+       "x",
+       1.25
+      ]
+     },
+     "if": {
+      "seal": true
+     }
+    },
+    {
+     "on": "while",
+     "mods": {
+      "run": [
+       "x",
+       0.9
+      ]
+     },
+     "if": {
+      "seal": false
+     }
+    }
+   ]
+  },
+  "uniq_08": {
+   "mods": {
+    "vs.boss": [
+     "x",
+     0.88
+    ]
+   },
+   "rules": [
+    {
+     "on": "killlead",
+     "cd": 12,
+     "do": [
+      [
+       "heal",
+       0.08
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_09": {
+   "mods": {
+    "skill.cool": [
+     "+",
+     0.5
+    ]
+   },
+   "rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "n": 1
+     },
+     "do": [
+      [
+       "healn",
+       0.015,
+       0.06
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_10": {
+   "mods": {
+    "dodge.cool": [
+     "x",
+     1.25
+    ]
+   },
+   "rules": [
+    {
+     "on": "land3",
+     "if": {
+      "n": 1
+     },
+     "cd": 4,
+     "do": [
+      [
+       "cool",
+       "skill",
+       0.8
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_11": {
+   "mods": {
+    "atk.power": [
+     "x",
+     0.88
+    ]
+   },
+   "rules": [
+    {
+     "on": "loot",
+     "do": [
+      [
+       "buff",
+       {
+        "skill.power": [
+         "x",
+         1.32
+        ]
+       },
+       9999
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_12": {
+   "mods": {
+    "shield.power": [
+     "x",
+     0.8
+    ]
+   },
+   "rules": [
+    {
+     "on": "calm",
+     "s": 5,
+     "repeat": 5,
+     "do": [
+      [
+       "buff",
+       {
+        "skill.power": [
+         "x",
+         1.4
+        ]
+       },
+       "skill",
+       60
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_13": {
+   "mods": {
+    "atk3.power": [
+     "x",
+     3
+    ],
+    "atk3.speed": [
+     "x",
+     0.75
+    ],
+    "atk1.power": [
+     "x",
+     0.8
+    ],
+    "atk2.power": [
+     "x",
+     0.8
+    ]
+   }
+  },
+  "uniq_14": {
+   "mods": {
+    "take": [
+     "x",
+     1.08
+    ]
+   },
+   "rules": [
+    {
+     "on": "kill",
+     "every": 3,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 1.2,
+        "t": 2.5,
+        "dmg": 0.5
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_15": {
+   "mods": {
+    "heal.power": [
+     "x",
+     0.85
+    ]
+   },
+   "rules": [
+    {
+     "on": "skill",
+     "if": {
+      "borrow": true
+     },
+     "once": true,
+     "do": [
+      [
+       "blast",
+       3.4,
+       2.2
+      ],
+      [
+       "crack",
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_16": {
+   "mods": {
+    "hp": [
+     "x",
+     0.88
+    ]
+   },
+   "rules": [
+    {
+     "on": "room",
+     "do": [
+      [
+       "chip"
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_17": {
+   "mods": {
+    "atk1.power": [
+     "x",
+     2.05
+    ],
+    "atk1.range": [
+     "x",
+     1.15
+    ],
+    "atk3.power": [
+     "x",
+     0.5
+    ]
+   }
+  },
+  "uniq_18": {
+   "mods": {
+    "dodge.cool": [
+     "+",
+     0.5
+    ]
+   },
+   "rules": [
+    {
+     "on": "dodgeland",
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 1.0,
+        "t": 2.5,
+        "dmg": 0.4
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_19": {
+   "mods": {
+    "foe.hp": [
+     "x",
+     1.15
+    ]
+   },
+   "rules": [
+    {
+     "on": "kill",
+     "if": {
+      "last": true
+     },
+     "do": [
+      [
+       "gold",
+       4
+      ]
+     ]
+    }
+   ]
+  },
+  "uniq_20": {
+   "mods": {
+    "run": [
+     "x",
+     0.95
+    ]
+   },
+   "rules": [
+    {
+     "on": "run",
+     "s": 0.6,
+     "repeat": 0.8,
+     "do": [
+      [
+       "slow",
+       1.7,
+       0.4,
+       1
+      ],
+      [
+       "stun",
+       1.2,
+       0.3
+      ]
+     ]
+    }
+   ]
+  },
+  "moon_crown": {
+   "rules": [
+    {
+     "on": "crit",
+     "cd": 1.5,
+     "do": [
+      [
+       "wave",
+       0.35
+      ]
+     ]
+    }
+   ]
+  },
+  "chrono_core": {
+   "rules": [
+    {
+     "on": "seal",
+     "do": [
+      [
+       "cool",
+       "skill",
+       2
+      ],
+      [
+       "cool",
+       "dodge",
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "rift_codex": {
+   "rules": [
+    {
+     "on": "critkill",
+     "every": 2,
+     "do": [
+      [
+       "gold",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "bloom_lantern": {
+   "rules": [
+    {
+     "on": "landskill",
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 2.2,
+        "t": 2,
+        "dmg": 0.5
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "thunder_crest": {
+   "rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "n": 1
+     },
+     "cd": 6,
+     "do": [
+      [
+       "bolt",
+       0.5,
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  "star_aegis": {
+   "rules": [
+    {
+     "on": "time",
+     "s": 12,
+     "do": [
+      [
+       "ward",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "tide_conch": {
+   "rules": [
+    {
+     "on": "seal",
+     "do": [
+      [
+       "push",
+       7,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  "ember_band": {
+   "rules": [
+    {
+     "on": "landskill",
+     "do": [
+      [
+       "imbue",
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "silver_charm": {
+   "mods": {
+    "atk.power": [
+     "x",
+     1.05
+    ]
+   }
+  },
+  "jade_flask": {
+   "rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "below": 0.3
+     },
+     "once": true,
+     "do": [
+      [
+       "heal",
+       0.1
+      ]
+     ]
+    }
+   ]
+  },
+  "focus_lens": {
+   "mods": {
+    "pickup": [
+     "+",
+     0.9
+    ]
+   }
+  },
+  "rift_pendant": {
+   "mods": {
+    "hp": [
+     "x",
+     1.04
+    ]
+   }
+  },
+  "iron_brooch": {
+   "mods": {
+    "atk.power": [
+     "x",
+     1.03
+    ],
+    "skill.power": [
+     "x",
+     1.03
+    ]
+   }
+  },
+  "strider_compass": {
+   "mods": {
+    "compass": [
+     "=",
+     1
+    ]
+   }
+  },
+  "glint_shard": {
+   "mods": {
+    "pickup": [
+     "+",
+     0.4
+    ]
+   }
+  },
+  "gacha_gear_core_ssr": {
+   "rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "kills": 3
+     },
+     "do": [
+      [
+       "buff",
+       {
+        "skill.strikes": [
+         "+",
+         1
+        ]
+       },
+       "skill",
+       30
+      ]
+     ]
+    }
+   ],
+   "lamp": [
+    0.75,
+    0.3,
+    1.5
+   ]
+  },
+  "gacha_gear_guard_ssr": {
+   "rules": [
+    {
+     "on": "seal",
+     "do": [
+      [
+       "ward",
+       1,
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  "gacha_gear_boots_sr": {
+   "mods": {
+    "oil.safe": [
+     "=",
+     1
+    ]
+   }
+  },
+  "gacha_gear_thunder_sr": {
+   "rules": [
+    {
+     "on": "land3",
+     "if": {
+      "n": 1
+     },
+     "cd": 0.5,
+     "do": [
+      [
+       "bolt",
+       0.2,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "gacha_gear_void_r": {
+   "mods": {
+    "dodge.safe": [
+     "+",
+     0.1
+    ]
+   }
+  },
+  "gacha_gear_stride_n": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 3,
+     "repeat": 3,
+     "do": [
+      [
+       "cool",
+       "dodge",
+       0.3
+      ]
+     ]
+    }
+   ]
+  },
+  "abyss_gear_crown_ssr": {
+   "rules": [
+    {
+     "on": "kill",
+     "every": 10,
+     "do": [
+      [
+       "blast",
+       3.2,
+       0.9
+      ]
+     ]
+    }
+   ],
+   "lamp": [
+    0.55,
+    0.45,
+    1.2
+   ]
+  },
+  "abyss_gear_plate_ssr": {
+   "rules": [
+    {
+     "on": "still",
+     "s": 0.5,
+     "repeat": 0.5,
+     "do": [
+      [
+       "pull",
+       3.4,
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  "abyss_gear_greaves_sr": {
+   "mods": {
+    "dodge.push": [
+     "x",
+     1.15
+    ]
+   }
+  },
+  "abyss_gear_reactor_sr": {
+   "rules": [
+    {
+     "on": "while",
+     "mods": {
+      "cool.rate": [
+       "x",
+       1.16
+      ]
+     },
+     "if": {
+      "seal": true
+     }
+    }
+   ]
+  },
+  "celestial_gear_scepter_ssr": {
+   "rules": [
+    {
+     "on": "skill",
+     "every": 3,
+     "do": [
+      [
+       "buff",
+       {
+        "skill.range": [
+         "x",
+         1.4
+        ]
+       },
+       "skill",
+       5
+      ]
+     ]
+    }
+   ],
+   "lamp": [
+    1.2,
+    1.25,
+    1.5
+   ]
+  },
+  "celestial_gear_mantle_ssr": {
+   "rules": [
+    {
+     "on": "dodge",
+     "do": [
+      [
+       "push",
+       2.3,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  "celestial_gear_wings_sr": {
+   "rules": [
+    {
+     "on": "dodgeland",
+     "cd": 8,
+     "do": [
+      [
+       "cool",
+       "dodge",
+       99
+      ]
+     ]
+    }
+   ]
+  },
+  "celestial_gear_prism_sr": {
+   "rules": [
+    {
+     "on": "skillhit",
+     "cd": 2,
+     "do": [
+      [
+       "chain",
+       0.18,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  "sss_dark_reaper": {
+   "rules": [
+    {
+     "on": "hit",
+     "cd": 6,
+     "do": [
+      [
+       "blade",
+       0.5
+      ],
+      [
+       "heal",
+       0.02
+      ]
+     ]
+    }
+   ]
+  },
+  "sss_light_paladin": {
+   "rules": [
+    {
+     "on": "time",
+     "s": 6,
+     "do": [
+      [
+       "push",
+       2.3,
+       7
+      ],
+      [
+       "heal",
+       0.02
+      ]
+     ]
+    }
+   ]
+  },
+  "ad_relic_crown_eternity": {
+   "rules": [
+    {
+     "on": "kill",
+     "every": 20,
+     "do": [
+      [
+       "recast"
+      ]
+     ]
+    }
+   ]
+  },
+  "ad_relic_heart_cosmos": {
+   "rules": [
+    {
+     "on": "seal",
+     "cd": 15,
+     "do": [
+      [
+       "push",
+       4,
+       9
+      ],
+      [
+       "heal",
+       0.1
+      ]
+     ]
+    },
+    {
+     "on": "hurt",
+     "if": {
+      "below": 0.3
+     },
+     "cd": 15,
+     "do": [
+      [
+       "push",
+       4,
+       9
+      ],
+      [
+       "heal",
+       0.1
+      ]
+     ]
+    }
+   ]
+  },
+  "ad_gear_blade_genesis": {
+   "rules": [
+    {
+     "on": "hit",
+     "every": 9,
+     "do": [
+      [
+       "buff",
+       {
+        "atk.range": [
+         "x",
+         1.9
+        ],
+        "atk.power": [
+         "x",
+         1.8
+        ]
+       },
+       "swing",
+       6
+      ]
+     ]
+    }
+   ],
+   "lamp": [
+    1.7,
+    1.15,
+    0.45
+   ]
+  },
+  "ad_gear_aegis_celestial": {
+   "rules": [
+    {
+     "on": "seal",
+     "if": {
+      "seals": 3
+     },
+     "do": [
+      [
+       "store",
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  "ad_gear_wings_horizon": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 2,
+     "repeat": 3,
+     "do": [
+      [
+       "push",
+       1.9,
+       7
+      ],
+      [
+       "buff",
+       {
+        "atk1.move": [
+         "x",
+         3.0
+        ],
+        "atk1.power": [
+         "x",
+         1.6
+        ]
+       },
+       "swing",
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  "evo_aurora_blade": {
+   "rules": [
+    {
+     "on": "land3",
+     "cd": 1.5,
+     "do": [
+      [
+       "blade",
+       0.6
+      ],
+      [
+       "patch",
+       "front",
+       {
+        "r": 1.5,
+        "t": 1.5,
+        "dmg": 0.4,
+        "tint": [
+         0.3,
+         0.9,
+         0.4
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "evo_void_storm": {
+   "rules": [
+    {
+     "on": "dodgeland",
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 0.8,
+        "t": 4,
+        "dmg": 0.2,
+        "tint": [
+         0.35,
+         0.6,
+         1
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "on": "dodgeland",
+     "every": 3,
+     "do": [
+      [
+       "bolt",
+       0.7,
+       4
+      ]
+     ]
+    }
+   ]
+  },
+  "evo_solar_aegis": {
+   "mods": {
+    "foe.tell": [
+     "x",
+     1.2
+    ]
+   }
+  },
+  "evo_crimson_reaper": {
+   "mods": {
+    "atk1.speed": [
+     "x",
+     1.15
+    ],
+    "atk2.speed": [
+     "x",
+     1.15
+    ],
+    "atk3.speed": [
+     "x",
+     1.15
+    ]
+   },
+   "rules": [
+    {
+     "on": "kill",
+     "every": 10,
+     "do": [
+      [
+       "blast",
+       3.2,
+       0.9
+      ]
+     ]
+    }
+   ]
+  },
+  "proto_captain_mainhand": {
+   "plain": true
+  },
+  "proto_captain_offhand": {
+   "plain": true
+  },
+  "lamp_01": {
+   "rules": [
+    {
+     "on": "dodge",
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 0.8,
+        "t": 1,
+        "dmg": 0.4
+       }
+      ]
+     ]
+    },
+    {
+     "on": "dodgeland",
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 0.8,
+        "t": 1,
+        "dmg": 0.4
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  "lamp_02": {
+   "rules": [
+    {
+     "on": "while",
+     "mods": {
+      "lamp": [
+       "x",
+       1.35
+      ],
+      "fear": [
+       "+",
+       3.4
+      ]
+     },
+     "if": {
+      "still": 1
+     }
+    }
+   ]
+  },
+  "lamp_03": {
+   "rules": [
+    {
+     "on": "seal",
+     "do": [
+      [
+       "buff",
+       {
+        "lamp": [
+         "x",
+         1.5
+        ],
+        "perk.sear": [
+         "=",
+         1
+        ]
+       },
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  "lamp_04": {
+   "rules": [
+    {
+     "on": "landskill",
+     "cd": 6,
+     "do": [
+      [
+       "stun",
+       3.2,
+       0.5
+      ]
+     ]
+    }
+   ]
+  },
+  "lamp_05": {
+   "rules": [
+    {
+     "on": "while",
+     "mods": {
+      "atk.power": [
+       "x",
+       1.2
+      ],
+      "skill.power": [
+       "x",
+       1.2
+      ]
+     },
+     "scale": "lowhp"
+    }
+   ]
+  },
+  "lamp_06": {
+   "rules": [
+    {
+     "on": "still",
+     "s": 1,
+     "repeat": 1,
+     "do": [
+      [
+       "heal",
+       0.005
+      ]
+     ]
+    }
+   ]
+  },
+  "lamp_07": {
+   "mods": {
+    "fire.time": [
+     "+",
+     2
+    ]
+   },
+   "rules": [
+    {
+     "on": "kill",
+     "if": {
+      "onfire": true
+     },
+     "do": [
+      [
+       "blast",
+       1.8,
+       0.6,
+       "foe"
+      ]
+     ]
+    }
+   ]
+  },
+  "lamp_08": {
+   "mods": {
+    "vs.slow": [
+     "x",
+     1.25
+    ]
+   },
+   "rules": [
+    {
+     "on": "skillhit",
+     "do": [
+      [
+       "slow",
+       0,
+       0.3,
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  "limit_01": {
+   "rules": [
+    {
+     "on": "while",
+     "mods": {
+      "atk.range": [
+       "x",
+       1.35
+      ]
+     },
+     "scale": "moon"
+    },
+    {
+     "on": "while",
+     "mods": {
+      "atk3.cone": [
+       "+",
+       -2.4
+      ]
+     },
+     "if": {
+      "late": 60
+     }
+    }
+   ]
+  },
+  "limit_02": {
+   "rules": [
+    {
+     "on": "dodge",
+     "every": 8,
+     "do": [
+      [
+       "push",
+       3.5,
+       9
+      ],
+      [
+       "blast",
+       3,
+       0.5
+      ]
+     ]
+    }
+   ]
+  },
+  "limit_03": {
+   "rules": [
+    {
+     "on": "skill",
+     "do": [
+      [
+       "vanish",
+       1.4
+      ]
+     ]
+    }
+   ]
+  },
+  "limit_04": {
+   "rules": [
+    {
+     "on": "boss",
+     "if": {
+      "seals": 3
+     },
+     "do": [
+      [
+       "shield",
+       0.25,
+       20
+      ]
+     ]
+    }
+   ]
+  },
+  "limit_05": {
+   "rules": [
+    {
+     "on": "dodge",
+     "do": [
+      [
+       "push",
+       2.2,
+       8
+      ]
+     ]
+    }
+   ]
+  },
+  "limit_06": {
+   "mods": {
+    "skill.range": [
+     "x",
+     1.2
+    ]
+   }
+  },
+  "base21": {
+   "mods": {
+    "slow.time": [
+     "x",
+     0.95
+    ]
+   }
+  },
+  "r12_w01": {"rules":[{"on":"skill","do":[["pull",5,24]]}],"hidden_rules":[{"on":"landskill","if":{"n":3},"do":[["ward",1,1]]}],"hidden_id":"hid_r12_w01"},
+  "r12_w02": {"rules":[{"on":"hit2","cd":1,"do":[["patch","foe",{"r":1.8,"t":2,"dmg":0.4,"tint":[1,0.3,0.08]}]]},{"on":"hit3","cd":1,"if":{"onfire":true},"do":[["blast",2.4,0.9,"foe"]]}],"hidden_rules":[{"on":"land2","if":{"n":2},"do":[["imbue",3]]}],"hidden_id":"hid_r12_w02"},
+  "r12_w03": {"rules":[{"on":"hit1","cd":2,"do":[["r12_fork",25,7,0.55]]}],"hidden_rules":[{"on":"land3","if":{"n":1},"do":[["echo",0.42,0.45]]}],"hidden_id":"hid_r12_w03"},
+  "r12_w04": {"rules":[{"on":"hit1","if":{"dodged":1.6},"do":[["drag"]]},{"on":"hit2","cd":1.2,"do":[["chain",0.55,3]]}],"hidden_rules":[{"on":"land3","if":{"n":2},"do":[["cool","dodge",0.8]]}],"hidden_id":"hid_r12_w04"},
+  "r12_w05": {"rules":[{"on":"land3","cd":3,"if":{"kills":1},"do":[["vanish",1.3],["recast"]]}],"hidden_rules":[{"on":"skillhit","cd":3,"do":[["patch","foe",{"r":2,"t":2.2,"slow":0.5,"tint":[0.45,0.22,0.8]}]]}],"hidden_id":"hid_r12_w05"},
+  "r12_w06": {"rules":[{"on":"hit","cd":4,"if":{"weak":0.3},"do":[["r12_chase",0.25,3,0.4,4,"shadow"]]}],"hidden_rules":[{"on":"kill","every":3,"do":[["r12_ring","foe",0,2,0.55,0.45,"shadow"]]}],"hidden_id":"hid_r12_w06"},
+  "r12_w07": {"rules":[{"on":"hit3","cd":2.5,"do":[["r12_ring","foe",0.8,2.7,1.1,0.8,"holy"]]}],"hidden_rules":[{"on":"hit2","cd":2,"do":[["r12_tether","foe",3,16,1,0]]}],"hidden_id":"hid_r12_w07"},
+  "r12_w08": {"rules":[{"on":"hit1","do":[["shove",17]]},{"on":"land2","do":[["quake",0.85]]}],"hidden_rules":[{"on":"landskill","if":{"n":2},"do":[["chip"]]}],"hidden_id":"hid_r12_w08"},
+  "r12_w09": {"rules":[{"on":"hit1","do":[["poison",0,2.7]]},{"on":"hit3","cd":2,"do":[["r12_ring","foe",0.65,2,0.6,0.65,"poison"]]}],"hidden_rules":[{"on":"skillhit","do":[["slow",0,0.65,1.4]]}],"hidden_id":"hid_r12_w09"},
+  "r12_w10": {"rules":[{"on":"hit","cd":3.5,"if":{"still":1},"do":[["r12_ring","here",1.2,3,1.45,0,"holy"]]}],"hidden_rules":[{"on":"dodgeland","cd":3,"do":[["push",2.5,12]]}],"hidden_id":"hid_r12_w10"},
+  "r12_w11": {"rules":[{"on":"hit2","do":[["slow",0,0.6,2]]},{"on":"hit3","if":{"slowed":true},"do":[["stun",0,0.7],["again",0.7,0.6]]}],"hidden_rules":[{"on":"skillhit","cd":4,"do":[["patch","foe",{"r":2.3,"t":3,"slow":0.35,"tint":[0.32,0.8,1]}]]}],"hidden_id":"hid_r12_w11"},
+  "r12_w12": {"rules":[{"on":"hit2","if":{"dodged":1.6},"cd":2,"do":[["r12_line","to_hero",0.6,0.65,0,0,0.8],["again",0.55,0.7]]}],"hidden_rules":[{"on":"landskill","if":{"kills":1},"cd":5,"do":[["cool","dodge",99],["crit",1]]}],"hidden_id":"hid_r12_w12"},
+  "r12_w13": {"rules":[{"on":"r12_fall","do":[["r12_ring","end",0,2.6,1.3,0.5,"shadow"]]}],"hidden_rules":[{"on":"r12_fall","do":[["r12_refund",1,2]]}],"hidden_id":"hid_r12_w13"},
+  "r12_w14": {"rules":[{"on":"r12_hit_summon","cd":5,"do":[["patch","foe",{"r":1.6,"t":4,"heal":0.07,"once":true,"tint":[0.48,0.95,0.62]}]]}],"hidden_rules":[{"on":"r12_cast_summon","do":[["push",2.8,14],["shield",0.08,3]]}],"hidden_id":"hid_r12_w14"},
+  "r12_w15": {"rules":[{"on":"r12_hit_bone_spear","do":[["shove",14]]},{"on":"r12_hit_bone_spear","cd":1,"do":[["chain",0.58,4]]}],"hidden_rules":[{"on":"r12_hit_bone_spear","every":4,"do":[["ward",1,1]]}],"hidden_id":"hid_r12_w15"},
+  "r12_w16": {"rules":[{"on":"r12_hit_drain","do":[["vanish",2],["r12_tether","foe",4,20,1,0]]}],"hidden_rules":[{"on":"r12_hit_drain","do":[["patch","foe",{"r":2,"t":3,"vuln":1.3,"tint":[0.73,0.37,0.92]}]]}],"hidden_id":"hid_r12_w16"},
+  "r12_w17": {"rules":[{"on":"hit3","cd":3,"do":[["r12_muster",0.9]]}],"hidden_rules":[{"on":"r12_hit_summon","do":[["slow",0,0.55,1.5]]}],"hidden_id":"hid_r12_w17"},
+  "r12_w18": {"rules":[{"on":"r12_hit_corrosion","cd":3,"do":[["r12_extend",3,14]]}],"hidden_rules":[{"on":"r12_fall","do":[["r12_ring","end",0,2.5,0,1,"shadow"]]}],"hidden_id":"hid_r12_w18"},
+  "r12_w19": {"rules":[{"on":"r12_hit_drain","do":[["r12_line","to_hero",0.75,0.5,0.02,0.08,0]]}],"hidden_rules":[{"on":"hit","cd":2,"if":{"below":0.5},"do":[["r12_refund",4,1.5]]}],"hidden_id":"hid_r12_w19"},
+  "r12_w20": {"rules":[{"on":"kill","cd":2.5,"do":[["patch","foe",{"r":2.2,"t":3,"dmg":0.5,"slow":0.45,"tint":[1,0.36,0.13]}]]}],"hidden_rules":[{"on":"hit","cd":4,"if":{"onfire":true},"do":[["imbue",4]]}],"hidden_id":"hid_r12_w20"},
+  "r12_w21": {"rules":[{"on":"r12_hit_drain","do":[["r12_eye","foe",0.8,5,4.5,0.46]]}],"hidden_rules":[{"on":"r12_hit_bone_spear","do":[["mark",1.25,3.5]]}],"hidden_id":"hid_r12_w21"},
+  "r12_w22": {"rules":[{"on":"r12_cast_summon","do":[["r12_tether","end",4,15,5,0.5]]}],"hidden_rules":[{"on":"r12_cast_summon","do":[["r12_ring","end",2,2.2,0.75,0.6,"holy"]]}],"hidden_id":"hid_r12_w22"},
+  "r12_w23": {"rules":[{"on":"r12_hit_corrosion","do":[["r12_swarm",4,3,3.6]]}],"hidden_rules":[{"on":"r12_hit_corrosion","every":6,"do":[["patch","foe",{"r":1.8,"t":2.5,"vuln":1.35,"tint":[0.46,0.78,0.21]}]]}],"hidden_id":"hid_r12_w23"},
+  "r12_w24": {"rules":[{"on":"r12_hit_bone_spear","do":[["r12_grave",{"r":1.5,"t":4,"heal":0.006,"vuln":1.2,"tint":[0.47,0.97,0.73]}]]}],"hidden_rules":[{"on":"r12_hit_bone_spear","every":3,"do":[["r12_chase",0.3,2,0.55,0,"shadow"]]}],"hidden_id":"hid_r12_w24"},
+  "r12_w25": {"rules":[{"on":"r12_hit_chain","every":3,"do":[["wave",0.8]]}],"hidden_rules":[{"on":"land3","if":{"n":2},"do":[["r12_refund",1,1]]}],"hidden_id":"hid_r12_w25"},
+  "r12_w26": {"rules":[{"on":"r12_hit_orb","cd":1.5,"do":[["bolt",0.65,3]]}],"hidden_rules":[{"on":"r12_hit_bolt","do":[["r12_refund",3,0.4]]}],"hidden_id":"hid_r12_w26"},
+  "r12_w27": {"rules":[{"on":"r12_hit_bolt","cd":2,"do":[["r12_chase",0.45,2,0.7,0,"electric"]]}],"hidden_rules":[{"on":"r12_hit_bolt","do":[["slow",0,0.7,1.5]]}],"hidden_id":"hid_r12_w27"},
+  "r12_w28": {"rules":[{"on":"r12_cast_blink","do":[["r12_line","path",0.75,0.95,0,0,0.6]]}],"hidden_rules":[{"on":"r12_cast_blink","do":[["r12_ring","origin",0.5,2,0.65,0,"electric"]]}],"hidden_id":"hid_r12_w28"},
+  "r12_w29": {"rules":[{"on":"r12_hit_orb","do":[["slow",0,0.5,3]]},{"on":"hit3","cd":1.5,"if":{"slowed":true},"do":[["blast",2.8,1,"foe"]]}],"hidden_rules":[{"on":"hit3","if":{"slowed":true},"do":[["mark",1.25,4]]}],"hidden_id":"hid_r12_w29"},
+  "r12_w30": {"rules":[{"on":"r12_hit_bolt","do":[["shove",18]]},{"on":"r12_hit_bolt","cd":0.5,"do":[["buff",{"atk1.range":["+",0.5]},3]]},{"on":"hit1","cd":3,"if":{"buffed":"r12_w30:1"},"do":[["quake",1.05]]}],"hidden_rules":[{"on":"land3","if":{"n":3},"do":[["r12_refund",2,2]]}],"hidden_id":"hid_r12_w30"},
+  "r12_w31": {"rules":[{"on":"r12_cast_blink","cd":2,"do":[["r12_fork",35,6,0.75]]}],"hidden_rules":[{"on":"r12_cast_blink","do":[["crit",1]]},{"on":"crit","do":[["drag"]]}],"hidden_id":"hid_r12_w31"},
+  "r12_w32": {"rules":[{"on":"r12_hit_chain","every":5,"do":[["r12_ring","here",0,3.2,0.9,0.9,"electric"]]}],"hidden_rules":[{"on":"r12_hit_chain","every":5,"do":[["patch","foe",{"r":1.7,"t":3,"heal":0.05,"once":true,"tint":[1,0.74,0.21]}]]}],"hidden_id":"hid_r12_w32"},
+  "r12_w33": {"rules":[{"on":"r12_cast_blink","cd":3,"do":[["r12_eye","origin",0.6,3,3.5,0.45],["r12_tether","origin",3.5,12,3,0.6]]}],"hidden_rules":[{"on":"r12_cast_blink","cd":7,"if":{"below":0.4},"do":[["shield",0.12,3]]}],"hidden_id":"hid_r12_w33"},
+  "r12_w34": {"rules":[{"on":"r12_cast_orb","do":[["r12_return","path",0.85,0.9,0,0,0.4]]}],"hidden_rules":[{"on":"r12_hit_orb","do":[["r12_refund",4,0.35]]}],"hidden_id":"hid_r12_w34"},
+  "r12_w35": {"rules":[{"on":"r12_hit_chain","every":3,"do":[["patch","foe",{"r":2,"t":2.4,"slow":0.65,"vuln":1.25,"tint":[0.38,0.74,0.97]}]]}],"hidden_rules":[{"on":"hit","cd":2,"if":{"slowed":true},"do":[["again",0.5,0.3],["slow",2.5,0.5,1]]}],"hidden_id":"hid_r12_w35"},
+  "r12_w36": {"rules":[{"on":"r12_hit_bolt","cd":3,"do":[["r12_ring","origin",0.7,2.4,0.9,0,"holy"],["r12_ring","here",1.4,3,1.15,0,"holy"]]}],"hidden_rules":[{"on":"r12_hit_bolt","cd":3,"do":[["pull",5,19]]}],"hidden_id":"hid_r12_w36"},
+  "r12_a01": {"rules":[{"on":"near","cd":4,"do":[["push",3,12],["slow",3,0.45,2]]}],"hidden_rules":[{"on":"hit","if":{"dodged":2,"slowed":true},"cd":3,"do":[["drag"]]}],"hidden_id":"hid_r12_a01"},
+  "r12_a02": {"rules":[{"on":"hurt","if":{"near":true,"still":1},"cd":5,"do":[["blast",3.2,0.85],["push",3.2,14]]}],"hidden_rules":[{"on":"hurt","if":{"near":true,"still":1},"cd":9,"do":[["chip"]]}],"hidden_id":"hid_r12_a02"},
+  "r12_a03": {"rules":[{"on":"run","s":1.6,"repeat":6,"cd":6,"do":[["vanish",1.5],["crit",1]]}],"hidden_rules":[{"on":"crit","cd":3,"do":[["burn",0,3],["again",0.35,0.6]]}],"hidden_id":"hid_r12_a03"},
+  "r12_a04": {"rules":[{"on":"dodge","if":{"below":0.4},"cd":10,"do":[["solid",1.8],["blade",0.75]]}],"hidden_rules":[{"on":"dodgeland","if":{"below":0.4},"cd":10,"do":[["patch","front",{"r":1,"t":4,"heal":0.08,"once":true,"tint":[0.35,0.8,0.45]}]]}],"hidden_id":"hid_r12_a04"},
+  "r12_a05": {"rules":[{"on":"hit","if":{"weak":0.35},"cd":6,"do":[["patch","foe",{"r":1.6,"t":3,"heal":0.06,"once":true,"tint":[0.88,0.16,0.23]}]]}],"hidden_rules":[{"on":"hit","if":{"weak":0.35},"cd":8,"do":[["cool","dodge",99]]}],"hidden_id":"hid_r12_a05"},
+  "r12_a06": {"rules":[{"on":"calm","s":6,"repeat":6,"do":[["buff",{"atk.cone":["+",-2],"atk.range":["+",0.8]},2]]}],"hidden_rules":[{"on":"hit","if":{"buffed":"r12_a06:0"},"cd":3,"do":[["stun",2.8,0.8]]}],"hidden_id":"hid_r12_a06"},
+  "r12_a07": {"rules":[{"on":"land1","if":{"n":3},"cd":4,"do":[["ward",1,2]]}],"hidden_rules":[{"on":"land1","if":{"n":3},"cd":4,"do":[["pull",4.5,9]]}],"hidden_id":"hid_r12_a07"},
+  "r12_a08": {"rules":[{"on":"fatal","once":true,"do":[["heal",0.18],["vanish",2.5]]}],"hidden_rules":[{"on":"fatal","once":true,"do":[["push",4,16],["cool","dodge",99]]}],"hidden_id":"hid_r12_a08"},
+  "r12_a09": {"rules":[{"on":"hurt","if":{"near":true},"cd":5,"do":[["patch","foe",{"r":2,"t":3,"slow":0.6,"vuln":1.2,"tint":[0.28,0.7,1.0]}]]}],"hidden_rules":[{"on":"hit","if":{"slowed":true},"cd":2,"do":[["chain",0.4,3]]}],"hidden_id":"hid_r12_a09"},
+  "r12_a10": {"rules":[{"on":"still","s":1.5,"repeat":5,"cd":5,"do":[["patch","here",{"r":2.3,"t":3,"dmg":0.5,"tint":[1.0,0.38,0.08]}]]}],"hidden_rules":[{"on":"hit","if":{"onfire":true},"cd":2,"do":[["blast",2.5,0.65,"foe"]]}],"hidden_id":"hid_r12_a10"},
+  "r12_a11": {"rules":[{"on":"hurt","if":{"near":true},"cd":4,"do":[["poison",2.5,3.6],["slow",2.5,0.5,2]]}],"hidden_rules":[{"on":"hit","if":{"slowed":true},"cd":4,"do":[["heal",0.03],["stun",0,0.7]]}],"hidden_id":"hid_r12_a11"},
+  "r12_a12": {"rules":[{"on":"skill","if":{"below":0.5},"cd":12,"do":[["push",4,11],["patch","front",{"r":1.5,"t":3,"heal":0.01,"tint":[1,0.84,0.45]}]]}],"hidden_rules":[{"on":"skill","if":{"below":0.5},"cd":12,"do":[["shield",0.12,4]]}],"hidden_id":"hid_r12_a12"},
+  "r12_a13": {"rules":[{"on":"near","cd":4,"do":[["buff",{"atk1.range":["+",0.6]},2.5]]},{"on":"hit1","if":{"buffed":"r12_a13:0"},"do":[["again",0.55,0.35]]}],"hidden_rules":[{"on":"hit1","if":{"buffed":"r12_a13:0"},"do":[["stun",0,0.9]]}],"hidden_id":"hid_r12_a13"},
+  "r12_a14": {"rules":[{"on":"near","do":[["crit",1]]},{"on":"crit","cd":3,"do":[["drag"],["mark",1.25,3]]}],"hidden_rules":[{"on":"crit","cd":3,"do":[["chain",0.45,2]]}],"hidden_id":"hid_r12_a14"},
+  "r12_a15": {"rules":[{"on":"hurt","if":{"near":true,"above":0.7},"cd":2.5,"do":[["spike",0.22],["shove",15]]}],"hidden_rules":[{"on":"run","s":3,"repeat":6,"cd":6,"do":[["heal",0.04],["shield",0.05,3]]}],"hidden_id":"hid_r12_a15"},
+  "r12_a16": {"rules":[{"on":"hit","if":{"still":1.2},"cd":3,"do":[["quake",0.9]]}],"hidden_rules":[{"on":"hit","if":{"still":1.2},"cd":3,"do":[["shove",18]]}],"hidden_id":"hid_r12_a16"},
+  "r12_a17": {"rules":[{"on":"hit","if":{"dodged":1.5},"do":[["poison",0,2.7]]},{"on":"hit","if":{"dodged":1.5},"cd":2,"do":[["patch","foe",{"r":1.2,"t":2,"slow":0.55,"tint":[0.57,0.23,0.8]}]]}],"hidden_rules":[{"on":"skillhit","if":{"slowed":true},"cd":4,"do":[["poison",3,3.6]]}],"hidden_id":"hid_r12_a17"},
+  "r12_a18": {"rules":[{"on":"still","s":2,"repeat":4,"do":[["wave",0.65]]}],"hidden_rules":[{"on":"landskill","if":{"still":2,"n":1},"cd":5,"do":[["echo",0.45,0.8]]}],"hidden_id":"hid_r12_a18"},
+  "r12_a19": {"rules":[{"on":"run","s":1.2,"repeat":3,"cd":3,"do":[["patch","front",{"r":1.4,"t":3,"slow":0.5,"vuln":1.3,"tint":[0.95,0.63,0.28]}]]}],"hidden_rules":[{"on":"skillhit","if":{"slowed":true},"cd":5,"do":[["pull",4,11],["stun",4,0.7]]}],"hidden_id":"hid_r12_a19"},
+  "r12_a20": {"rules":[{"on":"landskill","if":{"below":0.35,"n":1},"cd":8,"do":[["healn",0.03,0.12],["stun",2.4,1]]}],"hidden_rules":[{"on":"crit","if":{"below":0.35},"cd":10,"do":[["ward",1]]}],"hidden_id":"hid_r12_a20"},
+  "r12_a21": {"rules":[{"on":"nearfar","cd":2,"do":[["again",1.3,0.2],["mark",1.35,4]]}],"hidden_rules":[{"on":"dodge","do":[["buff",{"oil.safe":["+",1]},1.2]]}],"hidden_id":"hid_r12_a21"},
+  "r12_a22": {"rules":[{"on":"dodge","every":3,"do":[["cool","dodge",99],["buff",{"foe.tell":["x",1.6]},1.6]]}],"hidden_rules":[{"on":"dodge","if":{"twice":true},"cd":5,"do":[["crit",1]]}],"hidden_id":"hid_r12_a22"},
+  "r12_a23": {"rules":[{"on":"dodge","if":{"still":1},"cd":5,"do":[["pull",5,16],["patch","here",{"r":2,"t":3,"slow":0.7,"tint":[0.16,0.5,0.7]}]]}],"hidden_rules":[{"on":"skillhit","if":{"dodged":2,"slowed":true},"cd":4,"do":[["blast",2.8,0.8,"foe"]]}],"hidden_id":"hid_r12_a23"},
+  "r12_a24": {"rules":[{"on":"hurt","if":{"near":true},"every":3,"do":[["ward",2,2]]}],"hidden_rules":[{"on":"hurt","if":{"near":true},"every":3,"do":[["patch","foe",{"r":1.8,"t":2.4,"dmg":0.4,"tint":[0.74,0.67,0.2]}]]}],"hidden_id":"hid_r12_a24"},
+  "r12_a25": {"rules":[{"on":"run","s":0.9,"repeat":0.9,"do":[["patch","here",{"r":1.2,"t":2.1,"slow":0.55,"tint":[0.55,0.84,1]}]]},{"on":"dodgeland","do":[["stun",1.8,0.6]]}],"hidden_rules":[{"on":"hit","if":{"slowed":true},"cd":2,"do":[["cool","dodge",0.8]]}],"hidden_id":"hid_r12_a25"},
+  "r12_a26": {"rules":[{"on":"dodgeland","do":[["blast",2.5,0.7],["crack",2.5]]},{"on":"dodgeland","if":{"twice":true},"do":[["push",3.5,14]]}],"hidden_rules":[{"on":"dodge","if":{"twice":true},"cd":7,"do":[["ward",1]]}],"hidden_id":"hid_r12_a26"},
+  "r12_a27": {"rules":[{"on":"near","cd":7,"do":[["buff",{"dodge.push":["x",1.55]},0.6],["cool","dodge",99]]}],"hidden_rules":[{"on":"dodgeland","if":{"buffed":"r12_a27:0"},"do":[["slow",3,0.65,2.5]]}],"hidden_id":"hid_r12_a27"},
+  "r12_a28": {"rules":[{"on":"run","s":2,"repeat":4,"do":[["buff",{"run":["x",1.15]},3]]},{"on":"dodge","if":{"buffed":"r12_a28:0"},"do":[["patch","front",{"r":2,"t":3,"dmg":0.6,"tint":[1,0.28,0.07]}]]}],"hidden_rules":[{"on":"skillhit","if":{"onfire":true},"cd":3,"do":[["burn",3,4]]}],"hidden_id":"hid_r12_a28"},
+  "r12_a29": {"rules":[{"on":"dodgeland","cd":7,"do":[["patch","here",{"r":1.5,"t":2.4,"heal":0.008,"slow":0.4,"tint":[0.28,0.76,0.32]}]]}],"hidden_rules":[{"on":"hit","if":{"slowed":true,"dodged":2.5},"cd":1.5,"do":[["stun",0,1]]}],"hidden_id":"hid_r12_a29"},
+  "r12_a30": {"rules":[{"on":"run","s":1,"repeat":2,"cd":2,"do":[["push",2.4,10]]},{"on":"run","s":3,"repeat":4,"cd":4,"do":[["bolt",0.65,2]]}],"hidden_rules":[{"on":"hurt","if":{"near":true},"cd":6,"do":[["cool","dodge",99],["buff",{"run":["x",1.25]},2]]}],"hidden_id":"hid_r12_a30"},
+  "r12_a31": {"rules":[{"on":"hurt","if":{"near":true},"cd":6,"do":[["vanish",1.6],["mark",1.4,4]]}],"hidden_rules":[{"on":"hurt","if":{"near":true},"cd":6,"do":[["again",0.85,1.6]]}],"hidden_id":"hid_r12_a31"},
+  "r12_a32": {"rules":[{"on":"skill","if":{"above":0.8},"cd":8,"do":[["patch","here",{"r":3.2,"t":4,"vuln":1.25,"tint":[1,0.81,0.32]}],["imbue",4]]}],"hidden_rules":[{"on":"skill","if":{"above":0.8},"cd":8,"do":[["burn",3.2,3],["ward",1]]}],"hidden_id":"hid_r12_a32"},
+  "r12_a33": {"rules":[{"on":"still","s":2,"repeat":2,"if":{"below":0.6},"do":[["slow",3.5,0.65,2.5]]},{"on":"dodge","if":{"below":0.6,"still":2},"cd":4,"do":[["stun",2,1]]}],"hidden_rules":[{"on":"dodgeland","if":{"below":0.6},"cd":5,"do":[["patch","here",{"r":2,"t":3,"vuln":1.3,"tint":[0.35,0.65,1]}]]}],"hidden_id":"hid_r12_a33"},
+  "r12_a34": {"rules":[{"on":"dodge","if":{"below":0.45},"cd":7,"do":[["pull",5.5,18],["patch","here",{"r":2.3,"t":3,"dmg":0.7,"tint":[0.93,0.17,0.19]}]]}],"hidden_rules":[{"on":"hit","if":{"onfire":true},"cd":4,"do":[["heal",0.04],["again",0.5,0.5]]}],"hidden_id":"hid_r12_a34"},
+  "r12_a35": {"rules":[{"on":"run","s":1.2,"repeat":1.2,"do":[["poison",2.2,2.7],["buff",{"vs.poison":["x",1.15]},3]]},{"on":"still","s":1,"if":{"buffed":"r12_a35:0"},"cd":4,"do":[["stun",2,0.8]]}],"hidden_rules":[{"on":"skill","if":{"buffed":"r12_a35:0"},"cd":6,"do":[["poison",4,3.6],["push",4,9]]}],"hidden_id":"hid_r12_a35"},
+  "r12_a36": {"rules":[{"on":"time","s":5,"if":{"below":0.3},"do":[["blast",4,1],["solid",1.2]]}],"hidden_rules":[{"on":"dodgeland","every":7,"do":[["stun",4,1.5],["heal",0.07]]}],"hidden_id":"hid_r12_a36"},
+  "r12_r01": {"rules":[{"on":"kill","cd":2.5,"do":[["poison",2.6,2.25]]}],"hidden_rules":[{"on":"killlead","do":[["slow",3,0.6,3]]}],"hidden_id":"hid_r12_r01"},
+  "r12_r02": {"rules":[{"on":"kill","if":{"below":0.5},"cd":4,"do":[["patch","foe",{"r":1.3,"t":5,"heal":0.12,"once":true,"tint":[1,0.12,0.23]}]]}],"hidden_rules":[{"on":"pickup","if":{"below":0.5},"cd":5,"do":[["push",3,12]]}],"hidden_id":"hid_r12_r02"},
+  "r12_r03": {"rules":[{"on":"pickup","cd":4,"do":[["patch","here",{"r":2,"t":3,"slow":0.55,"tint":[0.26,0.78,1]}]]}],"hidden_rules":[{"on":"kill","if":{"slowed":true},"do":[["chain",0.6,2]]}],"hidden_id":"hid_r12_r03"},
+  "r12_r04": {"rules":[{"on":"killlead","do":[["gold",2]]},{"on":"pickup","every":5,"do":[["ward",1,3]]}],"hidden_rules":[{"on":"kill","if":{"boss":false},"once":"room","do":[["gold",1]]}],"hidden_id":"hid_r12_r04"},
+  "r12_r05": {"rules":[{"on":"room","do":[["vanish",3],["buff",{},3]]},{"on":"kill","if":{"buffed":"r12_r05:0"},"do":[["crit",1]]}],"hidden_rules":[{"on":"critkill","cd":6,"do":[["vanish",2]]}],"hidden_id":"hid_r12_r05"},
+  "r12_r06": {"rules":[{"on":"killlead","do":[["push",5,16],["solid",2]]}],"hidden_rules":[{"on":"boss","do":[["chip"]]}],"hidden_id":"hid_r12_r06"},
+  "r12_r07": {"rules":[{"on":"pickup","every":2,"do":[["wave",0.85]]}],"hidden_rules":[{"on":"critkill","cd":3,"do":[["blade",0.7]]}],"hidden_id":"hid_r12_r07"},
+  "r12_r08": {"rules":[{"on":"time","s":8,"if":{"boss":true},"do":[["patch","here",{"r":2.8,"t":4,"vuln":1.35,"tint":[1,0.72,0.22]}]]}],"hidden_rules":[{"on":"boss","do":[["cool","dodge",3],["ward",1,3]]}],"hidden_id":"hid_r12_r08"},
+  "r12_r09": {"rules":[{"on":"kill","if":{"last":true},"do":[["magnet"],["crit",2]]}],"hidden_rules":[{"on":"seal","do":[["heal",0.08]]},{"on":"room","do":[["shield",0.12,6]]}],"hidden_id":"hid_r12_r09"},
+  "r12_r10": {"rules":[{"on":"room","do":[["crit",1]]},{"on":"critkill","cd":2,"do":[["bolt",0.8,3]]}],"hidden_rules":[{"on":"kill","every":5,"do":[["crit",2]]}],"hidden_id":"hid_r12_r10"},
+  "r12_r11": {"rules":[{"on":"time","s":6,"do":[["patch","front",{"r":2,"t":3,"dmg":0.5,"tint":[1,0.27,0.06]}]]},{"on":"kill","if":{"onfire":true},"do":[["burn",3,2]]}],"hidden_rules":[{"on":"kill","if":{"onfire":true},"do":[["imbue",4]]}],"hidden_id":"hid_r12_r11"},
+  "r12_r12": {"rules":[{"on":"time","s":4,"if":{"seal":true},"do":[["bolt",0.95,2]]}],"hidden_rules":[{"on":"kill","if":{"seal":true},"cd":3,"do":[["pull",5,10]]}],"hidden_id":"hid_r12_r12"},
+  "r12_r13": {"rules":[{"on":"pickup","every":3,"do":[["patch","front",{"r":1.8,"t":4,"slow":0.4,"dmg":0.4,"tint":[0.13,0.95,0.77]}]]}],"hidden_rules":[{"on":"kill","if":{"slowed":true},"cd":2,"do":[["gold",1]]}],"hidden_id":"hid_r12_r13"},
+  "r12_r14": {"rules":[{"on":"kill","every":4,"do":[["chain",0.75,5],["poison",3,1.8]]}],"hidden_rules":[{"on":"kill","every":4,"do":[["vanish",1.5]]}],"hidden_id":"hid_r12_r14"},
+  "r12_r15": {"rules":[{"on":"calm","s":4,"repeat":4,"do":[["imbue",4]]}],"hidden_rules":[{"on":"calm","s":8,"repeat":8,"do":[["buff",{"perk.spread":["=",1]},4]]}],"hidden_id":"hid_r12_r15"},
+  "r12_r16": {"rules":[{"on":"pickup","if":{"boss":false},"once":"room","do":[["pull",6,18],["patch","here",{"r":2.3,"t":3,"vuln":1.3,"tint":[0.82,0.73,0.48]}]]}],"hidden_rules":[{"on":"critkill","if":{"boss":false},"once":"room","do":[["quake",1.1]]}],"hidden_id":"hid_r12_r16"},
+  "r12_r17": {"rules":[{"on":"seal","do":[["buff",{},30]]},{"on":"pickup","if":{"buffed":"r12_r17:0"},"cd":1,"do":[["heal",0.04]]}],"hidden_rules":[{"on":"pickup","if":{"buffed":"r12_r17:0","above":0.9},"cd":6,"do":[["shield",0.15,5]]}],"hidden_id":"hid_r12_r17"},
+  "r12_r18": {"rules":[{"on":"hit","if":{"boss":true,"seals":2},"once":"run","do":[["mark",1.25,8],["again",0.65,2],["again",0.65,4],["again",0.65,6]]}],"hidden_rules":[{"on":"boss","if":{"seals":2},"do":[["crit",3]]}],"hidden_id":"hid_r12_r18"}
+ },
+ "sets": {
+  "sun": {
+   "members": [
+    "gold_05",
+    "gold_07",
+    "gold_11",
+    "gold_09",
+    "gold_13",
+    "gold_23",
+    "gold_01",
+    "gold_03"
+   ],
+   "steps": {
+    "2": {
+     "mods": {
+      "atk.power": [
+       "x",
+       1.1
+      ],
+      "overheal": [
+       "+",
+       0.18
+      ]
+     }
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "land3",
+       "cd": 0.8,
+       "do": [
+        [
+         "patch",
+         "front",
+         {
+          "r": 2.2,
+          "t": 3.0,
+          "vuln": 1.15,
+          "tint": [
+           1.0,
+           0.94,
+           0.72
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "landskill",
+       "cd": 1.5,
+       "do": [
+        [
+         "heal",
+         0.12
+        ],
+        [
+         "holy_pillar",
+         3.4,
+         0.85
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "wolf": {
+   "members": [
+    "set_01_2",
+    "set_01_5",
+    "set_01_6",
+    "set_01_3",
+    "set_01_4",
+    "set_01_7",
+    "set_01_1",
+    "set_01_8"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "land3",
+       "if": {
+        "n": 1
+       },
+       "do": [
+        [
+         "cool",
+         "skill",
+         0.5
+        ]
+       ]
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "landskill",
+       "if": {
+        "n": 2
+       },
+       "do": [
+        [
+         "buff",
+         {
+          "atk.range": [
+           "x",
+           1.2
+          ],
+          "atk3.power": [
+           "x",
+           1.3
+          ]
+         },
+         5
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "crit",
+       "cd": 0.3,
+       "do": [
+        [
+         "heal",
+         0.035
+        ]
+       ]
+      },
+      {
+       "on": "kill",
+       "cd": 0.8,
+       "do": [
+        [
+         "heal",
+         0.04
+        ],
+        [
+         "buff",
+         {
+          "atk.speed": [
+           "x",
+           1.22
+          ],
+          "atk.power": [
+           "x",
+           1.18
+          ]
+         },
+         4
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "wall": {
+   "members": [
+    "set_02_5",
+    "set_02_2",
+    "set_02_3",
+    "set_02_6",
+    "set_02_7",
+    "set_02_8",
+    "set_02_9",
+    "set_02_1"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "dodgeland",
+       "cd": 5,
+       "do": [
+        [
+         "shield",
+         0.1,
+         4
+        ]
+       ]
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "seal",
+       "do": [
+        [
+         "heal",
+         0.06
+        ],
+        [
+         "buff",
+         {
+          "atk.power": [
+           "x",
+           1.18
+          ]
+         },
+         6
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "landskill",
+       "cd": 1.5,
+       "do": [
+        [
+         "shield",
+         0.14,
+         5
+        ],
+        [
+         "push",
+         3.6,
+         10
+        ],
+        [
+         "stun",
+         3.2,
+         0.9
+        ],
+        [
+         "blast",
+         3.4,
+         0.72
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "stone": {
+   "members": [
+    "moon_1",
+    "moon_2",
+    "moon_4",
+    "moon_3",
+    "moon_5",
+    "moon_6",
+    "moon_7",
+    "moon_8"
+   ],
+   "steps": {
+    "2": {
+     "mods": {
+      "hp": [
+       "x",
+       1.08
+      ]
+     },
+     "rules": [
+      {
+       "on": "seal",
+       "do": [
+        [
+         "ward",
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "land3",
+       "cd": 0.6,
+       "do": [
+        [
+         "quake",
+         0.45
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "landskill",
+       "cd": 2.0,
+       "do": [
+        [
+         "quake",
+         0.65
+        ],
+        [
+         "blast",
+         3.4,
+         0.7
+        ],
+        [
+         "patch",
+         "here",
+         {
+          "r": 2.8,
+          "t": 4.0,
+          "vuln": 1.2,
+          "tint": [
+           0.75,
+           0.88,
+           1.0
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "vine": {
+   "members": [
+    "garden_1",
+    "garden_2",
+    "garden_4",
+    "garden_3",
+    "garden_5",
+    "garden_6",
+    "garden_7",
+    "garden_8"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "hit",
+       "cd": 0.6,
+       "do": [
+        [
+         "poison",
+         1.8,
+         3.0
+        ],
+        [
+         "heal",
+         0.01
+        ]
+       ]
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "kill",
+       "cd": 0.6,
+       "do": [
+        [
+         "slow",
+         2.8,
+         0.6,
+         2.5
+        ],
+        [
+         "poison",
+         2.8,
+         3.5
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "landskill",
+       "cd": 1.0,
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 3.0,
+          "t": 5.5,
+          "dmg": 0.52,
+          "slow": 0.72,
+          "poison": true,
+          "tint": [
+           0.74,
+           0.22,
+           1.0
+          ]
+         }
+        ]
+       ]
+      },
+      {
+       "on": "kill",
+       "cd": 0.4,
+       "do": [
+        [
+         "poison_nova",
+         2.6,
+         0.55
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "coal": {
+   "members": [
+    "ember_1",
+    "ember_2",
+    "ember_4",
+    "ember_3",
+    "ember_5",
+    "ember_6",
+    "ember_7",
+    "ember_8"
+   ],
+   "steps": {
+    "2": {
+     "mods": {
+      "burn.time": [
+       "+",
+       2.0
+      ]
+     },
+     "rules": [
+      {
+       "on": "hit",
+       "cd": 0.5,
+       "do": [
+        [
+         "burn",
+         0,
+         3.0
+        ]
+       ]
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "run",
+       "s": 1.2,
+       "repeat": 0.4,
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 0.9,
+          "t": 2.0,
+          "dmg": 0.45
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "landskill",
+       "cd": 1.0,
+       "do": [
+        [
+         "imbue",
+         6.0
+        ],
+        [
+         "blast",
+         3.6,
+         0.75
+        ],
+        [
+         "burn",
+         4.0,
+         4.5
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "feather": {
+   "members": [
+    "storm_1",
+    "storm_2",
+    "storm_4",
+    "storm_3",
+    "storm_5",
+    "storm_6",
+    "storm_7",
+    "storm_8"
+   ],
+   "steps": {
+    "2": {
+     "mods": {
+      "dodge.push": [
+       "x",
+       1.15
+      ],
+      "run": [
+       "x",
+       1.08
+      ]
+     }
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "dodgeland",
+       "cd": 1.5,
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 1.6,
+          "t": 2.5,
+          "dmg": 0.38,
+          "stun": 0.2,
+          "tint": [
+           1.0,
+           0.88,
+           0.2
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "land3",
+       "cd": 0.35,
+       "do": [
+        [
+         "chain_arc",
+         0.58,
+         5
+        ]
+       ]
+      },
+      {
+       "on": "dodgeland",
+       "cd": 1.2,
+       "do": [
+        [
+         "bolt",
+         0.65,
+         2
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "ice": {
+   "members": [
+    "frost_1",
+    "frost_2",
+    "frost_4",
+    "frost_3",
+    "frost_5",
+    "frost_6",
+    "frost_7",
+    "frost_8"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "hit",
+       "cd": 0.4,
+       "do": [
+        [
+         "slow",
+         0,
+         0.65,
+         3.0
+        ]
+       ]
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "kill",
+       "if": {
+        "slowed": true
+       },
+       "cd": 0.25,
+       "do": [
+        [
+         "blast",
+         2.6,
+         0.65,
+         "foe"
+        ],
+        [
+         "slow",
+         2.6,
+         0.55,
+         2.5
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "landskill",
+       "cd": 1.5,
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 3.2,
+          "t": 4.5,
+          "slow": 0.45,
+          "vuln": 1.25,
+          "tint": [
+           0.34,
+           0.88,
+           1.0
+          ]
+         }
+        ]
+       ]
+      },
+      {
+       "on": "land3",
+       "cd": 0.5,
+       "do": [
+        [
+         "blast",
+         2.4,
+         0.55
+        ],
+        [
+         "slow",
+         2.6,
+         0.5,
+         2.5
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "dusk": {
+   "members": [
+    "boss_moon",
+    "boss_ember",
+    "dusk_3",
+    "dusk_4",
+    "dusk_5",
+    "dusk_6",
+    "dusk_7",
+    "dusk_8"
+   ],
+   "steps": {
+    "2": {
+     "mods": {
+      "skill.power": [
+       "x",
+       1.16
+      ]
+     },
+     "rules": [
+      {
+       "on": "hit",
+       "every": 4,
+       "do": [
+        [
+         "blade",
+         0.5
+        ]
+       ]
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "dodge",
+       "cd": 3.0,
+       "do": [
+        [
+         "vanish",
+         2.0
+        ],
+        [
+         "crit",
+         1
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "dodge",
+       "cd": 2.5,
+       "do": [
+        [
+         "vanish",
+         2.2
+        ],
+        [
+         "crit",
+         2
+        ],
+        [
+         "patch",
+         "here",
+         {
+          "r": 2.6,
+          "t": 1.4,
+          "dmg": 0.75,
+          "tint": [
+           0.46,
+           0.14,
+           0.82
+          ]
+         }
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "cinder": {
+   "members": [
+    "cinder_1",
+    "cinder_2",
+    "cinder_3",
+    "boss_frost",
+    "boss_veil",
+    "cinder_6",
+    "cinder_7",
+    "cinder_8"
+   ],
+   "steps": {
+    "2": {
+     "mods": {
+      "skill.cool": [
+       "x",
+       0.8
+      ],
+      "crit": [
+       "+",
+       0.06
+      ]
+     }
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "landskill",
+       "cd": 1.5,
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 2.8,
+          "t": 3.0,
+          "dmg": 0.55
+         }
+        ],
+        [
+         "heal",
+         0.04
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "landskill",
+       "cd": 1.5,
+       "do": [
+        [
+         "bone_spears",
+         8,
+         0.55
+        ]
+       ]
+      },
+      {
+       "on": "fatal",
+       "once": true,
+       "do": [
+        [
+         "revive_cinder",
+         0.5
+        ],
+        [
+         "bone_spears",
+         8,
+         0.95
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "tide": {
+   "members": [
+    "tide_1",
+    "tide_2",
+    "tide_3",
+    "tide_4",
+    "tide_5",
+    "boss_bloom",
+    "tide_7",
+    "tide_8"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "hit",
+       "cd": 5,
+       "do": [
+        [
+         "shield",
+         0.06,
+         4
+        ]
+       ]
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "hit",
+       "cd": 5,
+       "do": [
+        [
+         "heal",
+         0.05
+        ],
+        [
+         "slow",
+         2.4,
+         0.6,
+         2.5
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "hit",
+       "every": 4,
+       "cd": 0.8,
+       "do": [
+        [
+         "push",
+         3.0,
+         8
+        ],
+        [
+         "poison",
+         3.0,
+         3.0
+        ],
+        [
+         "slow",
+         3.0,
+         0.55,
+         2.5
+        ],
+        [
+         "blast",
+         3.0,
+         0.52
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  },
+  "chrono": {
+   "members": [
+    "chrono_1",
+    "chrono_2",
+    "chrono_3",
+    "chrono_4",
+    "chrono_5",
+    "chrono_6",
+    "chrono_7",
+    "chrono_8"
+   ],
+   "steps": {
+    "2": {
+     "mods": {
+      "skill.cool": [
+       "x",
+       0.88
+      ],
+      "dodge.cool": [
+       "x",
+       0.88
+      ],
+      "atk.power": [
+       "x",
+       1.1
+      ],
+      "hp": [
+       "x",
+       1.1
+      ]
+     }
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "time",
+       "s": 5.0,
+       "repeat": 5.0,
+       "do": [
+        [
+         "chain_arc",
+         0.65,
+         3
+        ]
+       ]
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "landskill",
+       "cd": 2.0,
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 3.8,
+          "t": 4.5,
+          "slow": 0.25,
+          "dmg": 0.42,
+          "tint": [
+           0.96,
+           0.78,
+           0.26
+          ]
+         }
+        ],
+        [
+         "chain_arc",
+         0.72,
+         5
+        ],
+        [
+         "cool",
+         "dodge",
+         2.0
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  }
+ }
+}

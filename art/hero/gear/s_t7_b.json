@@ -1,0 +1,20 @@
+{
+ "id": "s_t7_b",
+ "label": "日冕聖誓・戰盾",
+ "set": "",
+ "slot": "offhand",
+ "hides": [],
+ "glow": true,
+ "tier": 7,
+ "tex_base": "r6_sun_offhand",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.065,
+  "patina": 0,
+  "emi": 1.08
+ },
+ "tris": 889,
+ "loose": true
+}

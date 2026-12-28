@@ -1,0 +1,19 @@
+{
+ "id": "k_base33",
+ "label": "銅環蓄能核",
+ "set": "basic",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  1,
+  0.78,
+  0.38
+ ],
+ "seconds": {
+  "合計": 0.7
+ },
+ "tris": 900
+}

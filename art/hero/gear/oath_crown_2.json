@@ -1,0 +1,13 @@
+{
+ "id": "oath_crown_2",
+ "label": "夜羽之冠",
+ "set": "look",
+ "slot": "head_look",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "seconds": {
+  "合計": 2.0
+ },
+ "tris": 2692
+}

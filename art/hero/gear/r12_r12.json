@@ -1,0 +1,28 @@
+{
+ "id": "r12_r12",
+ "label": "偏航星盤",
+ "slot": "core",
+ "hides": [],
+ "tier": 7,
+ "glow": true,
+ "tex_base": "r12_r12",
+ "grade": {
+  "sat": 1.045,
+  "metal": 0.83,
+  "rough": 1.08,
+  "emi": 0.94,
+  "patina": 0.075,
+  "patina_col": [
+   0.32,
+   0.225,
+   0.145
+  ]
+ },
+ "tris": 1120,
+ "light": [
+  0.57,
+  0.36,
+  1.0
+ ],
+ "loose": true
+}

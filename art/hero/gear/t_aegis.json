@@ -1,0 +1,19 @@
+{
+ "id": "t_aegis",
+ "label": "天穹神鎧・終極",
+ "set": "myth",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 1.8
+ },
+ "tris": 3600
+}

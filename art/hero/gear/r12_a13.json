@@ -1,0 +1,25 @@
+{
+ "id": "r12_a13",
+ "label": "探喉龍爪",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "tier": 6,
+ "glow": true,
+ "tex_base": "r12_a13",
+ "grade": {
+  "sat": 1.045,
+  "metal": 0.83,
+  "rough": 1.08,
+  "emi": 0.78,
+  "patina": 0.075,
+  "patina_col": [
+   0.32,
+   0.225,
+   0.145
+  ]
+ },
+ "tris": 1748
+}

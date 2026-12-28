@@ -1,0 +1,14 @@
+{
+ "id": "r_compass",
+ "label": "行者指南",
+ "set": "relic",
+ "slot": "relic",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 798
+}

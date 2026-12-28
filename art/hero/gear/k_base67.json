@@ -1,0 +1,19 @@
+{
+ "id": "k_base67",
+ "label": "石英殘片",
+ "set": "basic",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  1,
+  0.97,
+  0.9
+ ],
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 800
+}

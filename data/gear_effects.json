@@ -1,0 +1,852 @@
+{
+ "說明": "每個編號用哪個模型。沒列的用同部位替身。效果在 gear_rules.json，說明在企劃清單。",
+ "替身": {
+  "mainhand": [
+   "w_base01",
+   "w_base37",
+   "w_leg01"
+  ],
+  "offhand": [
+   "s_base05",
+   "s_base40",
+   "s_leg04"
+  ],
+  "helm": [
+   "helm_cap",
+   "helm_iron",
+   "helm_lion"
+  ],
+  "guard": [
+   "t_base10",
+   "t_base12",
+   "t_leg10"
+  ],
+  "gloves": [
+   "g_base13",
+   "g_base49",
+   "g_leg13"
+  ],
+  "belt": [
+   "e_base16",
+   "e_base18",
+   "e_leg16"
+  ],
+  "boots": [
+   "b_base19",
+   "b_base55",
+   "b_leg19"
+  ],
+  "cloak": [
+   "c_base34",
+   "c_base72",
+   "c_leg34"
+  ],
+  "lamp": [
+   "l_01",
+   "l_02",
+   "l_03"
+  ],
+  "relic": [
+   "r_heart",
+   "r_heart",
+   "r_crown"
+  ]
+ },
+ "items": {
+  "base01": {
+   "look": "w_base01"
+  },
+  "base10": {
+   "look": "t_base10"
+  },
+  "base16": {
+   "look": "e_base16"
+  },
+  "base19": {
+   "look": "b_base19"
+  },
+  "base13": {
+   "look": "g_base13"
+  },
+  "base34": {
+   "look": "c_base34"
+  },
+  "base09": {
+   "look": "helm_iron"
+  },
+  "leg_01": {
+   "look": "w_leg01"
+  },
+  "leg_07": {
+   "look": "helm_lion"
+  },
+  "base07": {
+   "look": "helm_cap"
+  },
+  "base37": {
+   "look": "w_base37"
+  },
+  "base05": {
+   "look": "s_base05"
+  },
+  "base40": {
+   "look": "s_base40"
+  },
+  "leg_04": {
+   "look": "s_leg04"
+  },
+  "base12": {
+   "look": "t_base12"
+  },
+  "leg_10": {
+   "look": "t_leg10"
+  },
+  "ad_gear_aegis_celestial": {
+   "look": "t_aegis"
+  },
+  "base49": {
+   "look": "g_base49"
+  },
+  "leg_13": {
+   "look": "g_leg13"
+  },
+  "base18": {
+   "look": "e_base18"
+  },
+  "leg_16": {
+   "look": "e_leg16"
+  },
+  "base55": {
+   "look": "b_base55"
+  },
+  "leg_19": {
+   "look": "b_leg19"
+  },
+  "ad_gear_wings_horizon": {
+   "look": "b_wings"
+  },
+  "base72": {
+   "look": "c_base72"
+  },
+  "leg_34": {
+   "look": "c_leg34"
+  },
+  "lamp_01": {
+   "look": "l_01"
+  },
+  "lamp_02": {
+   "look": "l_02"
+  },
+  "lamp_03": {
+   "look": "l_03"
+  },
+  "ad_relic_crown_eternity": {
+   "look": "r_crown"
+  },
+  "ad_relic_heart_cosmos": {
+   "look": "r_heart"
+  },
+  "ad_gear_blade_genesis": {
+   "look": "k_genesis"
+  },
+  "leg_22": {
+   "look": "n_leg22"
+  },
+  "leg_31": {
+   "look": "k_leg31"
+  },
+  "uniq_01": {
+   "look": "w_uniq01"
+  },
+  "uniq_02": {
+   "look": "s_uniq02"
+  },
+  "uniq_03": {
+   "look": "helm_uniq03"
+  },
+  "uniq_04": {
+   "look": "t_uniq04"
+  },
+  "uniq_05": {
+   "look": "g_uniq05"
+  },
+  "uniq_06": {
+   "look": "e_uniq06"
+  },
+  "uniq_07": {
+   "look": "b_uniq07"
+  },
+  "uniq_08": {
+   "look": "n_uniq08"
+  },
+  "uniq_11": {
+   "look": "k_uniq11"
+  },
+  "uniq_12": {
+   "look": "c_uniq12"
+  },
+  "set_01_1": {
+   "look": "set_wolf_weapon"
+  },
+  "set_01_2": {
+   "look": "set_wolf_head"
+  },
+  "set_01_3": {
+   "look": "set_wolf_gloves"
+  },
+  "set_01_4": {
+   "look": "set_wolf_shoes"
+  },
+  "set_02_1": {
+   "look": "set_wall_offhand"
+  },
+  "set_02_2": {
+   "look": "set_wall_top"
+  },
+  "set_02_3": {
+   "look": "e_set023"
+  },
+  "set_02_4": {
+   "look": "n_set024"
+  },
+  "evo_aurora_blade": {
+   "look": "w_evoaurora"
+  },
+  "evo_void_storm": {
+   "look": "s_evovoid"
+  },
+  "evo_solar_aegis": {
+   "look": "s_evosolar"
+  },
+  "evo_crimson_reaper": {
+   "look": "w_evocrimson"
+  },
+  "proto_captain_mainhand": {
+   "look": "w_protomain"
+  },
+  "proto_captain_offhand": {
+   "look": "s_protooff"
+  },
+  "lamp_04": {
+   "look": "l_04"
+  },
+  "lamp_05": {
+   "look": "l_05"
+  },
+  "moon_1": {
+   "look": "set_stone_head"
+  },
+  "moon_2": {
+   "look": "set_stone_top"
+  },
+  "moon_3": {
+   "look": "set_stone_gloves"
+  },
+  "moon_4": {
+   "look": "e_moon4"
+  },
+  "moon_5": {
+   "look": "set_stone_shoes"
+  },
+  "moon_6": {
+   "look": "set_stone_back"
+  },
+  "gacha_gear_core_ssr": {
+   "look": "k_eye"
+  },
+  "gacha_gear_guard_ssr": {
+   "look": "t_guard"
+  },
+  "gacha_gear_boots_sr": {
+   "look": "b_bsr"
+  },
+  "gacha_gear_thunder_sr": {
+   "look": "k_thunder"
+  },
+  "gacha_gear_void_r": {
+   "look": "t_voidr"
+  },
+  "gacha_gear_stride_n": {
+   "look": "b_stride"
+  },
+  "abyss_gear_crown_ssr": {
+   "look": "k_abyss"
+  },
+  "abyss_gear_plate_ssr": {
+   "look": "t_plate"
+  },
+  "abyss_gear_greaves_sr": {
+   "look": "b_greaves"
+  },
+  "abyss_gear_reactor_sr": {
+   "look": "k_reactor"
+  },
+  "celestial_gear_scepter_ssr": {
+   "look": "k_scepter"
+  },
+  "celestial_gear_mantle_ssr": {
+   "look": "t_mantle"
+  },
+  "celestial_gear_wings_sr": {
+   "look": "b_fwings"
+  },
+  "celestial_gear_prism_sr": {
+   "look": "k_prism"
+  },
+  "sss_dark_reaper": {
+   "look": "k_reaper"
+  },
+  "sss_light_paladin": {
+   "look": "t_light"
+  },
+  "moon_crown": {
+   "look": "r_mooncrown"
+  },
+  "chrono_core": {
+   "look": "r_chrono"
+  },
+  "rift_codex": {
+   "look": "r_codex"
+  },
+  "bloom_lantern": {
+   "look": "r_bloom"
+  },
+  "thunder_crest": {
+   "look": "r_crest"
+  },
+  "star_aegis": {
+   "look": "r_aegisrel"
+  },
+  "tide_conch": {
+   "look": "r_conch"
+  },
+  "ember_band": {
+   "look": "r_ember"
+  },
+  "silver_charm": {
+   "look": "r_charm"
+  },
+  "jade_flask": {
+   "look": "r_jade"
+  },
+  "gale_feather": {
+   "look": "r_feather"
+  },
+  "focus_lens": {
+   "look": "r_lens"
+  },
+  "rift_pendant": {
+   "look": "r_rift"
+  },
+  "iron_brooch": {
+   "look": "r_brooch"
+  },
+  "strider_compass": {
+   "look": "r_compass"
+  },
+  "glint_shard": {
+   "look": "r_glint"
+  },
+  "boss_moon": {
+   "look": "set_dusk_head"
+  },
+  "boss_ember": {
+   "look": "set_dusk_top"
+  },
+  "boss_frost": {
+   "look": "set_cinder_gloves"
+  },
+  "boss_veil": {
+   "look": "set_cinder_shoes"
+  },
+  "boss_dunes": {
+   "look": "k_dunes"
+  },
+  "boss_tide": {
+   "look": "n_btide"
+  },
+  "boss_bloom": {
+   "look": "set_tide_back"
+  },
+  "base02": {
+   "look": "w_base02"
+  },
+  "base03": {
+   "look": "w_base03"
+  },
+  "base04": {
+   "look": "s_base04"
+  },
+  "base06": {
+   "look": "s_base06"
+  },
+  "base08": {
+   "look": "helm_base08"
+  },
+  "base11": {
+   "look": "t_base11"
+  },
+  "base14": {
+   "look": "g_base14"
+  },
+  "base15": {
+   "look": "g_base15"
+  },
+  "base17": {
+   "look": "e_base17"
+  },
+  "base20": {
+   "look": "b_base20"
+  },
+  "base21": {
+   "look": "b_base21"
+  },
+  "base22": {
+   "look": "n_base22"
+  },
+  "base23": {
+   "look": "n_base23"
+  },
+  "base24": {
+   "look": "n_base24"
+  },
+  "base31": {
+   "look": "k_base31"
+  },
+  "base32": {
+   "look": "k_base32"
+  },
+  "base33": {
+   "look": "k_base33"
+  },
+  "base35": {
+   "look": "c_base35"
+  },
+  "base36": {
+   "look": "c_base36"
+  },
+  "base38": {
+   "look": "w_base38"
+  },
+  "base39": {
+   "look": "w_base39"
+  },
+  "base41": {
+   "look": "s_base41"
+  },
+  "base42": {
+   "look": "s_base42"
+  },
+  "base43": {
+   "look": "helm_base43"
+  },
+  "base44": {
+   "look": "helm_base44"
+  },
+  "base45": {
+   "look": "helm_base45"
+  },
+  "base46": {
+   "look": "t_base46"
+  },
+  "base47": {
+   "look": "t_base47"
+  },
+  "base48": {
+   "look": "t_base48"
+  },
+  "base50": {
+   "look": "g_base50"
+  },
+  "base51": {
+   "look": "g_base51"
+  },
+  "base52": {
+   "look": "e_base52"
+  },
+  "base53": {
+   "look": "e_base53"
+  },
+  "base54": {
+   "look": "e_base54"
+  },
+  "base56": {
+   "look": "b_base56"
+  },
+  "base57": {
+   "look": "b_base57"
+  },
+  "base58": {
+   "look": "n_base58"
+  },
+  "base59": {
+   "look": "n_base59"
+  },
+  "base60": {
+   "look": "n_base60"
+  },
+  "base67": {
+   "look": "k_base67"
+  },
+  "base68": {
+   "look": "k_base68"
+  },
+  "base69": {
+   "look": "k_base69"
+  },
+  "base70": {
+   "look": "c_base70"
+  },
+  "base71": {
+   "look": "c_base71"
+  },
+  "junk_helm": {
+   "look": "h_t1_a"
+  },
+  "junk_guard": {
+   "look": "t_t1_a"
+  },
+  "junk_belt": {
+   "look": "e_base16"
+  },
+  "junk_gloves": {
+   "look": "g_t1_a"
+  },
+  "junk_boots": {
+   "look": "b_t1_a"
+  },
+  "junk_cloak": {
+   "look": "c_t1_a"
+  },
+  "junk_weapon": {
+   "look": "w_t1_a"
+  },
+  "junk_offhand": {
+   "look": "s_t1_a"
+  },
+  "moon_7": {
+   "look": "set_stone_weapon"
+  },
+  "moon_8": {
+   "look": "set_stone_offhand"
+  },
+  "garden_1": {
+   "look": "set_vine_head"
+  },
+  "garden_2": {
+   "look": "set_vine_top"
+  },
+  "garden_4": {
+   "look": "e_leg16"
+  },
+  "garden_3": {
+   "look": "set_vine_gloves"
+  },
+  "garden_5": {
+   "look": "set_vine_shoes"
+  },
+  "garden_6": {
+   "look": "set_vine_back"
+  },
+  "garden_7": {
+   "look": "set_vine_weapon"
+  },
+  "garden_8": {
+   "look": "set_vine_offhand"
+  },
+  "ember_1": {
+   "look": "set_coal_head"
+  },
+  "ember_2": {
+   "look": "set_coal_top"
+  },
+  "ember_4": {
+   "look": "e_leg16"
+  },
+  "ember_3": {
+   "look": "set_coal_gloves"
+  },
+  "ember_5": {
+   "look": "set_coal_shoes"
+  },
+  "ember_6": {
+   "look": "set_coal_back"
+  },
+  "ember_7": {
+   "look": "set_coal_weapon"
+  },
+  "ember_8": {
+   "look": "set_coal_offhand"
+  },
+  "storm_1": {
+   "look": "set_feather_head"
+  },
+  "storm_2": {
+   "look": "set_feather_top"
+  },
+  "storm_4": {
+   "look": "e_leg16"
+  },
+  "storm_3": {
+   "look": "set_feather_gloves"
+  },
+  "storm_5": {
+   "look": "set_feather_shoes"
+  },
+  "storm_6": {
+   "look": "set_feather_back"
+  },
+  "storm_7": {
+   "look": "set_feather_weapon"
+  },
+  "storm_8": {
+   "look": "set_feather_offhand"
+  },
+  "frost_1": {
+   "look": "set_ice_head"
+  },
+  "frost_2": {
+   "look": "set_ice_top"
+  },
+  "frost_4": {
+   "look": "e_leg16"
+  },
+  "frost_3": {
+   "look": "set_ice_gloves"
+  },
+  "frost_5": {
+   "look": "set_ice_shoes"
+  },
+  "frost_6": {
+   "look": "set_ice_back"
+  },
+  "frost_7": {
+   "look": "set_ice_weapon"
+  },
+  "frost_8": {
+   "look": "set_ice_offhand"
+  },
+  "set_01_5": {
+   "look": "set_wolf_top"
+  },
+  "set_01_6": {
+   "look": "e_leg16"
+  },
+  "set_01_7": {
+   "look": "set_wolf_back"
+  },
+  "set_01_8": {
+   "look": "set_wolf_offhand"
+  },
+  "set_02_5": {
+   "look": "set_wall_head"
+  },
+  "set_02_6": {
+   "look": "set_wall_gloves"
+  },
+  "set_02_7": {
+   "look": "set_wall_shoes"
+  },
+  "set_02_8": {
+   "look": "set_wall_back"
+  },
+  "set_02_9": {
+   "look": "set_wall_weapon"
+  },
+  "gold_05": {
+   "look": "set_sun_head"
+  },
+  "gold_07": {
+   "look": "set_sun_top"
+  },
+  "gold_11": {
+   "look": "e_leg16"
+  },
+  "gold_09": {
+   "look": "set_sun_gloves"
+  },
+  "gold_13": {
+   "look": "set_sun_shoes"
+  },
+  "gold_23": {
+   "look": "set_sun_back"
+  },
+  "gold_01": {
+   "look": "set_sun_weapon"
+  },
+  "gold_03": {
+   "look": "set_sun_offhand"
+  },
+  "dusk_3": {
+   "look": "e_leg16"
+  },
+  "dusk_4": {
+   "look": "set_dusk_gloves"
+  },
+  "dusk_5": {
+   "look": "set_dusk_shoes"
+  },
+  "dusk_6": {
+   "look": "set_dusk_back"
+  },
+  "dusk_7": {
+   "look": "set_dusk_weapon"
+  },
+  "dusk_8": {
+   "look": "set_dusk_offhand"
+  },
+  "cinder_1": {
+   "look": "set_cinder_head"
+  },
+  "cinder_2": {
+   "look": "set_cinder_top"
+  },
+  "cinder_3": {
+   "look": "e_leg16"
+  },
+  "cinder_6": {
+   "look": "set_cinder_back"
+  },
+  "cinder_7": {
+   "look": "set_cinder_weapon"
+  },
+  "cinder_8": {
+   "look": "set_cinder_offhand"
+  },
+  "tide_1": {
+   "look": "set_tide_head"
+  },
+  "tide_2": {
+   "look": "set_tide_top"
+  },
+  "tide_3": {
+   "look": "e_leg16"
+  },
+  "tide_4": {
+   "look": "set_tide_gloves"
+  },
+  "tide_5": {
+   "look": "set_tide_shoes"
+  },
+  "tide_7": {
+   "look": "set_tide_weapon"
+  },
+  "tide_8": {
+   "look": "set_tide_offhand"
+  },
+  "chrono_1": {
+   "look": "set_chrono_head"
+  },
+  "chrono_2": {
+   "look": "set_chrono_top"
+  },
+  "chrono_3": {
+   "look": "e_leg16"
+  },
+  "chrono_4": {
+   "look": "set_chrono_gloves"
+  },
+  "chrono_5": {
+   "look": "set_chrono_shoes"
+  },
+  "chrono_6": {
+   "look": "set_chrono_back"
+  },
+  "chrono_7": {
+   "look": "set_chrono_weapon"
+  },
+  "chrono_8": {
+   "look": "set_chrono_offhand"
+  },
+  "r12_w01": {"look":"r12_w01"},
+  "r12_w02": {"look":"r12_w02"},
+  "r12_w03": {"look":"r12_w03"},
+  "r12_w04": {"look":"r12_w04"},
+  "r12_w05": {"look":"r12_w05"},
+  "r12_w06": {"look":"r12_w06"},
+  "r12_w07": {"look":"r12_w07"},
+  "r12_w08": {"look":"r12_w08"},
+  "r12_w09": {"look":"r12_w09"},
+  "r12_w10": {"look":"r12_w10"},
+  "r12_w11": {"look":"r12_w11"},
+  "r12_w12": {"look":"r12_w12"},
+  "r12_w13": {"look":"r12_w13"},
+  "r12_w14": {"look":"r12_w14"},
+  "r12_w15": {"look":"r12_w15"},
+  "r12_w16": {"look":"r12_w16"},
+  "r12_w17": {"look":"r12_w17"},
+  "r12_w18": {"look":"r12_w18"},
+  "r12_w19": {"look":"r12_w19"},
+  "r12_w20": {"look":"r12_w20"},
+  "r12_w21": {"look":"r12_w21"},
+  "r12_w22": {"look":"r12_w22"},
+  "r12_w23": {"look":"r12_w23"},
+  "r12_w24": {"look":"r12_w24"},
+  "r12_w25": {"look":"r12_w25"},
+  "r12_w26": {"look":"r12_w26"},
+  "r12_w27": {"look":"r12_w27"},
+  "r12_w28": {"look":"r12_w28"},
+  "r12_w29": {"look":"r12_w29"},
+  "r12_w30": {"look":"r12_w30"},
+  "r12_w31": {"look":"r12_w31"},
+  "r12_w32": {"look":"r12_w32"},
+  "r12_w33": {"look":"r12_w33"},
+  "r12_w34": {"look":"r12_w34"},
+  "r12_w35": {"look":"r12_w35"},
+  "r12_w36": {"look":"r12_w36"},
+  "r12_a01": {"look":"r12_a01"},
+  "r12_a02": {"look":"r12_a02"},
+  "r12_a03": {"look":"r12_a03"},
+  "r12_a04": {"look":"r12_a04"},
+  "r12_a05": {"look":"r12_a05"},
+  "r12_a06": {"look":"r12_a06"},
+  "r12_a07": {"look":"r12_a07"},
+  "r12_a08": {"look":"r12_a08"},
+  "r12_a09": {"look":"r12_a09"},
+  "r12_a10": {"look":"r12_a10"},
+  "r12_a11": {"look":"r12_a11"},
+  "r12_a12": {"look":"r12_a12"},
+  "r12_a13": {"look":"r12_a13"},
+  "r12_a14": {"look":"r12_a14"},
+  "r12_a15": {"look":"r12_a15"},
+  "r12_a16": {"look":"r12_a16"},
+  "r12_a17": {"look":"r12_a17"},
+  "r12_a18": {"look":"r12_a18"},
+  "r12_a19": {"look":"r12_a19"},
+  "r12_a20": {"look":"r12_a20"},
+  "r12_a21": {"look":"r12_a21"},
+  "r12_a22": {"look":"r12_a22"},
+  "r12_a23": {"look":"r12_a23"},
+  "r12_a24": {"look":"r12_a24"},
+  "r12_a25": {"look":"r12_a25"},
+  "r12_a26": {"look":"r12_a26"},
+  "r12_a27": {"look":"r12_a27"},
+  "r12_a28": {"look":"r12_a28"},
+  "r12_a29": {"look":"r12_a29"},
+  "r12_a30": {"look":"r12_a30"},
+  "r12_a31": {"look":"r12_a31"},
+  "r12_a32": {"look":"r12_a32"},
+  "r12_a33": {"look":"r12_a33"},
+  "r12_a34": {"look":"r12_a34"},
+  "r12_a35": {"look":"r12_a35"},
+  "r12_a36": {"look":"r12_a36"},
+  "r12_r01": {"look":"r12_r01"},
+  "r12_r02": {"look":"r12_r02"},
+  "r12_r03": {"look":"r12_r03"},
+  "r12_r04": {"look":"r12_r04"},
+  "r12_r05": {"look":"r12_r05"},
+  "r12_r06": {"look":"r12_r06"},
+  "r12_r07": {"look":"r12_r07"},
+  "r12_r08": {"look":"r12_r08"},
+  "r12_r09": {"look":"r12_r09"},
+  "r12_r10": {"look":"r12_r10"},
+  "r12_r11": {"look":"r12_r11"},
+  "r12_r12": {"look":"r12_r12"},
+  "r12_r13": {"look":"r12_r13"},
+  "r12_r14": {"look":"r12_r14"},
+  "r12_r15": {"look":"r12_r15"},
+  "r12_r16": {"look":"r12_r16"},
+  "r12_r17": {"look":"r12_r17"},
+  "r12_r18": {"look":"r12_r18"}
+ }
+}

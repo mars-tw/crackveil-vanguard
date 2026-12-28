@@ -1,0 +1,15 @@
+{
+ "id": "b_stride",
+ "label": "星行輕靴・永恆",
+ "set": "gacha",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": true,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1400
+}

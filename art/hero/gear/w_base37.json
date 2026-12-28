@@ -1,0 +1,15 @@
+{
+ "id": "w_base37",
+ "label": "舊堡衛劍",
+ "set": "keep",
+ "slot": "weapon",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.8
+ },
+ "tris": 900,
+ "blade": 0.98,
+ "wide": 0.04
+}

@@ -1,0 +1,14 @@
+{
+ "id": "n_base23",
+ "label": "回音海螺墜",
+ "set": "basic",
+ "slot": "neck",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 800
+}

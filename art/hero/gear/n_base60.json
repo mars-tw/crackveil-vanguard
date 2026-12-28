@@ -1,0 +1,14 @@
+{
+ "id": "n_base60",
+ "label": "深海淚滴",
+ "set": "basic",
+ "slot": "neck",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 0.7
+ },
+ "tris": 600
+}

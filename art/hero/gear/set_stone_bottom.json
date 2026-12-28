@@ -1,0 +1,21 @@
+{
+ "id": "set_stone_bottom",
+ "label": "蒼月空庭・腿甲",
+ "set": "stone",
+ "slot": "bottom",
+ "hides": [
+  "legs"
+ ],
+ "glow": true,
+ "tier": 5,
+ "tex_base": "r6_stone",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.065,
+  "patina": 0,
+  "emi": 0.656
+ },
+ "tris": 2662
+}

@@ -1,0 +1,379 @@
+{
+  "origin": [
+    1320,
+    976
+  ],
+  "idle": {
+    "grid": [
+      4,
+      2
+    ],
+    "cell": [
+      112,
+      192
+    ],
+    "anchor": [
+      56,
+      188
+    ]
+  },
+  "faces": {
+    "grid": [
+      2,
+      2
+    ],
+    "cell": [
+      352,
+      400
+    ],
+    "order": [
+      "平常",
+      "開心",
+      "擔心",
+      "堅定"
+    ]
+  },
+  "phases": [
+    {
+      "after": 0,
+      "name": "守夜",
+      "background": "res://r14/art/watch.webp",
+      "notice": "爐子還燒著。靠窗的座位，先留著。"
+    },
+    {
+      "after": 3,
+      "name": "開市",
+      "background": "res://r14/art/market.webp",
+      "notice": "車輪聲過橋了。金棗、小琢和阿牧在廣場擺攤。"
+    },
+    {
+      "after": 6,
+      "name": "百家燈",
+      "background": "res://r14/art/festival.webp",
+      "notice": "家家戶戶把燈提到街上，等橋那頭的人回來。"
+    }
+  ],
+  "epilogue": "靠窗那張椅子終於有人坐了。",
+  "villagers": [
+    {
+      "id": "smith",
+      "name": "剛鐵",
+      "role": "鐵匠",
+      "alias": "炭叔",
+      "personality": "嘴上嫌你粗手粗腳，打好刀總會先磨掉握柄上的毛刺。",
+      "catchphrase": "緊啦，手伸過來。",
+      "service": "forge",
+      "after": 0,
+      "feet": [
+        389,
+        504
+      ],
+      "lines": [
+        "你這把再砍兩隻就變牙籤了啦。放著，我來。",
+        "小琢搬回來，第一件事就嫌我打鐵走音。",
+        "聽見沒？連巷口補鍋的都敲上了。",
+        "阿葵要了兩支湯匙。大半夜叫我開爐，就為了這個。"
+      ],
+      "idle": "res://r14/art/idle/smith.webp",
+      "faces": "res://r14/art/faces/smith.webp",
+      "timing": [
+        560,
+        185,
+        160,
+        175,
+        445,
+        170,
+        165,
+        250
+      ]
+    },
+    {
+      "id": "appraiser",
+      "name": "阿硯",
+      "role": "鑑定師",
+      "alias": "",
+      "personality": "習慣等人說完才舉起放大鏡。看得出贗品，也看得出誰在逞強。",
+      "catchphrase": "先借我看一下。",
+      "service": "identify",
+      "after": 0,
+      "feet": [
+        866,
+        535
+      ],
+      "lines": [
+        "這盞燈的底磨得比提把亮。有人一路抱著它走。",
+        "紅繩有一截換過。接得好，可惜兩邊捻的方向不一樣。",
+        "那天你說手沒事。現在連扣子都改用左手扣了。",
+        "你看這張欠條。字還沒乾，他就跟你借了明天的午飯錢。"
+      ],
+      "idle": "res://r14/art/idle/appraiser.webp",
+      "faces": "res://r14/art/faces/appraiser.webp",
+      "timing": [
+        560,
+        185,
+        160,
+        175,
+        445,
+        170,
+        165,
+        250
+      ]
+    },
+    {
+      "id": "officer",
+      "name": "杜衡",
+      "role": "任務官",
+      "alias": "",
+      "personality": "替村長艾倫管告示板。記得全村人的筆跡，寫自己的名字最慢。",
+      "catchphrase": "等一下，讓我記。",
+      "service": "board",
+      "after": 0,
+      "feet": [
+        532,
+        513
+      ],
+      "lines": [
+        "風把委託單吹散了。你踩的那張，麻煩抬個腳。",
+        "今天第一張找貓的單子，是貓自己坐在上頭的。",
+        "新搬來的三位，名字都填好了。住哪一欄，三個人都寫樓上。",
+        "他自己來銷假。問他這趟去了哪，他寫了半本。"
+      ],
+      "idle": "res://r14/art/idle/officer.webp",
+      "faces": "res://r14/art/faces/officer.webp",
+      "timing": [
+        560,
+        185,
+        160,
+        175,
+        445,
+        170,
+        165,
+        250
+      ]
+    },
+    {
+      "id": "innkeeper",
+      "name": "滿姨",
+      "role": "酒館老闆",
+      "alias": "",
+      "personality": "一眼就看得出誰餓著。讓人賒帳，從不准人賒下一句道別。",
+      "catchphrase": "坐啦，湯還熱。",
+      "service": "tavern",
+      "after": 0,
+      "feet": [
+        1100,
+        622
+      ],
+      "lines": [
+        "位子你隨便挑。靠窗那張有人了。",
+        "金棗把我買菜的零頭算錯了，多塞給我一整袋蔥。",
+        "再加三張椅子，桌子就要擺到門外去囉。",
+        "你們兩個一人一碗。誰再說要分著吃，我就要生氣了。"
+      ],
+      "idle": "res://r14/art/idle/innkeeper.webp",
+      "faces": "res://r14/art/faces/innkeeper.webp",
+      "timing": [
+        560,
+        185,
+        160,
+        175,
+        445,
+        170,
+        165,
+        250
+      ]
+    },
+    {
+      "id": "merchant",
+      "name": "金棗",
+      "role": "商人",
+      "alias": "",
+      "personality": "沿路收舊傢伙的行商，跟補給商莉雅分攤車資。算盤撥得響，給街坊的折扣都用耳語。",
+      "catchphrase": "算你整數就好。",
+      "service": "market",
+      "after": 3,
+      "feet": [
+        332,
+        676
+      ],
+      "lines": [
+        "",
+        "過橋的時候少了一顆輪釘。這車蘋果，差一點全改賣果泥。",
+        "我跟蒲伯做生意最麻煩，包東西的舊報紙比貨還搶手。",
+        "開張第一筆，賣掉一條紅繩。這筆我可捨不得收錢。"
+      ],
+      "idle": "res://r14/art/idle/merchant.webp",
+      "faces": "res://r14/art/faces/merchant.webp",
+      "timing": [
+        560,
+        185,
+        160,
+        175,
+        445,
+        170,
+        165,
+        250
+      ]
+    },
+    {
+      "id": "jeweler",
+      "name": "小琢",
+      "role": "寶石匠",
+      "alias": "",
+      "personality": "小時候在鐘樓磨學徒刀。辨音很準，輪到自己唱歌就沒那麼準。",
+      "catchphrase": "噓，聽尾音。",
+      "service": "gems",
+      "after": 3,
+      "feet": [
+        965,
+        705
+      ],
+      "lines": [
+        "",
+        "有裂紋的晶石敲下去，聲音會拐個彎。來，你敲。",
+        "他們猜我今天磨壞幾顆。嘿，沒一個猜這麼多的。",
+        "阿葵唱歌還是那麼難聽。隔兩條街，我一下就聽出來了。"
+      ],
+      "idle": "res://r14/art/idle/jeweler.webp",
+      "faces": "res://r14/art/faces/jeweler.webp",
+      "timing": [
+        560,
+        185,
+        160,
+        175,
+        445,
+        170,
+        165,
+        250
+      ]
+    },
+    {
+      "id": "keeper",
+      "name": "阿牧",
+      "role": "寵物師",
+      "alias": "",
+      "personality": "見到陌生人話就少，跟小獸一聊卻能忘記收攤。",
+      "catchphrase": "手放低，等牠來。",
+      "service": "pets",
+      "after": 3,
+      "feet": [
+        822,
+        708
+      ],
+      "lines": [
+        "",
+        "牠願意背對你睡，意思就是你得幫牠看門。辛苦了。",
+        "霧婆說這隻會報喜。牠剛剛叼走我一隻鞋，喜在哪？",
+        "好啦好啦，我知道你最早聞到他回來。這塊肉給你。"
+      ],
+      "idle": "res://r14/art/idle/keeper.webp",
+      "faces": "res://r14/art/faces/keeper.webp",
+      "timing": [
+        560,
+        185,
+        160,
+        175,
+        445,
+        170,
+        165,
+        250
+      ]
+    },
+    {
+      "id": "seer",
+      "name": "霧婆",
+      "role": "占卜師",
+      "alias": "",
+      "personality": "擅長把人想問的事慢慢聊出來，替自己算卦卻只問天氣。",
+      "catchphrase": "茶喝完再翻。",
+      "service": "fortune",
+      "after": 6,
+      "feet": [
+        737,
+        505
+      ],
+      "lines": [
+        "",
+        "",
+        "問我明天出門好不好？先把你靴底那個洞補起來。",
+        "我昨晚翻到張空白的。今天一早，阿葵拿來寫菜單啦。"
+      ],
+      "idle": "res://r14/art/idle/seer.webp",
+      "faces": "res://r14/art/faces/seer.webp",
+      "timing": [
+        560,
+        185,
+        160,
+        175,
+        445,
+        170,
+        165,
+        250
+      ]
+    },
+    {
+      "id": "collector",
+      "name": "蒲伯",
+      "role": "收藏家",
+      "alias": "",
+      "personality": "只收沒人撿的東西。每件都包好，等原主自己上門討。",
+      "catchphrase": "這個可別丟。",
+      "service": "archive",
+      "after": 6,
+      "feet": [
+        490,
+        695
+      ],
+      "lines": [
+        "",
+        "",
+        "門閂、鞋拔子、鍋蓋。你要找哪戶人家？",
+        "十年前撿的鑰匙今天終於有人來認。你猜怎麼著？門拆了。"
+      ],
+      "idle": "res://r14/art/idle/collector.webp",
+      "faces": "res://r14/art/faces/collector.webp",
+      "timing": [
+        560,
+        185,
+        160,
+        175,
+        445,
+        170,
+        165,
+        250
+      ]
+    },
+    {
+      "id": "traveler",
+      "name": "岑舟",
+      "role": "神秘旅人",
+      "alias": "",
+      "personality": "從橋的另一端回來，進門先數鞋，出門永遠走在最後。",
+      "catchphrase": "你走前面，我殿後。",
+      "service": "story",
+      "after": 6,
+      "feet": [
+        662,
+        709
+      ],
+      "lines": [
+        "",
+        "",
+        "我認得你那盞燈。紅繩是你們家那小子綁的吧。",
+        "今天換我走前面吧。我想先看看，天亮的橋是什麼樣子。"
+      ],
+      "idle": "res://r14/art/idle/traveler.webp",
+      "faces": "res://r14/art/faces/traveler.webp",
+      "timing": [
+        560,
+        185,
+        160,
+        175,
+        445,
+        170,
+        165,
+        250
+      ]
+    }
+  ]
+}

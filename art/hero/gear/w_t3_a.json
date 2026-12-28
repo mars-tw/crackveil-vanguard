@@ -1,0 +1,35 @@
+{
+ "id": "w_t3_a",
+ "label": "寬護手精鋼戰刀",
+ "slot": "weapon",
+ "hides": [],
+ "tris": 944,
+ "glow": false,
+ "tier": 3,
+ "tex_base": "w_base01",
+ "tex_acc": "mat_t3",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.86,
+   0.94,
+   1.05
+  ],
+  "sat": 0.92,
+  "metal": 1.05,
+  "rough": 0.88,
+  "patina": 0.15,
+  "patina_col": [
+   0.6,
+   0.75,
+   0.95
+  ],
+  "emi": 0.0
+ },
+ "accessories": [
+  "wpn_crossguard_wide"
+ ],
+ "clip_fixed": 0,
+ "blade": 0.98,
+ "wide": 0.1
+}

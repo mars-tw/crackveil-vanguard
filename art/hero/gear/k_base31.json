@@ -1,0 +1,19 @@
+{
+ "id": "k_base31",
+ "label": "微光晶核",
+ "set": "basic",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  0.55,
+  0.82,
+  1
+ ],
+ "seconds": {
+  "合計": 0.7
+ },
+ "tris": 700
+}

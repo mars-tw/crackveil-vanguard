@@ -1,0 +1,15 @@
+{
+ "id": "w_evocrimson",
+ "label": "血月噬魂刃陣",
+ "set": "evo",
+ "slot": "weapon",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "blade": 1.0,
+ "wide": 0.16,
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 1000
+}

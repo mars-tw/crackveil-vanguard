@@ -1,0 +1,16 @@
+{
+ "id": "b_base56",
+ "label": "逐風短靴",
+ "set": "basic",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "same": "b_base19",
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1400
+}

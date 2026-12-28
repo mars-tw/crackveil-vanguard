@@ -1,0 +1,18 @@
+{
+ "id": "l_04",
+ "label": "鐘肚子裡的燈",
+ "set": "lampset",
+ "slot": "lamp",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "light": [
+  1,
+  0.48,
+  0.16
+ ],
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 800
+}

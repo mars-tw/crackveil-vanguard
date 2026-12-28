@@ -1,0 +1,15 @@
+{
+ "id": "b_wings",
+ "label": "御風神翼・終極",
+ "set": "myth",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.6
+ },
+ "tris": 1400
+}

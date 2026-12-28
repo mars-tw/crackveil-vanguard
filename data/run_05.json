@@ -1,0 +1,102 @@
+{
+ "id": 5,
+ "code": "sunken",
+ "name": "沉沒神殿",
+ "boss": "深潮祭司",
+ "desc": "潮水會把人推開。祭司出鉗時，躲到兩鉗中間。",
+ "look": {
+  "wash": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "sky": [
+   0.76,
+   0.96,
+   1.15
+  ],
+  "key": [
+   0.9,
+   1.02,
+   1.08
+  ],
+  "mist": [
+   0.12,
+   0.56,
+   0.72,
+   0.18
+  ]
+ },
+ "rooms": [
+  {
+   "room": "sunken",
+   "open": "guard",
+   "guard_seconds": 22,
+   "hazard": "tidal_wave",
+   "waves": [
+    {
+     "crab": 2,
+     "crow": 5,
+     "at": "home"
+    },
+    {
+     "puppet": 2,
+     "at": "rush",
+     "crow": 5,
+     "hound": 2
+    },
+    {
+     "bearer": 1,
+     "crab": 2,
+     "at": "lead"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "sunken",
+   "back": true,
+   "open": "cold",
+   "hazard": "tidal_wave",
+   "waves": [
+    {
+     "crow": 2,
+     "at": "home",
+     "crab": 5
+    },
+    {
+     "crab": 3,
+     "puppet": 2,
+     "at": "rush"
+    },
+    {
+     "heap": 1,
+     "crow": 3,
+     "at": "lead"
+    }
+   ],
+   "loot": "tide_7"
+  }
+ ],
+ "final": {
+  "room": "sunken_boss",
+  "who": "crab",
+  "boss_name": "深潮祭司",
+  "loot": "tide_8",
+  "dark": true,
+  "hp_mult": 1.55,
+  "mechanic": "tidal_wave",
+  "tint": [
+   0.8,
+   1.04,
+   1.12
+  ],
+  "hint": "潮水會把人推開。祭司出鉗時，躲到兩鉗中間。",
+  "guardian": {
+   "folder": "res://art/monsters/r4_b05_sunken",
+   "scale": 1,
+   "tone": 1,
+   "radius": 1.46
+  }
+ }
+}

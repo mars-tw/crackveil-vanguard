@@ -1,6 +1,6 @@
 extends SceneTree
 
-## R93.2: runs the AdMob plugin's own post-export Xcode step for headless iOS exports.
+## Runs the AdMob plugin's own post-export Xcode step for headless iOS exports.
 ## On Godot 4.7 the plugin writes admob_spm/Package.swift in _export_end(), then patches
 ## project.pbxproj through call_deferred(); a headless --export-release quits before that
 ## deferred call runs, so the Xcode project never links the Google Mobile Ads / UMP packages.

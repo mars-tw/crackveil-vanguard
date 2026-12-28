@@ -1,0 +1,19 @@
+{
+ "id": "t_leg10",
+ "label": "逆風列陣甲",
+ "set": "legend",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 2.4
+ },
+ "tris": 3200
+}

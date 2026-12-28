@@ -1,0 +1,20 @@
+{
+ "id": "suit_luna_top",
+ "label": "銀月劍士",
+ "set": "luna",
+ "slot": "suit_look",
+ "part": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 3.3
+ },
+ "tris": 3800
+}

@@ -1,0 +1,19 @@
+{
+ "id": "t_set022",
+ "label": "沉城石壘甲",
+ "set": "sunk",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 1.9
+ },
+ "tris": 2600
+}

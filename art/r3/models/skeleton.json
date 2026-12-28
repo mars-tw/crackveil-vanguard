@@ -1,0 +1,39 @@
+{
+  "spawn": {
+    "seconds": 0.7,
+    "frames": 21,
+    "hit_frame": -1,
+    "loop": false
+  },
+  "idle": {
+    "seconds": 1.333333,
+    "frames": 40,
+    "hit_frame": -1,
+    "loop": true
+  },
+  "run": {
+    "seconds": 0.733333,
+    "frames": 22,
+    "hit_frame": -1,
+    "loop": true,
+    "ground_speed": 2.45
+  },
+  "attack_1": {
+    "seconds": 0.8,
+    "frames": 24,
+    "hit_frame": 11,
+    "loop": false
+  },
+  "hurt": {
+    "seconds": 0.333333,
+    "frames": 10,
+    "hit_frame": -1,
+    "loop": false
+  },
+  "death": {
+    "seconds": 1.2,
+    "frames": 36,
+    "hit_frame": -1,
+    "loop": false
+  }
+}

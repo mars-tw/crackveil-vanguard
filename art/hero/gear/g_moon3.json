@@ -1,0 +1,16 @@
+{
+ "id": "g_moon3",
+ "label": "空庭斷指手",
+ "set": "moon",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 1500
+}

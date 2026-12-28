@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "cost": {"fuse": 2, "reroll": 60, "extract": 120, "imprint": 40},
+  "gems": [
+    {"id": "r15_ember", "name": "紅焰", "stat": "atk.power", "levels": [
+      {"rank":1,"color":"#c34030","power":0.46,"desc":"普攻傷害 +2%","mods":{"atk.power":["x",1.02]}},
+      {"rank":2,"color":"#d54831","power":0.55,"desc":"普攻傷害 +3%","mods":{"atk.power":["x",1.03]}},
+      {"rank":3,"color":"#e65134","power":0.66,"desc":"普攻傷害 +4%","mods":{"atk.power":["x",1.04]}},
+      {"rank":4,"color":"#f46340","power":0.77,"desc":"普攻傷害 +5.5%","mods":{"atk.power":["x",1.055]}},
+      {"rank":5,"color":"#ff7451","power":0.9,"desc":"普攻傷害 +7%","mods":{"atk.power":["x",1.07]}},
+      {"rank":6,"color":"#ff8962","power":1.04,"desc":"普攻傷害 +9%","mods":{"atk.power":["x",1.09]}}
+    ]},
+    {"id": "r15_rime", "name": "冰藍", "stat": "skill.cool", "levels": [
+      {"rank":1,"color":"#2488c2","power":0.46,"desc":"招式冷卻 −1%","mods":{"skill.cool":["x",0.99]}},
+      {"rank":2,"color":"#2e9cd5","power":0.55,"desc":"招式冷卻 −1.5%","mods":{"skill.cool":["x",0.985]}},
+      {"rank":3,"color":"#3fafe8","power":0.66,"desc":"招式冷卻 −2%","mods":{"skill.cool":["x",0.98]}},
+      {"rank":4,"color":"#5abdf6","power":0.77,"desc":"招式冷卻 −3%","mods":{"skill.cool":["x",0.97]}},
+      {"rank":5,"color":"#76d3ff","power":0.9,"desc":"招式冷卻 −4%","mods":{"skill.cool":["x",0.96]}},
+      {"rank":6,"color":"#99e9ff","power":1.04,"desc":"招式冷卻 −5%","mods":{"skill.cool":["x",0.95]}}
+    ]},
+    {"id": "r15_amethyst", "name": "紫晶", "stat": "extra", "levels": [
+      {"rank":1,"color":"#8940c1","power":0.46,"desc":"追加傷害 +3%","mods":{"extra":["x",1.03]}},
+      {"rank":2,"color":"#9c4dd4","power":0.55,"desc":"追加傷害 +5%","mods":{"extra":["x",1.05]}},
+      {"rank":3,"color":"#b05be6","power":0.66,"desc":"追加傷害 +7%","mods":{"extra":["x",1.07]}},
+      {"rank":4,"color":"#c46afd","power":0.77,"desc":"追加傷害 +9%","mods":{"extra":["x",1.09]}},
+      {"rank":5,"color":"#d283ff","power":0.9,"desc":"追加傷害 +11%","mods":{"extra":["x",1.11]}},
+      {"rank":6,"color":"#df9cff","power":1.04,"desc":"追加傷害 +14%","mods":{"extra":["x",1.14]}}
+    ]},
+    {"id": "r15_jade", "name": "翠綠", "stat": "hp", "levels": [
+      {"rank":1,"color":"#209166","power":0.46,"desc":"生命上限 +2%","mods":{"hp":["x",1.02]}},
+      {"rank":2,"color":"#23a873","power":0.55,"desc":"生命上限 +3%","mods":{"hp":["x",1.03]}},
+      {"rank":3,"color":"#2bc282","power":0.66,"desc":"生命上限 +4.5%","mods":{"hp":["x",1.045]}},
+      {"rank":4,"color":"#3ed694","power":0.77,"desc":"生命上限 +6%","mods":{"hp":["x",1.06]}},
+      {"rank":5,"color":"#59e8ae","power":0.9,"desc":"生命上限 +8%","mods":{"hp":["x",1.08]}},
+      {"rank":6,"color":"#80ffcb","power":1.04,"desc":"生命上限 +10%","mods":{"hp":["x",1.1]}}
+    ]},
+    {"id": "r15_amber", "name": "琥珀", "stat": "crit", "levels": [
+      {"rank":1,"color":"#b57522","power":0.46,"desc":"暴擊機率 +0.5%","mods":{"crit":["+",0.005]}},
+      {"rank":2,"color":"#cf8422","power":0.55,"desc":"暴擊機率 +0.8%","mods":{"crit":["+",0.008]}},
+      {"rank":3,"color":"#df9829","power":0.66,"desc":"暴擊機率 +1.2%","mods":{"crit":["+",0.012]}},
+      {"rank":4,"color":"#f4ad31","power":0.77,"desc":"暴擊機率 +1.7%","mods":{"crit":["+",0.017]}},
+      {"rank":5,"color":"#ffc449","power":0.9,"desc":"暴擊機率 +2.3%","mods":{"crit":["+",0.023]}},
+      {"rank":6,"color":"#ffdb68","power":1.04,"desc":"暴擊機率 +3%","mods":{"crit":["+",0.03]}}
+    ]},
+    {"id": "r15_moon", "name": "月白", "stat": "heal.power", "levels": [
+      {"rank":1,"color":"#b7b7b0","power":0.46,"desc":"治療量 +3%","mods":{"heal.power":["x",1.03]}},
+      {"rank":2,"color":"#c8c7bb","power":0.55,"desc":"治療量 +5%","mods":{"heal.power":["x",1.05]}},
+      {"rank":3,"color":"#d5d7cd","power":0.66,"desc":"治療量 +7%","mods":{"heal.power":["x",1.07]}},
+      {"rank":4,"color":"#e5e5d3","power":0.77,"desc":"治療量 +9%","mods":{"heal.power":["x",1.09]}},
+      {"rank":5,"color":"#f6f4dd","power":0.9,"desc":"治療量 +12%","mods":{"heal.power":["x",1.12]}},
+      {"rank":6,"color":"#fffbed","power":1.04,"desc":"治療量 +15%","mods":{"heal.power":["x",1.15]}}
+    ]},
+    {"id": "r15_obsidian", "name": "黑曜", "stat": "take", "levels": [
+      {"rank":1,"color":"#554368","power":0.46,"desc":"受到傷害 −1%","mods":{"take":["x",0.99]}},
+      {"rank":2,"color":"#605075","power":0.55,"desc":"受到傷害 −1.5%","mods":{"take":["x",0.985]}},
+      {"rank":3,"color":"#6c5b86","power":0.66,"desc":"受到傷害 −2.2%","mods":{"take":["x",0.978]}},
+      {"rank":4,"color":"#7b6b99","power":0.77,"desc":"受到傷害 −3%","mods":{"take":["x",0.97]}},
+      {"rank":5,"color":"#897cae","power":0.9,"desc":"受到傷害 −3.9%","mods":{"take":["x",0.961]}},
+      {"rank":6,"color":"#9d8fc1","power":1.04,"desc":"受到傷害 −5%","mods":{"take":["x",0.95]}}
+    ]}
+  ],
+  "enchant": {
+    "aff01":"普攻傷害 +%s%%", "aff02":"招式傷害 +%s%%", "aff03":"第一擊傷害 +%s%%", "aff04":"暴擊機率 +%s%%",
+    "aff05":"對精英傷害 +%s%%", "aff06":"對首領傷害 +%s%%", "aff07":"追加傷害 +%s%%", "aff09":"生命上限 +%s",
+    "aff10":"封印時回復量 +%s%%", "aff11":"閃避後獲得 %s 點護盾", "aff13":"近身減傷 %s%%", "aff14":"遠距離減傷 %s%%",
+    "aff15":"跑速 +%s%%", "aff16":"閃避冷卻 −%s%%", "aff18":"招式距離 +%s%%", "aff19":"封印速度 +%s%%", "aff20":"封印時回復 %s 點生命"
+  }
+}

@@ -1,0 +1,779 @@
+{
+ "tiers": {
+  "head": {
+   "1": [
+    "h_t1_a",
+    "h_t1_b",
+    "h_t1_c",
+    "h_t1_d"
+   ],
+   "2": [
+    "helm_cap",
+    "helm_base44",
+    "h_t2_a",
+    "h_t2_b"
+   ],
+   "3": [
+    "helm_base43",
+    "helm_base08",
+    "h_t3_a",
+    "h_t3_b"
+   ],
+   "4": [
+    "helm_iron",
+    "helm_base45",
+    "h_t4_a",
+    "h_t4_b"
+   ],
+   "5": [
+    "set_wolf_head",
+    "set_stone_head",
+    "set_wall_head",
+    "set_vine_head"
+   ],
+   "6": [
+    "set_coal_head",
+    "set_ice_head",
+    "set_dusk_head",
+    "set_feather_head"
+   ],
+   "7": [
+    "set_tide_head",
+    "set_sun_head",
+    "set_cinder_head",
+    "set_chrono_head"
+   ]
+  },
+  "top": {
+   "1": [
+    "t_t1_a",
+    "t_t1_b",
+    "t_t1_c",
+    "t_t1_d"
+   ],
+   "2": [
+    "t_base10",
+    "t_base47",
+    "lamp_coat",
+    "t_t2_a"
+   ],
+   "3": [
+    "t_base11",
+    "t_base12",
+    "t_base46",
+    "t_t3_a"
+   ],
+   "4": [
+    "t_base48",
+    "t_robe",
+    "t_set022",
+    "t_t4_a"
+   ],
+   "5": [
+    "set_wolf_top",
+    "set_stone_top",
+    "set_wall_top",
+    "set_vine_top"
+   ],
+   "6": [
+    "set_coal_top",
+    "set_ice_top",
+    "set_dusk_top",
+    "set_feather_top"
+   ],
+   "7": [
+    "set_tide_top",
+    "set_sun_top",
+    "set_cinder_top",
+    "set_chrono_top"
+   ]
+  },
+  "bottom": {
+   "1": [
+    "p_t1_a",
+    "p_t1_b",
+    "p_t1_c",
+    "p_t1_d"
+   ],
+   "2": [
+    "lamp_pants",
+    "p_t2_a",
+    "p_t2_b",
+    "p_t2_c"
+   ],
+   "3": [
+    "p_t3_a",
+    "p_t3_b",
+    "p_t3_c",
+    "p_t3_d"
+   ],
+   "4": [
+    "p_t4_a",
+    "p_t4_b",
+    "p_t4_c",
+    "p_t4_d"
+   ],
+   "5": [
+    "set_wolf_bottom",
+    "set_stone_bottom",
+    "set_wall_bottom",
+    "set_vine_bottom"
+   ],
+   "6": [
+    "set_coal_bottom",
+    "set_ice_bottom",
+    "set_dusk_bottom",
+    "set_feather_bottom"
+   ],
+   "7": [
+    "set_tide_bottom",
+    "set_sun_bottom",
+    "set_cinder_bottom",
+    "set_chrono_bottom"
+   ]
+  },
+  "gloves": {
+   "1": [
+    "g_t1_a",
+    "g_t1_b",
+    "g_t1_c",
+    "g_t1_d"
+   ],
+   "2": [
+    "g_base13",
+    "g_base50",
+    "g_t2_a",
+    "g_t2_b"
+   ],
+   "3": [
+    "g_base14",
+    "g_base15",
+    "g_base49",
+    "g_t3_a"
+   ],
+   "4": [
+    "g_base51",
+    "g_frost",
+    "lamp_arm",
+    "g_t4_a"
+   ],
+   "5": [
+    "set_wolf_gloves",
+    "set_stone_gloves",
+    "set_wall_gloves",
+    "set_vine_gloves"
+   ],
+   "6": [
+    "set_coal_gloves",
+    "set_ice_gloves",
+    "set_dusk_gloves",
+    "set_feather_gloves"
+   ],
+   "7": [
+    "set_tide_gloves",
+    "set_sun_gloves",
+    "set_cinder_gloves",
+    "set_chrono_gloves"
+   ]
+  },
+  "shoes": {
+   "1": [
+    "b_t1_a",
+    "b_t1_b",
+    "b_t1_c",
+    "b_t1_d"
+   ],
+   "2": [
+    "b_base19",
+    "b_base20",
+    "lamp_boots",
+    "b_t2_a"
+   ],
+   "3": [
+    "b_base21",
+    "b_base55",
+    "b_base56",
+    "b_t3_a"
+   ],
+   "4": [
+    "b_base57",
+    "b_veil",
+    "b_set014",
+    "b_t4_a"
+   ],
+   "5": [
+    "set_wolf_shoes",
+    "set_stone_shoes",
+    "set_wall_shoes",
+    "set_vine_shoes"
+   ],
+   "6": [
+    "set_coal_shoes",
+    "set_ice_shoes",
+    "set_dusk_shoes",
+    "set_feather_shoes"
+   ],
+   "7": [
+    "set_tide_shoes",
+    "set_sun_shoes",
+    "set_cinder_shoes",
+    "set_chrono_shoes"
+   ]
+  },
+  "back": {
+   "1": [
+    "c_t1_a",
+    "c_t1_b",
+    "c_t1_c",
+    "c_t1_d"
+   ],
+   "2": [
+    "lamp_strap",
+    "c_base70",
+    "c_t2_a",
+    "c_t2_b"
+   ],
+   "3": [
+    "c_base34",
+    "c_base71",
+    "c_base72",
+    "c_t3_a"
+   ],
+   "4": [
+    "c_base35",
+    "c_base36",
+    "c_t4_a",
+    "c_t4_b"
+   ],
+   "5": [
+    "set_wolf_back",
+    "set_stone_back",
+    "set_wall_back",
+    "set_vine_back"
+   ],
+   "6": [
+    "set_coal_back",
+    "set_ice_back",
+    "set_dusk_back",
+    "set_feather_back"
+   ],
+   "7": [
+    "set_tide_back",
+    "set_sun_back",
+    "set_cinder_back",
+    "set_chrono_back"
+   ]
+  },
+  "weapon": {
+   "1": [
+    "w_t1_a",
+    "w_t1_b",
+    "w_t1_c",
+    "w_t1_d"
+   ],
+   "2": [
+    "w_protomain",
+    "w_base01",
+    "w_t2_a",
+    "w_t2_b"
+   ],
+   "3": [
+    "w_base37",
+    "w_base02",
+    "w_t3_a",
+    "w_t3_b"
+   ],
+   "4": [
+    "w_base03",
+    "w_base38",
+    "w_t4_a",
+    "w_t4_b"
+   ],
+   "5": [
+    "set_wolf_weapon",
+    "set_stone_weapon",
+    "set_wall_weapon",
+    "set_vine_weapon"
+   ],
+   "6": [
+    "set_coal_weapon",
+    "set_ice_weapon",
+    "set_dusk_weapon",
+    "set_feather_weapon"
+   ],
+   "7": [
+    "set_tide_weapon",
+    "set_sun_weapon",
+    "set_cinder_weapon",
+    "set_chrono_weapon"
+   ]
+  },
+  "offhand": {
+   "1": [
+    "s_t1_a",
+    "s_t1_b",
+    "s_t1_c",
+    "s_t1_d"
+   ],
+   "2": [
+    "s_protooff",
+    "s_base05",
+    "s_t2_a",
+    "s_t2_b"
+   ],
+   "3": [
+    "s_base40",
+    "s_base04",
+    "s_t3_a",
+    "s_t3_b"
+   ],
+   "4": [
+    "s_base06",
+    "s_base41",
+    "s_t4_a",
+    "s_t4_b"
+   ],
+   "5": [
+    "set_wolf_offhand",
+    "set_stone_offhand",
+    "set_wall_offhand",
+    "set_vine_offhand"
+   ],
+   "6": [
+    "set_coal_offhand",
+    "set_ice_offhand",
+    "set_dusk_offhand",
+    "set_feather_offhand"
+   ],
+   "7": [
+    "set_tide_offhand",
+    "set_sun_offhand",
+    "set_cinder_offhand",
+    "set_chrono_offhand"
+   ]
+  }
+ },
+ "sets": {
+  "stone": {
+   "name": "蒼月空庭",
+   "ability": "holy",
+   "tier": 5,
+   "looks": {
+    "head": "set_stone_head",
+    "top": "set_stone_top",
+    "bottom": "set_stone_bottom",
+    "gloves": "set_stone_gloves",
+    "shoes": "set_stone_shoes",
+    "back": "set_stone_back",
+    "weapon": "set_stone_weapon",
+    "offhand": "set_stone_offhand"
+   },
+   "textures": {
+    "head": "r6_stone",
+    "top": "r6_stone",
+    "bottom": "r6_stone",
+    "gloves": "r6_stone",
+    "shoes": "r6_stone",
+    "back": "set_stone_back",
+    "weapon": "r6_stone_weapon",
+    "offhand": "r6_stone_offhand"
+   }
+  },
+  "vine": {
+   "name": "荊棘毒藤",
+   "ability": "poison",
+   "tier": 5,
+   "looks": {
+    "head": "set_vine_head",
+    "top": "set_vine_top",
+    "bottom": "set_vine_bottom",
+    "gloves": "set_vine_gloves",
+    "shoes": "set_vine_shoes",
+    "back": "set_vine_back",
+    "weapon": "set_vine_weapon",
+    "offhand": "set_vine_offhand"
+   },
+   "textures": {
+    "head": "r6_vine",
+    "top": "r6_vine",
+    "bottom": "r6_vine",
+    "gloves": "r6_vine",
+    "shoes": "r6_vine",
+    "back": "set_vine_back",
+    "weapon": "r6_vine_weapon",
+    "offhand": "r6_vine_offhand"
+   }
+  },
+  "coal": {
+   "name": "緋焰熔爐",
+   "ability": "fire",
+   "tier": 6,
+   "looks": {
+    "head": "set_coal_head",
+    "top": "set_coal_top",
+    "bottom": "set_coal_bottom",
+    "gloves": "set_coal_gloves",
+    "shoes": "set_coal_shoes",
+    "back": "set_coal_back",
+    "weapon": "set_coal_weapon",
+    "offhand": "set_coal_offhand"
+   },
+   "textures": {
+    "head": "r6_coal",
+    "top": "r6_coal",
+    "bottom": "r6_coal",
+    "gloves": "r6_coal",
+    "shoes": "r6_coal",
+    "back": "set_coal_back",
+    "weapon": "r6_coal_weapon",
+    "offhand": "r6_coal_offhand"
+   }
+  },
+  "feather": {
+   "name": "九霄雷羽",
+   "ability": "electric",
+   "tier": 6,
+   "looks": {
+    "head": "set_feather_head",
+    "top": "set_feather_top",
+    "bottom": "set_feather_bottom",
+    "gloves": "set_feather_gloves",
+    "shoes": "set_feather_shoes",
+    "back": "set_feather_back",
+    "weapon": "set_feather_weapon",
+    "offhand": "set_feather_offhand"
+   },
+   "textures": {
+    "head": "r6_feather",
+    "top": "r6_feather",
+    "bottom": "r6_feather_apron",
+    "gloves": "r6_feather",
+    "shoes": "r6_feather",
+    "back": "set_feather_back",
+    "weapon": "r6_feather_weapon",
+    "offhand": "r6_feather_offhand"
+   }
+  },
+  "ice": {
+   "name": "極霜冰棺",
+   "ability": "ice",
+   "tier": 6,
+   "looks": {
+    "head": "set_ice_head",
+    "top": "set_ice_top",
+    "bottom": "set_ice_bottom",
+    "gloves": "set_ice_gloves",
+    "shoes": "set_ice_shoes",
+    "back": "set_ice_back",
+    "weapon": "set_ice_weapon",
+    "offhand": "set_ice_offhand"
+   },
+   "textures": {
+    "head": "r6_ice",
+    "top": "r6_ice",
+    "bottom": "r6_ice",
+    "gloves": "r6_ice",
+    "shoes": "r6_ice",
+    "back": "set_ice_back",
+    "weapon": "r6_ice_weapon",
+    "offhand": "r6_ice_offhand"
+   }
+  },
+  "wolf": {
+   "name": "血月白狼",
+   "ability": "blood",
+   "tier": 6,
+   "looks": {
+    "head": "set_wolf_head",
+    "top": "set_wolf_top",
+    "bottom": "set_wolf_bottom",
+    "gloves": "set_wolf_gloves",
+    "shoes": "set_wolf_shoes",
+    "back": "set_wolf_back",
+    "weapon": "set_wolf_weapon",
+    "offhand": "set_wolf_offhand"
+   },
+   "textures": {
+    "head": "r6_wolf",
+    "top": "r6_wolf",
+    "bottom": "r6_wolf",
+    "gloves": "r6_wolf",
+    "shoes": "r6_wolf",
+    "back": "set_wolf_back",
+    "weapon": "r6_wolf_weapon",
+    "offhand": "r6_wolf_offhand"
+   }
+  },
+  "wall": {
+   "name": "沉城磐壁",
+   "ability": "holy",
+   "tier": 5,
+   "looks": {
+    "head": "set_wall_head",
+    "top": "set_wall_top",
+    "bottom": "set_wall_bottom",
+    "gloves": "set_wall_gloves",
+    "shoes": "set_wall_shoes",
+    "back": "set_wall_back",
+    "weapon": "set_wall_weapon",
+    "offhand": "set_wall_offhand"
+   },
+   "textures": {
+    "head": "r6_wall",
+    "top": "r6_wall",
+    "bottom": "r6_wall",
+    "gloves": "r6_wall",
+    "shoes": "r6_wall",
+    "back": "set_wall_back",
+    "weapon": "r6_wall_weapon",
+    "offhand": "r6_wall_offhand"
+   }
+  },
+  "sun": {
+   "name": "日冕聖誓",
+   "ability": "holy",
+   "tier": 7,
+   "looks": {
+    "head": "set_sun_head",
+    "top": "set_sun_top",
+    "bottom": "set_sun_bottom",
+    "gloves": "set_sun_gloves",
+    "shoes": "set_sun_shoes",
+    "back": "set_sun_back",
+    "weapon": "set_sun_weapon",
+    "offhand": "set_sun_offhand"
+   },
+   "textures": {
+    "head": "r6_sun",
+    "top": "r6_sun",
+    "bottom": "r6_sun",
+    "gloves": "r6_sun",
+    "shoes": "r6_sun",
+    "back": "set_sun_back",
+    "weapon": "r6_sun_weapon",
+    "offhand": "r6_sun_offhand"
+   }
+  },
+  "dusk": {
+   "name": "帷幕暗影",
+   "ability": "shadow",
+   "tier": 6,
+   "looks": {
+    "head": "set_dusk_head",
+    "top": "set_dusk_top",
+    "bottom": "set_dusk_bottom",
+    "gloves": "set_dusk_gloves",
+    "shoes": "set_dusk_shoes",
+    "back": "set_dusk_back",
+    "weapon": "set_dusk_weapon",
+    "offhand": "set_dusk_offhand"
+   },
+   "textures": {
+    "head": "r6_dusk",
+    "top": "r6_dusk",
+    "bottom": "r6_dusk",
+    "gloves": "r6_dusk",
+    "shoes": "r6_dusk",
+    "back": "set_dusk_back",
+    "weapon": "r6_dusk_weapon",
+    "offhand": "r6_dusk_offhand"
+   }
+  },
+  "cinder": {
+   "name": "赤曜餘燼",
+   "ability": "fire",
+   "tier": 7,
+   "looks": {
+    "head": "set_cinder_head",
+    "top": "set_cinder_top",
+    "bottom": "set_cinder_bottom",
+    "gloves": "set_cinder_gloves",
+    "shoes": "set_cinder_shoes",
+    "back": "set_cinder_back",
+    "weapon": "set_cinder_weapon",
+    "offhand": "set_cinder_offhand"
+   },
+   "textures": {
+    "head": "r6_cinder",
+    "top": "r6_cinder",
+    "bottom": "r6_cinder",
+    "gloves": "r6_cinder",
+    "shoes": "r6_cinder",
+    "back": "set_cinder_back",
+    "weapon": "r6_cinder_weapon",
+    "offhand": "r6_cinder_offhand"
+   }
+  },
+  "tide": {
+   "name": "深潮海皇",
+   "ability": "ice",
+   "tier": 6,
+   "looks": {
+    "head": "set_tide_head",
+    "top": "set_tide_top",
+    "bottom": "set_tide_bottom",
+    "gloves": "set_tide_gloves",
+    "shoes": "set_tide_shoes",
+    "back": "set_tide_back",
+    "weapon": "set_tide_weapon",
+    "offhand": "set_tide_offhand"
+   },
+   "textures": {
+    "head": "r6_tide",
+    "top": "r6_tide",
+    "bottom": "r6_tide",
+    "gloves": "r6_tide",
+    "shoes": "r6_tide",
+    "back": "set_tide_back",
+    "weapon": "r6_tide_weapon",
+    "offhand": "r6_tide_offhand"
+   }
+  },
+  "chrono": {
+   "name": "時輪審判",
+   "ability": "electric",
+   "tier": 7,
+   "looks": {
+    "head": "set_chrono_head",
+    "top": "set_chrono_top",
+    "bottom": "set_chrono_bottom",
+    "gloves": "set_chrono_gloves",
+    "shoes": "set_chrono_shoes",
+    "back": "set_chrono_back",
+    "weapon": "set_chrono_weapon",
+    "offhand": "set_chrono_offhand"
+   },
+   "textures": {
+    "head": "r6_chrono",
+    "top": "r6_chrono",
+    "bottom": "r6_chrono",
+    "gloves": "r6_chrono",
+    "shoes": "r6_chrono",
+    "back": "set_chrono_back",
+    "weapon": "r6_chrono_weapon",
+    "offhand": "r6_chrono_offhand"
+   }
+  }
+ },
+ "counts": {
+  "head": {
+   "1": 4,
+   "2": 4,
+   "3": 4,
+   "4": 4,
+   "5": 4,
+   "6": 4,
+   "7": 4
+  },
+  "top": {
+   "1": 4,
+   "2": 4,
+   "3": 4,
+   "4": 4,
+   "5": 4,
+   "6": 4,
+   "7": 4
+  },
+  "bottom": {
+   "1": 4,
+   "2": 4,
+   "3": 4,
+   "4": 4,
+   "5": 4,
+   "6": 4,
+   "7": 4
+  },
+  "gloves": {
+   "1": 4,
+   "2": 4,
+   "3": 4,
+   "4": 4,
+   "5": 4,
+   "6": 4,
+   "7": 4
+  },
+  "shoes": {
+   "1": 4,
+   "2": 4,
+   "3": 4,
+   "4": 4,
+   "5": 4,
+   "6": 4,
+   "7": 4
+  },
+  "back": {
+   "1": 4,
+   "2": 4,
+   "3": 4,
+   "4": 4,
+   "5": 4,
+   "6": 4,
+   "7": 4
+  },
+  "weapon": {
+   "1": 4,
+   "2": 4,
+   "3": 4,
+   "4": 4,
+   "5": 4,
+   "6": 4,
+   "7": 4
+  },
+  "offhand": {
+   "1": 4,
+   "2": 4,
+   "3": 4,
+   "4": 4,
+   "5": 4,
+   "6": 4,
+   "7": 4
+  }
+ },
+ "summary": {
+  "tier_looks_total": 224,
+  "set_looks_total": 96,
+  "r6_alias_count": 40
+ },
+ "r6_aliases": {
+  "h_t5_a": "set_wolf_head",
+  "h_t6_a": "set_coal_head",
+  "h_t7_a": "set_tide_head",
+  "h_t7_b": "set_sun_head",
+  "t_t7_s": "set_chrono_top",
+  "p_t5_a": "set_wolf_bottom",
+  "p_t5_b": "set_stone_bottom",
+  "p_t5_c": "set_wall_bottom",
+  "p_t5_d": "set_vine_bottom",
+  "p_t6_a": "set_coal_bottom",
+  "p_t6_b": "set_ice_bottom",
+  "p_t6_c": "set_dusk_bottom",
+  "p_t6_d": "set_feather_bottom",
+  "p_t7_a": "set_tide_bottom",
+  "p_t7_b": "set_sun_bottom",
+  "p_t7_c": "set_cinder_bottom",
+  "p_t7_d": "set_chrono_bottom",
+  "g_t5_a": "set_wolf_gloves",
+  "g_t6_a": "set_coal_gloves",
+  "g_t7_a": "set_tide_gloves",
+  "g_t7_b": "set_sun_gloves",
+  "g_t7_c": "set_cinder_gloves",
+  "b_t7_a": "set_tide_shoes",
+  "c_t5_a": "set_wolf_back",
+  "c_t6_a": "set_coal_back",
+  "c_t6_b": "set_ice_back",
+  "c_t7_a": "set_tide_back",
+  "c_t7_b": "set_sun_back",
+  "w_t5_a": "set_wolf_weapon",
+  "w_t5_b": "set_stone_weapon",
+  "w_t6_a": "set_coal_weapon",
+  "w_t6_b": "set_ice_weapon",
+  "w_t7_a": "set_tide_weapon",
+  "w_t7_b": "set_sun_weapon",
+  "s_t5_a": "set_wolf_offhand",
+  "s_t5_b": "set_stone_offhand",
+  "s_t6_a": "set_coal_offhand",
+  "s_t6_b": "set_ice_offhand",
+  "s_t7_a": "set_tide_offhand",
+  "s_t7_b": "set_sun_offhand"
+ }
+}

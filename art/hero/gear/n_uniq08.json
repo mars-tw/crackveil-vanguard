@@ -1,0 +1,14 @@
+{
+ "id": "n_uniq08",
+ "label": "沉鐘換血墜",
+ "set": "neck",
+ "slot": "neck",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.0
+ },
+ "tris": 600
+}

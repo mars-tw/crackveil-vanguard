@@ -1,0 +1,13 @@
+{
+ "id": "oath_crown_0",
+ "label": "銀月之冠",
+ "set": "look",
+ "slot": "head_look",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.9
+ },
+ "tris": 1299
+}

@@ -1,0 +1,15 @@
+{
+ "id": "t_base11",
+ "label": "石鱗背心",
+ "set": "basic",
+ "slot": "top",
+ "hides": [
+  "torso"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 2000
+}

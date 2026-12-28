@@ -1,0 +1,19 @@
+{
+ "id": "k_reactor",
+ "label": "星脈爐心・深淵",
+ "set": "gacha",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  0.35,
+  0.9,
+  1
+ ],
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 900
+}

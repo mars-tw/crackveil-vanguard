@@ -1,0 +1,36 @@
+{
+ "id": "p_t3_d",
+ "label": "旗帶精良戰褲",
+ "slot": "bottom",
+ "hides": [
+  "legs"
+ ],
+ "tris": 2076,
+ "glow": false,
+ "tier": 3,
+ "tex_base": "lamp_pants",
+ "tex_acc": "mat_t3",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.86,
+   0.94,
+   1.05
+  ],
+  "sat": 0.92,
+  "metal": 1.05,
+  "rough": 0.88,
+  "patina": 0.15,
+  "patina_col": [
+   0.6,
+   0.75,
+   0.95
+  ],
+  "emi": 0.0
+ },
+ "accessories": [
+  "waist_banner",
+  "kneepad_iron"
+ ],
+ "clip_fixed": 13
+}

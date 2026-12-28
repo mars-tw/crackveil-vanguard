@@ -1,0 +1,25 @@
+{
+ "id": "r12_a14",
+ "label": "絞盤鐵手",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "tier": 7,
+ "glow": true,
+ "tex_base": "r12_a14",
+ "grade": {
+  "sat": 1.045,
+  "metal": 0.83,
+  "rough": 1.08,
+  "emi": 0.94,
+  "patina": 0.075,
+  "patina_col": [
+   0.32,
+   0.225,
+   0.145
+  ]
+ },
+ "tris": 1748
+}

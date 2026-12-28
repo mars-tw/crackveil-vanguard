@@ -1,0 +1,17 @@
+{
+ "id": "g_base15",
+ "label": "鋼絲纏手",
+ "set": "basic",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "same": "g_base49",
+ "seconds": {
+  "合計": 3.5
+ },
+ "tris": 1500
+}

@@ -1,0 +1,13 @@
+{
+ "id": "s_base41",
+ "label": "漂泊巫典",
+ "set": "basic",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.8
+ },
+ "tris": 1914
+}

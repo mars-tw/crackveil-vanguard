@@ -1,0 +1,99 @@
+{
+ "id": 8,
+ "code": "astro",
+ "name": "星象觀測臺",
+ "boss": "帷幕星主",
+ "desc": "從星槍的空隙穿過去，留意星主召來的近衛。",
+ "look": {
+  "wash": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "sky": [
+   0.88,
+   0.84,
+   1.18
+  ],
+  "key": [
+   0.98,
+   0.92,
+   1.08
+  ],
+  "mist": [
+   0.42,
+   0.28,
+   0.78,
+   0.18
+  ]
+ },
+ "rooms": [
+  {
+   "room": "astro",
+   "open": "guard",
+   "guard_seconds": 22,
+   "hazard": "veil_lance",
+   "waves": [
+    {
+     "puppet": 3,
+     "at": "home"
+    },
+    {
+     "bearer": 2,
+     "crow": 3,
+     "at": "rush"
+    },
+    {
+     "heap": 1,
+     "puppet": 2,
+     "at": "lead"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "astro",
+   "back": true,
+   "open": "cold",
+   "hazard": "veil_lance",
+   "waves": [
+    {
+     "crab": 2,
+     "at": "home",
+     "bearer": 3
+    },
+    {
+     "puppet": 3,
+     "crow": 2,
+     "at": "rush"
+    },
+    {
+     "heap": 2,
+     "bearer": 1,
+     "at": "lead"
+    }
+   ],
+   "loot": "dusk_7"
+  }
+ ],
+ "final": {
+  "room": "astro_boss",
+  "who": "puppet",
+  "boss_name": "帷幕星主",
+  "loot": "dusk_8",
+  "hp_mult": 2.1,
+  "mechanic": "veil_lance",
+  "tint": [
+   0.92,
+   0.84,
+   1.16
+  ],
+  "hint": "從星槍的空隙穿過去，留意星主召來的近衛。",
+  "guardian": {
+   "folder": "res://art/monsters/r4_b08_astro",
+   "scale": 1,
+   "tone": 1,
+   "radius": 1.22
+  }
+ }
+}

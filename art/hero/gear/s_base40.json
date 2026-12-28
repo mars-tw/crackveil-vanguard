@@ -1,0 +1,13 @@
+{
+ "id": "s_base40",
+ "label": "冷鐵扣盾",
+ "set": "keep",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 1100
+}

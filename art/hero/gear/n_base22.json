@@ -1,0 +1,14 @@
+{
+ "id": "n_base22",
+ "label": "平安木墜",
+ "set": "basic",
+ "slot": "neck",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 0.5
+ },
+ "tris": 600
+}

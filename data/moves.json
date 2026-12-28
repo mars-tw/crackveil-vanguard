@@ -1,0 +1,10 @@
+{"說明":"每招的動作、倍速、第幾秒打中（實際秒數）、幾秒可以接下一刀、幾秒可以走。range 公尺，cone 是正面夾角的餘弦。照定案 4.5。",
+"atk1":{"clip":"atk1","speed":1.6,"hit":[0.14],"chain":0.27,"free":0.27,"power":34,"range":2.2,"cone":0.05,"level":1},
+"atk2":{"clip":"atk2","speed":1.6,"hit":[0.14],"chain":0.32,"free":0.32,"power":38,"range":2.2,"cone":0.05,"level":1},
+"atk3":{"clip":"atk3","speed":1.1,"hit":[0.35],"chain":0.85,"free":0.52,"power":70,"range":2.6,"cone":0.35,"level":2},
+"skill":{"clip":"skill","speed":1.4,"hit":[0.36],"chain":1.1,"free":0.95,"power":120,"range":3.0,"cone":-2,"level":2,"cool":6.0},
+"dodge":{"clip":"dodge","speed":1.6,"hit":[],"chain":0.56,"free":0.56,"push":4.3,"cool":2.5},
+"stop":{"clip":"stop","speed":1.0,"hit":[],"chain":99,"free":0},
+"hurt":{"clip":"hurt","speed":1.0,"hit":[],"chain":0.26,"free":0.26},
+"fall":{"clip":"fall","speed":1.0,"hit":[],"chain":99,"free":99},
+"rise":{"clip":"rise","speed":1.2,"hit":[],"chain":1.2,"free":1.2}}

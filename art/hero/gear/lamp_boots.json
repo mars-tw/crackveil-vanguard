@@ -1,0 +1,15 @@
+{
+ "id": "lamp_boots",
+ "label": "舊皮長靴",
+ "set": "lamp",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 2.5
+ },
+ "tris": 1280
+}

@@ -1,0 +1,61 @@
+{
+ "stride": {
+  "move": "atk",
+  "name": "大步劈",
+  "text": "第三刀跨一大步，\n劈得更遠",
+  "mods": {
+   "atk3.range": [
+    "x",
+    1.3
+   ],
+   "atk3.move": [
+    "x",
+    1.8
+   ]
+  }
+ },
+ "twice": {
+  "move": "atk",
+  "name": "再劈一刀",
+  "text": "第三刀連劈兩下",
+  "mods": {
+   "atk3.strikes": [
+    "+",
+    1
+   ]
+  }
+ },
+ "wide": {
+  "move": "skill",
+  "name": "破陣",
+  "text": "技能傷害\n提高 30%",
+  "mods": {
+   "skill.power": [
+    "x",
+    1.3
+   ]
+  }
+ },
+ "runspin": {
+  "move": "skill",
+  "name": "快攻",
+  "text": "技能冷卻\n縮短 20%",
+  "mods": {
+   "skill.cool": [
+    "x",
+    0.8
+   ]
+  }
+ },
+ "roll2": {
+  "move": "dodge",
+  "name": "再翻一次",
+  "text": "閃避可以\n連翻兩次",
+  "mods": {
+   "dodge.charges": [
+    "+",
+    1
+   ]
+  }
+ }
+}

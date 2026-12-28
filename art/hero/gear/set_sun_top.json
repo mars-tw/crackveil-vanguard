@@ -1,0 +1,25 @@
+{
+ "id": "set_sun_top",
+ "label": "日冕聖誓・肩鎧",
+ "set": "sun",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "glow": true,
+ "tier": 7,
+ "tex_base": "r6_sun",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.065,
+  "patina": 0,
+  "emi": 1.08
+ },
+ "tris": 3629
+}

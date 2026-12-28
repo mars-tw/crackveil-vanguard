@@ -1,0 +1,15 @@
+{
+ "id": "helm_moon1",
+ "label": "空庭石面盔",
+ "set": "moon",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 1399
+}

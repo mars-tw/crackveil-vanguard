@@ -1,0 +1,18 @@
+{
+ "id": "l_05",
+ "label": "被刮掉名字的燈",
+ "set": "lampset",
+ "slot": "lamp",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "light": [
+  1,
+  0.45,
+  0.28
+ ],
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 800
+}

@@ -1,0 +1,29 @@
+{
+ "id": "r12_a05",
+ "label": "逐血背鰭",
+ "slot": "head",
+ "hides": [
+  "face",
+  "hair",
+  "skin",
+  "eye",
+  "lash",
+  "brow"
+ ],
+ "tier": 6,
+ "glow": true,
+ "tex_base": "r12_a05",
+ "grade": {
+  "sat": 1.045,
+  "metal": 0.83,
+  "rough": 1.08,
+  "emi": 0.78,
+  "patina": 0.075,
+  "patina_col": [
+   0.32,
+   0.225,
+   0.145
+  ]
+ },
+ "tris": 2280
+}

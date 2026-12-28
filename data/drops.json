@@ -1,0 +1,37 @@
+{
+ "說明": "每種掉落物：類別、一行白話用途、點下去去哪裡、地上長什麼樣。沒有用途的東西不准掉。",
+ "gear": {
+  "kind": "裝備",
+  "use": "穿上就換樣子，有的會改招式。",
+  "goto": "gear",
+  "art": "icon"
+ },
+ "gold": {
+  "kind": "金幣",
+  "use": "金幣。拿給剛鐵強化裝備。",
+  "goto": "",
+  "art": "coin",
+  "auto": true
+ },
+ "sand": {
+  "kind": "鍛砂",
+  "use": "鍛砂。鐵匠打鐵用的，強化要這個。",
+  "goto": "",
+  "art": "sand",
+  "auto": true
+ },
+ "scroll": {
+  "kind": "鑑定卷",
+  "use": "鑑定卷。用來在副本裡鑑定未鑑定裝備，回村也可免費鑑定。",
+  "goto": "gear",
+  "art": "gem_on",
+  "auto": true
+ },
+ "set_shard": {
+  "kind": "套裝碎片",
+  "use": "套裝碎片。重複套裝自動轉化，可在套裝圖鑑兌換指定缺件。",
+  "goto": "codex",
+  "art": "sand",
+  "auto": true
+ }
+}

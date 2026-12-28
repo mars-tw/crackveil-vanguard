@@ -1,0 +1,19 @@
+{
+ "id": "k_uniq11",
+ "label": "焚印熔爐",
+ "set": "core",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  1,
+  0.3,
+  0.12
+ ],
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 697
+}

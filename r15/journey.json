@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "peak": {
+    "start_level": 100, "xp_per_rank": 100, "attack_base": 3.0, "attack_span": 14.0,
+    "hp_base": 4.0, "hp_span": 18.0, "half_ranks": 48.0
+  },
+  "loss": {"gold": 36, "xp": 9, "gem_rank": 1, "amount": 1, "merit": 1, "trip": 0.35},
+  "clear_merit": 3,
+  "tiers": [
+    {"name":"暮鐘","affix":"石膚","desc":"小怪生命增加 8%","field":"hp","mul":1.08,"need":0,"gold":90,"xp":18,"gem_rank":1,"amount":1},
+    {"name":"灰階","affix":"追獵","desc":"小怪移速增加 10%","field":"speed","mul":1.10,"need":3,"gold":102,"xp":20,"gem_rank":1,"amount":1},
+    {"name":"裂岸","affix":"長牙","desc":"小怪攻擊距離多 0.2 公尺","field":"reach","add":0.2,"need":9,"gold":114,"xp":22,"gem_rank":1,"amount":1},
+    {"name":"銅獄","affix":"急襲","desc":"小怪出手間隔縮短 12%","field":"rest","mul":0.88,"need":18,"gold":126,"xp":24,"gem_rank":1,"amount":2},
+    {"name":"獠原","affix":"撲殺","desc":"撲擊起跳距離多 0.5 公尺","field":"leap","add":0.5,"need":30,"gold":138,"xp":26,"gem_rank":1,"amount":2},
+    {"name":"赤潮","affix":"血刃","desc":"小怪攻擊力增加 15%","field":"power","mul":1.15,"need":45,"gold":152,"xp":28,"gem_rank":1,"amount":2},
+    {"name":"殘星","affix":"遠哨","desc":"遠攻小怪後撤 0.6 公尺","field":"far","add":0.6,"need":66,"gold":166,"xp":31,"gem_rank":2,"amount":1},
+    {"name":"墜月","affix":"奔雷","desc":"衝撞速度增加 18%","field":"ram","mul":1.18,"need":93,"gold":180,"xp":34,"gem_rank":2,"amount":1},
+    {"name":"夜幕","affix":"藏鋒","desc":"起手縮短 10%，至少留 0.45 秒","field":"tell","mul":0.9,"min":0.45,"need":123,"gold":196,"xp":37,"gem_rank":2,"amount":1},
+    {"name":"無明","affix":"面甲","desc":"近戰擋正面輕擊，繞背多傷 50%","field":"front_guard","back":1.5,"need":162,"gold":214,"xp":40,"gem_rank":2,"amount":2}
+  ],
+  "days": 90,
+  "objectives": {
+    "trips":"出征", "gems":"拾取寶石", "colors":"收集不同寶石", "gold":"帶回金幣",
+    "tier_sum":"累計難度", "merit":"累積戰功"
+  },
+  "seasons": [
+    {
+      "name":"餘燼歸巢","skin":"燼羽","tint":"#ed6230",
+      "chapters":[
+        ["尋火","trips",1,50],["熔羽","gems",8,80],["添薪","gold",680,100],
+        ["渡爐","tier_sum",30,120],["羽冠","colors",5,150],["歸巢","merit",60,220]
+      ]
+    },
+    {
+      "name":"封海行舟","skin":"霜帆","tint":"#75d9ff",
+      "chapters":[
+        ["離港","trips",1,50],["破冰","tier_sum",9,80],["識潮","colors",4,100],
+        ["修桅","gold",800,120],["掌舵","merit",42,150],["北境","gems",32,220]
+      ]
+    },
+    {
+      "name":"星墜古井","skin":"暮星","tint":"#c58aff",
+      "chapters":[
+        ["墜光","trips",1,50],["繪圖","colors",5,80],["探井","merit",18,100],
+        ["尋脈","gems",16,120],["補天","tier_sum",40,150],["星返","gold",1380,220]
+      ]
+    },
+    {
+      "name":"鹿角新盟","skin":"森誓","tint":"#50d791",
+      "chapters":[
+        ["尋跡","trips",1,50],["淨溪","gold",360,80],["脫角","gems",12,100],
+        ["走林","merit",36,120],["織枝","colors",7,150],["立誓","tier_sum",60,220]
+      ]
+    }
+  ]
+}

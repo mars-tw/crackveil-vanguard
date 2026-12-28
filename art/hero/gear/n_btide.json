@@ -1,0 +1,14 @@
+{
+ "id": "n_btide",
+ "label": "歌后珊瑚",
+ "set": "boss",
+ "slot": "neck",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 1100
+}

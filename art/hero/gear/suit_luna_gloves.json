@@ -1,0 +1,17 @@
+{
+ "id": "suit_luna_gloves",
+ "label": "銀月劍士・手套",
+ "set": "luna",
+ "slot": "suit_look",
+ "part": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.7
+ },
+ "tris": 1500
+}

@@ -1,0 +1,16 @@
+{
+ "id": "g_frost",
+ "label": "霜晶護腕",
+ "set": "boss",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1500
+}

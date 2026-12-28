@@ -1,0 +1,17 @@
+{
+ "id": "suit_lava_gloves",
+ "label": "熔岩戰將・手套",
+ "set": "lava",
+ "slot": "suit_look",
+ "part": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.6
+ },
+ "tris": 1500
+}

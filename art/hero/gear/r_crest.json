@@ -1,0 +1,14 @@
+{
+ "id": "r_crest",
+ "label": "雷爪徽記",
+ "set": "relic",
+ "slot": "relic",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.0
+ },
+ "tris": 800
+}

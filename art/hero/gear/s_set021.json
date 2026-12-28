@@ -1,0 +1,13 @@
+{
+ "id": "s_set021",
+ "label": "沉城門衛盾",
+ "set": "sunk",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 1099
+}

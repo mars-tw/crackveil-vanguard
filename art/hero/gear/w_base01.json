@@ -1,0 +1,15 @@
+{
+ "id": "w_base01",
+ "label": "巡隊長刀",
+ "set": "guard",
+ "slot": "weapon",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.9
+ },
+ "tris": 900,
+ "blade": 0.98,
+ "wide": 0.1
+}

@@ -1,0 +1,36 @@
+{
+ "id": "w_t4_b",
+ "label": "雙月戰斧長戟",
+ "slot": "weapon",
+ "hides": [],
+ "tris": 1200,
+ "glow": false,
+ "tier": 4,
+ "tex_base": "w_base37",
+ "tex_acc": "mat_t4",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   1.02,
+   0.96,
+   0.78
+  ],
+  "sat": 1.08,
+  "metal": 1.22,
+  "rough": 0.76,
+  "patina": 0.25,
+  "patina_col": [
+   0.88,
+   0.72,
+   0.34
+  ],
+  "emi": 0.15
+ },
+ "accessories": [
+  "wpn_axe_crescent",
+  "wpn_pommel_ring"
+ ],
+ "clip_fixed": 0,
+ "blade": 0.98,
+ "wide": 0.04
+}

@@ -1,0 +1,13 @@
+{
+ "id": "lamp_hair",
+ "label": "隊長的頭髮",
+ "set": "lamp",
+ "slot": "hair",
+ "hides": [],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 2.3
+ },
+ "tris": 1698
+}

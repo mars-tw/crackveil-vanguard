@@ -1,0 +1,13 @@
+{
+ "id": "e_moon4",
+ "label": "空庭門環帶",
+ "set": "moon",
+ "slot": "belt",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1100
+}

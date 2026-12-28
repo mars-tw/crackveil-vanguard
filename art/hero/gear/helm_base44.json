@@ -1,0 +1,15 @@
+{
+ "id": "helm_base44",
+ "label": "荒土風帽",
+ "set": "basic",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 0.8
+ },
+ "tris": 1600
+}

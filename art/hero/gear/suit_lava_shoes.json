@@ -1,0 +1,16 @@
+{
+ "id": "suit_lava_shoes",
+ "label": "熔岩戰將・靴",
+ "set": "lava",
+ "slot": "suit_look",
+ "part": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.8
+ },
+ "tris": 1800
+}

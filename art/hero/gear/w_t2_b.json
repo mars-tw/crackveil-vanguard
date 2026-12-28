@@ -1,0 +1,35 @@
+{
+ "id": "w_t2_b",
+ "label": "素鐵長柄彎刀",
+ "slot": "weapon",
+ "hides": [],
+ "tris": 1112,
+ "glow": false,
+ "tier": 2,
+ "tex_base": "w_base01",
+ "tex_acc": "mat_t2",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.84,
+   0.85,
+   0.88
+  ],
+  "sat": 0.58,
+  "metal": 0.65,
+  "rough": 1.15,
+  "patina": 0.12,
+  "patina_col": [
+   0.35,
+   0.33,
+   0.32
+  ],
+  "emi": 0.0
+ },
+ "accessories": [
+  "wpn_pommel_ring"
+ ],
+ "clip_fixed": 0,
+ "blade": 0.98,
+ "wide": 0.1
+}

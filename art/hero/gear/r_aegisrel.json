@@ -1,0 +1,14 @@
+{
+ "id": "r_aegisrel",
+ "label": "星環聖盾",
+ "set": "relic",
+ "slot": "relic",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 798
+}

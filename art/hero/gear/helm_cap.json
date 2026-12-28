@@ -1,0 +1,15 @@
+{
+ "id": "helm_cap",
+ "label": "村衛皮盔",
+ "set": "guard",
+ "slot": "head",
+ "hides": [
+  "hair"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 2.1
+ },
+ "tris": 1199
+}

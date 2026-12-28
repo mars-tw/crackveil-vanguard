@@ -1,0 +1,22 @@
+{
+ "id": "w_t7_b",
+ "label": "日冕聖誓・戰刃",
+ "set": "",
+ "slot": "weapon",
+ "hides": [],
+ "glow": true,
+ "tier": 7,
+ "tex_base": "r6_sun_weapon",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.065,
+  "patina": 0,
+  "emi": 1.08
+ },
+ "blade": 0.977,
+ "wide": 0.126,
+ "tris": 840,
+ "loose": true
+}

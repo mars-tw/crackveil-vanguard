@@ -1,0 +1,35 @@
+{
+ "id": "w_t1_b",
+ "label": "斷鋒麻繩破長刀",
+ "slot": "weapon",
+ "hides": [],
+ "tris": 1066,
+ "glow": false,
+ "tier": 1,
+ "tex_base": "w_base01",
+ "tex_acc": "mat_t1",
+ "use_pack_for_all": false,
+ "grade": {
+  "tint": [
+   0.58,
+   0.52,
+   0.48
+  ],
+  "sat": 0.35,
+  "metal": 0.28,
+  "rough": 1.45,
+  "patina": 0.78,
+  "patina_col": [
+   0.36,
+   0.19,
+   0.11
+  ],
+  "emi": 0.0
+ },
+ "accessories": [
+  "wpn_rope_grip"
+ ],
+ "clip_fixed": 0,
+ "blade": 0.902,
+ "wide": 0.1
+}

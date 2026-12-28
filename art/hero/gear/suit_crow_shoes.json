@@ -1,0 +1,16 @@
+{
+ "id": "suit_crow_shoes",
+ "label": "幽夜鴉使・靴",
+ "set": "crow",
+ "slot": "suit_look",
+ "part": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 2.2
+ },
+ "tris": 1800
+}

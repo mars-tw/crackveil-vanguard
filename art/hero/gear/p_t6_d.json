@@ -1,0 +1,22 @@
+{
+ "id": "p_t6_d",
+ "label": "九霄雷羽・腿甲",
+ "set": "",
+ "slot": "bottom",
+ "hides": [
+  "legs"
+ ],
+ "glow": true,
+ "tier": 6,
+ "tex_base": "r6_feather_apron",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.065,
+  "patina": 0,
+  "emi": 0.864
+ },
+ "tris": 2960,
+ "loose": true
+}

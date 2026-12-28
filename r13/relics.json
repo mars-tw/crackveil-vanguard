@@ -1,0 +1,16 @@
+{
+  "s01":{"name":"雙刃神龕","text":"攻速提高 35%","duration":18,"stats":{"attack_speed":1.35}},
+  "s02":{"name":"日輪神龕","text":"撿到的金幣加倍","duration":20,"stats":{"gold":2.0}},
+  "s03":{"name":"獅盾神龕","text":"免受傷害","duration":6,"stats":{"invincible":true}},
+  "s04":{"name":"雷鳴神龕","text":"每 2 秒雷擊最近的敵人，造成 24 點傷害","duration":14,"pulse":{"type":"lightning","interval":2,"value":24}},
+  "s05":{"name":"甘露神龕","text":"每秒回復 4 點生命","duration":10,"pulse":{"type":"heal","interval":1,"value":4}},
+  "s06":{"name":"飛羽神龕","text":"跑速提高 40%","duration":16,"stats":{"move_speed":1.4}},
+  "s07":{"name":"寒晶神龕","text":"敵人移動速度降低 40%","duration":12,"stats":{"enemy_speed":0.6}},
+  "s08":{"name":"餘燼神龕","text":"每秒燒傷身邊的敵人，各造成 8 點傷害","duration":12,"pulse":{"type":"fire","interval":1,"value":8}},
+  "s09":{"name":"荊棘神龕","text":"受到傷害時，反彈 60% 給攻擊者","duration":18,"stats":{"thorns":0.6}},
+  "s10":{"name":"引石神龕","text":"吸取掉落物的距離變成 3 倍","duration":20,"stats":{"pickup":3.0}},
+  "c01":{"name":"銅扣木箱","tier":1,"gold":[8,14],"sand":[0,0]},
+  "c02":{"name":"藍銀寶箱","tier":2,"gold":[16,23],"sand":[1,1]},
+  "c03":{"name":"金獅寶箱","tier":3,"gold":[26,34],"sand":[2,3]},
+  "c04":{"name":"詛咒寶箱","tier":4,"gold":[40,52],"sand":[4,5],"spawn":{"hound":3,"crow":2}}
+}

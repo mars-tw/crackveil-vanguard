@@ -1,0 +1,19 @@
+{
+ "id": "t_robe",
+ "label": "緋焰祭袍",
+ "set": "boss",
+ "slot": "top",
+ "hides": [
+  "torso",
+  "uarm",
+  "fore_a",
+  "fore_b",
+  "collar"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 2.8
+ },
+ "tris": 3200
+}

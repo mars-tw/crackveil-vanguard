@@ -1,0 +1,18 @@
+{
+ "id": "l_02",
+ "label": "老莫的值夜燈",
+ "set": "keep",
+ "slot": "lamp",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "light": [
+  1,
+  0.74,
+  0.36
+ ],
+ "seconds": {
+  "合計": 1.5
+ },
+ "tris": 800
+}

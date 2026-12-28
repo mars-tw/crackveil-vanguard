@@ -1,0 +1,10 @@
+{"說明":"死靈法師（皮影師）招式表：中距魂杖揮擊（射程 4.2m）＋三段爆發＋靈爆號令（大招）＋影步閃避。",
+"atk1":{"clip":"atk1","speed":1.55,"hit":[0.15],"chain":0.29,"free":0.29,"power":30,"range":4.2,"cone":0.10,"level":1},
+"atk2":{"clip":"atk2","speed":1.55,"hit":[0.15],"chain":0.33,"free":0.33,"power":34,"range":4.4,"cone":0.10,"level":1},
+"atk3":{"clip":"atk3","speed":1.15,"hit":[0.34],"chain":0.82,"free":0.52,"power":62,"range":4.8,"cone":0.25,"level":2},
+"skill":{"clip":"skill","speed":1.35,"hit":[0.36],"chain":1.05,"free":0.90,"power":98,"range":4.6,"cone":-2,"level":2,"cool":5.5},
+"dodge":{"clip":"dodge","speed":1.7,"hit":[],"chain":0.52,"free":0.52,"push":4.6,"cool":2.3},
+"stop":{"clip":"stop","speed":1.0,"hit":[],"chain":99,"free":0},
+"hurt":{"clip":"hurt","speed":1.0,"hit":[],"chain":0.26,"free":0.26},
+"fall":{"clip":"fall","speed":1.0,"hit":[],"chain":99,"free":99},
+"rise":{"clip":"rise","speed":1.2,"hit":[],"chain":1.2,"free":1.2}}

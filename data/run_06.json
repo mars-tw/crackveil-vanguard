@@ -1,0 +1,102 @@
+{
+ "id": 6,
+ "code": "forge",
+ "name": "熔岩鍛爐",
+ "boss": "熔爐巨鍛",
+ "desc": "閃過地雷。巨鍛敲下時，往側邊躲開震波。",
+ "look": {
+  "wash": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "sky": [
+   1.18,
+   0.86,
+   0.74
+  ],
+  "key": [
+   1.08,
+   0.94,
+   0.86
+  ],
+  "mist": [
+   0.85,
+   0.3,
+   0.14,
+   0.18
+  ]
+ },
+ "rooms": [
+  {
+   "room": "forge",
+   "open": "guard",
+   "guard_seconds": 22,
+   "hazard": "sand_mines",
+   "waves": [
+    {
+     "crab": 2,
+     "at": "home",
+     "bearer": 3
+    },
+    {
+     "bearer": 3,
+     "puppet": 2,
+     "at": "rush",
+     "hound": 2
+    },
+    {
+     "heap": 1,
+     "crab": 2,
+     "at": "lead"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "forge",
+   "back": true,
+   "open": "clear",
+   "hazard": "ember_rain",
+   "waves": [
+    {
+     "crab": 3,
+     "at": "home",
+     "puppet": 3
+    },
+    {
+     "bearer": 2,
+     "crow": 2,
+     "at": "rush"
+    },
+    {
+     "heap": 1,
+     "puppet": 2,
+     "at": "lead"
+    }
+   ],
+   "loot": "ember_7"
+  }
+ ],
+ "final": {
+  "room": "forge_boss",
+  "who": "bearer",
+  "boss_name": "熔爐巨鍛",
+  "loot": "ember_8",
+  "dark": true,
+  "hp_mult": 1.75,
+  "mechanic": "sand_mines",
+  "tint": [
+   1.16,
+   0.88,
+   0.78
+  ],
+  "hint": "閃過地雷。巨鍛敲下時，往側邊躲開震波。",
+  "guardian": {
+   "folder": "res://art/monsters/r4_b06_forge",
+   "scale": 1,
+   "tone": 1,
+   "radius": 1.24
+  }
+ }
+}

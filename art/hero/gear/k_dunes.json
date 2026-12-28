@@ -1,0 +1,19 @@
+{
+ "id": "k_dunes",
+ "label": "曜砂之心",
+ "set": "boss",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  1,
+  0.62,
+  0.22
+ ],
+ "seconds": {
+  "合計": 1.6
+ },
+ "tris": 700
+}

@@ -1,0 +1,101 @@
+{
+ "id": 4,
+ "code": "crystal",
+ "name": "結晶花園",
+ "boss": "晶冠狼皇",
+ "desc": "引狼皇撞上晶柱，趁牠暈眩時反擊。",
+ "look": {
+  "wash": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "sky": [
+   0.85,
+   1.08,
+   1.12
+  ],
+  "key": [
+   0.95,
+   1.04,
+   1.02
+  ],
+  "mist": [
+   0.18,
+   0.72,
+   0.68,
+   0.16
+  ]
+ },
+ "rooms": [
+  {
+   "room": "crystal",
+   "open": "guard",
+   "guard_seconds": 20,
+   "hazard": "thorns",
+   "waves": [
+    {
+     "crab": 5,
+     "at": "home"
+    },
+    {
+     "bearer": 1,
+     "at": "rush",
+     "crab": 5,
+     "hound": 2
+    },
+    {
+     "heap": 1,
+     "crow": 2,
+     "at": "lead"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "crystal",
+   "back": true,
+   "open": "cold",
+   "hazard": "thorns",
+   "waves": [
+    {
+     "crab": 2,
+     "crow": 5,
+     "at": "home"
+    },
+    {
+     "puppet": 2,
+     "at": "rush",
+     "crow": 5,
+     "hound": 2
+    },
+    {
+     "bearer": 1,
+     "crab": 2,
+     "at": "lead"
+    }
+   ],
+   "loot": "garden_7"
+  }
+ ],
+ "final": {
+  "room": "crystal_boss",
+  "who": "heap",
+  "boss_name": "晶冠狼皇",
+  "loot": "garden_8",
+  "hp_mult": 1.35,
+  "mechanic": "thorns",
+  "tint": [
+   0.88,
+   1.1,
+   1.05
+  ],
+  "hint": "引狼皇撞上晶柱，趁牠暈眩時反擊。",
+  "guardian": {
+   "folder": "res://art/monsters/r4_b04_crystal",
+   "scale": 1,
+   "tone": 1,
+   "radius": 1.28
+  }
+ }
+}

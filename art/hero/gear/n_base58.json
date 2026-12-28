@@ -1,0 +1,14 @@
+{
+ "id": "n_base58",
+ "label": "荒原羅盤",
+ "set": "basic",
+ "slot": "neck",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 800
+}

@@ -1,0 +1,19 @@
+{
+ "id": "set_vine_offhand",
+ "label": "荊棘毒藤・戰盾",
+ "set": "vine",
+ "slot": "offhand",
+ "hides": [],
+ "glow": true,
+ "tier": 5,
+ "tex_base": "r6_vine_offhand",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.025,
+  "patina": 0,
+  "emi": 0.763
+ },
+ "tris": 890
+}

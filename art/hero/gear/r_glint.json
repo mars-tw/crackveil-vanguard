@@ -1,0 +1,14 @@
+{
+ "id": "r_glint",
+ "label": "微光晶石",
+ "set": "relic",
+ "slot": "relic",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "loose": true,
+ "seconds": {
+  "合計": 1.1
+ },
+ "tris": 800
+}

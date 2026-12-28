@@ -1,0 +1,41 @@
+{
+  "說明": "兩座祭壇都不出套裝、傳說或暗金。機率依一般、稀有、史詩排列。",
+  "lamp": {
+    "name": "燈壇",
+    "cost": "ticket",
+    "rate": [
+      64,
+      23,
+      13
+    ],
+    "sure_top": 10,
+    "sure_rare": 5,
+    "say": "每 5 抽至少一件稀有以上，不出套裝。"
+  },
+  "moon": {
+    "name": "月壇",
+    "cost": "moon",
+    "rate": [
+      35,
+      40,
+      25
+    ],
+    "sure_top": 5,
+    "sure_rare": 5,
+    "limited": false,
+    "say": "每 5 抽至少一件史詩，不出套裝。"
+  },
+  "ad_a_day": 5,
+  "ad_tickets": 10,
+  "buy_a_day": 5,
+  "buy_gold": 1500,
+  "limited": [
+    "ad_",
+    "limit_"
+  ],
+  "spare_sand": [
+    4,
+    12,
+    40
+  ]
+}

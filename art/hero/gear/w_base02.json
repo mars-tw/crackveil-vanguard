@@ -1,0 +1,15 @@
+{
+ "id": "w_base02",
+ "label": "拾骨短杖",
+ "set": "basic",
+ "slot": "weapon",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "blade": 0.75,
+ "wide": 0.05,
+ "seconds": {
+  "合計": 1.5
+ },
+ "tris": 900
+}

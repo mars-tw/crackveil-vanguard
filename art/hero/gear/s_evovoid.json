@@ -1,0 +1,13 @@
+{
+ "id": "s_evovoid",
+ "label": "虛空雷暴矩陣",
+ "set": "evo",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "seconds": {
+  "合計": 1.5
+ },
+ "tris": 1400
+}

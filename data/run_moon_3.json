@@ -1,0 +1,105 @@
+{
+ "說明": "第三趟。三間新場地：先滅冷燈 cold、守著石頭 guard、打破大鐘 bell，最後是血月下的石鬼，多一招熄月。",
+ "name": "蒼月空庭",
+ "boss": "蒼月石鬼",
+ "rooms": [
+  {
+   "room": "arbor",
+   "open": "cold",
+   "waves": [
+    {
+     "crab": 1,
+     "hound": 6,
+     "at": "home"
+    },
+    {
+     "crow": 2,
+     "hound": 6,
+     "at": "rush"
+    },
+    {
+     "crab": 1,
+     "hound": 4,
+     "at": "rush"
+    }
+   ],
+   "cards": true
+  },
+  {
+   "room": "watch",
+   "open": "guard",
+   "waves": [
+    {
+     "hound": 8,
+     "at": "home"
+    },
+    {
+     "bearer": 1,
+     "hound": 8,
+     "at": "rush"
+    },
+    {
+     "puppet": 2,
+     "crow": 2,
+     "at": "rush"
+    }
+   ],
+   "loot": "leg_13",
+   "guard_seconds": 20
+  },
+  {
+   "room": "fallen",
+   "open": "bell",
+   "waves": [
+    {
+     "hound": 10,
+     "at": "home"
+    },
+    {
+     "bearer": 1,
+     "hound": 6,
+     "at": "rush"
+    },
+    {
+     "crab": 2,
+     "hound": 4,
+     "at": "rush"
+    },
+    {
+     "bearer": 1,
+     "puppet": 2,
+     "at": "lead"
+    }
+   ],
+   "cards": true
+  }
+ ],
+ "final": {
+  "room": "terrace",
+  "loot": "leg_07",
+  "dark": true,
+  "look": {
+   "wash": [
+    1.22,
+    0.7,
+    0.66
+   ],
+   "sky": [
+    1.5,
+    0.55,
+    0.55
+   ],
+   "key": [
+    1.14,
+    0.86,
+    0.84
+   ],
+   "mist": [
+    0.9,
+    0.3,
+    0.28,
+    0.22
+   ]
+  }
+ }
+}

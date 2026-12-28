@@ -1,0 +1,13 @@
+{
+ "id": "s_base04",
+ "label": "石英導電球",
+ "set": "basic",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 0.7
+ },
+ "tris": 800
+}

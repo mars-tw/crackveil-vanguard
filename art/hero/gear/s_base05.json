@@ -1,0 +1,13 @@
+{
+ "id": "s_base05",
+ "label": "斥候圓盾",
+ "set": "guard",
+ "slot": "offhand",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.3
+ },
+ "tris": 1100
+}

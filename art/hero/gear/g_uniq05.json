@@ -1,0 +1,16 @@
+{
+ "id": "g_uniq05",
+ "label": "凍裂匠手",
+ "set": "uniq",
+ "slot": "gloves",
+ "hides": [
+  "hand",
+  "tips"
+ ],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.4
+ },
+ "tris": 1500
+}

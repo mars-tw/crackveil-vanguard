@@ -1,0 +1,21 @@
+{
+ "id": "set_cinder_shoes",
+ "label": "赤曜餘燼・戰靴",
+ "set": "cinder",
+ "slot": "shoes",
+ "hides": [
+  "feet"
+ ],
+ "glow": true,
+ "tier": 7,
+ "tex_base": "r6_cinder",
+ "use_pack_for_all": false,
+ "grade": {
+  "sat": 1.04,
+  "metal": 0.78,
+  "rough": 1.025,
+  "patina": 0,
+  "emi": 1.256
+ },
+ "tris": 2161
+}

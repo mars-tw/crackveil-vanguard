@@ -1,0 +1,26 @@
+{
+  "skin_default": {
+    "name": "原本的",
+    "c": "ffffff",
+    "glow": "000000",
+    "portrait": "skin_default.png"
+  },
+  "skin_aurora": {
+    "name": "極光聖銀",
+    "c": "c9e4ea",
+    "glow": "8fffe0",
+    "portrait": "skin_aurora.png"
+  },
+  "skin_crimson": {
+    "name": "熔核赤金",
+    "c": "e8a35c",
+    "glow": "ff8a47",
+    "portrait": "skin_crimson.png"
+  },
+  "skin_astral": {
+    "name": "星海紫宸",
+    "c": "a386d6",
+    "glow": "c98bff",
+    "portrait": "skin_astral.png"
+  }
+}

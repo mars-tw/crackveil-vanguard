@@ -1,0 +1,19 @@
+{
+ "id": "k_abyss",
+ "label": "深淵星王冠・神話",
+ "set": "gacha",
+ "slot": "core",
+ "hides": [],
+ "texture": 512,
+ "glow": true,
+ "loose": true,
+ "light": [
+  0.9,
+  0.25,
+  0.25
+ ],
+ "seconds": {
+  "合計": 1.2
+ },
+ "tris": 700
+}

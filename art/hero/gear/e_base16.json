@@ -1,0 +1,13 @@
+{
+ "id": "e_base16",
+ "label": "採集腰包",
+ "set": "guard",
+ "slot": "belt",
+ "hides": [],
+ "texture": 512,
+ "glow": false,
+ "seconds": {
+  "合計": 1.6
+ },
+ "tris": 1100
+}

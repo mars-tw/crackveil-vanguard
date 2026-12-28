@@ -1,0 +1,15 @@
+{
+ "id": "lamp_vest",
+ "label": "皮背心",
+ "set": "lamp",
+ "slot": "under",
+ "hides": [
+  "torso"
+ ],
+ "texture": 1024,
+ "glow": false,
+ "seconds": {
+  "合計": 2.9
+ },
+ "tris": 620
+}
