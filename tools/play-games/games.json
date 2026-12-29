@@ -1,0 +1,13 @@
+{
+  "tw.mars.crackveilvanguard": {
+    "number": "0",
+    "board": "",
+    "achievements": [],
+    "approvedConfig": false,
+    "thresholds": [
+      2,
+      10,
+      30
+    ]
+  }
+}

@@ -1,5 +1,8 @@
 # 裂隙先鋒｜Crackveil Vanguard
 
+[Android 隱私權政策](https://mars-tw.github.io/crackveil-vanguard/android-privacy.html) · [Google Play Games integration](tools/play-games/)
+
+
 從月牙村出發，沿著廢城的岔路打怪、尋寶，集齊鑰匙挑戰首領。
 
 ![先鋒、死靈法師與雷鳴術士](docs/cover.png)
