@@ -1,5 +1,4 @@
 extends "res://scripts/actors/view3d.gd"
-
 const SOLID := preload("res://shaders/hero_solid.gdshader")
 const ALIASES := {
 	"stand":"idle", "ready":"idle", "stop":"idle",
@@ -12,6 +11,9 @@ const ELEMENTS := {
 	"blood":Color(.86,.10,.16), "shadow":Color(.48,.16,.84), "holy":Color(1.0,.95,.76)
 }
 var avatar := Node3D.new()
+var regalia:=preload("res://scripts/actors/u1_regalia.gd").new()
+var fittings:=preload("res://art/r3/adapter/u1_fittings.gd").new()
+var requests:Dictionary={}
 var skel:Skeleton3D
 var player:AnimationPlayer
 var clips:Dictionary = {}
@@ -30,7 +32,6 @@ static func outfit_path(data:Dictionary,tier:int) -> String:
 		return str(data.body)
 	return "res://art/r3/models/%s_%d.glb" % [data.id,tier]
 
-## 精良、史詩、傳說、暗金。1、2 階用起始，4 階沿用精良。
 static func visual_tier(tier:int) -> int:
 	if tier < 3:return 0
 	if tier < 5:return 3
@@ -122,11 +123,22 @@ func _r12_weapon(look:String) -> void:
 	stock.visible=false
 
 func wear(slot:String,look:String) -> void:
+	if job.get("id","") not in ["necromancer","storm"]:return
+	if look.is_empty():requests.erase(slot)
+	else:requests[slot]=look
+	if slot=="top":
+		if not wear_tier(top_tier(look)):return
+		_equipped_top=look
+	_fit(slot,look)
+
+func _fit(slot:String,look:String) -> void:
 	if slot=="weapon":
-		_r12_weapon(look)
-		return
-	if slot != "top" or job.get("id","") not in ["necromancer","storm"]:return
-	if wear_tier(top_tier(look)):_equipped_top = look
+		if look.begins_with("r12_w"):
+			fittings.remove(self,slot)
+			_r12_weapon(look)
+			return
+		_r12_weapon("")
+	fittings.equip(self,slot,look)
 
 func wear_tier(tier:int) -> bool:
 	if not player or job.id not in ["necromancer","storm"]:return false
@@ -144,7 +156,7 @@ func wear_tier(tier:int) -> bool:
 	var lit := _aura.visible
 	if not _load_body(job,path):return false
 	_outfit = next
-	if _r12_look!="":_r12_weapon(_r12_look)
+	for slot in requests:_fit(slot,requests[slot])
 	paint(state)
 	_aura.light_color = tone
 	_aura.light_energy = energy
@@ -156,7 +168,6 @@ func wear_tier(tier:int) -> bool:
 		player.seek(at,true)
 	return true
 
-## 在 hero.set_class() 讀完 job 後呼叫，跨職業時同時替換視圖和骨架。
 static func switch_view(hero:Node2D) -> void:
 	var old:Node2D = hero.look
 	var view_script := load(hero.job.view) as GDScript
@@ -186,7 +197,6 @@ func setup(owner_room:Node2D,hero:Node2D) -> void:
 	if job.get("id","") in ["necromancer","storm"] and hero and hero.get("moves") is Dictionary:
 		sync_combo(hero.moves)
 
-## 只調整當前實例，原職業表的傷害、消耗、射程和閃避保留。
 func sync_combo(moves:Dictionary) -> void:
 	for n in range(1,4):
 		var key := "atk%d" % n
@@ -204,6 +214,7 @@ func sync_combo(moves:Dictionary) -> void:
 		move.chain = maxf(float(move.chain),strike_at)
 
 func apply_job(new_job:Dictionary) -> void:
+	requests.clear()
 	_r12_weapon("")
 	if _load_body(new_job,str(new_job.body)):
 		_outfit = 0
@@ -221,6 +232,8 @@ func _load_body(new_job:Dictionary,path:String) -> bool:
 		push_error("R3 角色缺少骨架或動畫播放器 %s" % new_job.body)
 		model.free()
 		return false
+	fittings.clear(self)
+	_r12_weapon("")
 	for child in avatar.get_children():
 		avatar.remove_child(child)
 		child.free()
@@ -255,7 +268,6 @@ func _load_body(new_job:Dictionary,path:String) -> bool:
 	play("idle",1.0,0.0)
 	return true
 
-## 保留 GLB 原有的貼圖。只有一般不透明材質才套用場景的月光遮罩與環境探針。
 func _bind_surface(part:MeshInstance3D,i:int) -> void:
 	var source := part.get_active_material(i) as BaseMaterial3D
 	if not source or not source.albedo_texture or source.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
@@ -296,7 +308,6 @@ func play(clip:String,speed:=1.0,blend:=.12) -> void:
 	_clip = id
 	var reverse := clip == "rise"
 	player.play(_names[id],blend,-1.0 if reverse else 1.0,reverse)
-	# 倒下後直接倒播同一段也要從尾格開始，重複施放則從頭開始。
 	player.seek(player.current_animation_length if reverse else 0.0,true)
 
 func length(clip:String) -> float:
@@ -307,7 +318,6 @@ func length(clip:String) -> float:
 		return 0.0
 	return player.get_animation(_names[id]).length
 
-
 func place(at:Vector2,facing:Vector2,dt:float,quick:=false,_speed:=0.0,_low:=false) -> void:
 	if not player:
 		return
@@ -315,10 +325,12 @@ func place(at:Vector2,facing:Vector2,dt:float,quick:=false,_speed:=0.0,_low:=fal
 	yaw = lerp_angle(yaw,goal,1.0-exp(-dt*(20.0 if quick else 15.0)))
 	avatar.rotation.y = yaw+_front
 	avatar.position = v3(at,room.floor_h(at))
+	regalia.restore(skel)
 	player.advance(dt)
 	moonlight.light_color = Color(.58,.74,1.0) if room.key == Color.WHITE else Color(1.0,.66,.42)
 	moonlight.light_energy = 6.4/PI*(1.0-.75*room.dark)
 	_aura.position = _bone("spine_03")+Vector3(0,.12,.36).rotated(Vector3.UP,yaw)
+	regalia.animate(skel,_clip=="idle",_aura,clock)
 	frame(at,dt)
 
 func _bone(id:String) -> Vector3:
@@ -329,6 +341,7 @@ func _bone(id:String) -> Vector3:
 	return avatar.position + Vector3.UP*_scale
 
 func worn(slot:String) -> String:
+	if fittings.parts.has(slot):return fittings.parts[slot].id
 	if slot=="weapon" and is_instance_valid(_r12_part):return _r12_look
 	if slot == "top":return _equipped_top
 	if slot == "weapon" and skel and skel.find_bone("prop_r") >= 0 and skel.find_bone("tip_r") >= 0:
@@ -360,13 +373,15 @@ func halo(c:Color) -> void:
 func flash(v:float) -> void:
 	card.set_shader_parameter("flash",v)
 
-func set_ability_visual(primary_name:String,_accent_name:String,power:float,bright:=.85) -> void:
+func set_ability_visual(primary_name:String,accent_name:String,power:float,bright:=.85) -> void:
 	var tone:Color = ELEMENTS.get(primary_name,core_tone)
 	var energy := clampf(power*bright,0.0,1.5) if ELEMENTS.has(primary_name) else 0.0
 	_aura.light_color = tone
 	_aura.light_energy = energy*1.4
 	_aura.visible = energy > .05
-	paint({"ab_primary":Vector3(tone.r,tone.g,tone.b),"ab_power":energy,"vfx_bright":bright})
+	var accent:Color=ELEMENTS.get(accent_name,Color.BLACK)
+	paint({"ab_primary":Vector3(tone.r,tone.g,tone.b),"ab_accent":Vector3(accent.r,accent.g,accent.b),
+		"ab_pattern":float(maxi(0,ELEMENTS.keys().find(primary_name))),"ab_power":energy,"vfx_bright":bright})
 
 func stats() -> Dictionary:
 	return {"view":view.size.x,"body":outfit_path(job,_outfit),"outfit":_outfit,"clip":_clip,"clips":_names.keys()}

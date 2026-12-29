@@ -1,5 +1,4 @@
 extends RefCounted
-## 純存檔模型。不要把參照掛在會被鍛堂整份替換的 keep.r15 之下。
 const PATHS := preload("res://r25/paths.gd")
 const OPEN := [1,3,6,10]
 var tree := PATHS.new()
@@ -115,7 +114,6 @@ func sync(job_id: String, current_level: int, legacy_talents: Dictionary = {}) -
 			sheet.forms[starter] = 0
 		_fill(sheet)
 		if fresh or not added.is_empty():
-
 			var spare := _valid_num(old.get("unused",old.get("points",0)),0,150) if fresh else 0
 			s.extra = maxi(s.extra,_spent(sheet)+spare-level)
 
@@ -208,7 +206,6 @@ func equip(id: String, to: int) -> bool:
 	return true
 
 func reset(branch: int = 0) -> void:
-	# 退掉這套所有點後，第一點用在所選路線，避免一級只剩普攻。
 	branch = clampi(branch,0,2)
 	state().sets[int(state().slot)] = _blank()
 	learn(tree.lanes[branch][0])
@@ -218,20 +215,30 @@ func recommend(branch: int) -> void:
 		return
 	reset(branch)
 	var lane: Array = tree.lanes[branch]
-	var k: int = state().slot
-	change(lane[0],k)
+	var build: Array = tree.builds[branch]
+	var forms: Array = build[3]
+	change(lane[0], forms[0])
 	for r in range(1,10):
-		learn(lane[r],(r+k)%4)
-	# 依解鎖先後把位移、輸出、輔助分散到四格。
+		learn(lane[r],forms[r])
 	for i in 4:
-		var id: String = lane[[0,2,5,8][i]]
+		var id: String = lane[build[2][i]]
 		if rank_of(id)>0:
 			equip(id,i)
-	for offset in [1,2]:
-		for id in tree.lanes[(branch+offset)%3]:
-			learn(id,k)
-	for offset in 3:
-		var passive: String = tree.lanes[(branch+offset)%3][4]
-		while left()>0 and learn(passive):
-			pass
-
+	var secondary: int = [1,2,1][branch]
+	var branches := [branch,secondary,3-branch-secondary]
+	for b in branches:
+		if b==branch or left()<3:
+			continue
+		for row in [0,2,4]:
+			learn(tree.lanes[b][row],tree.builds[b][3][row])
+	while left()>0:
+		var before := left()
+		for b in [branch,secondary,branch,branches[2]]:
+			if left()>0:
+				learn(tree.lanes[b][4])
+		if before==left():
+			break
+	for b in branches.slice(1):
+		for row in tree.ACTIVE:
+			if left()>0:
+				learn(tree.lanes[b][row],tree.builds[b][3][row])

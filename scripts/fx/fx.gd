@@ -1,5 +1,4 @@
 extends Node2D
-## 特效：全部是圖。命中爆閃、碎塊、揚塵、傷害數字、地裂、掉寶月光、刀光、月刃。只聽事件。
 const HIT:="res://art/fx/hit.webp"
 const DUST:="res://art/fx/dust.webp"
 const SHARDS:="res://art/fx/shards.png"
@@ -30,6 +29,7 @@ const AB_COL:={
 const CRACK_SHADER:="res://shaders/crack.gdshader"
 const RIBBON:="res://shaders/ribbon.gdshader"
 var vfx_bright:=0.85
+var damage_numbers:=false
 var ab_primary:=""
 var ab_accent:=""
 var ab_power:=0.0
@@ -50,6 +50,9 @@ var _warning_ready:=false
 var _ground_tells:Array[Dictionary]=[]
 var _impact_points:Array[Vector2]=[]
 var _impact_time:=0.0
+const IMPACT:=preload("res://r25/u1_impact.gd")
+var impact:=IMPACT.new(self)
+var wounds:=preload("res://r25/u1_wounds.gd").new()
 
 func _ready() -> void:
 	add_mat.blend_mode=CanvasItemMaterial.BLEND_MODE_ADD
@@ -76,6 +79,8 @@ func _ensure_ribbon() -> void:
 		refresh_ribbon()
 
 func enter(r:Node2D) -> void:
+	wounds.clear()
+	ribbon.hide()
 	if r.id!="village":_ensure_ribbon()
 	for q in items:q.n.queue_free()
 	items.clear()
@@ -87,7 +92,6 @@ func enter(r:Node2D) -> void:
 	if below.get_parent():below.get_parent().remove_child(below)
 	r.ground.add_child(below)
 
-# 首次使用才載入，連續命中沿用同一張圖。
 var _battle_textures:Dictionary={}
 func _pic(tex:Variant,add:bool,parent:Node=self) -> Sprite2D:
 	if tex is String:
@@ -100,10 +104,8 @@ func _pic(tex:Variant,add:bool,parent:Node=self) -> Sprite2D:
 	return s
 
 func _hit(at:Vector2,from:Vector2,stuff:String,level:int,_count:int) -> void:
-	# 保留角色、命中與受傷圖格。多段同時命中時，限制疊在角色身上的裝飾光數量。
 	if items.size()>=164 and _count<=0:return
 	if items.size()>=222:return
-	# 同刀掃到的其他目標只掉碎屑。連鎖法術會各送一個首擊，近處只留一簇光。
 	var dir:=at-from
 	if _count<=0:
 		burst(at,dir.normalized(),stuff,2,.75)
@@ -134,7 +136,6 @@ func refresh_ribbon() -> void:
 	ribbon.material.set_shader_parameter("tone",Vector3(c.r,c.g,c.b))
 	ribbon.material.set_shader_parameter("power",clampf((.58+ab_power*.52)*vfx_bright,.2,1.35) if active else 0.0)
 
-## 七種能力專屬形狀與動態的命中特效（色弱也分得出形狀與動態）
 func ability_hit(at:Vector2,ab:String,pwr:=1.0) -> void:
 	if not AB_TEX.has(ab) or room==null or items.size()>=128:return
 	var m:float=room.metre(at)
@@ -169,7 +170,6 @@ func ability_hit(at:Vector2,ab:String,pwr:=1.0) -> void:
 		st.modulate=Color(.48,.92,1.0,.62*b)
 		items.append({"n":st,"t":0.0,"life":1.2,"kind":"stain","b":.62*b})
 
-## 角色身邊能力氛圍粒子（依能力不同有專屬形狀與飄向，絕不蓋過怪物紅光）
 func ability_aura_tick(at:Vector2,dt:float) -> void:
 	if ab_primary=="" or ab_power<=0.15 or room==null or not AB_TEX.has(ab_primary):return
 	_aura_t+=dt
@@ -186,7 +186,6 @@ func ability_aura_tick(at:Vector2,dt:float) -> void:
 	s.modulate=Color(1,1,1,clampf(.58*b,.22,.78))
 	items.append({"n":s,"t":0.0,"life":.55 if ab_primary=="electric" else .85,"kind":"abfx","ab":ab_primary,"p":at+off,"sc":sc,"rot0":rng.randf()*TAU,"v":Vector2(rng.randf_range(-.4,.4),rng.randf_range(-.3,.3)),"b":.58*b})
 
-## 暗金／高階裝備登場、隱藏能力解開、聖光審判光柱
 func reveal_pillar(at:Vector2,col:Color,wide:=1.4,life:=1.1) -> void:
 	if room==null:return
 	var m:float=room.metre(at)
@@ -197,7 +196,6 @@ func reveal_pillar(at:Vector2,col:Color,wide:=1.4,life:=1.1) -> void:
 	items.append({"n":b,"t":0.0,"life":life,"kind":"pillar","col":col})
 	pool(at,life,col,wide*1.1)
 
-## 骨火矛（赤曜餘燼 6 件套八方爆出）
 func bone_spear(from:Vector2,dir:Vector2) -> void:
 	if room==null:return
 	var s:=_pic(AB_TEX.fire,true)
@@ -234,7 +232,6 @@ func _died(at:Vector2,_kind:String,stuff:String,from:Vector2) -> void:
 	burst(at,(at-from).normalized(),stuff,14,1.25)
 	puff(at,Vector2.ZERO,3,.8)
 
-## 石鬼垮掉：石塊由圖集自己崩，這裡只補腳邊揚塵和幾顆彈出來的碎石
 func crumble(at:Vector2) -> void:
 	var p:Vector2=at+Vector2(rng.randf_range(-1.9,1.9),rng.randf_range(-.6,.4))
 	burst(p,Vector2.ZERO,"stone",3,.8)
@@ -251,8 +248,8 @@ func puff(at:Vector2,dir:Vector2,n:int,size:float) -> void:
 		s.rotation=rng.randf_range(-.6,.6)
 		items.append({"n":s,"t":-.02*k,"life":rng.randf_range(.5,.85),"kind":"dust","p":at,"v":(dir if dir.length()>.1 else Vector2.from_angle(rng.randf()*TAU)).rotated(rng.randf_range(-.8,.8))*rng.randf_range(.4,1.9)*size,"m":size})
 
-## 傷害數字：只有重擊才出，同時最多三個。數字是算好的圖。
 func number(at:Vector2,amount:int,gold:bool,critical:=false) -> void:
+	if not damage_numbers:return
 	var live:=items.filter(func(q):return q.kind=="num")
 	if live.size()>=3:live[0].t=9.0
 	var hold:=Node2D.new()
@@ -282,7 +279,6 @@ func number(at:Vector2,amount:int,gold:bool,critical:=false) -> void:
 	items.append({"n":hold,"t":0.0,"life":.8,"kind":"num","from":origin,"side":side,"badge":badge,"width":x+40+badge,"k":.61 if critical else .45 if gold else .34})
 
 func _avoid_tells(q:Dictionary,at:Vector2,scale_k:float) -> void:
-	# 每格最多三筆，保留敵人起手、地裂與隊長輪廓。整排數字（含暴擊字）一起讓位。
 	if not _warning_ready:
 		_warning_ready=true
 		_warning_areas.clear()
@@ -306,12 +302,10 @@ func _avoid_tells(q:Dictionary,at:Vector2,scale_k:float) -> void:
 	var pos:Vector2=at-offset
 	var dx:float=q.side*maxf(size.x,view.x*.18)
 	var dy:=maxf(size.y+6.0,view.y*.17)
-	# 優先維持上一格的位置。移出範圍才改道，沒有空位就暫隱數字。
 	for delta in [Vector2.ZERO,Vector2(dx,0),Vector2(-dx,0),Vector2(0,-dy),Vector2(dx,-dy),Vector2(-dx,-dy),Vector2(dx*2,0),Vector2(-dx*2,0),Vector2(0,-dy*2.0),Vector2(dx,-dy*2.0),Vector2(-dx,-dy*2.0)]:
 		var p:Vector2=(pos+delta).clamp(center-extent,center+extent)
 		var box:=Rect2(p-size*.5,size)
 		var busy:=false
-		# 兩邊下角是搖桿與招式鍵，左右上角預留計數、首領血條和暫停。
 		var edge:Vector2=(p-center).abs()+size*.5
 		if edge.x>view.x*.21 and p.y+size.y*.5>center.y+view.y*.105:continue
 		var corner:Vector2=(p+size*.5-center)*cam.zoom+get_viewport_rect().size*.5
@@ -334,7 +328,6 @@ func _avoid_tells(q:Dictionary,at:Vector2,scale_k:float) -> void:
 		return
 	q.n.visible=false
 
-## 地面由裡往外裂、發紅，再炸開。圖是地上的裂縫，照場地投影貼平，沒有圈。
 func boss_warning(at:Vector2,size:float,delay:float) -> void:
 	crack(at,size,delay)
 	items.back()["boss_warning"]=true
@@ -362,7 +355,6 @@ func slam(at:Vector2,size:float) -> void:
 	burst(at,Vector2.ZERO,"stone",18,1.7)
 	puff(at,Vector2.ZERO,14,size*.55)
 
-## 掉寶：依階級與能力變色。暗金（7 階）必出高聳暗金光柱，低階絕不亂發光，地上就看得出是什麼能力。
 func beam(at:Vector2,legend:bool,icon:="",tier_num:=3,ability:="") -> Node2D:
 	var hold:=Node2D.new()
 	hold.position=room.to_px(at)+Vector2(0,2)
@@ -400,11 +392,9 @@ func wave(at:Vector2,dir:Vector2) -> void:
 	if AB_COL.has(ab_primary):s.modulate=AB_COL[ab_primary]
 	items.append({"n":s,"t":0.0,"life":.75,"kind":"wave","p":at+dir*1.0,"d":dir})
 
-## 殘影那一刀
 func wave_at(at:Vector2) -> void:
 	_spark(at,1.0,.9,rng.randf()*TAU)
 
-## 怪身上燒起來的小火
 func lick(at:Vector2,size:=1.0) -> void:
 	var m:float=room.metre(at)
 	var s:=_pic(FIRE,true)
@@ -413,7 +403,6 @@ func lick(at:Vector2,size:=1.0) -> void:
 	s.scale=Vector2.ONE*m*.75*size/232.0
 	items.append({"n":s,"t":0.0,"life":.55,"kind":"lick","p":at+Vector2(rng.randf_range(-.25,.25),.05),"f":rng.randi()%40})
 
-## 燈油灑在地上：一灘燒著的暖光，範圍就是會燙到人的範圍，邊緣是漸淡的，不畫線
 func pool(at:Vector2,life:float,tone:=Color(1,.36,.10),size:=1.0) -> void:
 	var wet:=tone==Color(1,.36,.10)      # 燒的是油：底下一灘深色，亮的石板上也看得出範圍
 	if wet:
@@ -421,14 +410,12 @@ func pool(at:Vector2,life:float,tone:=Color(1,.36,.10),size:=1.0) -> void:
 		d.position=room.to_px(at)
 		d.scale=Vector2(1.0,.72)*3.0*size*room.metre(at)/GLOW.get_width()
 		items.append({"n":d,"t":0.0,"life":life,"kind":"wet"})
-	# 白金易傷區與審判光柱會重疊。保留石磚的暗部和敵方裂紋。
 	var pale:=tone.r>.9 and tone.g>.9 and tone.b>.6
 	var s:=_pic(GLOW,not pale,below)
 	s.position=room.to_px(at)
 	s.scale=Vector2(1.0,.72)*4.2*size*room.metre(at)/GLOW.get_width()
 	items.append({"n":s,"t":0.0,"life":life,"kind":"pool","tone":tone,"alpha":clampf(.48*vfx_bright,.18,.58) if pale else 1.0})
 
-## 行者指南：一點冷光浮在隊長旁邊，指向下一座石頭
 var needle:Sprite2D
 func compass(at:Vector2,to:Vector2) -> void:
 	if to==Vector2.ZERO:
@@ -441,18 +428,15 @@ func compass(at:Vector2,to:Vector2) -> void:
 	needle.position=room.to_px(at+to.normalized()*1.1,.6)
 	needle.scale=Vector2.ONE*.45*room.metre(at)/GLOW.get_width()
 
-## 回血：腳邊一圈暖綠的光往上淡掉
 func mend(at:Vector2) -> void:
 	pool(at,.7,Color(.35,1,.55),.7)
 
-## 鐘響的震波：一圈揚塵往外滾，不畫圈線
 func ring(at:Vector2,far:float) -> void:
 	for i in 14:
 		var d:=Vector2.from_angle(TAU*i/14.0+rng.randf()*.2)
 		puff(at+d*far*.35,d*2.4,1,.9)
 	pool(at,.5,Color(.35,.55,1.0),far/1.9)
 
-## 落雷：一道直下的光加爆閃
 func bolt(at:Vector2) -> void:
 	var m:float=room.metre(at)
 	var s:=_pic(BEAM,true)
@@ -461,19 +445,16 @@ func bolt(at:Vector2) -> void:
 	items.append({"n":s,"t":0.0,"life":.20,"kind":"bolt"})
 	_spark(at,1.3,.6,.0)
 
-## 一團燈油拋過去，落地才算
 func lob(from:Vector2,at:Vector2,then:Callable) -> void:
 	var s:=_pic(GLOW,true)
 	s.modulate=Color(1,.55,.18)
 	items.append({"n":s,"t":0.0,"life":.62,"kind":"lob","a":from,"p":at,"then":then})
 
-## 腰燈丟出去的火星，追著怪飛
 func ember(from:Vector2,who:Node2D,then:Callable) -> void:
 	var s:=_pic(GLOW,true)
 	s.modulate=Color(1,.62,.25)
 	items.append({"n":s,"t":0.0,"life":.26,"kind":"ember","a":from,"who":who,"then":then})
 
-## 雷鳴術士連鎖閃電弧（用既有光束貼圖旋轉拉展，不畫幾何線）
 func arc(from:Vector2,to:Vector2,tone:=Color(1,.83,.03),delay:=0.0) -> void:
 	var a:Vector2=room.to_px(from,.85)
 	var b:Vector2=room.to_px(to,.85)
@@ -488,7 +469,6 @@ func arc(from:Vector2,to:Vector2,tone:=Color(1,.83,.03),delay:=0.0) -> void:
 	s.modulate=tone
 	items.append({"n":s,"t":-delay,"life":.42,"kind":"arc","tone":tone,"target":to,"spark":false})
 
-## 死靈法師守靈幽魂彈
 func soul_orb(from:Vector2,who:Node2D,then:Callable) -> void:
 	var s:=_pic(GLOW,true)
 	s.modulate=Color(.42,1.0,.76)
@@ -501,6 +481,7 @@ func tick(dt:float) -> void:
 	_blade(dt)
 	_warning_ready=false
 	_numbers.clear()
+	wounds.tick(self,hero,dt,_numbers)
 	for j in range(_ground_tells.size()-1,-1,-1):
 		if _ground_tells[j].t>=_ground_tells[j].delay:_ground_tells.remove_at(j)
 	var face:Vector2=room.to_px(hero.spot,1.15)
@@ -516,6 +497,7 @@ func tick(dt:float) -> void:
 			if q.has("then"):q.then.call()
 			continue
 		match q.kind:
+			"u1":IMPACT.advance(q,u,vfx_bright)
 			"flip":n.frame=mini(int(u*q.count),q.count-1)
 			"chip":
 				if q.z>0 or q.vz>0:
@@ -539,7 +521,6 @@ func tick(dt:float) -> void:
 				n.frame=mini(int(u*16),15)
 				n.scale=Vector2.ONE*q.m*room.metre(q.p)*(1.1+u*1.3)/128.0
 			"num":
-				# 依螢幕高度補償視野，落定後的數字佔高約 6%、8%、11%。
 				var k:float=q.k*room.frame_height/720.0
 				var s:float=k*(1.0+.45*maxf(0,1-u*6))
 				_avoid_tells(q,q.from+Vector2(0,-100*(1-pow(1-u,3)))*k,s)
@@ -597,7 +578,6 @@ func tick(dt:float) -> void:
 				n.position=q.a.lerp(to,u)+Vector2(0,-60*sin(PI*u))
 				n.scale=Vector2.ONE*(.9+.4*sin(u*30))*.45
 			"crack":
-				# 不放大傷害區，提早顯示完整裂紋，留時間側閃。
 				var g:=clampf(q.t/maxf(.001,q.delay),0,1)
 				n.material.set_shader_parameter("grow",minf(1,.22+g*1.4))
 				n.material.set_shader_parameter("heat",.66+.58*g if q.t<q.delay else maxf(0,1-(q.t-q.delay)*1.6))
@@ -611,18 +591,28 @@ func tick(dt:float) -> void:
 				n.scale=Vector2.ONE*2.3*m/512.0*(.75+.35*u)
 				n.modulate.a=1-u*u
 
-## 刀光：照武器真的走過的位置鋪一條帶子，貼上算好的光絲圖。
 func _blade(dt:float) -> void:
+	var job:String=hero.class_id if hero else "vanguard"
+	var duration:float=.20 if job=="vanguard" else (.24 if job=="necromancer" else .145)
 	for m in marks:m[2]+=dt
-	while marks.size() and marks[0][2]>.20:marks.pop_front()
+	while marks.size() and marks[0][2]>duration:marks.pop_front()
 	var live:=0.0
 	if hero and hero.attacking() and hero.look.worn("weapon")!="":
+		if hero.act.begins_with("cast_") and hero.moves[hero.act].has("land"):
+			var contact:float=hero.moves[hero.act].land
+			var offset:float=hero.act_t-contact
+			var lead:=minf(.22,contact)
+			live=smoothstep(-lead,-lead*.30,offset)*(1.0-smoothstep(.03,.16,offset))
 		for h in hero.moves[hero.act].hit:
 			var d:float=hero.act_t-float(h)
 			if hero.act=="skill":live=clampf(minf((d+.30)/.10,(.16-d)/.10),0,1)
 			elif d>-.13 and d<.11:live=maxf(live,1.0-absf(d+.01)/.13)
 	if dt<=0:return
-	if live>0 or marks.size():marks.append([hero.look.point("weapon_root"),hero.look.point("weapon_tip"),0.0,live,hero.look.point("chest")])
+	if live>0 or marks.size():
+		var tip:Vector2=hero.look.point("weapon_tip")
+		var chest:Vector2=hero.look.point("chest")
+		if marks.size() and chest.distance_squared_to(marks[-1][4])>pow(room.metre(hero.spot)*1.42,2):marks.clear()
+		marks.append([hero.look.point("weapon_root"),tip,0.0,live,chest])
 	while marks.size() and marks[-1][3]<=0 and (marks.size()<2 or marks[-2][3]<=0):marks.pop_back()
 	ribbon.visible=marks.size()>=3
 	if not ribbon.visible:return
@@ -631,7 +621,10 @@ func _blade(dt:float) -> void:
 	var U:=PackedVector2Array()
 	var C:=PackedColorArray()
 	var I:=PackedInt32Array()
-	_stroke(P,U,C)
+	if ab_power<=.05 or not AB_COL.has(ab_primary):
+		var hue:Color=IMPACT.FEEL[job][6].lerp(style_tone,.24)
+		ribbon.material.set_shader_parameter("tone",Vector3(hue.r,hue.g,hue.b))
+	_stroke(P,U,C,duration,job)
 	ribbon.visible=P.size()>=4
 	if not ribbon.visible:return
 	for k in P.size()/2-1:I.append_array([k*2,k*2+1,k*2+2,k*2+1,k*2+3,k*2+2])
@@ -645,8 +638,7 @@ func _blade(dt:float) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 	ribbon.mesh=mesh
 
-## 一刀一筆：刀尖走過的點擬合成一條平滑的弧（半徑對角度的二次曲線），弧上沒有轉角。頭粗尾細。
-func _stroke(P:PackedVector2Array,U:PackedVector2Array,C:PackedColorArray) -> void:
+func _stroke(P:PackedVector2Array,U:PackedVector2Array,C:PackedColorArray,duration:float,job:String) -> void:
 	var n:=marks.size()
 	var k:=Vector2(1,1.0/.72)      # 俯角把圓壓扁了，先還原再算
 	var mid:=Vector2.ZERO
@@ -661,7 +653,6 @@ func _stroke(P:PackedVector2Array,U:PackedVector2Array,C:PackedColorArray) -> vo
 	var a0:=ang[0]
 	var span:=ang[-1]-a0
 	if absf(span)<.12:return
-	# 最小平方：半徑＝c.x＋c.y u＋c.z u²，u 是走了幾成
 	var S:=[0.0,0.0,0.0,0.0,0.0]
 	var Y:=[0.0,0.0,0.0]
 	var least:=INF
@@ -684,11 +675,12 @@ func _stroke(P:PackedVector2Array,U:PackedVector2Array,C:PackedColorArray) -> vo
 		var th:=a0+span*u
 		while at<n-2 and absf(ang[at+1]-a0)<absf(th-a0):at+=1      # 這個角度大約是哪一刻揮到的
 		var t:=clampf((th-ang[at])/(ang[at+1]-ang[at]),0,1) if absf(ang[at+1]-ang[at])>.0001 else 0.0
-		var x:=clampf(1.0-lerpf(marks[at][2],marks[at+1][2],t)/.20,0,1)
+		var x:=clampf(1.0-lerpf(marks[at][2],marks[at+1][2],t)/duration,0,1)
 		var r:=clampf(c.x+c.y*u+c.z*u*u,least*.9,most*1.08)
 		var dir:=Vector2.from_angle(th)
 		P.append(mid+dir*r*1.04/k)
-		P.append(mid+dir*r*.60/k)
+		var root_ratio:float=.58 if job=="vanguard" else (.72 if job=="necromancer" else .82)
+		P.append(mid+dir*r*root_ratio/k)
 		U.append(Vector2(x,0))
 		U.append(Vector2(x,1))
 		var on:=lerpf(marks[at][3],marks[at+1][3],t)*smoothstep(0,.16,x)*(.62 if absf(span)>4.0 else 1.0)      # 轉整圈時自己疊自己，壓暗才看得到筆觸

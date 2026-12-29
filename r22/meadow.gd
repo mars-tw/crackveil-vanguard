@@ -1,5 +1,4 @@
 extends Node2D
-## 草地使用正式石犬的 tell、strike、hurt 和 death 幀。任一時刻最多兩隻追擊。
 const HOME:=Vector2(835,203)
 const SPAWN:=[Vector2(837,392),Vector2(519,480),Vector2(382,571),Vector2(1176,631),Vector2(1297,546)]
 const DIR:="res://art/monsters/r9_m01_hound/"
@@ -126,7 +125,7 @@ func _impact() -> void:
 			state.kills=state.down.size()
 			if state.kills==5:state.step=3
 			if not host.persist("kill"):return
-			if state.kills==5:host.notice("五隻都倒了。回村找杜衡！")
+			if state.kills==5:host.notice("五隻都倒了，回村找蒲伯領劍！")
 			elif state.kills==1:host.notice("西邊還有兩隻。試試旋斬！")
 			elif state.kills==3:host.notice("東邊的草叢在動。")
 			else:host.notice("石犬　%d / 5"%state.kills)

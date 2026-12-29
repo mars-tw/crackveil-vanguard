@@ -1,5 +1,4 @@
 extends Control
-
 signal changed
 const SKIN := preload("res://r25/skin.gd")
 var model: RefCounted
@@ -21,6 +20,9 @@ var _elapsed := 0.0
 var _time := 0.0
 var _ghost: TextureRect
 var _embedded := false
+var _wheel := preload("res://scripts/ui/r20_controls.gd").new()
+var _touches := {}
+var _feedback := false
 var _potions := 3
 var _drink_cd := 0.0
 
@@ -31,7 +33,7 @@ func bind(profile: RefCounted, fight: RefCounted, world: Dictionary, effects: Va
 	arena = world
 	fx = effects
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	battle.resolved.connect(_say)
+	battle.resolved.connect(_resolved)
 	if fx==null:
 		resized.connect(_fit)
 		_fit()
@@ -68,6 +70,9 @@ func _build(centers: Array, side: float) -> void:
 	for i in centers.size():
 		var rect := Rect2(centers[i]-Vector2.ONE*side/2,Vector2.ONE*side)
 		boxes.append(rect)
+		if _embedded:
+			_build_disc(rect, unit)
+			continue
 		var img: TextureRect = skin.pic(skin.image("off"),rect.grow(-unit))
 		var title: Label = skin.words("",Rect2(rect.position+Vector2(0,36*unit),Vector2(side,18*unit)),12.7*unit)
 		var cd: Label = skin.words("",Rect2(rect.position+Vector2(0,11*unit),Vector2(side,26*unit)),18*unit,SKIN.GOLD)
@@ -77,11 +82,81 @@ func _build(centers: Array, side: float) -> void:
 	_ghost.hide()
 	refresh()
 
-func _say(line: String) -> void:
+func _build_disc(rect: Rect2, unit: float) -> void:
+	var center := rect.get_center()
+	var disc: Texture2D = skin.image(_wheel.DISC)
+	var face := rect.grow(-4.0*unit)
+	var glow: TextureRect = skin.pic(skin.image(_wheel.GLOW),rect.grow(12.0*unit),SKIN.MINT)
+	var back: TextureRect = skin.pic(disc,face,Color("17243b"))
+	var img: TextureRect = skin.pic(disc,face)
+	var mask: TextureRect = skin.pic(disc,face,Color(1,1,1,.82))
+	mask.material = ShaderMaterial.new()
+	mask.material.shader = preload("res://shaders/cooldown.gdshader")
+	var ring: TextureRect = skin.pic(skin.image("res://art/ui/ring_small.png"),rect)
+	var title: Label = skin.words("",Rect2(rect.position+Vector2(0,35*unit),Vector2(rect.size.x,18*unit)),11.6*unit)
+	var cost: Label = skin.words("",Rect2(rect.position+Vector2(0,-1*unit),Vector2(rect.size.x,15*unit)),10.0*unit,SKIN.MINT)
+	var cd: Label = skin.words("",Rect2(rect.position+Vector2(0,13*unit),Vector2(rect.size.x,25*unit)),16*unit)
+	for item in [back,ring,img,mask]:
+		item.pivot_offset = center-item.position
+	_cells.append({"img":img,"ring":ring,"back":back,"mask":mask,"glow":glow,"cd":cd,
+		"title":title,"cost":cost,"key":"?","pulse":0.0,"held":false})
+
+func _disc(i: int, cell: Dictionary) -> void:
+	var shown: bool = i<2 or model.level>=model.OPEN[i-1]
+	if not shown:
+		for item in [cell.img,cell.ring,cell.mask,cell.glow,cell.title,cell.cost,cell.cd,cell.back]:
+			item.hide()
+		return
+	var id: String = model.plan().bar[i]
+	var locked: bool = model.level < model.OPEN[i]
+	var key := "locked" if locked else id
+	var ready := not locked and id!=""
+	var node: Dictionary = model.tree.nodes[id] if ready else {}
+	if cell.key != key or not cell.img.visible:
+		cell.key = key
+		for item in [cell.img,cell.ring,cell.back,cell.title]:
+			item.show()
+		cell.img.material = _wheel.disc_material(skin.icon(node)) if ready else null
+		cell.img.texture = skin.image(_wheel.DISC if ready else "res://art/ui/ic_lock.png" if locked else "off")
+		cell.title.text = node.name if ready else "%d 級"%model.OPEN[i] if locked else "未裝"
+		cell.cost.text = (("按住 " if node.mode=="channel" else "")+str(node.cost)) if ready else ""
+		cell.cost.visible = ready
+	var left: float = battle.remaining(id) if ready else 0.0
+	var low: bool = ready and battle.energy < node.cost
+	var active: bool = cell.held or cell.pulse>0.0
+	var amount := .92 if cell.held else 1.+.055*float(cell.pulse)/.14
+	var scale_ := Vector2.ONE * amount * (1. if ready else .84)
+	cell.back.scale = scale_
+	cell.ring.scale = scale_
+	cell.mask.scale = scale_
+	cell.img.scale = scale_ if ready else scale_*.58
+	cell.mask.visible = left>0
+	cell.cd.visible = left>0
+	if left>0:
+		cell.mask.material.set_shader_parameter("left",clampf(left/maxf(.01,battle.duration(id)),0.,1.))
+		var text := "%.1f"%(ceilf(left*10.)*.1)
+		if cell.cd.text != text:
+			cell.cd.text = text
+	cell.glow.visible = active
+	cell.glow.modulate = Color("ff906d") if low or left>0 else SKIN.MINT
+	cell.ring.modulate = Color(1.42,1.32,1.04) if active else Color.WHITE if ready else Color(.60,.70,.83)
+	cell.cost.modulate = Color(1,.41,.34) if low else Color.WHITE
+	cell.img.modulate = Color(.53,.58,.67) if low else Color.WHITE
+	cell.title.modulate = Color.WHITE if ready else Color(.76,.84,.97)
+
+func _resolved(line: String) -> void:
+	_say(line, not battle.reason.is_empty())
+
+func _say(line: String, feedback := true) -> void:
+	if _embedded and not feedback and not fx.game.show_damage():
+		if not _feedback or battle._next.is_empty():
+			_time = 0.
+		return
+	_feedback = feedback
 	if is_instance_valid(_notice):
 		_notice.text = line
-		_time = 2.2
-		# 長訊息縮到可用寬度，最長的命中統計可省略傷害單位。
+		_time = 1.1 if _feedback else 2.2
+		_notice.modulate = SKIN.GOLD if _feedback else Color.WHITE
 		var font_px := roundi(boxes[0].size.x*0.215)
 		while font_px>roundi(boxes[0].size.x*.18) and skin.font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_px).x>_notice.size.x:
 			font_px -= 1
@@ -91,32 +166,21 @@ func refresh() -> void:
 	if _cells.is_empty():
 		return
 	if _embedded:
-		# 普通戰鬥只在耗能、引導或出招回饋時顯示一行。
-		_energy.text = "技能能量  %d / 100" % floori(battle.energy)
-		_energy.visible = battle.energy < 100.0
-		_notice.visible = _time>0 or battle.channel_id!=""
-		_panel.visible = _energy.visible or _notice.visible
-		var two := _energy.visible and _notice.visible
-		var lower: float = boxes[1].position.y-4
-		_panel.size.y = _energy.size.y*(2.0 if two else 1.18)
-		_panel.position.y = lower-_panel.size.y
-		_energy.position.y = _panel.position.y+(_panel.size.y-_energy.size.y)*0.5 if not two else _panel.position.y
-		_notice.position.y = lower-_notice.size.y-(_panel.size.y-_notice.size.y)*0.5 if not two else lower-_notice.size.y
+		_energy.hide()
+		_notice.visible = _time > 0 and (_feedback or fx.game.show_damage())
+		_panel.visible = _notice.visible
+		_panel.size.y = _notice.size.y * 1.18
+		_panel.position.y = boxes[1].position.y - 4 - _panel.size.y
+		_notice.position.y = _panel.position.y + (_panel.size.y - _notice.size.y) * .5
 	else:
 		_energy.text = "技能能量  %d / 100   每秒 +%s" % [floori(battle.energy),str(snappedf(10.0*model.mods().regen,.1))]
-	if _time<=0:
+	if not _embedded and _time<=0:
 		_notice.text = "引導中，放開就停" if battle.channel_id!="" else "拖曳換位　按住引導技"
 	for i in _cells.size():
 		var cell: Dictionary = _cells[i]
 		if _embedded:
-			# 顯示下一個會解鎖的格子即可。隱藏的格子不接收點擊與拖曳。
-			var shown: bool = i<2 or model.level>=model.OPEN[i-1]
-			cell.img.visible = shown
-			cell.title.visible = shown
-			cell.cost.visible = shown
-			cell.cd.visible = shown
-			if not shown:
-				continue
+			_disc(i,cell)
+			continue
 		var left := 0.0
 		var title := ""
 		var cost := ""
@@ -151,6 +215,10 @@ func _process(dt: float) -> void:
 	if not is_visible_in_tree() or not model:
 		return
 	_time = maxf(0,_time-dt)
+	if _embedded:
+		for cell in _cells:
+			cell.pulse = maxf(0.,cell.pulse-dt)
+		return
 	if fx==null:
 		_drink_cd = maxf(0,_drink_cd-dt)
 		arena.dodge_cd = maxf(0,float(arena.get("dodge_cd",0))-dt)
@@ -175,8 +243,8 @@ func _fire(i: int) -> void:
 		else:
 			if fx!=null:
 				arena.aim = fx.game.flip(fx.game.ui.stick)
-			var result: Dictionary = battle.cast(model.tree.nodes[id],model.form(id),model.mods(),arena,fx)
-			_say(result.get("summary",battle.reason))
+			var result: Dictionary = battle.request(model.tree.nodes[id],model.form(id),model.mods(),arena,fx)
+			_say(result.get("summary",battle.reason),result.is_empty() or result.get("queued",false))
 	refresh()
 
 func _utility(i: int) -> void:
@@ -201,6 +269,13 @@ func _utility(i: int) -> void:
 		_say("剩下 %d 瓶藥水。"%_potions)
 
 func cancel() -> void:
+	if _embedded:
+		_touches.clear()
+		battle.cancel_input()
+		for cell in _cells:
+			cell.held = false
+			cell.pulse = 0.
+		_time = 0.
 	if _begun and battle:
 		battle.release()
 	_hold = -99
@@ -230,6 +305,8 @@ func handle(event: InputEvent) -> bool:
 		if _cells[i].img.visible and boxes[i].has_point(pos):
 			dest = i
 			break
+	if _embedded:
+		return _combat_touch(event,finger,dest,pos)
 	if event is InputEventScreenDrag or event is InputEventMouseMotion:
 		if _hold!=finger:
 			return false
@@ -266,3 +343,32 @@ func handle(event: InputEvent) -> bool:
 	cancel()
 	return true
 
+
+func _combat_touch(event: InputEvent, finger: int, dest: int, pos: Vector2) -> bool:
+	if event is InputEventScreenDrag or event is InputEventMouseMotion:
+		if not _touches.has(finger):
+			return false
+		var held: int = _touches[finger]
+		if not boxes[held].grow(boxes[held].size.x*.24).has_point(pos):
+			_lift(finger,true)
+		return true
+	if event.pressed and not event.canceled:
+		if dest < 0:
+			return false
+		if _touches.has(finger) or _cells[dest].held:
+			return true
+		_touches[finger] = dest
+		_cells[dest].held = true
+		_cells[dest].pulse = .14
+		_fire(dest)
+		return true
+	if not _touches.has(finger):
+		return false
+	_lift(finger,event.canceled)
+	return true
+
+func _lift(finger: int, canceled: bool) -> void:
+	var i: int = _touches[finger]
+	_touches.erase(finger)
+	_cells[i].held = false
+	battle.lift(model.plan().bar[i], canceled)

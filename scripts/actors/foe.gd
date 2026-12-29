@@ -1,5 +1,4 @@
 extends Node2D
-## 小怪的規則：預備動作看得到、同時出手最多三隻由場上分配。圖走圖集，換圖不用改這支。
 const VIEW:=preload("res://scripts/actors/sheet_view.gd")
 static var book:Dictionary={}
 static var tell_k:=1.0      # 怪的預備動作拉長幾倍（裝備效果）
@@ -37,6 +36,7 @@ var r11_fx: R11_AFFIX
 var r11_peer: Node2D
 var roster_patch: Callable
 var tier_patch: Callable
+var encounter61:RefCounted
 
 func equip_affix(id: String, peer: Node2D = null) -> void:
 	if not r11_fx:
@@ -87,7 +87,6 @@ func setup(owner_room:Node2D,at:Vector2,which:String) -> void:
 	if data.has("elite_affix"):equip_affix(str(data.elite_affix))
 	tick(0.0,spot+face,false)
 
-## 結霜、腳步變慢：身上泛一層冷色
 func chill(k:float,s:float) -> void:
 	slow=maxf(slow if slow_t>0 else 0.0,k)
 	slow_t=maxf(slow_t,s)
@@ -110,19 +109,21 @@ func hurt(amount:float,from:Vector2,level:int) -> bool:
 		push=-dir*(8.0 if level<2 else 13.0)
 		_go("death")
 		E.died.emit(spot,kind,data.stuff,from)
-	elif kind=="hound" or level>1 and not kind in ["heap","crab"]:
+	elif kind=="hound" or (encounter61 and encounter61.flee>0.) or (level>1 and (encounter61 or kind not in ["heap","crab"])):
 		_go("hurt")
 		rest=maxf(rest,.7)
 	return true
 
 func _go(s:String) -> void:
+	if encounter61:
+		if s in ["hurt","death"]:encounter61.cancel()
+		elif s=="strike":E.struck.emit(kind,spot)
 	if kind.begins_with("r9_") and s in ["hurt","death"]:
 		dash=Vector2.ZERO
 		if has_meta("bite"):remove_meta("bite")
 	state=s
 	t=0
 
-## 以身體中心判定，螢幕外或被搖桿、技能鍵蓋住的敵人先接近再起手。
 func visible_to_player(pad:Vector2) -> bool:
 	var cam:=get_viewport().get_camera_2d()
 	if not cam:return true
@@ -148,13 +149,16 @@ func tick(dt:float,target:Vector2,awake:bool) -> void:
 		push*=exp(-dt*9)
 	var gap:=target-spot
 	if alive:
-		if state in ["idle","walk"]:
+		if encounter61 and encounter61.step(self,dt,awake):
+			pass
+		elif state in ["idle","walk"]:
 			if awake and stun<=0:
 				face=gap.normalized()
 				var to:=goal-spot
 				if gap.length()<=float(data.get("leap",data.reach)) and rest<=0 and may:
 					_go("tell")
 					E.tell.emit(kind,spot)
+					if encounter61:encounter61.warn(self,data.tell*tell_k)
 				elif to.length()>.18 and (close_in or gap.length()>data.reach*.8):
 					state="walk"
 					spot=room.keep_inside(spot+to.normalized()*data.speed*shrine_speed*(1.0-slow if slow_t>0 else 1.0)*dt,radius)
@@ -184,11 +188,14 @@ func _draw_me() -> void:
 	var step_:=get_process_delta_time() if false else t-_last if t>=_last else t
 	_last=t
 	if look.clip!=state:look.play(state)
+	if encounter61 and state=="tell":look.rate=look.length("tell")/encounter61.delay
 	look.hot=.36+.64*smoothstep(0,1,t/float(data.tell)) if state=="tell" else 0.0
 	look.fade=clampf(((1.05 if kind=="hound" else 1.7)-gone)*2.2,0,1) if not alive else 1.0
+	if encounter61 and state=="tell":look.fade=encounter61.opacity()
 	look.alive=1.0 if alive else 0.0
 	look.flash(flash)
 	if data.has("lift"):look.lift=float(data.lift)*(1.0-clampf(gone*3.0,0,1))
 	look.place(spot,face,step_)
 	position=look.position
 	look.position=Vector2.ZERO
+	if encounter61 and encounter61.shell:encounter61.fit_shell(self)

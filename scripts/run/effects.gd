@@ -1,6 +1,4 @@
 extends RefCounted
-## 裝備效果的共用零件：「什麼時候＋條件＋做什麼＋冷卻」。每件寫在 data/gear_rules.json，這裡只有零件，不認得任何一件裝備。
-## on：hit1 hit2 hit3 hit skillhit crit land3 landskill skill kill killlead dodge dodgeland near(閃過攻擊) hurt seal room boss loot still run every
 var game:Node2D
 var book:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/gear_rules.json"))
 var rules:Array=[]
@@ -34,7 +32,6 @@ var log:Dictionary={}           # 觸發過幾次，測試看這個
 var poisoned:Dictionary={}      # foe -> 剩餘毒蝕秒數
 var _poison_t:=0.0
 
-## 身上這一套有哪些規則。套裝照件數給
 func load_worn(w:RefCounted) -> void:
 	rules=[]
 	_r12_worn=false
@@ -70,6 +67,11 @@ func load_worn(w:RefCounted) -> void:
 
 func fresh() -> void:
 	held.clear()
+	still=0.0
+	ran=0.0
+	calm=0.0
+	last_dodge=-9.0
+	dodges.clear()
 	for b in buffs:game.growth.drop("fx:"+b.id)
 	buffs.clear()
 	patches.clear()
@@ -114,7 +116,6 @@ func _ok(c:Dictionary,x:Dictionary) -> bool:
 			"late":if game.time_full-game.time_used>float(v):return false
 			"onfire":if not (x.has("foe") and patches.any(func(p):return p.has("dmg") and p.p.distance_to(x.foe.spot)<float(p.r)+.6)):return false
 	return true
-
 
 var _r12_deaths:Dictionary={}
 
@@ -206,7 +207,6 @@ func fire(on:String,x:={}) -> void:
 		for a in q.r.do:_act(a,x,q.key)
 	if _r12_worn and on in ["dodge","near","hurt","dodgeland","kill","killlead","critkill","pickup","room","seal","boss"]:game.wardrobe.r12_event(on)
 
-## 追加傷害（月刃、落雷、火、衝擊）共用一個倍率 extra
 func power() -> float:
 	return 52.0*game.growth.val("atk.power",1.0)*game.growth.val("extra",1.0)
 
@@ -318,6 +318,11 @@ func _act(a:Array,x:Dictionary,key:String) -> void:
 		"crit":sharp=maxi(sharp,int(a[1]))
 		"cool":
 			if h.cool.has(a[1]):h.cool[a[1]]=maxf(0,h.cool[a[1]]-float(a[2]))
+			if a[1]=="skill" and key.get_slice("/",0) in ["wolf","chrono","sundial"]:
+				if "r25" in game and game.r25:game.r25.battle._cut(float(a[2]))
+				if "spells" in game and game.spells:
+					for slot in game.spells.cooldown:
+						game.spells.cooldown[slot]=maxf(0.0,game.spells.cooldown[slot]-float(a[2]))
 		"push":
 			for f in _near(h.spot,float(a[1])):
 				if f!=game.boss:f.push=(f.spot-h.spot).normalized()*float(a[2])
@@ -404,7 +409,6 @@ func _act(a:Array,x:Dictionary,key:String) -> void:
 		"chain_arc":      # 黃色連鎖閃電跳躍 N 隻目標（九霄雷羽／時輪審判 6 件套）
 			var first:Node2D=x.get("foe")
 			if not x.get("hits",[]).is_empty():first=x.hits[0]
-			# 定時放電沒有起手命中，仍從角色出發。揮空的第三刀不放電。
 			if x.has("hits") and not is_instance_valid(first):return
 			var last_p:Vector2=first.spot if is_instance_valid(first) else at
 			var seen:=[first]
@@ -450,7 +454,6 @@ func _act(a:Array,x:Dictionary,key:String) -> void:
 			game.fx.ability_hit(h.spot,"fire",1.4)
 			game.wardrobe.track_hidden("set6_triggers",1)
 
-# ---- 主流程在這些時候叫 ----
 func swung(move:String) -> void:
 	if move=="dodge":
 		dodges.append(clock)
@@ -508,14 +511,12 @@ func landed(move:String,n:int,kills:int,hits:=[]) -> void:
 		wave_next=0
 		_blade(share)
 
-## 月刃：往前飛，路上的都挨一下
 func _blade(share:float) -> void:
 	game.fx.wave(game.hero.spot,game.hero.act_dir)
 	for f in _near(game.hero.spot,8.5):
 		var g:Vector2=f.spot-game.hero.spot
 		if g.dot(game.hero.act_dir)>0 and absf(g.cross(game.hero.act_dir))<.8+f.radius:game.after(g.length()/11.0,_hurt.bind(f,share))
 
-## 這一刀要不要必暴
 func take_crit() -> bool:
 	if sharp<=0:return false
 	sharp-=1
@@ -533,13 +534,11 @@ func vuln(f:Node2D) -> float:
 	if f.hp<f.hp_max*.3:k*=game.growth.val("vs.weak",1.0)
 	return k
 
-## 致命傷攔截（例如赤曜餘燼 6 件套瀕死爆骨火矛重生）
 func try_fatal() -> bool:
 	var before:float=float(game.hero.hp)
 	fire("fatal")
 	return float(game.hero.hp)>before and float(game.hero.hp)>0.0
 
-## 挨打之前。回傳真的要扣多少
 func soak(amount:float) -> float:
 	if solid>0:return minf(amount,maxf(0,game.hero.hp-1))
 	if pad>0 and game.boss and game.boss.alive:
@@ -560,7 +559,6 @@ func was_hurt(f:Node2D,far:bool) -> void:
 	calm=0
 	fire("hurt",{"foe":f,"far":far} if f else {"far":far})
 
-## 進新的一間：一間一次的重新算
 func enter_room() -> void:
 	patches.clear()
 	for q in rules:
@@ -659,7 +657,6 @@ func _ground(dt:float) -> void:
 				if p.get("once",false):p.t=0
 		if p.t<=0:patches.remove_at(i)
 
-## 地上的火：慢慢扣，不打斷動作
 func _soft(f:Node2D,share:float) -> void:
 	f.hp-=power()*share
 	if f.hp<=0:

@@ -1,176 +1,628 @@
 {
-  "說明": "第四輪 A：12 套完整 8 件套裝（頭、衣、褲帶、手、鞋、披風、武器、副手），承襲 gear_rules.json 既有套裝編號擴充，每套具獨特材質花紋與專屬褲甲、一句來歷、2/4/6 件玩法變革、稱號與收藏加成（全 12 套上限 4.8% <= 5%）。",
-  "max_collect_bonus": 0.05,
-  "per_set_bonus": 0.004,
-  "shard_cost": 4,
-  "sets": {
-    "stone": {
-      "name": "蒼月空庭",
-      "lore": "由空庭倒塌的月石古柱雕鑿而成，每一步都能聽見千年前守門人的鐘鳴。",
-      "ability": "holy",
-      "accent": "ice",
-      "tier": 5,
-      "stages": [1, 8],
-      "title": "空庭守印者",
-      "intro_fx": "holy_pillar",
-      "desc_2": "淨化封印石獲得 1 次免傷護壁，生命 +8%。",
-      "desc_4": "普攻第三刀震出碎石地裂（0.45 倍範圍傷害）並破防。",
-      "desc_6": "【改變玩法】旋斬砸出雙重裂地震波，並於腳下召出 4 秒月印領域，域內重擊必發地裂且敵人易傷 20%。",
-      "members": ["moon_1", "moon_2", "moon_4", "moon_3", "moon_5", "moon_6", "moon_7", "moon_8"]
-    },
-    "vine": {
-      "name": "荊棘毒藤",
-      "lore": "纏繞於翠晶花園廢墟深處的毒藤鍛鐵，刀刃無時無刻滲出紫色腐霧。",
-      "ability": "poison",
-      "accent": "shadow",
-      "tier": 5,
-      "stages": [2, 4],
-      "title": "毒藤收割者",
-      "intro_fx": "poison_bloom",
-      "desc_2": "普攻附帶紫霧毒蝕，每秒持續造成毒傷並微幅回血。",
-      "desc_4": "擊殺中毒敵人時擴散紫霧緩速周圍敵群 40%。",
-      "desc_6": "【改變玩法】旋斬在腳下留下大型劇毒沼池（每秒疊毒＋擴散），擊殺沼內敵人直接引爆紫色毒爆波。",
-      "members": ["garden_1", "garden_2", "garden_4", "garden_3", "garden_5", "garden_6", "garden_7", "garden_8"]
-    },
-    "coal": {
-      "name": "緋焰熔爐",
-      "lore": "從緋星熔庭爐心撈出的灼熱焦鐵，鎧甲縫隙至今仍流淌著未熄的熔岩。",
-      "ability": "fire",
-      "accent": "blood",
-      "tier": 6,
-      "stages": [3, 6],
-      "title": "熔爐鑄火者",
-      "intro_fx": "fire_eruption",
-      "desc_2": "所有燃燒持續時間 +2 秒，普攻附加火傷。",
-      "desc_4": "奔跑與翻滾在地面留下灼熱火徑，燙傷追擊的敵人。",
-      "desc_6": "【改變玩法】旋斬引爆全場燃燒敵人造成連鎖熔岩爆裂，並讓接下來 6 秒普攻全部附帶燒紅烈焰刀氣。",
-      "members": ["ember_1", "ember_2", "ember_4", "ember_3", "ember_5", "ember_6", "ember_7", "ember_8"]
-    },
-    "feather": {
-      "name": "九霄雷羽",
-      "lore": "以雷翼獸皇脫落的導雷翎羽編入鋼甲，電流隨時在甲縫間游走跳躍。",
-      "ability": "electric",
-      "accent": "holy",
-      "tier": 6,
-      "stages": [3, 7],
-      "title": "引雷疾風者",
-      "intro_fx": "electric_storm",
-      "desc_2": "閃避距離與推開範圍擴大，跑速 +8%。",
-      "desc_4": "閃避落地引下黃色雷域，麻痺並電擊周圍敵人。",
-      "desc_6": "【改變玩法】普攻第三刀必釋放 5 目標黃色連鎖閃電，閃避落地再追加兩道追蹤天雷。",
-      "members": ["storm_1", "storm_2", "storm_4", "storm_3", "storm_5", "storm_6", "storm_7", "storm_8"]
-    },
-    "ice": {
-      "name": "極霜冰棺",
-      "lore": "取自星霜聖域萬年不化的寒晶棺蓋，凡踏足之處皆結起青藍霜氣。",
-      "ability": "ice",
-      "accent": "holy",
-      "tier": 6,
-      "stages": [4, 9],
-      "title": "霜域裁決者",
-      "intro_fx": "ice_shatter",
-      "desc_2": "受擊或近戰命中使敵人結霜緩速 35%。",
-      "desc_4": "擊殺結霜敵人觸發冰晶炸裂，傷害並冰凍周圍敵人。",
-      "desc_6": "【改變玩法】旋斬展開青藍寒霜結界，域內敵人大幅減速並承受 25% 碎冰易傷，普攻第三刀必觸發冰爆。",
-      "members": ["frost_1", "frost_2", "frost_4", "frost_3", "frost_5", "frost_6", "frost_7", "frost_8"]
-    },
-    "wolf": {
-      "name": "血月白狼",
-      "lore": "荒原白狼獵團以血月祭禮染紅的骨白戰鎧，越是浴血攻勢越加狂暴。",
-      "ability": "blood",
-      "accent": "fire",
-      "tier": 6,
-      "stages": [2, 9],
-      "title": "血月狂狼",
-      "intro_fx": "blood_howl",
-      "desc_2": "普攻第三刀命中縮短旋斬冷卻 0.5 秒並附帶流血。",
-      "desc_4": "旋斬命中 3 隻以上時獲得狂暴，攻擊距離 +20%、第三刀 +30%。",
-      "desc_6": "【改變玩法】暴擊與連斬吸取暗紅血脈回復生命，擊殺流血敵人觸發血浪脈動並短暫攻速爆發。",
-      "members": ["set_01_2", "set_01_5", "set_01_6", "set_01_3", "set_01_4", "set_01_7", "set_01_1", "set_01_8"]
-    },
-    "wall": {
-      "name": "沉城磐壁",
-      "lore": "沉沒古城的最後一隊守門重甲，盾面仍刻著「步不可退」的古銅誓文。",
-      "ability": "holy",
-      "accent": "fire",
-      "tier": 5,
-      "stages": [1, 5],
-      "title": "沉城不倒壁",
-      "intro_fx": "wall_bastion",
-      "desc_2": "閃避落地獲得 10% 最大生命護盾。",
-      "desc_4": "封印或擊殺菁英時回血 6% 並強化攻擊 +18%。",
-      "desc_6": "【改變玩法】受擊與閃避累積磐壁盾層，旋斬時將護盾轉化為巨型金色震退反擊波並暈眩周圍敵人。",
-      "members": ["set_02_5", "set_02_2", "set_02_3", "set_02_6", "set_02_7", "set_02_8", "set_02_9", "set_02_1"]
-    },
-    "sun": {
-      "name": "日冕聖誓",
-      "lore": "傳說中於白晝裂隙鑄成的白金聖鎧，所過之處陰霾盡散、溢療化為聖盾。",
-      "ability": "holy",
-      "accent": "electric",
-      "tier": 7,
-      "stages": [7, 10],
-      "title": "白晝聖騎",
-      "intro_fx": "sun_judgment",
-      "desc_2": "攻擊力 +10%，溢出治療自動轉為聖光護盾。",
-      "desc_4": "普攻第三刀落下白金日印，使範圍敵人受到 15% 額外傷害。",
-      "desc_6": "【改變玩法】每次旋斬從天降下白金審判光柱，同時回復自身 12% 生命並對周圍敵人造成巨額神聖灼傷。",
-      "members": ["gold_05", "gold_07", "gold_11", "gold_09", "gold_13", "gold_23", "gold_01", "gold_03"]
-    },
-    "dusk": {
-      "name": "帷幕暗影",
-      "lore": "剪裁自帷幕王庭永夜黑紗的幽影重鎧，翻滾時身影化為黑紫煙霧消逝。",
-      "ability": "shadow",
-      "accent": "poison",
-      "tier": 6,
-      "stages": [8],
-      "title": "永夜影使",
-      "intro_fx": "shadow_veil",
-      "desc_2": "旋斬傷害 +16%，每第 4 刀斬出暗影月刃。",
-      "desc_4": "閃避後 2 秒內敵人難以鎖定，下一刀必暴擊。",
-      "desc_6": "【改變玩法】閃避留下黑紫影分身吸引敵人並延遲引爆暗影新星，現身第一擊造成雙倍影斬。",
-      "members": ["boss_moon", "boss_ember", "dusk_3", "dusk_4", "dusk_5", "dusk_6", "dusk_7", "dusk_8"]
-    },
-    "cinder": {
-      "name": "赤曜餘燼",
-      "lore": "鳳凰灰燼中重鍛而成的赤紅戰甲，即便身陷絕境亦能以骨火重燃戰局。",
-      "ability": "fire",
-      "accent": "blood",
-      "tier": 7,
-      "stages": [6],
-      "title": "不熄餘燼",
-      "intro_fx": "cinder_rebirth",
-      "desc_2": "旋斬冷卻 -20%，普攻暴擊率 +6%。",
-      "desc_4": "旋斬於腳下展開巨型焦土火陣，持續灼燒並吸血。",
-      "desc_6": "【改變玩法】瀕死時觸發餘燼爆發，向八方射出骨火矛並以 50% 血量＋護盾浴火重生（每場一次）；平時旋斬追加火矛齊射。",
-      "members": ["cinder_1", "cinder_2", "cinder_3", "boss_frost", "boss_veil", "cinder_6", "cinder_7", "cinder_8"]
-    },
-    "tide": {
-      "name": "深潮海皇",
-      "lore": "沉沒珊潮遺都的深海鱗甲，潮汐之力在碧藍與紫毒之間往復翻湧。",
-      "ability": "ice",
-      "accent": "poison",
-      "tier": 6,
-      "stages": [5],
-      "title": "深潮統御者",
-      "intro_fx": "tide_surge",
-      "desc_2": "命中時每 6 秒獲得 6% 生命護盾。",
-      "desc_4": "命中時每 6 秒回復 5% 生命並施加寒潮緩速。",
-      "desc_6": "【改變玩法】每 4 次攻擊掀起一道擊退敵群的碧藍毒潮浪，同時附帶寒霜緩速與紫毒侵蝕。",
-      "members": ["tide_1", "tide_2", "tide_3", "tide_4", "tide_5", "boss_bloom", "tide_7", "tide_8"]
-    },
-    "chrono": {
-      "name": "時輪審判",
-      "lore": "古工坊以暗金與紫星齒輪鍛造的頂級神鎧，穿上時彷彿連裂隙的時間都為之凝滯。",
-      "ability": "electric",
-      "accent": "shadow",
-      "tier": 7,
-      "stages": [10],
-      "title": "時輪裁決君主",
-      "intro_fx": "chrono_domain",
-      "desc_2": "全技能冷卻 -12%，攻擊與生命 +10%。",
-      "desc_4": "每 5 秒自動鎖定最近敵人降下暗金時雷並觸發連鎖。",
-      "desc_6": "【改變玩法】旋斬展開「時輪停滯領域」，大範圍極度減緩敵人動作，域內每 0.5 秒劈下連鎖時雷並加速冷卻。",
-      "members": ["chrono_1", "chrono_2", "chrono_3", "chrono_4", "chrono_5", "chrono_6", "chrono_7", "chrono_8"]
-    }
+ "說明": "第四輪 A：12 套完整 8 件套裝（頭、衣、褲帶、手、鞋、披風、武器、副手），承襲 gear_rules.json 既有套裝編號擴充，每套具獨特材質花紋與專屬褲甲、一句來歷、2/4/6 件玩法變革、稱號與收藏加成（全 12 套上限 4.8% <= 5%）。",
+ "max_collect_bonus": 0.05,
+ "per_set_bonus": 0.004,
+ "shard_cost": 4,
+ "sets": {
+  "stone": {
+   "name": "蒼月空庭",
+   "lore": "由空庭倒塌的月石古柱雕鑿而成，每一步都能聽見千年前守門人的鐘鳴。",
+   "ability": "holy",
+   "accent": "ice",
+   "tier": 5,
+   "stages": [
+    1,
+    8
+   ],
+   "title": "空庭守印者",
+   "intro_fx": "holy_pillar",
+   "desc_2": "生命上限提高 8%。封印石頭，或讓第三擊累計命中四次，就能擋掉一次攻擊。",
+   "desc_4": "第三擊會震裂前方地面，打到後排。",
+   "desc_6": "施放技能震裂前方和身邊的地面。腳下月光持續 4 秒，敵人在月光裡多受 20% 傷害。",
+   "members": [
+    "moon_1",
+    "moon_2",
+    "moon_4",
+    "moon_3",
+    "moon_5",
+    "moon_6",
+    "moon_7",
+    "moon_8"
+   ]
+  },
+  "vine": {
+   "name": "荊棘毒藤",
+   "lore": "纏繞於翠晶花園廢墟深處的毒藤鍛鐵，刀刃無時無刻滲出紫色腐霧。",
+   "ability": "poison",
+   "accent": "shadow",
+   "tier": 5,
+   "stages": [
+    2,
+    4
+   ],
+   "title": "毒藤收割者",
+   "intro_fx": "poison_bloom",
+   "desc_2": "普攻使附近敵人中毒，並回復 1% 生命。",
+   "desc_4": "打倒敵人會擴散毒霧，讓周圍的敵人放慢腳步。",
+   "desc_6": "施放技能留下一灘毒泥，打倒敵人還會引爆毒霧。",
+   "members": [
+    "garden_1",
+    "garden_2",
+    "garden_4",
+    "garden_3",
+    "garden_5",
+    "garden_6",
+    "garden_7",
+    "garden_8"
+   ]
+  },
+  "coal": {
+   "name": "緋焰熔爐",
+   "lore": "從緋星熔庭爐心撈出的灼熱焦鐵，鎧甲縫隙至今仍流淌著未熄的熔岩。",
+   "ability": "fire",
+   "accent": "blood",
+   "tier": 6,
+   "stages": [
+    3,
+    6
+   ],
+   "title": "熔爐鑄火者",
+   "intro_fx": "fire_eruption",
+   "desc_2": "普攻可以點燃敵人，燃燒時間延長 2 秒。",
+   "desc_4": "連跑 1.2 秒後，沿途留下火焰，燒傷追兵。",
+   "desc_6": "施放技能會震傷並點燃附近的敵人，接著 6 秒普攻都會帶火。",
+   "members": [
+    "ember_1",
+    "ember_2",
+    "ember_4",
+    "ember_3",
+    "ember_5",
+    "ember_6",
+    "ember_7",
+    "ember_8"
+   ]
+  },
+  "feather": {
+   "name": "九霄雷羽",
+   "lore": "以雷翼獸皇脫落的導雷翎羽編入鋼甲，電流隨時在甲縫間游走跳躍。",
+   "ability": "electric",
+   "accent": "holy",
+   "tier": 6,
+   "stages": [
+    3,
+    7
+   ],
+   "title": "引雷疾風者",
+   "intro_fx": "electric_storm",
+   "desc_2": "跑速提高 8%，翻滾距離增加 15%。貼著正在出招的敵人閃避，下一刀必定暴擊。",
+   "desc_4": "閃避落地後，腳下的雷火會電暈敵人。",
+   "desc_6": "第三擊命中會引雷，最多傳到五個目標。閃避落地時再劈兩道雷。",
+   "members": [
+    "storm_1",
+    "storm_2",
+    "storm_4",
+    "storm_3",
+    "storm_5",
+    "storm_6",
+    "storm_7",
+    "storm_8"
+   ]
+  },
+  "ice": {
+   "name": "極霜冰棺",
+   "lore": "取自星霜聖域萬年不化的寒晶棺蓋，凡踏足之處皆結起青藍霜氣。",
+   "ability": "ice",
+   "accent": "holy",
+   "tier": 6,
+   "stages": [
+    4,
+    9
+   ],
+   "title": "霜域裁決者",
+   "intro_fx": "ice_shatter",
+   "desc_2": "普攻能讓敵人緩速 35%，持續 3 秒。",
+   "desc_4": "打倒緩速的敵人會炸出碎冰，震傷附近的敵人並讓他們緩速。",
+   "desc_6": "施放技能留下冰霧，敵人走進去會緩速，多受 25% 傷害。第三擊也會引爆碎冰。",
+   "members": [
+    "frost_1",
+    "frost_2",
+    "frost_4",
+    "frost_3",
+    "frost_5",
+    "frost_6",
+    "frost_7",
+    "frost_8"
+   ]
+  },
+  "wolf": {
+   "name": "血月白狼",
+   "lore": "荒原白狼獵團以血月祭禮染紅的骨白戰鎧，越是浴血攻勢越加狂暴。",
+   "ability": "blood",
+   "accent": "fire",
+   "tier": 6,
+   "stages": [
+    2,
+    9
+   ],
+   "title": "血月狂狼",
+   "intro_fx": "blood_howl",
+   "desc_2": "第三擊命中，技能冷卻縮短 0.5 秒。",
+   "desc_4": "技能打中至少兩個目標，接下來 5 秒普攻距離增加 20%，第三擊傷害提高 30%。",
+   "desc_6": "暴擊時回復 3.5% 生命。打倒敵人再回復 4%，攻速和普攻傷害提高 4 秒。",
+   "members": [
+    "set_01_2",
+    "set_01_5",
+    "set_01_6",
+    "set_01_3",
+    "set_01_4",
+    "set_01_7",
+    "set_01_1",
+    "set_01_8"
+   ]
+  },
+  "wall": {
+   "name": "沉城磐壁",
+   "lore": "沉沒古城的最後一隊守門重甲，盾面仍刻著「步不可退」的古銅誓文。",
+   "ability": "holy",
+   "accent": "fire",
+   "tier": 5,
+   "stages": [
+    1,
+    5
+   ],
+   "title": "沉城不倒壁",
+   "intro_fx": "wall_bastion",
+   "desc_2": "閃避落地會獲得相當於生命上限 10% 的護盾。每 5 秒一次。",
+   "desc_4": "封印石頭或打倒帶頭的怪，可回復 6% 生命，普攻傷害提高 18%，持續 6 秒。",
+   "desc_6": "施放技能會獲得相當於生命上限 14% 的護盾，並震開、擊暈身旁的敵人。",
+   "members": [
+    "set_02_5",
+    "set_02_2",
+    "set_02_3",
+    "set_02_6",
+    "set_02_7",
+    "set_02_8",
+    "set_02_9",
+    "set_02_1"
+   ]
+  },
+  "sun": {
+   "name": "日冕聖誓",
+   "lore": "傳說中於白晝裂隙鑄成的白金聖鎧，所過之處陰霾盡散、溢療化為聖盾。",
+   "ability": "holy",
+   "accent": "electric",
+   "tier": 7,
+   "stages": [
+    7,
+    10
+   ],
+   "title": "白晝聖騎",
+   "intro_fx": "sun_judgment",
+   "desc_2": "普攻傷害提高 10%。打倒帶頭的怪可回復 6% 生命，多出的治療量會變成護盾。",
+   "desc_4": "第三擊在前方留下日印，踏進去的敵人多受 15% 傷害。",
+   "desc_6": "施放技能召來光柱，灼傷身旁的敵人，並回復 12% 生命。",
+   "members": [
+    "gold_05",
+    "gold_07",
+    "gold_11",
+    "gold_09",
+    "gold_13",
+    "gold_23",
+    "gold_01",
+    "gold_03"
+   ]
+  },
+  "dusk": {
+   "name": "帷幕暗影",
+   "lore": "剪裁自帷幕王庭永夜黑紗的幽影重鎧，翻滾時身影化為黑紫煙霧消逝。",
+   "ability": "shadow",
+   "accent": "poison",
+   "tier": 6,
+   "stages": [
+    8
+   ],
+   "title": "永夜影使",
+   "intro_fx": "shadow_veil",
+   "desc_2": "技能傷害提高 16%，普攻每命中四次就斬出一道月刃。",
+   "desc_4": "閃避後隱身 2 秒，下一刀必定暴擊。",
+   "desc_6": "閃避時留下會傷人的暗影，隱身延長到 2.2 秒，接下來兩刀必定暴擊。",
+   "members": [
+    "boss_moon",
+    "boss_ember",
+    "dusk_3",
+    "dusk_4",
+    "dusk_5",
+    "dusk_6",
+    "dusk_7",
+    "dusk_8"
+   ]
+  },
+  "cinder": {
+   "name": "赤曜餘燼",
+   "lore": "鳳凰灰燼中重鍛而成的赤紅戰甲，即便身陷絕境亦能以骨火重燃戰局。",
+   "ability": "fire",
+   "accent": "blood",
+   "tier": 7,
+   "stages": [
+    6
+   ],
+   "title": "不熄餘燼",
+   "intro_fx": "cinder_rebirth",
+   "desc_2": "技能冷卻縮短 20%，普攻暴擊率增加 6%。普攻每打中五次就點燃地面。",
+   "desc_4": "施放技能留下焦土，並回復 4% 生命。",
+   "desc_6": "施放技能射出八支骨火矛。一般模式每趟可在瀕死時回復一半生命並反擊一次。超級地獄級無法復活。",
+   "members": [
+    "cinder_1",
+    "cinder_2",
+    "cinder_3",
+    "boss_frost",
+    "boss_veil",
+    "cinder_6",
+    "cinder_7",
+    "cinder_8"
+   ]
+  },
+  "tide": {
+   "name": "深潮海皇",
+   "lore": "沉沒珊潮遺都的深海鱗甲，潮汐之力在碧藍與紫毒之間往復翻湧。",
+   "ability": "ice",
+   "accent": "poison",
+   "tier": 6,
+   "stages": [
+    5
+   ],
+   "title": "深潮統御者",
+   "intro_fx": "tide_surge",
+   "desc_2": "普攻命中可獲得相當於生命上限 6% 的護盾。每 5 秒一次。",
+   "desc_4": "普攻命中可回復 5% 生命，並讓目標附近的敵人緩速。每 5 秒一次。",
+   "desc_6": "普攻每打中四次就掀起毒浪，震退身旁的敵人，讓他們中毒、緩速。",
+   "members": [
+    "tide_1",
+    "tide_2",
+    "tide_3",
+    "tide_4",
+    "tide_5",
+    "boss_bloom",
+    "tide_7",
+    "tide_8"
+   ]
+  },
+  "chrono": {
+   "name": "時輪審判",
+   "lore": "古工坊以暗金與紫星齒輪鍛造的頂級神鎧，穿上時彷彿連裂隙的時間都為之凝滯。",
+   "ability": "electric",
+   "accent": "shadow",
+   "tier": 7,
+   "stages": [
+    10
+   ],
+   "title": "時輪裁決君主",
+   "intro_fx": "chrono_domain",
+   "desc_2": "技能和閃避冷卻縮短 12%，普攻傷害和生命上限提高 10%。閃避時技能冷卻再縮短 0.5 秒。",
+   "desc_4": "每 5 秒自動放出閃電，最多傳到三個目標。",
+   "desc_6": "施放技能會讓附近的敵人緩速，地面持續灼傷敵人，再引出連鎖閃電。閃避冷卻縮短 2 秒。",
+   "members": [
+    "chrono_1",
+    "chrono_2",
+    "chrono_3",
+    "chrono_4",
+    "chrono_5",
+    "chrono_6",
+    "chrono_7",
+    "chrono_8"
+   ]
+  },
+  "ferry": {
+   "name": "渡河夜哨",
+   "title": "擺渡人",
+   "tier": 5,
+   "stages": [
+    1,
+    5
+   ],
+   "ability": "ice",
+   "accent": "shadow",
+   "lore": "水漲那晚，船夫把槳留給最後一批孩子。第二天，渡口只剩他的甲。",
+   "members": [
+    "u1_ferry_head",
+    "u1_ferry_top",
+    "u1_ferry_bottom",
+    "u1_ferry_gloves",
+    "u1_ferry_shoes",
+    "u1_ferry_back",
+    "u1_ferry_weapon",
+    "u1_ferry_offhand"
+   ],
+   "intro_fx": "u1_ferry",
+   "desc_2": "閃避時在原地留下一灘薄冰，追兵踩到就會慢下來。",
+   "desc_4": "普攻打中緩速的敵人，拉到近身，再補一刀。",
+   "desc_6": "閃避落地時把身旁的敵人捲回冰面，震傷一群，再替自己擋一擊。每 4 秒一次。"
+  },
+  "thorn": {
+   "name": "乾井棘冠",
+   "title": "井底獵人",
+   "tier": 5,
+   "stages": [
+    2,
+    4
+   ],
+   "ability": "poison",
+   "accent": "ice",
+   "lore": "他順著藤往下爬，去找掉進井裡的羊。三天後，羊自己回來了。",
+   "members": [
+    "u1_thorn_head",
+    "u1_thorn_top",
+    "u1_thorn_bottom",
+    "u1_thorn_gloves",
+    "u1_thorn_shoes",
+    "u1_thorn_back",
+    "u1_thorn_weapon",
+    "u1_thorn_offhand"
+   ],
+   "intro_fx": "u1_thorn",
+   "desc_2": "原地站滿 1 秒，腳下長出毒刺。每 2 秒再長一叢。",
+   "desc_4": "停在原地普攻，打中就讓目標中毒 3 秒，受到的傷害提高 15%。",
+   "desc_6": "站穩 1 秒再用技能命中，藤蔓會分兩次把敵人拉向你，並補一發毒爆。"
+  },
+  "forge": {
+   "name": "敲鐘鐵衛",
+   "title": "守鐘匠",
+   "tier": 5,
+   "stages": [
+    3,
+    6
+   ],
+   "ability": "fire",
+   "accent": "holy",
+   "lore": "城裡停了三口鐘。鐵匠拿起大槌，說他還能敲第四口。",
+   "members": [
+    "u1_forge_head",
+    "u1_forge_top",
+    "u1_forge_bottom",
+    "u1_forge_gloves",
+    "u1_forge_shoes",
+    "u1_forge_back",
+    "u1_forge_weapon",
+    "u1_forge_offhand"
+   ],
+   "intro_fx": "u1_forge",
+   "desc_2": "第一擊打中，替自己架起相當於生命上限 6% 的護盾。每 3 秒一次。",
+   "desc_4": "第二擊打中時，點燃目標身邊的敵人 3 秒。",
+   "desc_6": "第三擊命中，先震開敵人，再對前方砸出兩道交叉火刃，逼敵人退回火裡。"
+  },
+  "kite": {
+   "name": "斷線風箏",
+   "title": "追風童子",
+   "tier": 5,
+   "stages": [
+    4,
+    7
+   ],
+   "ability": "electric",
+   "accent": "ice",
+   "lore": "小滿要我把風箏綁在刀柄上。她說不管我跑多遠，抬頭就看得見。",
+   "members": [
+    "u1_kite_head",
+    "u1_kite_top",
+    "u1_kite_bottom",
+    "u1_kite_gloves",
+    "u1_kite_shoes",
+    "u1_kite_back",
+    "u1_kite_weapon",
+    "u1_kite_offhand"
+   ],
+   "intro_fx": "u1_kite",
+   "desc_2": "跑滿 1 秒，下一輪普攻會更快。只要不停下就能維持。",
+   "desc_4": "跑過的地方每隔 1 秒留下一片雷火，敵人踏進來會短暫暈住。",
+   "desc_6": "翻滾後 1.5 秒內，普攻命中就放出一對風刃，並引雷追擊兩個目標。"
+  },
+  "glass": {
+   "name": "碎鏡遊俠",
+   "title": "照影人",
+   "tier": 6,
+   "stages": [
+    5,
+    8
+   ],
+   "ability": "shadow",
+   "accent": "electric",
+   "lore": "老鏡商說，鏡子摔破那晚，有七個他走出了鋪子。",
+   "members": [
+    "u1_glass_head",
+    "u1_glass_top",
+    "u1_glass_bottom",
+    "u1_glass_gloves",
+    "u1_glass_shoes",
+    "u1_glass_back",
+    "u1_glass_weapon",
+    "u1_glass_offhand"
+   ],
+   "intro_fx": "u1_glass",
+   "desc_2": "技能打中敵人後，半秒後在原傷口追加一次傷害。",
+   "desc_4": "同一招打中兩隻以上，下一次普攻必定暴擊。",
+   "desc_6": "暴擊會讓碎鏡追打目標三次。原目標倒下，碎片會自動轉向附近的敵人。"
+  },
+  "undertow": {
+   "name": "逆潮號角",
+   "title": "逆流者",
+   "tier": 6,
+   "stages": [
+    6,
+    9
+   ],
+   "ability": "ice",
+   "accent": "blood",
+   "lore": "海口的石獅每年都要往內陸挪一步。只有他聽得見潮水裡的號角。",
+   "members": [
+    "u1_undertow_head",
+    "u1_undertow_top",
+    "u1_undertow_bottom",
+    "u1_undertow_gloves",
+    "u1_undertow_shoes",
+    "u1_undertow_back",
+    "u1_undertow_weapon",
+    "u1_undertow_offhand"
+   ],
+   "intro_fx": "u1_undertow",
+   "desc_2": "挨打時震退近身的敵人，並讓他們緩速。每 3 秒一次。",
+   "desc_4": "普攻打中緩速的敵人，喚出一道月刃，順著攻擊方向貫穿敵群。",
+   "desc_6": "生命低於一半時，第三擊命中可拉回敵群，抽走寒氣，回復 8% 生命並擊出冰爆。"
+  },
+  "ash": {
+   "name": "焦土行軍",
+   "title": "營火醫官",
+   "tier": 6,
+   "stages": [
+    7,
+    3
+   ],
+   "ability": "fire",
+   "accent": "poison",
+   "lore": "隊裡剩下最後一罐藥。他把藥倒進營火，要所有傷兵圍著坐。",
+   "members": [
+    "u1_ash_head",
+    "u1_ash_top",
+    "u1_ash_bottom",
+    "u1_ash_gloves",
+    "u1_ash_shoes",
+    "u1_ash_back",
+    "u1_ash_weapon",
+    "u1_ash_offhand"
+   ],
+   "intro_fx": "u1_ash",
+   "desc_2": "翻滾時在原地留下一灘火，燒傷追兵。",
+   "desc_4": "普攻打中站在火裡的敵人，會燒到附近兩個目標，並回復 2% 生命。",
+   "desc_6": "打倒敵人時，在原地留一口藥火。走回去就能回復 8% 生命，每 4 秒可留一口。"
+  },
+  "talon": {
+   "name": "窄巷鴉爪",
+   "title": "暗巷斥候",
+   "tier": 6,
+   "stages": [
+    8,
+    2
+   ],
+   "ability": "shadow",
+   "accent": "blood",
+   "lore": "白天的市集只有三條巷子。夜裡跟著烏鴉走，還能找到第四條。",
+   "members": [
+    "u1_talon_head",
+    "u1_talon_top",
+    "u1_talon_bottom",
+    "u1_talon_gloves",
+    "u1_talon_shoes",
+    "u1_talon_back",
+    "u1_talon_weapon",
+    "u1_talon_offhand"
+   ],
+   "intro_fx": "u1_talon",
+   "desc_2": "閃避後 2 秒內，第一下普攻把敵人勾到身旁。",
+   "desc_4": "閃避後 2 秒內，普攻替敵人留下爪痕，讓他在 3 秒內多受 25% 傷害。",
+   "desc_6": "閃避後 2 秒內用技能命中，留下暗影，自己隱身 1.5 秒，接著兩刀必定暴擊。"
+  },
+  "judge": {
+   "name": "孤星斷獄",
+   "title": "斷獄官",
+   "tier": 7,
+   "stages": [
+    9,
+    1
+   ],
+   "ability": "holy",
+   "accent": "shadow",
+   "lore": "審判廳燒了三天。他把無罪名冊縫在披風裡，名冊上第一個人叫小滿。",
+   "members": [
+    "u1_judge_head",
+    "u1_judge_top",
+    "u1_judge_bottom",
+    "u1_judge_gloves",
+    "u1_judge_shoes",
+    "u1_judge_back",
+    "u1_judge_weapon",
+    "u1_judge_offhand"
+   ],
+   "intro_fx": "u1_judge",
+   "desc_2": "普攻命中首領或帶頭的怪，留下刻印。\n接下來 3 秒，牠受到的傷害增加 18%。",
+   "desc_4": "挑戰首領時，第三擊打中就能擋一次傷害。每 5 秒一次。",
+   "desc_6": "敵人生命不到三成時，普攻召來三道追光。打倒目標後，追光會接著找下一隻。"
+  },
+  "meteor": {
+   "name": "墜日鳴雷",
+   "title": "墜星人",
+   "tier": 7,
+   "stages": [
+    10,
+    7
+   ],
+   "ability": "electric",
+   "accent": "fire",
+   "lore": "當年砸穿鐘樓的那團火，冷了之後還在跳。鐘匠用它換掉了鐘心。",
+   "members": [
+    "u1_meteor_head",
+    "u1_meteor_top",
+    "u1_meteor_bottom",
+    "u1_meteor_gloves",
+    "u1_meteor_shoes",
+    "u1_meteor_back",
+    "u1_meteor_weapon",
+    "u1_meteor_offhand"
+   ],
+   "intro_fx": "u1_meteor",
+   "desc_2": "普攻每命中五次，引下一道雷。",
+   "desc_4": "技能命中時埋下一枚雷眼。三秒內，雷眼會自動找敵人電擊五次。",
+   "desc_6": "第三擊打中就砸下流星，半秒後在目標身邊炸開，暈住敵人並留下火海。"
+  },
+  "fox": {
+   "name": "雪嶺獵火",
+   "title": "白夜獵手",
+   "tier": 7,
+   "stages": [
+    6,
+    9
+   ],
+   "ability": "blood",
+   "accent": "ice",
+   "lore": "雪地裡有兩排腳印，狐狸的腳印忽然斷了。獵人把弓放下，抱緊了懷裡的火。",
+   "members": [
+    "u1_fox_head",
+    "u1_fox_top",
+    "u1_fox_bottom",
+    "u1_fox_gloves",
+    "u1_fox_shoes",
+    "u1_fox_back",
+    "u1_fox_weapon",
+    "u1_fox_offhand"
+   ],
+   "intro_fx": "u1_fox",
+   "desc_2": "技能命中後，接下來 3 秒普攻會點燃敵人。",
+   "desc_4": "第三擊打中就凍住敵人的腳步，並在附近炸出一片寒霜。",
+   "desc_6": "普攻打中緩速的敵人，射出一輪骨火矛。若你也受了傷，回復 4% 生命。每 3 秒一次。"
+  },
+  "sundial": {
+   "name": "無影日晷",
+   "title": "守時人",
+   "tier": 7,
+   "stages": [
+    10,
+    8
+   ],
+   "ability": "holy",
+   "accent": "poison",
+   "lore": "那座日晷沒有影子。守門人說，它只記得沒能回村的那些日子。",
+   "members": [
+    "u1_sundial_head",
+    "u1_sundial_top",
+    "u1_sundial_bottom",
+    "u1_sundial_gloves",
+    "u1_sundial_shoes",
+    "u1_sundial_back",
+    "u1_sundial_weapon",
+    "u1_sundial_offhand"
+   ],
+   "intro_fx": "u1_sundial",
+   "desc_2": "連續 4 秒沒有挨打，就能讓下一刀必定暴擊。之後每 4 秒一次。",
+   "desc_4": "暴擊時留下日光。敵人走進光裡會慢下來，多受 20% 傷害。",
+   "desc_6": "暴擊後，立刻縮短閃避和各招冷卻 1 秒，再讓閃電跳往四個目標。每 2 秒一次。"
   }
+ }
 }

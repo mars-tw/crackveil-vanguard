@@ -1,5 +1,4 @@
 extends RefCounted
-## 只在開選單時載入圖像。挑戰存檔、建立角色和死亡結算都由遊戲層負責。
 const ART:="res://r13/art/"
 const GOLD:=Color("ffdb91")
 const EMBER:=Color("ffab87")
@@ -59,10 +58,10 @@ func _rules(u:CanvasLayer,o:Vector2,p:Dictionary) -> void:
 	var alive:=bool(p.get("alive",false))
 	_heading(u,o,"超級地獄級")
 	_art(u,o+Vector2(-396,-92),"p38",204,Color(1,.34,.16,.44))
-	_text(u,o+Vector2(112,-179),"只有一條命。死亡後失去裝備，從第 1 關重來。",30,752,EMBER,true)
-	_text(u,o+Vector2(112,-132),"這名角色另存本機，和一般角色分開。不能看廣告復活或加強。",23,770,u.CREAM)
-	_text(u,o+Vector2(112,-87),"怪物生命 +40%　攻擊 +30%　金幣和鍛砂 +50%",26,748,GOLD)
-	_text(u,o+Vector2(112,-40),"專屬稱號「孤燈守誓者」　餘燼披風",25,740,MIST)
+	_text(u,o+Vector2(112,-179),"倒下就失去這趟的裝備，十關從頭來。",30,752,EMBER,true)
+	_text(u,o+Vector2(112,-132),"一般角色和裝備照常保留。挑戰另存本機，不能復活或看廣告加強。",23,770,u.CREAM)
+	_text(u,o+Vector2(112,-87),"敵人追得更快，生命 +40%　傷害 +30%　金幣和鍛砂 +50%",26,748,GOLD)
+	_text(u,o+Vector2(112,-40),"躲開腳下的追火　專屬稱號「孤燈守誓者」與餘燼披風",25,740,MIST)
 	_text(u,o+Vector2(0,24),"挑戰榮譽 %d　以下加成只限超級地獄級，死亡後仍保留。"%int(p.get("honor",0)),24,974,JADE)
 	_medals(u,o,p)
 	if active:_key(u,o,-312,"iron_normal","回一般角色")
@@ -80,7 +79,6 @@ func _confirm(u:CanvasLayer,o:Vector2) -> void:
 	_text(u,o+Vector2(0,-7),"死亡後，這名角色的裝備和十關進度都會消失。",32,990,EMBER,true)
 	_text(u,o+Vector2(0,54),"墓碑、戰績、榮譽和已取得的永久加成會保留。",26,946,u.CREAM)
 	_text(u,o+Vector2(0,110),"新角色從第 1 關開始。一般角色的進度不受影響。",24,970,MIST)
-	# 兩次確認刻意錯開位置，避免連點直接進場。
 	_key(u,o,-192,"iron_start","確定開始",true)
 	_key(u,o,192,"iron_back","先不要")
 
@@ -114,6 +112,7 @@ func _memorial(u:CanvasLayer,o:Vector2,p:Dictionary) -> void:
 	_key(u,o,312,"iron_open","再挑戰一次",true)
 
 func _better(a:Dictionary,b:Dictionary) -> bool:
+	if (int(a.get("clears",0))==10)!=(int(b.get("clears",0))==10):return int(a.get("clears",0))==10
 	for field in ["stage","seconds","kills"]:
 		var x:=float(a.get(field,0))
 		var y:=float(b.get(field,0))
@@ -122,7 +121,7 @@ func _better(a:Dictionary,b:Dictionary) -> bool:
 
 func _scores(u:CanvasLayer,o:Vector2,p:Dictionary) -> void:
 	_heading(u,o,"超級地獄級　本機排行")
-	_text(u,o+Vector2(0,-194),"榮譽 %d　依最高關卡、存活時間、擊殺數列出前五名。"%int(p.get("honor",0)),23,970,MIST)
+	_text(u,o+Vector2(0,-194),"榮譽 %d　通關優先，再依關卡、存活時間、擊殺數取前五名。"%int(p.get("honor",0)),23,970,MIST)
 	var scores:Array=p.get("scores",[]).duplicate()
 	scores.sort_custom(_better)
 	var columns:=[[-451,74,"排名"],[-328,154,"職業"],[-185,108,"最高關"],[-41,156,"存活"],[94,102,"擊殺"],[215,105,"榮譽"],[382,218,"日期"]]
@@ -160,7 +159,7 @@ func stage(u:CanvasLayer,d:Dictionary,o:Vector2) -> void:
 	var name_:String=stages[clampi(current-1,0,stages.size()-1)].name
 	_art(u,o+Vector2(0,-98),"s01",124,Color(.97,.27,.12,.48))
 	_text(u,o+Vector2(0,16),"第 %d 關　%s"%[current,name_],32,620,GOLD,true)
-	_text(u,o+Vector2(0,76),"這名角色只有一條命，十關要照順序打。",25,616,u.CREAM)
+	_text(u,o+Vector2(0,76),"只有一條命。腳下冒出裂紋，立刻走開！",25,616,u.CREAM)
 	_text(u,o+Vector2(0,128),"已過 %d 關　擊殺 %d 隻"%[int(g.iron.run.clears),int(g.iron.run.kills)],25,610,MIST)
 	_text(u,o+Vector2(0,181),str(d.get("note","")),22,630,JADE)
 	_key(u,o+Vector2(0,12),0,"go","出擊第 %d 關"%current,true)

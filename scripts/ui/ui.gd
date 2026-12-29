@@ -1,5 +1,4 @@
 extends CanvasLayer
-## 介面。全部是算好的圖加字，不畫任何框線。一個畫面一個 page，換頁就整批重排。
 signal pressed(id:String)
 const ART:="res://art/ui/"
 const CREAM:=Color(.95,.92,.84)
@@ -13,6 +12,7 @@ var page:=""
 var buttons:Array=[]          # {id,rect,node,down,up}
 var hot:Dictionary={}         # 手指 → 按鈕
 var stick_id:=-99
+var _box_touch:Dictionary={}
 var flick_at:=Vector2.ZERO
 var flick_time:=-1.0
 var flick_path:=0.0
@@ -28,6 +28,7 @@ var class_keys:Array=[]
 var map21:=preload("res://scripts/ui/r21_ui.gd").new()
 var controls:=preload("res://scripts/ui/r20_controls.gd").new()
 var loadout:=preload("res://scripts/ui/r20_loadout.gd").new()
+var _loadout_back := false
 var game:Node2D
 var outing:RefCounted
 var tips:Array=[]
@@ -60,8 +61,6 @@ func pic(name_:String,parent:Node,size:=Vector2.ZERO) -> TextureRect:
 	parent.add_child(t)
 	return t
 
-## 大小會變的底板：四角不拉伸。
-## 裝備與未鑑定剪影共用圖庫。
 var prizes:=preload("res://scripts/ui/r19_prizes.gd").new()
 
 func gear_pic(w:RefCounted,id:String,at:Vector2,size:float) -> Control:
@@ -131,7 +130,10 @@ func button(id:String,tex:String,center:Vector2,size:Vector2,parent:Node,text:="
 	if text!="":
 		var l:=word(text,t,px,serif,Color(.20,.11,.03) if tex=="btn_main" else CREAM)
 		if tex=="btn_main":l.add_theme_color_override("font_shadow_color",Color(1,.9,.6,.45))
-		l.position=(size-l.size)*.5-Vector2(0,2)
+		if l.size.x>size.x*.88:
+			var ratio:=size.x*.88/l.size.x
+			l.scale=Vector2(ratio,maxf(.72,ratio))
+		l.position=(size-l.size*l.scale)*.5-Vector2(0,2)
 	buttons.append({"id":id,"rect":Rect2(center-size*.5,size),"node":t,"tex":tex if has_down else "","page":parent!=hud})
 	return t
 
@@ -158,6 +160,18 @@ func _build_hud() -> void:
 		parts[k+"_fill"]=f
 		hold.size=size
 		fr.position=Vector2.ZERO
+	var rail:=pic("hp_frame",parts.hp,Vector2(126,13))
+	rail.position=Vector2(5,16)
+	var charge:=TextureProgressBar.new()
+	charge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	charge.texture_progress=parts.hp_fill.texture_progress
+	charge.nine_patch_stretch=true
+	charge.self_modulate=Color(.44,3.3,5.9)
+	charge.position=Vector2(6,3)
+	charge.size=Vector2(114,7)
+	rail.add_child(charge)
+	parts.charge=charge
+	parts.rail=rail
 	parts.boss_name=word("蒼月石鬼",parts.boss,28,serif,GOLD)
 	parts.boss_name.add_theme_color_override("font_outline_color",Color("160f1c"))
 	parts.boss_name.add_theme_constant_override("outline_size",8)
@@ -186,14 +200,12 @@ func layout() -> void:
 	controls.arrange(self)
 	game.r25.layout(self)
 
-## 打王時字在左上，太長會壓到王：在標點的地方折成兩行
 func _fold(t:String) -> String:
 	if t.length()<=10:return t
 	for i in range(t.length()-2,2,-1):
 		if t[i] in "，！。？" and i<=10:return t.substr(0,i+1)+"\n"+t.substr(i+1)
 	return t
 
-## 說一句：下緣中間一行，名字金色。
 func say(who:String,text:String,hold:=3.6) -> void:
 	if game.in_combat():clear_tips()
 	parts.who.text=who
@@ -201,7 +213,6 @@ func say(who:String,text:String,hold:=3.6) -> void:
 	for l in [parts.who,parts.line]:l.size=l.get_minimum_size()
 	line_t=minf(hold,2.0) if game.in_combat() else hold
 
-## 第一次撿到某種東西：圖示加一行白話用途，從左邊滑進來。同一種最多說三次。
 func clear_tips() -> void:
 	for t in tips:
 		t.n.hide()
@@ -210,6 +221,9 @@ func clear_tips() -> void:
 
 func tip(icon:String,text:String,reveal:=false) -> void:
 	var fighting:bool=game.in_combat()
+	if fighting and page=="":
+		game.fervor.message(text,1.7)
+		return
 	if fighting:
 		clear_tips()
 		line_t=0.0
@@ -225,7 +239,6 @@ func tip(icon:String,text:String,reveal:=false) -> void:
 	l.position=Vector2(70,28-l.size.y*.5)
 	var y:=view.y*(.27 if reveal else .36)
 	if fighting:
-
 		y=83
 		hold.scale=Vector2.ONE*minf(1.0,(view.x*.5-pad.x-346)/bg.size.x)
 	tips.append({"n":hold,"t":0.0,"y":y,"life":2.0 if fighting or reveal else 3.8,"reveal":reveal,"origin":page,"fight":fighting})
@@ -252,7 +265,6 @@ func _tips(dt:float) -> void:
 			parts.tag.add_theme_color_override("font_color",[CREAM,Color(.62,.82,1),Color(1,.72,.34)][d.rank])
 			parts.tag.size=parts.tag.get_minimum_size()
 		var at:Vector2=game.to_screen(game.room.to_px(l.at,1.5))
-		# 名牌維持螢幕字級。物品若移到按鈕下方，將文字留在按鈕上面。
 		var margin:=pad+Vector2(20,20)
 		var tag_size:Vector2=parts.tag.size
 		var pos:Vector2=(at-tag_size*Vector2(.5,1)).clamp(margin,view-tag_size-margin)
@@ -264,11 +276,20 @@ func _tips(dt:float) -> void:
 		if absf(pos.x+tag_size.x*.5-view.x*.5)<tag_size.x*.5+115:pos.y=maxf(pos.y,142.0)
 		parts.tag.position=pos.clamp(margin,view-tag_size-margin)
 
+func _hide_atlas() -> void:
+	if not is_instance_valid(game.trail.field):return
+	var atlas:Control=game.trail.field.atlas
+	if is_instance_valid(atlas):
+		if atlas.expanded:atlas.set_expanded(false)
+		atlas.hide()
+
 func clear_page() -> void:
+	_box_touch.clear()
+	if page=="loadout":
+		get_tree().quit_on_go_back=_loadout_back
 	draw_result={}
 	flick_time=-1.0
 	front.close_banner()
-	# 雙指同按時，先放開的一指可能已換頁，不讓第二指再操作移除的按鈕。
 	for finger in hot.keys():
 		if hot[finger].page:hot.erase(finger)
 	small_views.clear()
@@ -295,7 +316,11 @@ func open(name_:String,data:Dictionary={}) -> void:
 	if page=="web_backup":web_backup.pending={}
 	clear_page()
 	page=name_
+	if page=="loadout":
+		_loadout_back=get_tree().quit_on_go_back
+		get_tree().quit_on_go_back=false
 	if page!="":
+		_hide_atlas()
 		game.r25.cancel()
 		map21.hide(self)
 		for q in tips:
@@ -317,6 +342,7 @@ func open(name_:String,data:Dictionary={}) -> void:
 			front.show_return(self)
 			game.iron.menu.entry(self)
 		"iron","iron_confirm","iron_dead","iron_scores":game.iron.menu.show_page(self,name_)
+		"voyage":pass
 		"r21_confirm":map21.confirm(self)
 		"loadout":loadout.show_page(self,data)
 		"loot":
@@ -381,15 +407,14 @@ func open(name_:String,data:Dictionary={}) -> void:
 			for key in game.wardrobe.sets_data.sets:
 				var suit:Dictionary=game.wardrobe.sets_data.sets[key]
 				var found:int=game.wardrobe.set_collected.get(key,[]).size()
-				var at:=c+Vector2((idx%3-1)*280,-129+idx/3*109)
-				var card:=button("hunt:"+key,"btn_side",at,Vector2(260,94),sheet)
-				put(word(suit.name,card,26,serif,GOLD),Vector2(130,29))
-				put(word("第 %d 關　已收 %d／8"%[int(suit.stages[0]),found],card,21,sans),Vector2(130,64))
+				var at:=c+Vector2((idx%4-1.5)*218,-169+idx/4*73)
+				var card:=button("hunt:"+key,"btn_side",at,Vector2(208,68),sheet)
+				put(word(suit.name,card,23,serif,GOLD),Vector2(104,20))
+				put(word("第 %d 關　已收 %d／8"%[int(suit.stages[0]),found],card,18,sans),Vector2(104,46))
 				idx+=1
 			put(word("選好後可以調整難度再出擊。",sheet,22,sans,CREAM),c+Vector2(0,254))
 		"result":
 			var o:=front.result(self,data)
-			# 主按鈕排第一個（機器人與玩家都順手）
 			var has_next:=str(data.get("next_id",""))!=""
 			var has_home:=bool(data.get("home_btn",false))
 			if data.get("endgame",false):
@@ -398,8 +423,8 @@ func open(name_:String,data:Dictionary={}) -> void:
 				button("hunt_set","btn_side",o+Vector2(198,233),Vector2(182,76),sheet,"指定追裝",25)
 			else:
 				button(data.id,"btn_main",o+Vector2(-150 if has_next or has_home else 0,233),Vector2(260,76),sheet,data.button,30)
-			if has_next and not data.get("endgame",false):button(str(data.next_id),"btn_side",o+Vector2(150,233),Vector2(260,76),sheet,"下一趟",30)
-			elif has_home:button("home","btn_side",o+Vector2(150,233),Vector2(260,76),sheet,"回村子",30)
+			if has_next and not data.get("endgame",false):button(str(data.next_id),"btn_side",o+Vector2(150,233),Vector2(260,76),sheet,str(data.get("secondary64","下一趟")),30)
+			elif has_home:button("back" if data.id=="campaign64" else "home","btn_side",o+Vector2(150,233),Vector2(260,76),sheet,"回村子",30)
 			if int(data.get("ad_double",0))>0:
 				button("ad_double","btn_main",o+Vector2(0,145),Vector2(420,66),sheet,"看廣告，再領 %d 金幣"%int(data.ad_double),24)
 			elif bool(data.get("ad_revive",false)):
@@ -450,6 +475,7 @@ func open(name_:String,data:Dictionary={}) -> void:
 		"summon":_summon(data)
 		"got":_got(data)
 		"set":_settings(data)
+		"locale67":_language_options()
 		"web_backup":web_backup.show_page(self,data)
 		"mates":_mates(data)
 		"codex":_codex(data)
@@ -479,7 +505,6 @@ static func comma(n:int) -> String:
 	for i in range(s.length()-3,0,-3):s=s.insert(i,",")
 	return s
 
-## 老玩家第一次打開：等級、裝備、變強多少，錢一筆一筆列
 func _welcome(d:Dictionary) -> void:
 	var q:Dictionary=d.news
 	var o:=Vector2(view.x-392,view.y*.5)
@@ -530,7 +555,6 @@ func _welcome(d:Dictionary) -> void:
 		button("stage","btn_main",o+Vector2(265,266),Vector2(140,64),sheet,"選關出戰",21)
 	else:button("close","btn_main",o+Vector2(265,266),Vector2(140,64),sheet,"回村",24)
 
-## 小寵物清單僅在開頁時載入，所有格子共用時間。每 0.25 秒才換一次圖。
 var small_views:Array=[]
 var small_clock:=0.0
 
@@ -572,7 +596,6 @@ func _tick_small(dt:float) -> void:
 	for entry in small_views:
 		if entry[0].is_visible_in_tree():_small_pose(entry[0],entry[1][frame])
 
-## 夥伴頁：戰寵、小寵物、造型
 func _mates(d:Dictionary) -> void:
 	var m:RefCounted=d.m
 	var o:=Vector2(view.x-392,view.y*.5)
@@ -636,10 +659,18 @@ func _mates(d:Dictionary) -> void:
 			y+=74
 		put(word("蓋在裝備外面，只換樣子，能力照身上的裝備算。暗的還沒拿到。",sheet,19,sans,grey),o+Vector2(0,266))
 
-## 設定頁：左邊聲音，右邊雲端備份。會蓋掉進度的都多問一次
 var field:LineEdit
 func typed() -> String:
 	return field.text if field and is_instance_valid(field) else ""
+
+func _language_options()->void:
+	var o:=view*.5
+	put(plate("panel",sheet,Vector2(944,506)),o)
+	button("locale_back","close",o+Vector2(416,-201),Vector2(72,72),sheet)
+	put(word("語言",sheet,39,serif,GOLD),o+Vector2(0,-172))
+	for i in L67.OPTIONS.size():
+		var key:String=L67.OPTIONS[i]
+		button("locale67:"+key,"btn_main" if L67.preference==key else "btn_side",o+Vector2(-192+384*(i%2),-67+108*floori(i/2.0)),Vector2(344,84),sheet,L67.TITLES[i],29)
 
 func _settings(d:Dictionary) -> void:
 	var k:Node=d.cloud
@@ -649,6 +680,7 @@ func _settings(d:Dictionary) -> void:
 	button("close","close",o+Vector2(500,-262),Vector2(72,72),sheet)
 	put(word("設定",sheet,42,serif,GOLD),o+Vector2(-440,-246))
 	button("hints26","btn_side",o+Vector2(-297,-244),Vector2(165,54),sheet,"提示・"+preload("res://r26/gates.gd").preferences(game.keep).mode(),24)
+	button("damage61","btn_side",o+Vector2(-98,-244),Vector2(212,54),sheet,"傷害說明　"+("開" if game.show_damage() else "關"),24)
 	var y:=-173.0
 	for q in [["music","音樂"],["sound","音效"]]:
 		put(word(q[1],sheet,28,serif),o+Vector2(-460,y))
@@ -674,6 +706,7 @@ func _settings(d:Dictionary) -> void:
 	button("policy","btn_side",o+Vector2(-423,228),Vector2(166,56),sheet,"隱私政策",22)
 	button("support","btn_side",o+Vector2(-242,228),Vector2(166,56),sheet,"遊戲支援",22)
 	button("report_ad","btn_side",o+Vector2(-52,228),Vector2(188,56),sheet,"檢舉廣告",22)
+	button("pick_locale67","btn_side",o+Vector2(369,-232),Vector2(166,56),sheet,L67.TITLES[L67.OPTIONS.find(L67.active)]+" ▼",23)
 	var R:=o+Vector2(170,0)
 	if game.iron.active:
 		put(word("此角色只存於本機。",sheet,29,serif,GOLD),R)
@@ -722,10 +755,9 @@ func _settings(d:Dictionary) -> void:
 	if k.note!="":put(word(k.note,sheet,21,sans,Color(.55,.95,.72)),R+Vector2(0,178))
 	if not d.typing:
 		button("web_open","btn_side",o+Vector2(290,236),Vector2(382,64),sheet,"匯入網頁版備份",24)
-	else:put(word("版本 2.0　通行碼只存在這台手機",sheet,18,sans,grey),o+Vector2(291,246))
+	else:put(word("版本 %s　通行碼只存在這台手機"%ProjectSettings.get_setting("application/config/version"),sheet,18,sans,grey),o+Vector2(291,246))
 
 const RANKS:=["一般","稀有","史詩"]
-## 召喚頁：左邊燈壇用券，右邊月壇看廣告。機率和保底直接寫在上面
 func _summon(d:Dictionary) -> void:
 	var s:RefCounted=d.s
 	var w:RefCounted=d.w
@@ -785,7 +817,6 @@ func _rates(d:Dictionary,o:Vector2) -> void:
 	put(word("以上機率不含保底。一般為 1～3 階，兩座祭壇最高都抽到史詩。",sheet,18,sans,Color(.66,.74,.90)),o+Vector2(0,208))
 	button("rates:","btn_side",o+Vector2(0,264),Vector2(200,60),sheet,"返回",24)
 
-## 抽取和存檔已在遊戲層完成。多件結果的每一格只切換檢視，不會重抽或穿錯第一件。
 var draw_result:Dictionary={}
 
 func _draw_column(w:RefCounted,id:String,at:Vector2,title:String) -> void:
@@ -863,7 +894,6 @@ func _got(d:Dictionary) -> void:
 func _gear(d:Dictionary) -> void:
 	front.gear(self,d)
 
-## 配點頁：五列一頁看完，加號都在右手拇指旁。d：points、style、note
 func _growth(d:Dictionary) -> void:
 	var p:RefCounted=d.points
 	var o:=Vector2(view.x-392,view.y*.5)
@@ -1058,7 +1088,6 @@ func _stage(d:Dictionary) -> void:
 	if game.iron.active:
 		game.iron.menu.stage(self,d,o)
 		return
-	# 只顯示真正做完專屬房間的關卡，並提供「照進度」
 	var st_all:Array=d.get("stages",game.stage_catalog())
 	var leaf:int=int(d.get("leaf",0))%maxi(1,ceili(st_all.size()/5.0))
 	var start_idx:=leaf*5
@@ -1080,7 +1109,6 @@ func _stage(d:Dictionary) -> void:
 	if cur_st.has("sets_hint"):
 		put(word("本關主掉套裝："+str(cur_st.sets_hint),sheet,18,sans,Color(1,.86,.52)),o+Vector2(0,-14))
 	if game.feature_open(4):
-		# 裂度 1～10
 		put(word("難度",sheet,22,serif),o+Vector2(-286,28))
 		button("rift_less","btn_side",o+Vector2(-214,28),Vector2(54,48),sheet,"－",26)
 		put(word("第 %d 階"%int(d.rift),sheet,24,serif,GOLD),o+Vector2(-132,28))
@@ -1088,7 +1116,6 @@ func _stage(d:Dictionary) -> void:
 		var tier:Dictionary=game.camp.j.tier(int(d.rift))
 		var r_desc:String="%s　%s　通關 +%d 金幣"%[tier.name,tier.affix,tier.gold]
 		put(word(r_desc,sheet,18,sans,grey),o+Vector2(158,28))
-		# 今日挑戰
 		var dr:Dictionary=d.daily
 		put(plate("panel",sheet,Vector2(668,120),20),o+Vector2(0,126))
 		put(word("今日挑戰：%s"%dr.name,sheet,23,serif,GOLD),o+Vector2(-120,96))
@@ -1126,7 +1153,6 @@ func _reid(d:Dictionary) -> void:
 	button("reid_old","btn_side",o+Vector2(-172,214),Vector2(260,64),sheet,"保留原本",24)
 	button("reid_new","btn_main",o+Vector2(172,214),Vector2(260,64),sheet,"換成新結果",24)
 
-## 第四／五輪圖鑑頁：12 套裝圖鑑（即時 3D 展示＋碎片換缺件）／七階樣式與幻化（225+ 樣式）／隱藏能力
 func _codex(d:Dictionary) -> void:
 	var w:RefCounted=d.wardrobe
 	var tab:String=str(d.get("tab","sets"))
@@ -1146,8 +1172,10 @@ func _codex(d:Dictionary) -> void:
 		var cost:=int(w.sets_data.get("shard_cost",4))
 		var shards:=int(w.purse.get("set_shard",0))
 		var bonus:=int(d.get("bonus",2))
-		for i in keys.size():
-			var key:String=keys[i]
+		var page_no:=keys.find(skey)/12
+		var start:=page_no*12
+		for i in mini(12,keys.size()-start):
+			var key:String=keys[start+i]
 			var at:=o+Vector2(-285+(i%6)*114,-207+(i/6)*58)
 			button("codex_set:"+key,"btn_main" if key==skey else "btn_side",at,Vector2(106,50),sheet,w.sets_data.sets[key].name,22)
 		var where:="、".join(cur.stages.map(func(x):return str(int(x))))
@@ -1171,42 +1199,43 @@ func _codex(d:Dictionary) -> void:
 			var part:int=tabs[i]
 			button("codex_bonus:"+str(part),"tab_on" if part==bonus else "tab_off",o+Vector2(-249+166*i,92),Vector2(156,50),sheet,"來歷" if part==0 else "%d 件效果"%part,23)
 		var copy:String=cur.lore if bonus==0 else cur.get("desc_"+str(bonus),cur.desc_2)
-		var body:=word(copy.trim_prefix("【改變玩法】"),sheet,25,sans,CREAM,false)
+		var body:=word(copy.trim_prefix("【改變玩法】"),sheet,23,sans,CREAM,false)
 		body.position=o+Vector2(-321,133)
-		body.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY
-		body.set_deferred("size",Vector2(642,121))
-		put(word("收藏 %d／%d 套　　加成 +%.1f%%　　上限 5%%"%[w.completed_sets().size(),keys.size(),w.set_collection_bonus()*100.0],sheet,22,sans,grey),o+Vector2(0,269))
+		body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		body.set_deferred("size",Vector2(642,100))
+		put(word("收藏 %d／%d 套　加成 +%.1f%%　上限 5%%"%[w.completed_sets().size(),keys.size(),w.set_collection_bonus()*100.0],sheet,19,sans,grey),o+Vector2(-114,268))
+		if keys.size()>12:
+			var other:=0 if page_no==1 else 12
+			button("codex_set:"+str(keys[other]),"btn_side",o+Vector2(223,264),Vector2(224,52),sheet,"前十二套　1／2" if page_no==1 else "新十二套　2／2",21)
 	elif tab=="looks":
 		var lt:int=int(d.get("look_tier",7))
 		var ls:String=str(d.get("look_slot","head"))
 		var lp:String=str(d.get("look_pick",""))
 		put(word("已解鎖外觀樣式：%d／%d 種　金幣 %s（套用幻化 50 金幣）"%[w.collected_looks_count(),w.total_tier_looks_count(),comma(w.purse.gold)],sheet,18,sans,Color(.88,.86,.64)),o+Vector2(-10,-226))
-		# 7 階頁籤
 		for t_i in range(1,8):
 			var tx:=-300.0+(t_i-1)*100.0
 			button("codex_tier:%d"%t_i,"btn_main" if lt==t_i else "btn_side",o+Vector2(tx,-178),Vector2(94,46),sheet,"%d%s"%[t_i,w.TIER_NUM_NAME[t_i]],18)
-		# 8 部位槽
-		var sl_list:=[["head","頭"],["top","衣"],["bottom","褲"],["gloves","手"],["shoes","鞋"],["back","披"],["weapon","武"],["offhand","副"]]
-		for s_i in sl_list.size():
-			var sx:=-308.0+s_i*88.0
-			button("codex_slot:"+sl_list[s_i][0],"tab_on" if ls==sl_list[s_i][0] else "tab_off",o+Vector2(sx,-120),Vector2(82,46),sheet,sl_list[s_i][1],19)
+		var slots:Dictionary={"head":"頭盔","top":"上衣","bottom":"褲甲","gloves":"護手","shoes":"靴子","back":"披風","weapon":"主手","offhand":"副手","neck":"項鍊","ring1":"右戒","ring2":"左戒","lamp":"腰燈","core":"燈芯","relic":"聖物"}
+		for i in slots.size():
+			var part:String=slots.keys()[i]
+			button("codex_slot:"+part,"tab_on" if ls==part else "tab_off",o+Vector2(-300+i%7*100,-122+i/7*52),Vector2(94,46),sheet,slots[part],19)
 		var arr:Array=w.looks_manifest.tiers.get(ls,{}).get(str(lt),[])
-		var sl_cn:String={"head":"頭盔","top":"胸鎧","bottom":"腿甲褲","gloves":"護手","shoes":"戰靴","back":"披風","weapon":"主手武器","offhand":"副手盾牌"}.get(ls,ls)
-		put(word("第 %d 階「%s」・%s 共 %d 種獨立剪影"%[lt,w.TIER_NUM_NAME[lt],sl_cn,arr.size()],sheet,20,serif,w.TIER_COL[lt]),o+Vector2(0,-66))
-		for k_i in arr.size():
-			var lk:String=str(arr[k_i])
+		var title:="%s・%s　共 %d 款"%[w.TIER_NUM_NAME[lt],slots.get(ls,ls),arr.size()]
+		put(word(title,sheet,20,serif,w.TIER_COL[lt]),o+Vector2(0,-17))
+		for i in arr.size():
+			var lk:String=str(arr[i])
 			var unl:bool=w.unlocked_looks.has(lk)
-			var lx:=-168.0 if k_i%2==0 else 168.0
-			var ly:=-10.0+(k_i/2)*72.0
-			var gj:Variant=JSON.parse_string(FileAccess.get_file_as_string("res://art/hero/gear/%s.json"%lk)) if FileAccess.file_exists("res://art/hero/gear/%s.json"%lk) else {}
-			var lname:String=str(gj.get("label",lk)) if gj is Dictionary else lk
-			button("codex_look:%s:%s"%[ls,lk],"btn_main" if lp==lk else "btn_side",o+Vector2(lx,ly),Vector2(316,60),sheet,"%s %s"%["[已收]" if unl else "[未解]",lname],19)
-		if game.active_class!="vanguard":
-			put(word("選上衣預覽整套外觀。逐件幻化請切換先鋒隊長。",sheet,20,sans,grey),o+Vector2(0,254))
-		elif lp!="":
+			var at:=o+Vector2(-168.0 if i%2==0 else 168.0,37.0+(i/2)*68.0)
+			var gj:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://art/hero/gear/%s.json"%lk))
+			var caption:="%s　%s"%["已收" if unl else "未收",str(gj.label)]
+			button("codex_look:%s:%s"%[ls,lk],"btn_main" if lp==lk else "btn_side",at,Vector2(316,58),sheet,caption,18)
+		var note:=str(d.get("note",""))
+		if note.is_empty():note="收過同階、同部位的裝備，就能選一款來穿。"
+		front._line(self,sheet,note,o+Vector2(0,176),20,650,front.JADE)
+		if lp in arr:
 			var can_t:bool=w.unlocked_looks.has(lp)
-			button("transmog:%s:%s"%[ls,lp],"btn_main" if can_t else "btn_side",o+Vector2(-120,254),Vector2(260,58),sheet,"套用此外觀（50金）" if can_t else "尚未取得此樣式",20)
-		if game.active_class=="vanguard":button("transmog:%s:"%ls,"btn_side",o+Vector2(180,254),Vector2(200,58),sheet,"恢復原外觀",20)
+			button("transmog:%s:%s"%[ls,lp],"btn_main" if can_t else "btn_side",o+Vector2(-132,245),Vector2(282,58),sheet,"套用外觀（50 金幣）" if can_t else "還沒收過這件",20)
+		button("transmog:%s:"%ls,"btn_side",o+Vector2(171,245),Vector2(204,58),sheet,"恢復原外觀",20)
 	else:
 		var leaf:int=int(d.get("hleaf",0))
 		var per:=6
@@ -1237,7 +1266,7 @@ func _help(d:Dictionary) -> void:
 	put(word("怎麼玩與掉落物說明" if leaf==0 else "1.x 舊功能搬去哪裡了",sheet,38,serif,GOLD),o+Vector2(0,-242))
 	var lines_txt:=""
 	if leaf==0:
-		lines_txt="• 推左邊的搖桿移動，靠近敵人就會自動打。右邊的招式放手施放，滑開取消。\n• 打怪集能量，守鑰者就會出現。打倒牠們，湊齊鑰匙才能進王門。\n• 點暫停可開回城門、換招或看技能樹。拖曳新招能換位，引導技要按住。\n• 裂度越高，怪物越強，過關的金幣也越多。\n• 鍛砂是打鐵的材料。花金幣和鍛砂可以強化或打造裝備。\n• 鑑定卷能讓你在戰鬥中立刻看出裝備能力，回村鑑定則免費。\n• 地上發光的裝備可以撿起來穿。回村點「裝備」就能一鍵配裝。\n• 獎勵廣告由你決定看不看。打怪和打造也能拿到裝備。"
+		lines_txt="• 推左邊的搖桿移動，靠近敵人就會自動打。右邊的招式按下就放，引導技要按住。\n• 打倒守鑰者才能開王門。點全圖的「帶我去」找路，推搖桿就能接手。\n• 點暫停可開回城門、換招或看技能樹。在技能樹拖曳招式就能換位。\n• 裂度越高，怪物越強，過關的金幣也越多。\n• 鍛砂是打鐵的材料。花金幣和鍛砂可以強化或打造裝備。\n• 鑑定卷能讓你在戰鬥中立刻看出裝備能力，回村鑑定則免費。\n• 青綠圈能擊碎，金圈能開箱。紅圈有陷阱，開啟才會引來敵人。\n• 獎勵廣告由你決定看不看。打怪和打造也能拿到裝備。"
 	else:
 		lines_txt="• 首次更新會帶入 1.x 進度。請在回村後查看裝備、戰寵、外觀和資源明細，原始存檔仍保留。\n• 到選關頁切換先鋒隊長、死靈法師或雷鳴術士。回村或暫停後點「技能」，可以帶四招和一個大招。\n• 從選關頁的「遠征」進入無盡裂隙、世界王、協力和成就。單機進度保存在這台裝置上。\n• 協力需要連線。雲端備份與換機碼在「設定」。\n• 舊版天賦、圖騰、突破與轉生的加成和資源已換算，可到「成長」重新配點，或在「裝備」強化武器和防具。"
 	if game.iron.active:
@@ -1262,7 +1291,6 @@ func _hit(p:Vector2) -> Dictionary:
 		if not b.page and not hud.visible:continue
 		if not b.rect.has_area():continue
 		if b.rect.has_point(p):return b
-	# 裝備、鑑定與選職只使用畫面所見的按鍵範圍。空隙放手不消耗鑑定卷。
 	if page.begins_with("iron") or page in ["loot","stage","gear","codex","loadout","got"]:return {}
 	for i in range(buttons.size()-1,-1,-1):
 		var b:Dictionary=buttons[i]
@@ -1277,18 +1305,30 @@ func _down(b:Dictionary,on:bool) -> void:
 	b.node.modulate=Color(.78,.80,.88) if on else Color.WHITE
 	b.node.scale=Vector2.ONE*(.955 if on else 1.0)
 
+func _box_at(p:Vector2) -> int:
+	if page!="" or not hud.visible or not is_instance_valid(game.trail.field):return -1
+	if game.trail.expanded or game.trail.restoring or game.next.is_valid() or game.ad_on:return -1
+	if not game.loot.is_empty() or game.fire.portal.left>0 or stick_id!=-99:return -1
+	if p.distance_to(stick_at)<=114:return -1
+	return game.room.chest_at(p)
+
 func press(p:Vector2,id:int) -> void:
+	_box_touch.erase(id)
 	if map21.press(p,id) or game.trail.expanded:return
 	if outing and outing.press(p,id):return
 	var b:=_hit(p)
 	if b.size():
-		if b.page and guard_t>0.0:return      # 換頁 0.35 秒內防連點誤觸
+		if b.page and guard_t>0.0 and b.id!="loadout_back":return      # 換頁 0.35 秒內防連點誤觸
 		hot[id]=b
 		_down(b,true)
-		if b.id=="dodge":
+		if b.has("slot") and (b.slot>5 or game.hero.job.skills[b.slot-1]!=""):
 			pressed.emit(b.id)
 		return
 	if page=="" and is_instance_valid(game.trail.field) and game.mode=="room" and not game.hero.dead():
+		var chest:=_box_at(p)
+		if chest>=0:
+			_box_touch[id]={"chest":chest,"from":p,"room":game.room.get_instance_id()}
+			return
 		var arrow:Control=game.energy_hud.pointer
 		if is_instance_valid(arrow) and arrow.is_visible_in_tree() and p.distance_to(arrow.global_position)<48:
 			game.room.following=not game.room.following
@@ -1306,6 +1346,8 @@ func _pull(p:Vector2) -> void:
 
 func move(p:Vector2,id:int) -> void:
 	map21.move(p,id)
+	if _box_touch.has(id) and p.distance_squared_to(_box_touch[id].from)>32.*32.:
+		_box_touch.erase(id)
 	if id==stick_id:
 		if flick_time>=0:
 			flick_path+=flick_last.distance_to(p)
@@ -1313,10 +1355,17 @@ func move(p:Vector2,id:int) -> void:
 		_pull(p)
 
 func release(p:Vector2,id:int) -> void:
+	if _box_touch.has(id):
+		var tap:Dictionary=_box_touch[id]
+		_box_touch.erase(id)
+		if p.distance_squared_to(tap.from)<=32.*32. and _box_at(p)==tap.chest \
+				and game.room.get_instance_id()==tap.room and _hit(p).is_empty():
+			E.ui.emit("ui_tap")
+			game.room.interact()
+		return
 	if map21.release(p,id) or game.trail.expanded:return
 	if outing and outing.release(p,id):return
 	if id==stick_id:
-		# 只把從搖桿起滑、放手乾脆的短直線當翻滾，長按、轉向、跨頁都照原本移動。
 		var delta:=p-flick_at
 		var length:=delta.length()
 		if flick_time>=0 and flick_time<=.22 and page=="" and game.in_combat() and not game.hero.dead() and length>=88 and length>=flick_time*580 and flick_path+flick_last.distance_to(p)<=length*1.16:
@@ -1334,7 +1383,7 @@ func release(p:Vector2,id:int) -> void:
 			if b.slot<=5 and game.hero.job.skills[b.slot-1]=="":
 				if page=="":pressed.emit("loadout")
 				return
-			pressed.emit(b.id)
+			return
 		elif b.rect.grow(0 if page in ["loot","stage","gear","codex","loadout","got","r21_confirm"] or b.id in ["site26","r23_third","r23_alt"] or str(b.id).begins_with("r21_") or str(b.id).begins_with("iron_") else 24).has_point(p):
 			E.ui.emit("ui_tap")
 			if str(b.id).begins_with("web_"):
@@ -1360,6 +1409,7 @@ func release(p:Vector2,id:int) -> void:
 			else:pressed.emit(b.id)
 
 func _cancel_touch(id:int) -> void:
+	_box_touch.erase(id)
 	if map21.held==id:map21.held=-99
 	if id==stick_id:
 		stick_id=-99
@@ -1374,7 +1424,12 @@ func _input(e:InputEvent) -> void:
 	if game.r25.handle(e):
 		get_viewport().set_input_as_handled()
 		return
+	if page=="loadout" and e.is_action_pressed("ui_cancel"):
+		pressed.emit("loadout_back")
+		get_viewport().set_input_as_handled()
+		return
 	if game.trail.expanded and e.is_action_pressed("ui_cancel"):
+		if is_instance_valid(game.trail.field):game.trail.field.atlas.set_expanded(false)
 		map21.close_map()
 		get_viewport().set_input_as_handled()
 		return
@@ -1426,7 +1481,6 @@ func tick(dt:float) -> void:
 	var y:=view.y-(46 if page!="home" else 176)-(220 if page=="loot" else 0)-pad.y
 	var boss_line:bool=game.boss and game.boss.alive and page==""
 	var fight_line:bool=game.in_combat() and not boss_line
-	# 兩側保留搖桿和閃避鍵的命中範圍及留白。
 	var left:=pad.x+294.0 if fight_line else 0.0
 	var right:=view.x-(pad.x+436.0 if fight_line else 0.0)
 	var fit:=clampf((right-left)/maxf(1.0,wide),.68,1.0)
@@ -1436,19 +1490,18 @@ func tick(dt:float) -> void:
 	parts.who.position=Vector2(x0,y-parts.who.size.y*.5*fit)
 	parts.line.position=Vector2(x0+(parts.who.size.x+18)*fit,y-parts.line.size.y*.5*fit)
 	if boss_line:
-		# 王戰台詞避開上方增益與手邊拾取。
 		var room:float=view.x*.5-pad.x-348
 		var k:=minf(1.0,room/maxf(1,parts.line.size.x))
 		parts.line.scale=Vector2.ONE*k
 		parts.who.position=Vector2(pad.x+26,129)
 		parts.line.position=Vector2(pad.x+26,131+parts.who.size.y)
-		if rect_of("r24_pick").has_area() or is_instance_valid(prizes.banner):a=0
+		if game.boss.state in ["tell","charge","strike"] or rect_of("r24_pick").has_area() or is_instance_valid(prizes.banner):a=0
+	if fight_line or boss_line:a=0.0
 	parts.who.modulate.a=a
 	parts.line.modulate.a=a if page in ["","home","loot"] else 0.0
 	parts.who.visible=page in ["","home","loot"]
 
 func _bearing(v:Vector2) -> String:
-	# 房間投影後的向量，取畫面八方位，避免用世界座標把上下顛倒。
 	var step:=posmod(roundi(v.angle()/(PI*.25)),8)
 	return ["右","右下","下","左下","左","左上","上","右上"][step]
 
@@ -1473,6 +1526,8 @@ func _tick_hud(dt:float) -> void:
 	for k in ["pause","stick_base","stick_knob"]:parts[k].visible=fight and (page in ["","loot"])
 	controls.tick(self,fight and page in ["","loot"],dt)
 	game.r25.draw(self)
+	parts.rail.visible=is_instance_valid(game.r25.bar) and game.r25.bar.visible
+	if parts.rail.visible:parts.charge.value=game.r25.battle.energy
 	parts.boss.visible=game.boss!=null and game.boss.alive and not game.boss.state in ["wait"] and fight
 	if game.boss:
 		var bn:String=str(game.plan.final.get("boss_name",game._foe(game.boss.kind).name))
@@ -1480,6 +1535,7 @@ func _tick_hud(dt:float) -> void:
 		if warning:
 			var move:Dictionary=game.boss.move
 			bn=_boss_warning(game.boss,move)
+		if not warning and game.plan.final.has("guardian"):bn+="　%d／3"%game.boss.phase
 		if parts.boss_name.get_meta("who","")!=bn:
 			parts.boss_name.add_theme_color_override("font_color",Color("fff3c6") if warning else GOLD)
 			parts.boss_name.add_theme_font_size_override("font_size",35 if warning else 28)

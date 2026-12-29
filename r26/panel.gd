@@ -1,5 +1,4 @@
 extends Control
-## 地點互動時才開啟。宿主可選用這個面板或沿用自己的畫面，不同時處理兩次觸控。
 signal dismissed
 signal change_room(kind: String, snapshot: Dictionary)
 const UI := "res://art/ui/"
@@ -61,7 +60,7 @@ func _button(txt: String, box: Rect2, act: Callable) -> void:
 	b.pressed.connect(func():
 		if visible and ticket==_serial and act.is_valid(): act.call())
 
-func _show(title: String, body: String, choices: Array, on_cancel:=Callable()) -> void:
+func _show(title: String, body: String, choices: Array, on_cancel:=Callable(), leave: Array=[]) -> void:
 	_serial += 1
 	_cancel = on_cancel
 	for node in _sheet.get_children():
@@ -76,7 +75,9 @@ func _show(title: String, body: String, choices: Array, on_cancel:=Callable()) -
 	bg.size = DESIGN
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.add_child(bg)
-	_label(_sheet,title,Rect2(62,38,620,70),34,Color("ffdc93"))
+	_label(_sheet,title,Rect2(62,38,620 if leave.is_empty() else 380,70),34,Color("ffdc93"))
+	if not leave.is_empty():
+		_button(leave[0],Rect2(457,35,239,80),leave[1])
 	_label(_sheet,body,Rect2(62,115,836,226),25,Color("fff7e8"),true)
 	_button("返回",Rect2(711,35,180,80),close)
 	var count := choices.size()

@@ -1,7 +1,5 @@
 extends RefCounted
-## 所有機率以一次擊殺或開箱為分母。階級先決，套裝不升階。
 const ROWS := {
-	# 掉裝率、保底進度、未抽中六七階時的一至五階權重
 	"normal": [.035, 1, [43, 36, 17, 3.6, .4]],
 	"elite":  [.20, 9, [12, 34, 35, 16, 3]],
 	"rare":   [.66, 36, [0, 9, 36, 45, 10]],
@@ -9,7 +7,6 @@ const ROWS := {
 	"boss":   [1., 60, [0, 0, 0, 83, 17]],
 }
 const LABELS := {"normal":"小怪","elite":"精英","rare":"稀有首領","chest":"寶箱","boss":"關底王"}
-# 8 趟主路含整理，每趟 180 / 8 / 1 / 4 / 1。閒置、廣告、召喚不計。
 const PACE := 3200.0
 const TIER := ["", "junk","common","fine","rare","epic","legendary","mythic"]
 var rng := RandomNumberGenerator.new()
@@ -21,11 +18,11 @@ func _init(extra:Array=[]) -> void:
 	var book:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gear_catalog.json"))
 	var sets:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gear_sets.json"))
 	for row in sets.sets.values():
-		for id in row.members:set_ids[id]=true
+		for id in row.members:set_ids[id]=row.stages.map(func(stage):return int(stage))
 	for row in book.items+preload("res://r24/low_gear.gd").rows()+extra:
 		var id:String=row.id
 		if row.has("look_only") or "#" in id:continue
-		if row.get("set","")!="" or id.begins_with("set_"):set_ids[id]=true
+		if not set_ids.has(id) and (row.get("set","")!="" or id.begins_with("set_")):set_ids[id]=[]
 		if row.get("drop",true) or row.has("drop_source") or set_ids.has(id):
 			catalog[id]=row
 
@@ -39,7 +36,7 @@ func _pool(job:String,stage:int) -> Dictionary:
 		if d.job!="通用" and d.job!=job:continue
 		var table:Array=p[int(d.tier_num)]
 		if set_ids.has(id):
-			if stage>5:table[1].append(id)
+			if stage in set_ids[id] or (set_ids[id].is_empty() and stage>5):table[1].append(id)
 		elif d.has("drop_source"):
 			if int(d.drop_source.get("stage",-1))==stage:table[2].append(id)
 		else:table[0].append(id)
@@ -56,7 +53,6 @@ func pick(t:int, job:String, stage:int) -> String:
 	assert(not choices.is_empty(), "掉寶池沒有符合職業與階級的裝備")
 	return choices[rng.randi_range(0,choices.size()-1)]
 
-## 保底採加權戰果，避免掛機累積。只在抽中該階時歸零，首殺禮不碰保底。
 func odds(s:Dictionary, source:String, rift:int) -> Dictionary:
 	if not ROWS.has(source):return {}
 	var row:Array=ROWS[source]
@@ -102,5 +98,5 @@ func details(s:Dictionary,rift:int) -> String:
 		lines.append("%s　%5.1f%%　%7.4f%%　%7.4f%%"%[LABELS[source],p.equipment*100.,p.legend*100.,p.gold*100.])
 	lines.append("第一件傳說機率提高中" if not s.get("legend",false) else "傳說保底加成　＋%.1f%%"%(minf(2.5,1.55*maxf(0.,float(s.dry)-.75))/.42*100.))
 	lines.append("打怪、開箱越久沒出傳說，機率越高。廣告不加成。")
-	lines.append("第六關起會掉套裝。各王首勝多送一件史詩。")
+	lines.append("套裝掉在哪一關，請看圖鑑。各王首勝多送一件史詩。")
 	return "\n".join(lines)

@@ -1,5 +1,4 @@
 extends Node
-
 const CHAIN := preload("res://r22/chain.gd")
 const HAVEN := "res://r22/haven.gd"
 const SERVICE := "res://scripts/run/village_port.gd"
@@ -25,7 +24,6 @@ func bind(g: Node2D) -> void:
 		return
 	game = g
 	g.add_child(self)
-	# 指定房間預覽和量測保留原本的流程。
 	_available = g.force.is_empty() and not g.bot
 	for key in ["start", "show", "step"]:
 		if g._query(key) != "":
@@ -36,7 +34,6 @@ func bind(g: Node2D) -> void:
 		set_process(false)
 
 func _attach() -> void:
-	# 新建檔由 game 寫 step=0。舊角色缺值時略過，簡版則接續尚未做的步驟。
 	if not game.keep.get("r22") is Dictionary:
 		if game.intro.pending(game):
 			var old: Dictionary = game.keep.r22_intro
@@ -99,11 +96,9 @@ func _visit() -> void:
 	var g := game
 	var snapshot: Dictionary = g.keep.get("return21", {}).get("now", {})
 	state.max_hp = maxf(1.0, g.hero.hp_max)
-	# 開門回村從月門下方出現。已逛到別處才重開，仍保留村內最後的位置。
 	if _was_out and snapshot.get("portal23", false):
 		var gate: Vector2 = preload("res://r22/lanes.gd").FEET.portal
 		state.pos = [gate.x, gate.y + 36]
-	# 首次載入還原村內進度。營火回村保留那一趟的即時狀態。
 	if _from_save or _was_out:
 		var hp: float = state.get("hp", g.hero.hp) if _from_save else g.hero.hp
 		state.hp = clampf(float(snapshot.get("hp", hp)), 1.0, state.max_hp)
@@ -141,8 +136,9 @@ func _options() -> Dictionary:
 		elif task.status == "available" and not markers.has(task.npc):
 			markers[task.npc] = "！"
 	var options := {"camera":g.camera_step, "safe":g.ui.pad, "markers":markers,
-		"can_pets":pets, "can_fortune":g.summon_open(), "sound":_sound}
+		"iron":g.iron.unlocked(g), "voyage":g.feature_open(5) and not g.iron.active, "can_pets":pets, "can_fortune":g.summon_open(), "sound":_sound}
 	var snapshot: Dictionary = g.keep.get("return21", {}).get("now", {})
+	options.starter64 = str(g.wardrobe.worn.get("mainhand","")) in ["","junk_weapon","base01",SWORD] and g.wardrobe.can_wear(SWORD)
 	if not snapshot.is_empty():
 		options.back_stage = int(snapshot.map.stage)
 		options.town_gate = bool(snapshot.get("portal23", false))
@@ -181,7 +177,6 @@ func _grant() -> bool:
 			state.hp = state.max_hp
 	if game.keep.get("r20_first") is Dictionary:
 		var first: Dictionary = game.keep.r20_first
-		# 村中交劍與第 3 分鐘掉落不同，背包已有劍時後者會選手套。
 		if first.get("gear", "") == SWORD and not first.has("offer"):
 			first.offer = 0.0
 		first.level = true
@@ -221,7 +216,6 @@ func _commit(_reason: String) -> bool:
 	return true
 
 func _route(key: String, npc: String) -> void:
-	# 先釋放輸入權和暫停鎖。等指尖放開的事件結束再切頁。
 	var g := game
 	haven.hide()
 	haven.process_mode = Node.PROCESS_MODE_DISABLED
@@ -241,22 +235,25 @@ func _depart(key: String, npc: String) -> void:
 	if g.mode != "village" or g.next.is_valid():
 		return
 	match key:
+		"iron":
+			_menu=true
+			g._press("iron_open")
+		"voyage":
+			_menu=true
+			g._press("voyage_open")
 		"first":
-			# 預設自動選關，避免指定第 1 關後一直重打同一關。
 			if int(state.step) >= 6 and not g.keep.has("return21"):
 				g.chosen_run = 0
 				g.start(false)
 		"stage":
 			if g.keep.has("return21"):
 				g._press("r21_return")
-				# 舊檔的地圖若失效，保留宿主的說明與「另開新局」確認。
 				_menu = not g.next.is_valid()
 			elif g.feature_open(2):
 				g._press("stage")
 			elif int(state.step) >= 6:
 				g.start(false)
 		"menu":
-			# 教學中也能改設定，離開設定直接回到教學。
 			if int(state.step) < 6:
 				g._press("set")
 			else:
@@ -288,7 +285,6 @@ func _depart(key: String, npc: String) -> void:
 func _show_tracker() -> void:
 	var g := game
 	var u: CanvasLayer = g.ui
-	# 委託可在暫停頁查閱。玩家選「多」才會在戰鬥空檔多看見一行。
 	var active: bool = g.mode == "room" and not g.daily_mode and not g.intro.running \
 		and not g.journey.inside() and g.keep.get("r26",{}).get("hints",{}).get("mode","少") == "多" \
 		and g.fervor.chain<2 and g.fervor.flare<=0 and g.fervor.note_time<=0 \

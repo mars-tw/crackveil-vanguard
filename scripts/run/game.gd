@@ -1,5 +1,4 @@
 extends Node2D
-## 2.0 主流程：月牙村 → 大地圖 → 首領 → 領裝回村。
 const ROOM:=preload("res://scripts/room/room.gd")
 const HERO:=preload("res://scripts/actors/hero.gd")
 const FOE:=preload("res://scripts/actors/foe.gd")
@@ -109,7 +108,6 @@ func _ready() -> void:
 	E.boot_mark("M10")
 	preload("res://scripts/room/art.gd").forced=_query("noastc")!=""
 	RenderingServer.set_default_clear_color(Color(.012,.018,.05))
-	# 正式開場只讀選關摘要，實際房間在出擊才配置。測試直入關卡仍需計畫。
 	if _query("run")!="" or _query("start")!="" or _query("step")!="":
 		_plan(maxi(1,int(_query("run"))))
 	E.boot_mark("M11")
@@ -165,7 +163,6 @@ func _ready() -> void:
 	E.boot_mark("M30")
 	var old:Dictionary=iron.read()
 	if not iron.active and _query("fresh")=="":
-		# 先恢復中斷的換檔，避免讀到未寫完的一半再覆蓋存檔。
 		save_locked=not CLOUD.Vault.recover()
 		old=_read_progress(SAVE)
 		if old.is_empty():
@@ -182,7 +179,6 @@ func _ready() -> void:
 			keep.erase("return21")
 	var zoom_pref:Variant=keep.get("camera",1)
 	camera_step=clampi(int(zoom_pref),0,2) if typeof(zoom_pref) in [TYPE_INT,TYPE_FLOAT] else 1
-	# 新建的存檔才分段開啟，既有玩家不收回任何入口。
 	if old.is_empty() and not iron.active:
 		keep.guided_start=true
 		keep.r20_first={}
@@ -194,7 +190,7 @@ func _ready() -> void:
 	mates.restore(keep.get("mates",{}))
 	told=old.get("told",{})
 	points.load_from(old.get("points",{"level":int(_query("level")) if _query("level")!="" else 1}))
-	if _query("spend")!="":      # 測試用：spend=lit:100,foc:19
+	if _query("spend")!="":
 		var pay:={}
 		for q in _query("spend").split(","):pay[q.get_slice(":",0)]=int(q.get_slice(":",1))
 		points.load_from({"level":points.level,"spent":pay})
@@ -204,7 +200,6 @@ func _ready() -> void:
 		if old.has("worn"):
 			wardrobe.restore(old,hero.look)
 		else:
-			# 新手第一套即「1 階廢物」，外觀真的破爛寒酸、不發光
 			var starter_worn:={"mainhand":"junk_weapon","offhand":"junk_offhand","helm":"junk_helm","guard":"junk_guard","belt":"junk_belt","gloves":"junk_gloves","boots":"junk_boots","cloak":"junk_cloak"}
 			wardrobe.restore({"worn":starter_worn,"owned":starter_worn.values(),"purse":{"gold":0,"sand":0,"ticket":0,"moon":0,"scroll":3,"set_shard":0}},hero.look)
 		OLD.apply_base(growth,keep.get("base",{}))
@@ -223,7 +218,6 @@ func _ready() -> void:
 	_dress()
 	summon=SUMMON.new(wardrobe)
 	summon.load_from(keep.get("summon",{}))
-	# 重刷會重複點燈。章節只讀 2.0 的明確過關記錄。
 	book14.setup(keep.get("r14",{}),0)
 	keep.r14=book14.state
 	tale14.bind(book14)
@@ -232,7 +226,6 @@ func _ready() -> void:
 	E.swing.connect(_swing14)
 	if news.size():
 		summon.from_old(news.pity)
-		# 第一次落盤前先帶入召喚保底，不能依賴玩家再開一次祭壇。
 		_save()
 	elif keep.has("pity") and not keep.get("summon",{}).has("pity"):
 		summon.from_old(keep.pity)
@@ -315,7 +308,6 @@ func _ready() -> void:
 	E.boot_mark("M70")
 	cam.force_update_scroll()
 
-
 static var force:Dictionary={}
 var lab_skills:=0
 
@@ -329,7 +321,6 @@ func _lab() -> void:
 		_wave()
 	if boss:boss.hp=maxf(boss.hp,boss.hp_max*.28)
 
-## 老玩家第一次打開 2.0：把 1.x 的存檔搬過來。舊檔只讀，留在原地。
 const SIDE:=["mates","gear","growth","welcome","summon","got","falling","stage","codex","ritual","reid"]      # 面板在右邊、隊長站左邊的頁
 const OLD:=preload("res://scripts/run/old_save.gd")
 var keep:Dictionary={}      # 從舊版帶來、還沒有頁面用到的東西，原樣留著
@@ -340,6 +331,7 @@ var chosen_run:=0            # 0＝自動照進度；1～10＝指定第幾關
 var active_class:="vanguard" # vanguard / necromancer / storm
 var jobs:Dictionary={}
 var camera_step:=1
+var voyage:=preload("res://scripts/run/u1_voyage.gd").new()
 var iron:=preload("res://scripts/run/iron.gd").new()
 var trail:=preload("res://scripts/run/camp_save.gd").new()
 var fire:=preload("res://scripts/run/r21_fire.gd").new()
@@ -420,6 +412,9 @@ const DAILY_RULES:=[
 func _notification(what:int) -> void:
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and journey and journey.blocked():
 		journey.screen.close()
+		return
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(ui) and ui.page=="loadout":
+		_loadout_close()
 		return
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and r25.is_open():
 		r25.close()
@@ -607,7 +602,6 @@ func _loadout_open() -> void:
 	loadout_from=ui.page
 	skills.reviewed=skills.available
 	keep.skill_sets[active_class].reviewed=skills.reviewed
-	# 掉落、暫停頁各自有資料，不借用原本的 shelf。
 	ui.open("loadout",{})
 
 func _loadout_close() -> void:
@@ -661,7 +655,6 @@ func switch_class(cid:String,save_now:=true) -> void:
 	active_class=cid
 	cards=JSON.parse_string(FileAccess.get_file_as_string("res://data/cards.json"))
 	if cid!="vanguard":
-		# 保留五張牌的抽法，施法職改套實際會用到的數值。
 		var necro:=cid=="necromancer"
 		cards.stride={"move":"atk","name":"追擊","text":"第三擊的距離\n增加 30%","mods":{"atk3.range":["x",1.3]}}
 		cards.twice={"move":"atk","name":"重擊","text":"第三擊的傷害\n增加 50%","mods":{"atk3.power":["x",1.5]}}
@@ -693,7 +686,6 @@ func switch_class(cid:String,save_now:=true) -> void:
 		ui.layout()
 		_save()
 
-# 保留 E1 的首頁載入順序。進戰場才需要施法動畫、音效接點與骨兵。
 func _prepare_magic() -> void:
 	if spells:return
 	spells=load(R3_ROOT+"combat/class_skills.gd").new(hero)
@@ -746,6 +738,7 @@ func cast_skill(slot:int,dir:Vector2) -> bool:
 
 func _spell_hit(id:String,foe:Node2D,origin:Vector2,damage:float,level:int) -> void:
 	E.hit.emit(foe.spot,origin,foe.data.stuff,level,1)
+	if is_instance_valid(trail.field):trail.field.map.land.splash(foe.spot,1.6)
 	if level>1:fx.number(foe.spot,int(damage),false)
 	if id=="chain":wardrobe.track_hidden("chain_hits",1)
 	if id=="corrosion" and not foe.alive:wardrobe.track_hidden("kills_poison",1)
@@ -805,10 +798,8 @@ func _welcome(folder:String) -> void:
 	keep.unmatched=news.lost
 	if ResourceLoader.exists(RECORDS):
 		load(RECORDS).new(keep,wardrobe.purse).import_legacy(o)
-	# 轉檔不重播整批套裝與首次裝備，歡迎頁統一列出。
 	reveals.clear()
 
-## 等級看得到的演出（企劃 6.3）：50 級刀光換成流派的顏色、90 級旋斬多一記收尾、100 級身上有光。新玩家練上來一樣有
 const STYLE_TONE:={"str":Color(1.10,.84,.46),"agi":Color(.62,1.05,.88),"vit":Color(1.10,.62,.50),"foc":Color(.74,.68,1.25),"lit":Color(1.25,.60,.28)}
 func _aura() -> void:
 	var top:="str"
@@ -821,7 +812,6 @@ func _aura() -> void:
 	hero.look.dye(mates.cloth())
 	hero.look.halo(mates.glow() if mates.coat!="skin_default" else tone if points.level>=100 else Color.BLACK)
 
-## 戰寵和造型
 var mates:RefCounted=preload("res://scripts/run/mates.gd").new()
 const PET:=preload("res://scripts/actors/pet.gd")
 var pet:Node2D
@@ -830,6 +820,9 @@ func _dress() -> void:
 	_aura()
 	_sync_ability_visuals()
 	set_meta("title26",preload("res://r26/cosmetics.gd").apply(self))
+
+func show_damage() -> bool:
+	return keep.get("damage61",false)==true
 
 func _vfx_bright() -> float:
 	return clampf(float(keep.get("vfx_bright",0.85)),0.30,1.25)
@@ -841,6 +834,7 @@ func _sync_ability_visuals() -> void:
 	hero.look.set_ability_visual(str(dom.primary),str(dom.accent),float(dom.power),br)
 	if fx:fx.set_ability(str(dom.primary),str(dom.accent),float(dom.power),br)
 	camp.outfit(self)
+	wardrobe.u1_regalia(hero.look,br)
 
 func try_fatal_revive() -> bool:
 	if iron.active:
@@ -860,7 +854,6 @@ func _mates(tab:="") -> void:
 	shelf={"m":mates,"tab":tab if tab!="" else shelf.get("tab","pet")}
 	ui.open("mates",shelf)
 
-## 旋斬的收尾：往下一砸，六道月刃往外飛，地板裂開
 func _finale(share:=.6) -> void:
 	if hero.dead():return
 	fx.slam(hero.spot,3.2)
@@ -872,7 +865,6 @@ func _finale(share:=.6) -> void:
 	for i in 6:fx.wave(hero.spot,Vector2.from_angle(TAU*i/6.0+.3))
 	for f in effects._near(hero.spot,4.4):effects._hurt(f,share,2)
 
-## 設定頁：聲音、雲端備份
 const ADMOB:=preload("res://scripts/net/admob.gd")
 var moon_out:=-14.1
 var ad_on:=false      # 廣告蓋著：遊戲停住
@@ -886,13 +878,11 @@ func _loud() -> void:
 	for b in ["Music","Ambience"]:AudioDirector.set_volume(b,float(v.music)/10.0)
 	for b in ["SFX","UI"]:AudioDirector.set_volume(b,float(v.sound)/10.0)
 
-## 召喚
 const SUMMON:=preload("res://scripts/run/summon.gd")
 var summon:RefCounted
 var ads:RefCounted=preload("res://scripts/run/ads.gd").new()
 var falling:Array=[]      # 正在從天上掉下來的
 
-## 依一般關卡的完成趟數揭露功能。回鍋、百級與已經玩過的存檔不受影響。
 func feature_open(trips:int) -> bool:
 	return not keep.get("guided_start",false) or keep.has("from_old") or points.level>=100 or home_lamp>=trips
 
@@ -903,7 +893,6 @@ func next_goal() -> String:
 func summon_open() -> bool:
 	return feature_open(3) and (keep.get("gift",{}).get("days",0)>0 or _summon_open())
 
-## 七天登入禮：沒領完的老玩家接著領，新玩家從第一天開始。不用連續，時間往回調不重發
 var gift_now:Array=[]
 func _gift() -> void:
 	var q:Dictionary=keep.get("gift",{"days":0,"last":-1})
@@ -976,7 +965,6 @@ func say(id:String,once:=true) -> void:
 	said[id]=true
 	ui.say(lines[id][0],lines[id][1])
 
-# 裝備通知僅在安全時段依序播放，不與切房時會清空的 later 共用。
 var reveals:Array[Dictionary]=[]
 func _queue_reveal(message:String,col:Color,tier:=0) -> void:
 	reveals.append({"text":message,"color":col,"tier":tier})
@@ -1004,7 +992,6 @@ func go(f:Callable) -> void:
 	next=f
 	fade_to=0.0
 
-## 第幾關。只開放真的有專屬新房間與機制的關卡（第 1～10 關全數具獨立 Blender 實算房間與首領機制）
 const WARDEN:=preload("res://scripts/actors/warden.gd")
 const RUNS:=[
 	"res://data/run_01.json","res://data/run_02.json","res://data/run_03.json",
@@ -1027,6 +1014,7 @@ func _plan(n:int) -> void:
 func _load(name_:String,back:=false,room_look:Dictionary={},initial:=false) -> void:
 	r25.clear_field()
 	r24.pickup.flush(self)
+	slow=0.0
 	outing.release_room()
 	Ears.enter_room(active_class,name_!="village")
 	marks24.reset()
@@ -1049,7 +1037,6 @@ func _load(name_:String,back:=false,room_look:Dictionary={},initial:=false) -> v
 	if has_meta("down"):remove_meta("down")
 	haz_t=0.0
 	boss_summoned=[false,false]
-	# 開場時 _ready 已建好村口和角色，避免重讀場景與重建圖層。
 	var r:Node2D=room
 	if not initial:
 		if is_instance_valid(trail.field):
@@ -1098,6 +1085,7 @@ func _load(name_:String,back:=false,room_look:Dictionary={},initial:=false) -> v
 	hero.foes=foes
 
 func village(back:bool,initial:=false) -> void:
+	voyage.leave(self)
 	trail.active=false
 	intro.home(self)
 	if initial or daily_mode:fire.potions=3
@@ -1117,6 +1105,9 @@ func village(back:bool,initial:=false) -> void:
 
 func start(as_daily:=false) -> void:
 	if iron.active and (as_daily or not iron.profile.alive or keep.has("return21")):return
+	if as_daily and keep.has("return21"):
+		ui.tip("gem_on","這趟還沒結束。先續戰，或回角色選單另開新局。",true)
+		return
 	if mode=="village" and keep.has("return21") and not as_daily and not intro.running:
 		trail.press(self,"r21_return")
 		return
@@ -1126,7 +1117,7 @@ func start(as_daily:=false) -> void:
 	if spells:spells.clear()
 	daily_mode=as_daily
 	eclipse_ready=false
-	boost_active=not iron.active and not as_daily and bool(keep.get("next_boost",false))
+	boost_active=not iron.active and not as_daily and voyage.run.is_empty() and bool(keep.get("next_boost",false))
 	if boost_active:
 		keep.erase("next_boost")
 		_save()
@@ -1139,7 +1130,10 @@ func start(as_daily:=false) -> void:
 		plan={"name":"今日挑戰","boss":"持燈長" if rule.get("who","")=="warden" else "蒼月石鬼","rooms":[{"room":rule.room,"open":"clear","waves":[{"hound":8,"at":"home"},{"puppet":1,"hound":10,"at":"rush"},{"puppet":1,"crow":2,"at":"lead"}],"cards":true}],"final":{"room":rule.boss,"loot":"leg_01","who":rule.get("who","oni"),"dark":rule.get("dark",false)}}
 		time_full=240.0
 	else:
-		if iron.active or _query("run")=="":_plan(next_stage())
+		if not voyage.run.is_empty():
+			_plan(int(voyage.run.stage))
+			voyage.begin(self)
+		elif iron.active or _query("run")=="":_plan(next_stage())
 		elif _query("run")=="3":_plan(3)
 		time_full=240.0
 	r25.resume()
@@ -1187,7 +1181,6 @@ func _enter(i:int) -> void:
 		var d:Dictionary=plan.rooms[i]
 		_load(d.room,d.get("back",false),d.get("look",{}))
 		mode="room"
-		# 新隊長前三關第一次保留教學節奏。重遊和百級回歸再用擴編波次。
 		var first_visit:bool=run_n<=3 and home_lamp<run_n and points.level<100 and not keep.has("from_old")
 		waves=d.waves if daily_mode or first_visit else r11.enter(run_n,int(d.get("source_index",i)),d,FOE.book)
 		outing.mount(self,i)
@@ -1216,10 +1209,6 @@ func _enter(i:int) -> void:
 				demo14=true
 				if not cast_skill(1,Vector2(0,1)) or not spells:demo14=false)
 	else:
-		if eclipse_ready and not daily_mode and run_n==3 and plan.final.has("eclipse"):
-			plan=plan.duplicate(true)
-			plan.final.merge(plan.final.eclipse,true)
-			plan.boss=plan.final.boss_name
 		_load(plan.final.room)
 		_spawn_boss()
 	energy.enter(self)
@@ -1238,12 +1227,49 @@ func _enter_field(s:Dictionary) -> void:
 	bell_hp=0
 	energy.begin(self)
 	energy.goal=room.goal
+	if s.is_empty() and not trail.restoring:
+		_stage_gate_guards()
 	energy.enter(self)
 	effects.enter_room()
 	E.place.emit(room.id,"explore")
 	_camera(0)
 	cam.position=_eye()
 	if trail.active and not trail.restoring:trail.timer=2.8
+
+func _stage_gate_guards() -> void:
+	if not is_instance_valid(trail.field) or plan.final.get("mechanic","") not in ["veil_lance","clockwork_all","summon_guards"]:return
+	var map:Node2D=room.map
+	var center:Vector2=room.door_at()
+	var threshold:Vector2=Vector2(map.route.boss_gate[0],map.route.boss_gate[1])
+	var retreat:=threshold.direction_to(center)
+	var occupied:=PackedVector2Array([center])
+	for side in 2:
+		for i in 3:
+			var unit:String=["hound","r9_m06_scorpion","r9_m07_moth"][i]
+			var rank:Vector2=retreat.orthogonal()*(1. if side==0 else -1.)
+			var slot:=Vector2.INF
+			for span in [6.,4.2,8.,2.4]:
+				var at:Vector2=center+rank*span+retreat*(1.+float(i)*2.1)
+				if map._slot_free(at,occupied) and map.nav._hit(center,at-center,.5).x>=1.:
+					slot=at
+					break
+			if not slot.is_finite():continue
+			occupied.append(slot)
+			var spec:={"unit":unit,"rank":"normal","group":6300+side,"title":"","ids":[],"guard63":side}
+			coming.append([unit,slot,"home",clock,-1,spec])
+
+func _call_gate_guards() -> void:
+	if not boss or not boss.alive:return
+	for idx in 2:
+		var fraction:=.65 if idx==0 else .35
+		if boss_summoned[idx] or boss.hp>=boss.hp_max*fraction:continue
+		boss_summoned[idx]=true
+		for f in foes:
+			if f.alive and int(f.get_meta("guard63",-1))==idx:
+				f.set_meta("awake",true)
+				f.set_meta("wait",clock+.4)
+				f.rest=maxf(f.rest,.5)
+				fx.slam(f.spot,1.2)
 
 func _field_boss() -> void:
 	if boss or not is_instance_valid(trail.field):return
@@ -1252,6 +1278,10 @@ func _field_boss() -> void:
 	energy.boss_at=boss.spot
 
 func _spawn_boss() -> void:
+	if eclipse_ready and not daily_mode and run_n==3 and plan.final.has("eclipse"):
+		plan=plan.duplicate(true)
+		plan.final.merge(plan.final.eclipse,true)
+		plan.boss=plan.final.boss_name
 	mode="boss"
 	moon_out=-14.1
 	var body:String=plan.final.get("who","oni")
@@ -1261,6 +1291,7 @@ func _spawn_boss() -> void:
 		boss=preload("res://scripts/actors/guardian.gd").new()
 		boss.kind=body
 		boss.profile=guardian
+		boss.iron_mode=iron.active
 		boss.extra_tell=maxf(0.0,growth.val("boss.early",0))
 		boss.cancel_warning.connect(fx.cancel_boss_warning)
 		boss.impact_only.connect(fx.slam)
@@ -1272,7 +1303,6 @@ func _spawn_boss() -> void:
 	room.stage.add_child(boss)
 	var legacy_warden:bool=boss.kind=="warden" and room.id!="throne_boss"
 	boss.setup(room,Vector2(0,.9) if legacy_warden and not is_instance_valid(trail.field) else Vector2(room.meta.boss[0],room.meta.boss[1]))
-	# 強的人打的王也比較硬、比較痛，不然六秒就倒，看不到那場戰鬥。新玩家不受影響
 	var rt_hp:=float(plan.final.get("hp_mult",1.0)) if not daily_mode else 1.25
 	boss.hp_max*=(1.4 if iron.active else 1.0)*maxf(1.0,growth.val("atk1.power",1.0)*.45)*rt_hp
 	boss.hp=boss.hp_max
@@ -1317,7 +1347,6 @@ func _wave() -> void:
 	if w.at!="home":E.place.emit(room.id,"battle")
 
 var coming:Array=[]
-## 詞綴只標示菁英，不再次計算傷害或掉落。同型增援只標記在場第一隻。
 const ELITE_MARKS:={
 	"r9_e01_mantis":"blink","r9_e02_rhino":"rage","r9_e03_monk":"storm",
 	"r11_m01":"shield","r11_m03":"split","r11_m04":"leech","r11_m07":"rage",
@@ -1333,10 +1362,16 @@ func _spawn(q:Array) -> void:
 	f.scale_hp=(float(_query("hound_hp"))/float(_foe("hound").hp) if k=="hound" and _query("hound_hp")!="" else 1.0)*(1.0+maxi(0,run_n-3)*.14 if not daily_mode else 1.0)
 	if r11.active and q[2]!="field":f.roster_patch=r11.configure
 	if not daily_mode and camp.serial>0:f.tier_patch=camp.enemy
-	if iron.active:f.scale_hp*=1.4
+	if iron.active:
+		f.scale_hp*=1.4
+		f.shrine_speed=1.12+minf(.18,(run_n-1)*.02)
+	voyage.configure(f)
 	if is_instance_valid(trail.field):
 		f.roster_patch=packs24.configure.bind(q[5] if q.size()>5 and q[5] is Dictionary else {})
 	f.setup(room,q[1],k)
+	if is_instance_valid(trail.field):
+		f.look.size_k*=1.08
+		f.look.tone*=1.13
 	if q.size()>4 and q[4]>=0:
 		f.set_meta("point23",q[4])
 		var n:Dictionary=room.map.route.nodes[q[4]]
@@ -1361,6 +1396,10 @@ func _spawn(q:Array) -> void:
 	f.set_meta("wait",q[3])      # 一隻接一隻衝進來，不是一整排
 	foes.append(f)
 	packs24.activate(self,f)
+	if f.has_meta("spec23") and f.get_meta("spec23").has("guard63"):
+		var squad:=clampi(int(f.get_meta("spec23").guard63),0,1)
+		f.set_meta("guard63",squad)
+		f.set_meta("awake",boss_summoned[squad] or f.hp<f.hp_max)
 	if q.size()>5 and q[5] is Dictionary and q[5].has("rest_hp"):
 		var saved:Variant=q[5].rest_hp
 		if saved is Array and saved.size()==2 and (saved[0] is int or saved[0] is float) and (saved[1] is int or saved[1] is float):
@@ -1369,9 +1408,9 @@ func _spawn(q:Array) -> void:
 		q[5].erase("rest_hp")
 	var seen14:String=str(f.data.get("art","")).get_file()
 	tale14.encounter(seen14 if seen14.begins_with("r4_m") else k)
+	if is_instance_valid(trail.field):room.placed63(f)
 	room.record_spawn(Time.get_ticks_usec()-spawn_begin)
 
-## 對照測試用：hound=血量,倍數 蓋掉資料檔的數字
 func _foe(k:String) -> Dictionary:
 	return FOE.book[k] if FOE.book.has(k) else JSON.parse_string(FileAccess.get_file_as_string("res://data/foes.json"))[k]
 
@@ -1391,7 +1430,6 @@ func _flow(dt:float) -> void:
 	if is_instance_valid(trail.field):time_used+=dt
 	else:energy.advance(self,dt)
 
-## 搬火額外給能量和寶箱，錯過不影響出王。
 var carrying:=0
 func _flame(d:Dictionary,dt:float) -> void:
 	var from:Vector2=room.fires[int(d.from)]
@@ -1440,7 +1478,6 @@ func _sealed(d:Dictionary) -> void:
 	if d.has("loot"):after(.7,func():_drop(d.loot,seal_spot()+Vector2(1.6,-1.2)))
 	elif d.get("cards",false):after(1.0,_offer)
 
-## 掉寶放在看得見的地方：從隊長那一側開始找，被柱子擋住就往旁邊挪
 func _open_spot(from:Vector2,toward:Vector2) -> Vector2:
 	var d:=toward.normalized() if toward.length()>.1 else Vector2.DOWN
 	for far in [2.6,3.4]:
@@ -1513,15 +1550,52 @@ func _offer() -> void:
 	ui.open("cards",{"ids":ids,"book":cards})
 	E.ui.emit("ui_open")
 
+func _continue64(resume:bool) -> void:
+	var action:="checkpoint64" if resume else "campaign64"
+	if ui.page!="result" or shelf.get("id","")!=action or next.is_valid() or ad_on:return
+	if daily_mode or iron.active or save_locked or cloud.busy:
+		ui.tip("gem_on","進度處理中，請稍後再試。",true)
+		return
+	if resume:
+		if not hero.dead() or not keep.has("return21"):return
+	elif not paid_win or not voyage.run.is_empty() or run_n>=10 or keep.has("return21"):
+		return
+	if not _save():
+		ui.tip("gem_on","還沒存好，先別離開。",true)
+		return
+	ui.clear_page()
+	trail.active=false
+	if resume:
+		go(func():
+			village(false)
+			trail.press(self,"r21_return")
+			if next.is_valid():ui.clear_page())
+	else:
+		first.home(self)
+		start(false)
+
 func _press(id:String) -> void:
+	if ui.page=="set" and id=="pick_locale67":
+		ui.open("locale67")
+		return
+	if ui.page=="locale67":
+		if id.begins_with("locale67:"):
+			if L67.apply_language(id.get_slice(":",1),true):_set_page()
+		elif id in ["close","locale_back"]:_set_page()
+		return
+	if ui.page=="result" and next.is_valid():return
+	if id in ["checkpoint64","campaign64"]:
+		_continue64(id=="checkpoint64")
+		return
 	if journey.press(id):return
+	if voyage.press(self,id):return
 	if iron.press(self,id):return
 	if camp.active() or r25.is_open() or r25.press(id):return
 	if id in ["r23_alt","r23_third"] and is_instance_valid(trail.field):
 		room.interact(1 if id=="r23_alt" else 2)
 		return
 	if intro.press(self,id) or fire.press(self,id) or trail.press(self,id):return
-	if save_locked and (id=="id_all" or id.begins_with("id_one:") or id.begins_with("codex_ex:")):
+	if save_locked and (id=="id_all" or id.begins_with("id_one:") or id.begins_with("codex_ex:") or id.begins_with("transmog:")):
 		shelf.note="請先復原存檔，再鑑定或兌換。"
 		ui.open(ui.page,shelf)
 		return
@@ -1538,6 +1612,14 @@ func _press(id:String) -> void:
 	match id:
 		"policy","support","report_ad":ui.front.open_link(id)
 		"first_wear":first.wear(self)
+		"damage61":
+			var before:bool=show_damage()
+			keep.damage61=not before
+			if not _save():
+				keep.damage61=before
+				_set_page()
+				ui.put(ui.word("沒存好，請再試一次",ui.sheet,19,ui.sans,ui.GOLD),ui.view*.5+Vector2(-96,-202))
+			else:_set_page()
 		"hints26":
 			var opt:=preload("res://r26/gates.gd").preferences(keep)
 			opt.set_mode({"少":"關","關":"多","多":"少"}[opt.mode()])
@@ -1548,10 +1630,13 @@ func _press(id:String) -> void:
 		"attack":
 			if mode in ["room","boss"] and ui.page in ["","loot"] and not won:
 				hero.attack(hero.aim(flip(ui.stick)))
-		"skill":
-			if not cast_skill(1,flip(ui.stick)):E.ui.emit("ui_no")
-		"spell2","spell3","spell4","spell5":
-			if not cast_skill(int(id.right(1)),flip(ui.stick)):E.ui.emit("ui_no")
+		"skill","spell2","spell3","spell4","spell5":
+			var slot := 1 if id=="skill" else int(id.right(1))
+			if not cast_skill(slot,flip(ui.stick)):
+				E.ui.emit("ui_no")
+				if spells and in_combat() and not hero.dead():
+					var left := float(spells.cooldown.get(slot,0.0))
+					ui.tip("icon_spin","再等 %.1f 秒。"%(ceilf(left*10.)*.1) if left>0 else "等動作結束再按。")
 		"dodge":
 			if not hero.dodge(flip(ui.stick)):
 				E.ui.emit("ui_no")
@@ -1564,6 +1649,19 @@ func _press(id:String) -> void:
 		"r24_pick","r24_filter":r24.press(self,id)
 		"pause_back":_open_pause(false)
 		"resume":ui.clear_page()
+		"prepare_u1":
+			if ui.page!="result" or not hero.dead() or iron.active:return
+			if camp.defeat_pending and not keep.has("return21"):
+				_daily_progress("kills",kills)
+				camp.lose(self)
+				camp.defeat_pending=false
+			if not _save():
+				ui.tip("gem_on","還沒存好，請再試一次。",true)
+				return
+			trail.active=false
+			go(func():
+				village(false)
+				_press("growth" if points.unused()>0 else "gear"))
 		"home":
 			ui.clear_page()
 			if trail.active and is_instance_valid(trail.field) and not hero.dead() and not won:
@@ -1589,7 +1687,7 @@ func _press(id:String) -> void:
 				shelf={}
 				_set_page()
 		"stage":_open_stage()
-		"expeditions":_open_expeditions()
+		"expeditions":voyage.open(self)
 		"ad_boost":_offer_next_boost()
 		"rift_less","rift_more":
 			camp.adjust(self,1 if id=="rift_more" else -1)
@@ -1679,7 +1777,7 @@ func _press(id:String) -> void:
 			if res.get("ok",false):
 				var best:Dictionary=res.items[0]
 				for found in res.items:
-					if int(found.tier_num)>int(best.tier_num) or (found.tier_num==best.tier_num and found.top and not best.top):
+					if ui.prizes.priority(found)>ui.prizes.priority(best):
 						best=found
 				best.total=res.count
 				best.top_count=res.top_n
@@ -1941,16 +2039,20 @@ func _press(id:String) -> void:
 					hero.look.wear(sl,lk)
 				ui.open("codex",shelf)
 			elif id.begins_with("transmog:"):
-				if active_class!="vanguard":
-					E.ui.emit("ui_no")
-					return
 				var sl:=arg
 				var lk:=id.get_slice(":",2)
-				var gslot:String={"head":"helm","top":"guard","bottom":"bottom","gloves":"gloves","shoes":"boots","back":"cloak","weapon":"mainhand","offhand":"offhand"}.get(sl,sl)
+				var gslot:String={"neck":"amulet","head":"helm","top":"guard","bottom":"bottom","gloves":"gloves","shoes":"boots","back":"cloak","weapon":"mainhand","offhand":"offhand"}.get(sl,sl)
+				var prior:Dictionary=wardrobe.transmog.duplicate()
+				var gold:int=wardrobe.purse.gold
 				var r:Dictionary=wardrobe.apply_transmog(gslot,lk,hero.look)
+				if r.ok and not _save():
+					wardrobe.purse.gold=gold
+					wardrobe.transmog=prior
+					wardrobe.apply_visuals(hero.look)
+					_sync_ability_visuals()
+					r={"ok":false,"why":"外觀沒存好，這次不扣金幣。"}
 				E.ui.emit("card_pick" if r.ok else "ui_no")
 				shelf.note="已套用外觀！" if r.ok else str(r.why)
-				_save()
 				ui.open("codex",shelf)
 			elif id.begins_with("codex_hleaf:"):
 				shelf.hleaf=int(arg)
@@ -1965,7 +2067,6 @@ func _press(id:String) -> void:
 				_open()
 				_save()
 
-## 加到里程碑，隊長當場做一次給你看
 var _codex_previewing:=false
 
 func _open_codex(tab:="sets") -> void:
@@ -1990,6 +2091,7 @@ func _preview_set_on_hero(skey:String) -> void:
 		if lks.has(sl):hero.look.wear(sl,str(lks[sl]))
 	var sinfo:Dictionary=wardrobe.sets_data.sets.get(skey,{})
 	hero.look.set_ability_visual(str(sinfo.get("ability","")),str(sinfo.get("accent","")),1.15,_vfx_bright())
+	wardrobe.u1_regalia(hero.look,_vfx_bright(),skey)
 
 func _restore_codex_preview() -> void:
 	if not _codex_previewing:return
@@ -2002,7 +2104,7 @@ func _open_ritual(res:Dictionary) -> void:
 	shelf={"ritual":res,"wardrobe":wardrobe,"pick":str(res.get("key","")),"t":0.0}
 	var col:Color=wardrobe.TIER_COL.get(int(res.get("tier_num",4)),Color(1,.88,.45))
 	fx.reveal_pillar(hero.spot,col,1.8 if bool(res.get("top",false)) else 1.2,1.2)
-	if mode=="village" and not _save():res.unsaved=true
+	if not _save():res.unsaved=true
 	if not Ears.extra.play("item","identify_all" if res.has("total") else "identify"):E.ui.emit("card_pick" if bool(res.get("top",false)) else "ui_open")
 	ui.open("ritual",shelf)
 
@@ -2060,11 +2162,10 @@ func _loot_done() -> void:
 		after(.7,_offer if plan.rooms[step_i].get("cards",false) else _open)
 	if mode=="boss":
 		trail.active=false
-		keep.erase("return21")
-		if not daily_mode and run_n==10:keep.cleared_ten=true
+		if not daily_mode:keep.erase("return21")
+		if not daily_mode and run_n==10 and voyage.run.is_empty():keep.cleared_ten=true
 		after(1.6,func():if not book14.state.story.read.get("opening",false):say("lamp"))
 		paid_win=true
-		# 一次寫入裝備、經驗和過關進度。儀式與結果頁只負責呈現。
 		var up:int=points.trip()
 		wardrobe.now_level=OLD.ilv(points.level)
 		var notes:=[]
@@ -2072,7 +2173,7 @@ func _loot_done() -> void:
 		if not earned.is_empty():notes.append("鍛堂獲得%s"%earned.gem)
 		var before_tasks:=int(wardrobe.purse.gold)
 		_record14("clear")
-		if not daily_mode:
+		if not daily_mode and voyage.run.is_empty():
 			home_lamp+=1
 			first.win(self)
 			tale14.win(run_n)
@@ -2108,7 +2209,9 @@ func _loot_done() -> void:
 				notes.append("今日挑戰首勝：金幣 +800、鍛砂 +8、召喚券 +2")
 			var dt:=Time.get_datetime_dict_from_system()
 			share_txt="裂隙先鋒 %d/%d 今日挑戰（%s），我 %d 分 %02d 秒打倒王，換你試試！"%[int(dt.month),int(dt.day),DAILY_RULES[_today_wd()].name,sec/60,sec%60]
-		var summary:=_income_line(int(earned.get("gold",0)),int(wardrobe.purse.gold)-before_tasks)
+		var sand_before:=int(wardrobe.purse.sand)
+		var score:=voyage.finish(self)
+		var summary:=_income_line(int(earned.get("gold",0)),int(wardrobe.purse.gold)-before_tasks,int(wardrobe.purse.sand)-sand_before)
 		if iron.active:
 			iron.cleared(self)
 			if iron.profile.medals.has(str(run_n)):notes.push_front("第 %d 關榮譽已永久保留。"%run_n)
@@ -2120,7 +2223,13 @@ func _loot_done() -> void:
 			if up>0:E.ui.emit("card_pick")
 			_daily_sync()
 			var dbl:=maxi(200,run_gold) if (not iron.active and not daily_mode and home_lamp>=3 and ads.ready() and int(keep.dgoals.get("ad_double",0))<5) else 0
-			shelf={"up":up,"level":points.level,"title":"今日挑戰過關" if daily_mode else "封住了","text":"%d 分 %02d 秒　打倒 %d 隻　最高 %d 連殺\n%s"%[int(time_used)/60,int(time_used)%60,kills,fervor.best,summary],"endgame":not daily_mode and run_n==10,"id":"back","button":"回村子","next_id":"","ad_double":dbl,"share":share_txt,"note":"；".join(notes)}
+			shelf={"up":up,"level":points.level,"title":score if score!="" else "今日挑戰過關" if daily_mode else "封住了","text":"%d 分 %02d 秒　打倒 %d 隻　最高 %d 連殺\n%s"%[int(time_used)/60,int(time_used)%60,kills,fervor.best,summary],"endgame":not daily_mode and run_n==10 and voyage.run.is_empty(),"id":"back","button":"回村子","next_id":"","ad_double":dbl,"share":share_txt,"note":"；".join(notes)}
+			if not daily_mode and not iron.active and voyage.run.is_empty() and run_n<10 and not keep.has("return21"):
+				var to:=next_stage()
+				shelf.id="campaign64"
+				shelf.button=("再戰第 %d 關" if to==run_n else "前往第 %d 關")%to
+				shelf.home_btn=true
+				shelf.destination64=str(stage_catalog()[to-1].name)
 			if active_class!="vanguard":
 				hero.moves.victory={"clip":"victory","speed":1.0,"hit":[],"chain":99.0,"free":99.0}
 				hero._begin("victory",Vector2.DOWN)
@@ -2142,7 +2251,6 @@ func _save() -> bool:
 	d.keep=keep
 	if iron.active:return iron.save(d)
 	if force.size():return true
-	# 先寫到旁邊，讀回來沒問題才換上，舊的留一份
 	var text:=JSON.stringify(d)
 	var f:=FileAccess.open(SAVE+".new",FileAccess.WRITE)
 	if f==null:return false
@@ -2161,12 +2269,13 @@ static func flip(v:Vector2) -> Vector2:
 	return Vector2(v.x,-v.y)
 
 func direct_damage(amount:int) -> int:
-	var base:=amount+floori(amount*.08) if boost_active and not daily_mode else amount
-	return base+floori(base*.35) if fervor.flare>0 else base
+	var base:=amount+floori(amount*.35) if fervor.flare>0 else amount
+	return base+floori(base*.08) if boost_active and not daily_mode and not iron.active and voyage.run.is_empty() else base
 
 func _strike(at:Vector2,dir:Vector2,m:Dictionary,name_:String) -> void:
 	if name_=="skill" and active_class=="vanguard":Ears.extra.play("hero",active_class,"spin_land")
 	if outing.field:outing.strike(at,dir,m)
+	if is_instance_valid(trail.field):trail.field.map.land.strike(at,dir,m.range,m.cone)
 	if journey.surface() and name_!="skill":journey.note(journey.quest.attack(self,at+dir*minf(1.4,float(m.range))))
 	var got:=[]
 	var landed:=[]
@@ -2181,7 +2290,6 @@ func _strike(at:Vector2,dir:Vector2,m:Dictionary,name_:String) -> void:
 	for f in got:
 		var crit:bool=dice.randf()<float(m.get("crit",0)) or edge
 		var amount:int=int(float(m.power)*dice.randf_range(.92,1.1)*((1.6+growth.val("crit.power",0)) if crit else 1.0)*effects.vuln(f)*(perks.skill_power() if name_=="skill" else 1.0)*(growth.val("vs.boss",1.0) if f==boss else growth.val("vs.lead",1.0) if f.kind=="puppet" else 1.0))
-		# 最終整數直擊才加成。衍生攻擊、配點與首領血量仍用原值。
 		var direct:=direct_damage(amount)
 		if f.hurt(direct,at,level):
 			if f!=boss and f.alive:
@@ -2266,7 +2374,6 @@ func _smash(at:Vector2,size:float) -> void:
 	Input.vibrate_handheld(60)
 	if hero.spot.distance_to(at)<size:hero.hurt(float(_foe("oni").slam),at)
 
-## 敲鐘人：敲一下，地上有三隻以上剛碎的石犬就拼成一隻大的；沒有的話是一圈震波，被震到會走不快。
 var bones:Array=[]
 func _toll(f:Node2D) -> void:
 	bones=bones.filter(func(b):return clock-b[1]<7.0)
@@ -2287,7 +2394,6 @@ func _toll(f:Node2D) -> void:
 		hero.chill(f.data.slow[0],f.data.slow[1]*growth.val("slow.time",1.0))
 		effects.was_hurt(f,true)
 
-## 打倒敲鐘人，鐘破了：全場暈兩秒，拼出來的大石犬散架
 func _unbell(f:Node2D) -> void:
 	E.bell_broken.emit(f.spot)
 	for q in foes:
@@ -2295,7 +2401,6 @@ func _unbell(f:Node2D) -> void:
 		q.stun=2.0
 		if q.kind=="heap":q.hurt(9999,f.spot,2)
 
-## 拾燈鴉丟燈油：落在出手那一刻隊長站的地方，燒 3 秒。走開就沒事。
 var oil:Array=[]
 func _lob(f:Node2D) -> void:
 	var at:Vector2=hero.spot
@@ -2339,13 +2444,12 @@ func _crowd(dt:float) -> void:
 	var diameter:=.78
 	for f in foes:
 		if not f.alive or f==boss:continue
-		if is_instance_valid(trail.field) and f.spot.distance_squared_to(hero.spot)>1600:continue
+		if is_instance_valid(trail.field) and (not f.get_meta("awake",true) or f.spot.distance_squared_to(hero.spot)>1600):continue
 		f.near_sq=f.spot.distance_squared_to(hero.spot)
 		live.append(f)
 		diameter=maxf(diameter,f.radius*2.0)
 	live.sort_custom(func(a,b):return a.near_sq<b.near_sq)
 	var fear:=growth.val("fear",0) if not live.is_empty() else 0.0
-	# 小群沿用精確的兩兩分離。密集戰鬥每格重建空間索引，僅比較周邊九格，仍逐隻執行攻擊判定。
 	var grid:Dictionary={}
 	var dense:=live.size()>=18
 	var cell_width:=diameter*1.30
@@ -2368,7 +2472,6 @@ func _crowd(dt:float) -> void:
 	for i in live.size():
 		var f:Node2D=live[i]
 		var out:Vector2=(f.spot-hero.spot).normalized() if f.spot.distance_to(hero.spot)>.01 else Vector2.RIGHT
-		# 貼身最多五隻，其他在外圈等；鏡頭正前方讓開，不擋住隊長
 		var r:float=f.data.reach*.78 if i<5 else 3.1+.25*(i%3)
 		if f.data.has("far"):r=float(f.data.far)      # 拾燈鴉待在遠處丟燈油
 		if f.data.has("leap"):r=2.75+.22*(i%4)      # 石犬停在刀外圍打轉，輪流撲進來
@@ -2380,7 +2483,6 @@ func _crowd(dt:float) -> void:
 		if f.data.has("far"):f.may=busy_<limit
 		if f.data.has("leap"):f.may=busy_<limit and leaping<2 and leap_gap<=0      # 撲咬同時最多兩隻，前後至少隔一下，看得到也躲得掉
 		if scared:f.may=false
-		# 螢幕外的遠射怪要先往前，不能佔用本波的起手名額。
 		f.close_in=f.may and f.state in ["idle","walk"] and not f.visible_to_player(ui.pad)
 		if f.close_in:
 			f.may=false
@@ -2412,7 +2514,6 @@ func _crowd(dt:float) -> void:
 		var h:Vector2=f.spot-hero.spot
 		var near:float=f.radius+hero.radius+.10
 		if h.length()<near and not hero.safe():f.spot=room.keep_inside(hero.spot+(h.normalized() if h.length()>.01 else Vector2.RIGHT)*near,f.radius)
-	# 擊飛可以撞倒另一隻。密集時只處理前進方向的接觸，二次撞擊不再製造下一代飛彈。
 	var heavy_bowl:=false
 	var checked:=false
 	for f in foes:
@@ -2434,6 +2535,7 @@ func _crowd(dt:float) -> void:
 				break
 
 func tick(dt:float) -> void:
+	fx.damage_numbers=show_damage()
 	if journey.blocked() or r25.is_open():return
 	if iron.switching or trail.expanded:return
 	if iron.active and not iron.profile.alive:
@@ -2474,7 +2576,6 @@ func tick(dt:float) -> void:
 	if next.is_valid() and (journey.inside() or (is_instance_valid(trail.field) and not trail.active)):return
 	if force.has("crowd"):_lab()
 	if bot:bot.tick(dt)
-	# 結算時只接收按鍵與換場。延遲補血、選卡、吸金都不能蓋掉結算。
 	if ui.page=="result" or (hero.dead() and mode in ["room","boss"]):
 		if ui.page!="result":
 			_fallen()
@@ -2489,11 +2590,10 @@ func tick(dt:float) -> void:
 	if room and hero and not hero.dead():fx.ability_aura_tick(hero.spot,dt)
 	var frozen:bool=ui.page in ["cards","pause","gear","growth","ritual","reid","codex"]
 	var go_:=0.0 if frozen else dt
-	if slow>0:
+	if slow>0 and not frozen:
 		slow-=dt
 		go_*=.30
 	if hold>0 and not frozen:
-		# 只扣本幀實際使用的頓格，低幀率也不會多停一整格。
 		go_*=1.0-minf(1.0,hold/maxf(dt,.00001))
 		hold=maxf(0.0,hold-dt)
 	for i in range(later.size()-1,-1,-1):
@@ -2515,8 +2615,11 @@ func tick(dt:float) -> void:
 		if is_instance_valid(trail.field):walk=room.follow_input(walk)
 		hero.tick(go_,walk)
 	if iron.active:iron.tick(self,go_)
+	voyage.tick(self,dt if not frozen else 0.)
 	if go_>0 and is_instance_valid(trail.field):room.sleep_far(go_)
-	if coming.size() and go_>0:packs24.admit(self)
+	if coming.size() and go_>0:
+		if is_instance_valid(trail.field):room.admit63()
+		else:packs24.admit(self)
 	if mode in ["room","boss"]:
 		if go_>0:
 			_crowd(go_)
@@ -2532,9 +2635,13 @@ func tick(dt:float) -> void:
 				continue
 			if is_instance_valid(trail.field) and f.alive and f.spot.distance_squared_to(hero.spot)>1600:continue
 			var awake:bool=f.get_meta("awake") and clock>=float(f.get_meta("wait"))
-			if not awake and (f.spot.distance_to(hero.spot)<4.6 or f.hp<f.hp_max):
+			if not awake and f.has_meta("guard63"):
+				if f.hp<f.hp_max and f.spot.distance_squared_to(hero.spot)<144.:
+					f.set_meta("awake",true)
+					f.rest=maxf(f.rest,.28)
+			elif not awake and not f.has_meta("resident63") and not f.has_meta("keeper26") and (f.spot.distance_to(hero.spot)<4.6 or f.hp<f.hp_max):
 				for g in foes:
-					if g!=boss and g.spot.distance_to(f.spot)<4.0:g.set_meta("awake",true)
+					if g!=boss and not g.has_meta("resident63") and not g.has_meta("guard63") and not g.has_meta("keeper26") and g.spot.distance_to(f.spot)<4.0:g.set_meta("awake",true)
 				if not said.has("hound"):say("hound")
 				E.place.emit(room.id,"battle")
 			if outing.field:f.shrine_speed=outing.buffs.enemy_speed
@@ -2630,6 +2737,7 @@ func tick(dt:float) -> void:
 		if fx.ab_primary=="holy":light*=.62
 	if room.lit.shader:room.lit.set_shader_parameter("lamp_col",Vector3(light.r,light.g,light.b))
 	fx.compass(hero.spot,seal_spot()-hero.spot if growth.val("compass",0)>0 and mode=="room" and seal_on and not done_room else Vector2.ZERO)
+	if is_instance_valid(trail.field):trail.field.map.land.advance(go_)
 	room.tick(go_ if is_instance_valid(trail.field) else dt,cam.position,hero.spot)
 	if intro.running:intro.tick(self,go_)
 	elif not journey.inside():energy.guide(self,go_)
@@ -2676,15 +2784,7 @@ func _stage_hazards(dt:float) -> void:
 						if room==null or hero.dead():return
 						fx.bolt(p)
 						if hero.spot.distance_to(p)<1.75 and not hero.safe():hero.hurt(11.0*growth.val("take.far",1.0),p,null,"地面裂紋"))
-			if hz=="clockwork_all" and boss and boss.alive:
-				for idx in 2:
-					var th:float=.65 if idx==0 else .35
-					if not boss_summoned[idx] and boss.hp<boss.hp_max*th:
-						boss_summoned[idx]=true
-						for _m in 3:
-							var sp:Vector2=room.keep_inside(boss.spot+Vector2.from_angle(dice.randf()*TAU)*3.2,.5)
-							fx.slam(sp,1.2)
-							_spawn([["hound","r9_m06_scorpion","r9_m07_moth"][_m],sp,"rush",clock+.4])
+			if hz=="clockwork_all":_call_gate_guards()
 		"ember_rain":
 			if haz_t>=5.2:
 				haz_t=0.0
@@ -2699,15 +2799,7 @@ func _stage_hazards(dt:float) -> void:
 				haz_t=0.0
 				fx.ring(boss.spot,3.6)
 		"summon_guards":
-			if boss and boss.alive:
-				for idx in 2:
-					var th:float=.65 if idx==0 else .35
-					if not boss_summoned[idx] and boss.hp<boss.hp_max*th:
-						boss_summoned[idx]=true
-						for _m in 3:
-							var sp:Vector2=room.keep_inside(boss.spot+Vector2.from_angle(dice.randf()*TAU)*3.0,.5)
-							fx.slam(sp,1.2)
-							_spawn([["hound","r9_m06_scorpion","r9_m07_moth"][_m],sp,"rush",clock+.4])
+			_call_gate_guards()
 		"tidal_wave":
 			if haz_t>=6.4:
 				haz_t=0.0
@@ -2728,7 +2820,6 @@ func _stage_hazards(dt:float) -> void:
 							f.hp=minf(f.hp_max,f.hp+f.hp_max*.03)
 							fx.mend(f.spot)
 
-# 關卡表僅保存編號，沒有貼圖或模型參照。獨立抽籤保留原掉落與套裝保底。
 func _boss(dt:float) -> void:
 	if boss.state=="wait" and (is_instance_valid(trail.field) or hero.spot.y>-5.4 or clock>9999):
 		boss.wake()
@@ -2739,11 +2830,9 @@ func _boss(dt:float) -> void:
 	var was:String=boss.state
 	var slow_:float=growth.val("boss.early",0)      # 王的預備動作拉長這麼多秒，早一點看得到
 	boss.tick(dt*(.8/(.8+slow_) if slow_>0 and boss.state in ["slam","sweep","ready"] and boss.t<.8 else 1.0),hero)
-	# 隊長繞到牠背後（或石堆後面）時，牠變半透明，才看得到自己
 	var back:Vector2=hero.spot-boss.spot
 	var veil:float=(.68 if boss.alive else .85) if back.y>.1 and back.y<(4.4 if boss.alive else 2.6) and absf(back.x)<2.3 else 1.0
 	boss.look.body.modulate.a=move_toward(boss.look.body.modulate.a,veil,dt*4.0)
-	# 熄月：剩一半血時月亮熄掉八秒，只剩你的燈、火盆和牠身上的裂縫；之後每 22 秒再來一次
 	if plan.final.get("dark",false):
 		moon_out-=dt
 		if boss.alive and boss.state!="wait" and boss.hp<boss.hp_max*.55 and moon_out<-14.0:
@@ -2763,7 +2852,7 @@ func _boss(dt:float) -> void:
 		if int(rubble*7)!=int((rubble+dt)*7):fx.crumble(boss.spot)
 	if not boss.alive and not won:
 		if is_instance_valid(trail.field):
-			room.locks26.keys.won()
+			if voyage.run.is_empty():room.locks26.keys.won()
 			room.map.resolve(int(room.map.route.boss))
 		rubble=1.8
 		won=true
@@ -2777,7 +2866,6 @@ func _boss(dt:float) -> void:
 		if wardrobe.worn.values().any(func(k):return wardrobe.items[k].id=="uniq_15"):keep.borrow=1
 		slow=1.0
 		E.place.emit(room.id,"win")
-		# 掉落、首勝與戰役進度在同一幀落盤，只有光影等待倒地動作。
 		var at_:Vector2=_open_spot(boss.spot,hero.spot-boss.spot)
 		_drop(plan.final.loot,at_)
 		after(1.7,func():
@@ -2788,7 +2876,7 @@ func _boss(dt:float) -> void:
 func _loot(dt:float) -> void:
 	if loot.is_empty():return
 	loot.t+=dt
-	var near:bool=hero.spot.distance_to(loot.at)<1.65 and loot.t>.48 and alive()==0
+	var near:bool=hero.spot.distance_to(loot.at)<1.65 and loot.t>.48 and (room.local_count()==0 if is_instance_valid(trail.field) else alive()==0)
 	if near and ui.page=="":
 		ui.open("loot",wardrobe.items[loot.id].merged({"versus":wardrobe.versus(loot.id),"use":drops_book.gear.use,"kind":drops_book.gear.kind,"icon":wardrobe.icon(loot.id),"unid":bool(loot.get("unid",false)),"tier_num":int(loot.get("tier_num",3)),"ability":str(loot.get("ability",""))}))
 		E.ui.emit("ui_open")
@@ -2796,6 +2884,7 @@ func _loot(dt:float) -> void:
 
 func _fallen() -> void:
 	r24.pickup.flush(self)
+	slow=0.0
 	if not has_meta("down"):r25.clear_field()
 	if iron.active:
 		iron.finish(self)
@@ -2811,12 +2900,13 @@ func _fallen() -> void:
 	if rise_pending:return
 	fallen+=1
 	rise_pending=false
+	voyage.checkpoint_death()
 	trail.death(self)
 	fall_wait=1.2
 
-func _income_line(forge:int,bonus:int) -> String:
+func _income_line(forge:int,bonus:int,prize_sand:=0) -> String:
 	var extra:="　目標 +%d"%bonus if bonus>0 else ""
-	return "戰鬥 +%d　鍛堂 +%d%s\n合計金幣 +%d　鍛砂 +%d　戰鬥目標 %d／3"%[run_gold,forge,extra,run_gold+forge+bonus,run_sand,daily_done_count()]
+	return "戰鬥 +%d　鍛堂 +%d%s\n合計金幣 +%d　鍛砂 +%d　戰鬥目標 %d／3"%[run_gold,forge,extra,run_gold+forge+bonus,run_sand+prize_sand,daily_done_count()]
 
 func _fall_tick(dt:float) -> void:
 	if fall_wait<=0:return
@@ -2832,7 +2922,10 @@ func _fall_tick(dt:float) -> void:
 	camp.defeat_pending=can_rev
 	if keep.has("return21") and not daily_mode:
 		var resume_at:="入口" if trail.anchor.is_empty() else "營火"
-		shelf={"title":"倒下了","text":"回村整備，再從%s出發。\n"%resume_at+_income_line(0,0),"id":"home","button":"回村子","ad_revive":can_rev,"note":"探索進度已保留。"}
+		var cause:String=hero.last_source if hero.last_source!="" else plan.boss if boss else "怪群"
+		var advice:="先躲開亮區" if hero.hazard_hit else "橫移躲開遠攻" if hero.last_far else "朝側面翻滾再反擊"
+		var detail:="從%s續戰。"%resume_at+("本趟多計 30 秒。" if not voyage.run.is_empty() else "")
+		shelf={"title":"倒下了","text":"%s　%s\n"%[cause.left(8),advice]+_income_line(0,0),"id":"checkpoint64","button":"從%s續戰"%resume_at,"next_id":"prepare_u1","secondary64":"回村配點" if points.unused()>0 else "回村換裝","ad_revive":can_rev,"note":detail}
 		ui.open("result",shelf)
 		return
 	if not can_rev:later.clear()
@@ -2856,7 +2949,7 @@ func _fall_tick(dt:float) -> void:
 	elif run_n==7:hint="等第一隻落地再翻滾。"
 	var note:String=receipt.get("note","升到 %d 級。"%points.level if earned>0 else "")
 	if points.unused()>0:note+="　回村還能配 %d 點。"%points.unused()
-	shelf={"title":"倒下了","text":"%s　%s\n%s"%[who.left(7),hint,_income_line(int(receipt.get("gold",0)),task_gain)],"id":"home","button":"回村子","home_btn":false,"ad_revive":can_rev,"note":note}
+	shelf={"title":"倒下了","text":"%s　%s\n%s"%[who.left(7),hint,_income_line(int(receipt.get("gold",0)),task_gain)],"id":"prepare_u1","button":"先配點" if points.unused()>0 else "換裝強化","home_btn":true,"ad_revive":can_rev,"note":note}
 	ui.open("result",shelf)
 
 func to_screen(p:Vector2) -> Vector2:
@@ -2874,27 +2967,30 @@ func _eye() -> Vector2:
 		p.x=clampf(p.x,hero.position.x-v.x*.23,hero.position.x+v.x*.27)
 		p.y=clampf(p.y,hero.position.y-v.y*.36,hero.position.y+v.y*.15)
 	elif mode=="room" and hero.moving:
-		# 小幅前看，移動放開時由鏡頭原有的跟隨阻尼回到隊長。
 		var ahead:Vector2=room.to_px(hero.spot+hero.facing)-room.to_px(hero.spot)
-		p+=ahead.normalized()*v.y*.083*clampf(hero.speed/hero.SPEED,0.0,1.0)
+		p+=ahead.normalized()*v.y*.108*clampf(hero.speed/hero.SPEED,0.0,1.0)
+	if mode=="room" and ui.page=="":
+		var pressure:=0.
+		for f in foes:
+			if f.alive and f.spot.distance_squared_to(hero.spot)<49.:
+				var delta:Vector2=f.position-hero.position
+				if delta.y>0:pressure=maxf(pressure,clampf(delta.y/v.y*5.,0.,1.))
+		p.y+=v.y*(.042+.066*pressure)
 	var s:Vector2=room.plane.size
 	var eye:=Vector2(clampf(p.x,v.x*.5,s.x-v.x*.5) if v.x<s.x else s.x*.5,clampf(p.y,v.y*.5,s.y-v.y*.5) if v.y<s.y else s.y*.5)
 	if mode in ["room","boss"] and ui.page not in SIDE and ui.page!="result":
-		# 舊房間可能比寬螢幕窄，允許露出雲海，隊長不要被左右手遮住。
 		eye.x=clampf(eye.x,hero.position.x-v.x*.105,hero.position.x+v.x*.225)
 		eye.y=clampf(eye.y,hero.position.y-v.y*.35,hero.position.y+v.y*.12)
 		if mode=="boss" and boss and boss.alive and boss.state!="wait":
 			eye.y=p.y
 	return eye
 
-## 王戰構圖：牠舉高的拳頭到隊長的腳，永遠都要在畫面裡。回傳：中心 x、中心 y、最多能推多近
 func _boss_fit() -> Vector3:
 	var size:=get_viewport_rect().size
 	var h:=size.y/cam.zoom.y
 	var top:float=minf(boss.position.y-h*.295,hero.position.y-h*.16)
 	var low:float=maxf(hero.position.y,boss.position.y)
 	var separation:Vector2=boss.position-hero.position
-	# 頂端 19% 留招名和閃法，底下留隊長血條。
 	var vertical:=.72-(.295 if separation.y<0 else .16)
 	var z:=minf(size.x*.56/maxf(1,absf(separation.x)),size.y*vertical/maxf(1,absf(separation.y)))
 	return Vector3((hero.position.x+boss.position.x)*.5,(top+low)*.5-h*.05,z)
@@ -2903,12 +2999,11 @@ var punch:=0.0
 func _camera(dt:float) -> void:
 	var size:=get_viewport_rect().size
 	var ratio:=size.x/size.y
-	# 依入口實拍校正髮頂到鞋底的可見高度，含模型放大與站姿。
 	var projected:float=maxf(1,room.to_px(hero.spot).y-room.to_px(hero.spot,2.16).y)*1.105
 	var fraction:=.137 if ratio<1.60 else .144 if ratio<1.95 else .14
 	var unit:float=PPM*size.y/720.0/float(room.meta.px_per_m)
 	var standard:=minf(size.y*fraction/projected,unit*.88)
-	var step_factor:=.84 if camera_step==0 else 1.19 if camera_step==2 else 1.0
+	var step_factor:=.76 if camera_step==0 else 1.10 if camera_step==2 else .88
 	var z:=standard*step_factor
 	if mode=="village":z=maxf(size.x/room.plane.size.x,unit*.79*lerpf(1.0,step_factor,.6))
 	if mode=="boss" and boss and boss.alive and boss.state!="wait":
@@ -2942,7 +3037,6 @@ func _process(delta:float) -> void:
 		_run_step_cmd(cmd)
 	var want:=int(JavaScriptBridge.eval("window.__g0_want||0",true))
 	if done<want:
-		# __g0_fast：快轉到指定格，中間不畫，錄影跳段用
 		var many:=mini(want-done,60) if int(JavaScriptBridge.eval("window.__g0_fast||0",true)) else 1
 		for i in many:
 			AudioDirector.tape_t=done*fixed

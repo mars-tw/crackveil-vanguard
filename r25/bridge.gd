@@ -1,5 +1,4 @@
 extends RefCounted
-## 由 game.gd 持有。存檔走宿主的原子寫入，戰場暫態只跟本趟營火快照走。
 const Paths := preload("res://r25/paths.gd")
 const Bar := preload("res://r25/bar.gd")
 const PanelView := preload("res://r25/panel.gd")
@@ -22,13 +21,11 @@ func _dict(value: Variant) -> Dictionary:
 func _legacy() -> Dictionary:
 	return _dict(_dict(game.keep.get("r15")).get("talents"))
 
-# 在 camp.restore 依舊等級過濾招式前，先讀取完整的已學清單。
 func restore(g: Node2D) -> void:
 	game = g
 	g.points.changed.connect(sync)
 	var legacy := _legacy()
 	var jobs := _dict(legacy.get("jobs"))
-	# 鍛堂的 restore 會一次整理所有職業，必須在它動手前連未上場的也一起移轉。
 	for id in Paths.JOBS:
 		if id == g.active_class or not jobs.has(id):
 			continue
@@ -66,7 +63,6 @@ func _changed() -> void:
 			battle.configure(profile.mods())
 			return
 		game.keep.r25 = previous
-	# 對照最後儲存的副本，還原畫面和加成，避免下一次營火自存把失敗操作寫回。
 	profile.setup(previous, _legacy(), game.active_class, game.points.level)
 	battle.configure(profile.mods())
 	var msg := "沒能存檔，已還原剛才的變更。"
@@ -169,10 +165,7 @@ func close(exiting := false) -> void:
 	u.show()
 	u.set_process_input(true)
 
-
-# 正式戰鬥的換招與技能樹收進暫停頁，保留石犬教學的換頁鍵。
 func _old_wheel() -> bool:
-	# 石犬教學先顯示「躍擊」，一級也能切到新招。開正式關卡時獨立記住選擇。
 	return not _practice_tree if game.intro.running else _classic
 
 func layout(u: CanvasLayer) -> void:
@@ -219,17 +212,20 @@ func draw(u: CanvasLayer) -> void:
 			u.controls.cue.hide()
 		bar.refresh()
 
+func _can_input() -> bool:
+	return not game.ad_on and not game.trail.expanded and not game.next.is_valid() \
+		and game.ui.page in ["","loot"] and not game.outing.vault and not game.outing.reading() \
+		and game.in_combat() and not game.hero.dead()
+
 func handle(event: InputEvent) -> bool:
-	if not bar or not bar.is_visible_in_tree() or game.ad_on or game.trail.expanded or game.next.is_valid():
-		return false
-	if game.ui.page not in ["", "loot"] or game.outing.vault or game.outing.reading():
+	if not bar or not bar.is_visible_in_tree() or not _can_input():
 		return false
 	return bar.handle(event)
 
 func cancel() -> void:
 	if bar:
 		bar.cancel()
-	battle.release()
+	battle.cancel_input()
 
 func clear_field() -> void:
 	cancel()
@@ -240,5 +236,7 @@ func resume(saved: Variant = {}) -> void:
 	battle.resume(_dict(saved))
 
 func tick(dt: float) -> void:
+	if _enabled and bar and bar.visible and not _can_input():
+		cancel()
 	if _enabled and dt > 0.0 and not game.next.is_valid() and game.mode in ["room", "boss"]:
 		battle.tick(dt, {}, game.effects)

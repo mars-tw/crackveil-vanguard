@@ -1,5 +1,4 @@
 extends Control
-## 三路全覽，點選預覽；從節點拖到欄位，或點招式再點欄位。
 signal changed
 signal closed
 const SKIN := preload("res://r25/skin.gd")
@@ -15,6 +14,7 @@ var _start := Vector2.ZERO
 var _ghost: TextureRect
 var _info := ""
 var _reset := false
+var _preview: RefCounted
 var _width := 0.0
 var _height := 0.0
 
@@ -30,6 +30,7 @@ func bind(profile: RefCounted) -> void:
 func _select(id: String) -> void:
 	selected = id if model.tree.nodes.has(id) else model.tree.lanes[0][0]
 	variant = model.form(selected)
+	_preview = null
 	_reset = false
 
 func notice(value: String) -> void:
@@ -64,7 +65,7 @@ func _branch(b: int, col: float) -> void:
 			owned += 1
 		for parent in model.tree.nodes[id].parents:
 			_thread(_position(b,model.tree.nodes[parent].row,col),p,model.rank_of(parent)>0)
-	skin.words("%s  %d/10"%[model.tree.names[b],owned],Rect2(b*col,41,col,17),13,
+	skin.words("%s·%s %d/10"%[model.tree.names[b],model.tree.builds[b][0],owned],Rect2(b*col,41,col,17),12,
 		SKIN.GOLD if b==model.tree.nodes[selected].lane else SKIN.WHITE)
 	for r in 10:
 		var n: Dictionary = model.tree.nodes[lane[r]]
@@ -82,8 +83,11 @@ func _branch(b: int, col: float) -> void:
 		if can:
 			skin.words("+",Rect2(box.end.x-14,box.position.y-2,16,18),16,SKIN.MINT)
 		elif known:
-			var badge: String = str(model.rank_of(n.id)) if n.kind=="passive" else "◆"
-			skin.words(badge,Rect2(box.position.x-1,box.position.y-2,16,18),12,SKIN.GOLD)
+			var slot: int = model.plan().bar.find(n.id)
+			if n.kind=="passive":
+				skin.words(str(model.rank_of(n.id)),Rect2(box.position.x-1,box.position.y-2,17,18),12,SKIN.GOLD)
+			elif slot>=0 and model.level>=model.OPEN[slot]:
+				skin.words(str(slot+1),Rect2(box.position.x-1,box.position.y-2,16,18),12,SKIN.MINT)
 		skin.words(n.name,Rect2(box.position.x-3,box.end.y-16,50,17),12.5,
 			SKIN.GOLD if known else (SKIN.MINT if can else SKIN.WHITE))
 
@@ -93,6 +97,22 @@ func _detail(x: float) -> void:
 	var w := _width-x-14
 	var h := _height
 	skin.pic(skin.image("slate"),Rect2(x-7,40,w+14,h-40),Color(.64,.7,.82))
+	if _preview:
+		var lane: Array = model.tree.lanes[n.lane]
+		var goal: Dictionary = model.tree.nodes[lane[9]]
+		var title := "%s · %s" % [model.tree.names[n.lane],model.tree.builds[n.lane][0]]
+		skin.words(title,Rect2(x,43,w,22),15,SKIN.GOLD)
+		var advice: String = model.tree.builds[n.lane][1]
+		if model.level<10:
+			var unlock: Dictionary = model.tree.nodes[lane[model.level]]
+			advice = "%d 級先學%s。%s" % [unlock.level,unlock.name,advice]
+		skin.words(advice,Rect2(x+3,69,w-6,46),13,SKIN.WHITE,true)
+		skin.words("10 級終點 · "+goal.name,Rect2(x,117,w,21),13,SKIN.GOLD)
+		skin.words(goal.desc,Rect2(x+3,140,w-6,h-267),12.5,SKIN.WHITE,true)
+		_btn("learn","套用並取代第 %d 組"%(int(model.state().slot)+1),Rect2(x,h-123,w,44),true,13.3)
+		skin.words("套用後的技能 · 其他兩組不變",Rect2(x,h-79,w,23),12.5,SKIN.MINT)
+		_slots(x,w,h,_preview)
+		return
 	var line := ""
 	var desc: String = model.tree.explain(n,model.rank_of(selected))
 	if n.kind=="skill":
@@ -107,8 +127,12 @@ func _detail(x: float) -> void:
 	skin.words(desc,Rect2(x+3,64,w-6,h-254),12.4,SKIN.WHITE,true)
 	var next := PackedStringArray()
 	for id in n.next:
-		next.append(model.tree.nodes[id].name)
+		if model.rank_of(id)==0:
+			next.append(model.tree.nodes[id].name)
 	var route := "接著學 "+"、".join(next) if not next.is_empty() else "三個終點只能選一個"
+	if known and next.is_empty():
+		var goal: Dictionary = model.tree.nodes[model.tree.lanes[n.lane][9]]
+		route = ("已取得終點 · " if model.rank_of(goal.id)>0 else "路線終點 · ")+goal.name
 	if not known and not n.parents.is_empty():
 		var need := PackedStringArray()
 		for parent in n.parents:
@@ -124,11 +148,15 @@ func _detail(x: float) -> void:
 		call_ = "確定重置本組，保留其他兩組"
 	skin.words(_info if _info!="" else route,Rect2(x,h-144,w,21),12.7,SKIN.MINT)
 	_btn("learn",call_,Rect2(x,h-123,w,44),why=="" or _reset,13.3)
-	skin.words("按住招式拖到下方，也可點選換招",Rect2(x,h-79,w,23),12.5)
+	skin.words("綠字是裝備格，拖到下方就能換招",Rect2(x,h-79,w,23),12.5)
+	_slots(x,w,h,model)
+
+func _slots(x: float, w: float, h: float, sheet: RefCounted) -> void:
 	for i in 4:
 		var box := Rect2(x+i*w/4+(w/4-46)*0.5,h-55,46,46)
-		targets["slot:"+str(i)] = skin.px(box)
-		var id: String = model.plan().bar[i]
+		if not _preview:
+			targets["slot:"+str(i)] = skin.px(box)
+		var id: String = sheet.plan().bar[i]
 		if model.level<model.OPEN[i] or id=="":
 			skin.button("%d 級"%model.OPEN[i] if model.level<model.OPEN[i] else "放這",box,false,12.5)
 		else:
@@ -166,7 +194,7 @@ func refresh() -> void:
 	for i in 3:
 		_btn("set:"+str(i),"第%d組"%(i+1),Rect2(space+i*54,0,54,44),int(model.state().slot)==i,13)
 	_btn("clear","取消" if _reset else "免費重置",Rect2(space+162,0,83,44),_reset,13)
-	_btn("plan","配點範例",Rect2(space+245,0,88,44),true,13)
+	_btn("plan","取消預覽" if _preview else "配點範例",Rect2(space+245,0,88,44),true,13)
 	_btn("back","返回",Rect2(space+333,0,71,44))
 	for b in 3:
 		_branch(b,col)
@@ -187,6 +215,8 @@ func activate(key: String) -> void:
 	var arg := parts[1] if parts.size()>1 else ""
 	var branch: int = model.tree.nodes[selected].lane
 	_info = ""
+	if parts[0] not in ["plan","learn"]:
+		_preview = null
 	if parts[0] not in ["clear","learn"]:
 		_reset = false
 	match parts[0]:
@@ -197,7 +227,12 @@ func activate(key: String) -> void:
 				_info = "已改用"+str(model.tree.nodes[selected].variants[variant].name)
 				changed.emit()
 		"learn":
-			if _reset:
+			if _preview:
+				model.recommend(branch)
+				_select(model.tree.lanes[branch][0])
+				_info = "已套用"+str(model.tree.names[branch])+"配法"
+				changed.emit()
+			elif _reset:
 				model.reset(branch)
 				_select(model.tree.lanes[branch][0])
 				_info = "已重置，第一點用在"+str(model.tree.nodes[selected].name)
@@ -216,10 +251,12 @@ func activate(key: String) -> void:
 			_reset = not _reset
 			_info = "第一點會重選"+str(model.tree.names[branch]) if _reset else ""
 		"plan":
-			model.recommend(branch)
-			_select(model.tree.lanes[branch][0])
-			_info = "已套用"+str(model.tree.names[branch])+"配法"
-			changed.emit()
+			if _preview:
+				_preview = null
+			else:
+				_preview = preload("res://r25/profile.gd").new()
+				_preview.setup(model.data,{},model.job,model.level)
+				_preview.recommend(branch)
 		"slot": _put(selected,int(arg))
 		"back":
 			closed.emit()

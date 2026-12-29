@@ -1,5 +1,4 @@
 extends RefCounted
-## 與角色一起原子存檔。中斷讀最近戰況，死亡只取已點燃的營火。
 var expanded:=false
 var field:Node2D
 var active:=false
@@ -10,7 +9,6 @@ var timer:=0.0
 var stage_id:=-1
 var _town_gate:=false
 var _parked_boss:Dictionary={}
-# 已走過的房間各存最後一次狀態。營火只決定重生位置，不回滾背包、怪群或已領物品。
 var _rooms:Dictionary={}
 const LOCAL_KEYS:=["room","step","wave","foes","done","owed","seal","bonus","cold","guard",
 	"hp_bell","took_loot","loot","side","drops","carrying","seal_t"]
@@ -43,7 +41,6 @@ func _capture(g:Node2D) -> Dictionary:
 	for f in g.foes:
 		if f.has_meta("r24_echo") or f.has_meta("r11_minion"):continue
 		if f==g.boss or g.journey.quest.special(f) or f.has_meta("keeper26") or not f.alive and f.has_meta("counted"):continue
-
 		group_ids.append(int(f.get_meta("point23",-1)))
 		specs.append(f.get_meta("spec23",{}).duplicate(true))
 		delays.append(maxf(0.,float(f.get_meta("wait",0.))-g.clock))
@@ -73,6 +70,7 @@ func _capture(g:Node2D) -> Dictionary:
 		"side":g.outing.camp_state(),"drops":drops,"carrying":g.carrying,"seal_t":g.seal_t,
 		"took_loot":took_loot,"combo":g.fervor.best,"won":g.won,"version":1}
 	result.r25=g.r25.battle.snapshot()
+	if not g.voyage.run.is_empty():result.voyage=g.voyage.run.duplicate(true)
 	if is_instance_valid(field):
 		result.map=field.snapshot()
 		result.group_ids=group_ids
@@ -104,7 +102,6 @@ func arrive(g:Node2D) -> void:
 func destination(g:Node2D,full:bool) -> int:
 	if not full:return g.step_i+1
 	if active and stage_id==g.run_n:
-		# 在後面的房間集滿能量卻倒下時，先接回未領裝備或牌，不能讓王門吞掉它。
 		for i in range(g.step_i+1,g.plan.rooms.size()):
 			var state:Dictionary=_rooms.get(str(i),{})
 			if state.get("owed",false) or not state.get("loot",{}).is_empty():return i
@@ -165,10 +162,8 @@ func death(g:Node2D) -> bool:
 		g.keep.erase("return21")
 		g._save()
 		return false
-	# 保留本趟最新擊殺、資源、卡片與事件。只換回營火所在房間的狀態與位置。
 	var resume:=_capture(g)
 	if is_instance_valid(field):
-		# 第一座營火之前也保留當趟。只移動玩家，不復原戰利品、已擊倒目標和機關。
 		if resume.has("boss") and not resume.won:
 			resume.parked23=resume.boss
 			resume.erase("boss")
@@ -225,7 +220,6 @@ func _table(path:String) -> Dictionary:
 	var table:Variant=JSON.parse_string(FileAccess.get_file_as_string("res://"+path+".json"))
 	return table if table is Dictionary else {}
 
-# 讀檔只認目前仍存在的房型和來源索引。劇情、首領和掉落規則一律用本版資料重建。
 func _itinerary(base:Dictionary,trip:Dictionary,catalog:Dictionary) -> Dictionary:
 	if trip.is_empty():return base
 	if not trip.get("run") is Dictionary or not trip.get("rooms") is Array or not _number(trip.get("seed")):return {}
@@ -317,7 +311,6 @@ func _validated_plan(g:Node2D,saved:Dictionary) -> Dictionary:
 	var s:Dictionary=saved.now
 	if not s.get("map") is Dictionary or not s.get("trip") is Dictionary:return {}
 	if not _index(s.map.get("stage"),g.RUNS.size()) or s.map.stage<1:return {}
-	# 不開啟已經結算過的旅程。普通關的出發序號必須仍屬於目前角色。
 	var growth:Dictionary=g.keep.get("r15",{})
 	var run:Variant=growth.get("run",{})
 	if not run is Dictionary or s.get("serial")!=run.get("id") or s.get("serial")!=g.camp.j.next_id(growth):return {}
@@ -358,12 +351,12 @@ func press(g:Node2D,id:String) -> bool:
 	var s:Dictionary=saved.now
 	stage_id=int(s.map.stage)
 	g.run_n=stage_id
+	g.voyage.resume(g,s)
 	g.plan=plan
 	restoring=true
 	active=false
 	anchor=saved.get("fire",{})
 	_rooms=saved.get("rooms",{}).duplicate(true)
-	# 同一職業續戰時保留現有裝備模型，避免重建還在畫面上的材質。
 	if g.active_class!=str(s.job):g.switch_class(str(s.job),false)
 	else:
 		g._refresh_skills()
@@ -392,7 +385,7 @@ func _resume(g:Node2D,s:Dictionary) -> void:
 	var large:bool=s.map.get("revision")==2
 	_parked_boss=s.get("parked23",{})
 	if large:
-		if s.has("boss") and not g.keep.get("r26",{}).get("gates",{}).has(str(int(s.map.stage))):s.map.legacy_boss26=true
+		if s.has("boss") and g.voyage.run.is_empty() and not g.keep.get("r26",{}).get("gates",{}).has(str(int(s.map.stage))):s.map.legacy_boss26=true
 		g._enter_field(s.map)
 		g.step_i=int(s.step)
 		if s.has("boss"):
@@ -437,7 +430,6 @@ func _restore_boss_state(g:Node2D,b:Dictionary) -> void:
 	g.boss.phase=int(b.phase)
 	if b.has("waves"):g.boss_summoned=b.waves.duplicate()
 
-# 倒下後先在營火復活。再次踏進王房時，王沿用原來的血量和召喚進度。
 func restore_boss(g:Node2D) -> void:
 	if _parked_boss.is_empty() or not g.boss:return
 	_restore_boss_state(g,_parked_boss)
@@ -527,7 +519,6 @@ func _restore_room(g:Node2D,s:Dictionary) -> void:
 		var unid:bool=tier>=4 or str(g.wardrobe.items[key].get("set",""))!=""
 		g.loot={"id":key,"at":at,"node":g.fx.beam(at,tier>=6,g.wardrobe.icon(key),tier,ab),"legend":tier>=6,"tier_num":tier,"ability":ab,"unid":unid,"t":0.0}
 
-# 只接受本版關卡和動作，舊版房號仍由原驗證流程處理。
 func _valid_field(s:Dictionary,catalog:Dictionary) -> bool:
 	var m:Dictionary=s.map
 	if m.get("schema")!=1 or not _index(m.get("variant"),2) or not _point(m.get("player")):return false

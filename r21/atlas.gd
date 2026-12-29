@@ -1,5 +1,4 @@
 extends Control
-## 放在戰鬥 CanvasLayer 的最上層，保留右上角暫停鍵。地圖只讀取本趟紀錄。
 signal expanded_changed(open: bool)
 signal destination(id:int)
 var _floor:=-1
@@ -12,8 +11,10 @@ const CLOUDS := "res://art/fx/clouds.webp"
 const GOLD := Color("ffdc93")
 const ICE := Color("a1f6f0")
 const IVORY := Color("fff5d9")
+const GOAL_ART := "res://art/hero/icons/strider_compass.png"
 const ICONS := {
 	"player": UI + "mark_up.png",
+	"objective": GOAL_ART,
 	"spawn": UI + "ic_lantern.png",
 	"camp": "res://r13/art/beacon.webp",
 	"pack": "res://r13/art/s01.webp",
@@ -30,14 +31,15 @@ const ICONS := {
 	"boss": "res://art/hero/icons/ad_relic_crown_eternity.png",
 }
 const LEGEND := [
-	["player", "你在這裡"], ["?", "未探索"],
+	["player", "你在這裡"], ["objective", "目標方向"],
 	["spawn", "起點"], ["camp", "營火"],
-	["pack", "怪群"], ["elite", "精英巢"],
+	["pack", "怪群"], ["elite", "怪物陷阱"],
 	["event", "事件"], ["chest", "寶箱"],
-	["key", "鑰匙"], ["portal", "傳送石"],
+	["key", "寶庫鑰匙"], ["portal", "傳送石"],
 	["mini", "小王"], ["boss", "首領"],
 ]
 const MINI := Vector2(202, 158)
+const GUIDE := -3
 const PROJECTION := Vector2(1.0, -0.725)
 var expanded := false
 var recorder: Callable
@@ -83,9 +85,20 @@ func _bounds_for_floor() -> void:
 		if int(n.get("below",false))!=_floor:continue
 		if n.kind=="portal":_stones.append(int(n.id))
 		var p := Vector2(n.x, n.y) * PROJECTION
-		_bounds = Rect2(p, Vector2.ZERO) if _positions.is_empty() else _bounds.expand(p)
 		_positions[int(n.id)] = p
-	_bounds = _bounds.grow(38.0)
+	_fit_discovered()
+
+func _fit_discovered() -> void:
+	var focus:Vector2=world.player*PROJECTION
+	_bounds=Rect2(focus,Vector2.ZERO)
+	for id:int in _positions:
+		if not world.seen.has(id) and not world.visited.has(id):continue
+		if id==int(world.route.vault) and not world.unlocked:continue
+		_bounds=_bounds.expand(_positions[id])
+	_bounds=_bounds.grow(44.)
+
+func _zoom() -> float:
+	return minf(4.3,minf(_chart.size.x/_bounds.size.x,_chart.size.y/_bounds.size.y))
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
@@ -93,6 +106,8 @@ func _ready() -> void:
 
 func _visibility() -> void:
 	_held = -2
+	_dest = -1
+	_start = Vector2.ZERO
 	if not is_visible_in_tree() and expanded:
 		set_expanded(false)
 
@@ -115,7 +130,6 @@ func _layout() -> void:
 			pad = maxf(safe.position.x, win.x - safe.end.x) * size.x / win.x
 	var space := size - Vector2(pad * 2.0, 0)
 	var k := minf(space.x / 1176.0, space.y / 720.0)
-
 	var box := MINI
 	if expanded:
 		box = (space / k - Vector2(32, 28)).min(Vector2(1400, 948))
@@ -139,7 +153,6 @@ func _layout() -> void:
 	_last.clear()
 	refresh()
 
-## 移動時只重畫縮圖，原始大圖的分塊載入由場景管理。
 func refresh() -> void:
 	if not is_instance_valid(world) or not is_inside_tree() or _positions.is_empty():
 		return
@@ -147,7 +160,14 @@ func refresh() -> void:
 	var p: Vector2 = world.player
 	var state := [(p * 4.0).round(), world.seen.size(), world.visited.size(),
 		world.crossed.size(), world.done.size(), world.boss_ready, int(world.energy)]
+	var route := _navigation()
+	if route:
+		state.append(route.nav_label)
+		state.append(route.nav_node)
+		state.append(route.nav_goal.round() if route.nav_goal.is_finite() else Vector2.INF)
+		state.append(route.nav_text)
 	if state != _last:
+		if expanded:_fit_discovered()
 		_last = state
 		_chart.queue_redraw()
 		_labels.queue_redraw()
@@ -156,7 +176,6 @@ func _art(path: String) -> Texture2D:
 	if not _images.has(path):
 		_images[path] = world.tex(path)
 	return _images[path]
-
 
 func capture(callback: Callable) -> void:
 	if not callback.is_valid() or not is_instance_valid(world) or recorder.is_valid():
@@ -179,6 +198,7 @@ func _picture(layer: Control, path: String, center: Vector2, extent: Vector2, ti
 		_image(layer, tex, Rect2(center - extent * 0.5, extent), tint)
 
 func _word(layer: Control, text: String, center: Vector2, px: int, ink: Color, width: float) -> void:
+	text = L67.show_word(text)
 	var natural := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	if natural > width:
 		px = maxi(12, int(px * width / natural))
@@ -197,6 +217,10 @@ func _pin(layer: Control, kind: String, p: Vector2, w: float, dim := false) -> v
 	if not ICONS.has(kind):
 		return
 	var tint := Color("7e95adbc") if dim else Color.WHITE
+	if kind in ["elite","chest","objective"] and not dim:
+		var color := Color("ff4828") if kind=="elite" else GOLD
+		_picture(layer,GLOW,p,Vector2.ONE*w*1.9,color)
+		tint=Color(1.8,.66,.49) if kind=="elite" else Color(1.5,1.35,.88)
 	if kind == "player" or (kind == "boss" and not dim):
 		var hue := Color(0.08, 1.0, 0.91, 0.94) if kind == "player" else Color(1.0, 0.38, 0.15, 0.88)
 		_picture(layer, GLOW, p, Vector2.ONE * w * 2.4, hue)
@@ -204,14 +228,80 @@ func _pin(layer: Control, kind: String, p: Vector2, w: float, dim := false) -> v
 	_picture(layer, ICONS[kind], p + Vector2(0, 1.5), Vector2.ONE * w * 1.1, Color("080716df"))
 	_picture(layer, ICONS[kind], p, Vector2.ONE * w, tint)
 
+func _navigation() -> RefCounted:
+	if not is_instance_valid(world) or not world.has_meta("chapter26"):return null
+	var chapter: RefCounted=world.get_meta("chapter26")
+	if not chapter or chapter.nav_floor!=_floor:return null
+	return chapter
+
+func _guide_box() -> Rect2:
+	return Rect2(Vector2(_labels.size.x-419,(_labels.size.y-628)*.5+477),Vector2(362,86))
+
+func _can_follow() -> bool:
+	var chapter := _navigation()
+	if not expanded or not chapter or _at_stone() or not chapter.nav_goal.is_finite():return false
+	var field := world.get_parent()
+	if not field or not "game" in field or not field.game:return false
+	var g: Node2D=field.game
+	return not g.hero.dead() and not g.boss and not g.next.is_valid() and g.ui.page=="" \
+		and g.fire.portal.left<=0 and g.energy.target.is_finite() and g.hero.spot.distance_squared_to(g.energy.target)>.90
+
+func _goal_marker(area:Rect2,focus:Vector2,origin:Vector2,k:float,steps:Array) -> void:
+	var chapter:=_navigation()
+	if not chapter or not chapter.nav_goal.is_finite() or chapter.nav_label.is_empty():return
+	var goal:Vector2=chapter.nav_goal*PROJECTION
+	var hidden:=false
+	for i in range(1,steps.size()):
+		var a:int=steps[i-1]
+		var b:int=steps[i]
+		if not _positions.has(a) or not _positions.has(b):return
+		if not world.visited.has(b):
+			goal=_positions[a].lerp(_positions[b],.51)
+			hidden=true
+			break
+		if expanded:
+			var dot:Vector2=origin+(_positions[a]+_positions[b])*.5*k
+			_picture(_chart,GLOW,dot,Vector2(37,37),GOLD)
+	var player:Vector2=origin+focus*k
+	var to:Vector2=origin+goal*k
+	var dir:=player.direction_to(to)
+	if dir.is_zero_approx():return
+	if not expanded:
+		var field:=world.get_parent()
+		if field and "game" in field and field.game and field.game.energy.target.is_finite():
+			dir=focus.direction_to(field.game.energy.target*PROJECTION)
+		if dir.is_zero_approx():return
+		var span:=area.size*.5-Vector2(16,16)
+		var distance:=minf(span.x/maxf(.001,absf(dir.x)),span.y/maxf(.001,absf(dir.y)))
+		to=player+dir*distance
+	if expanded and to.distance_to(player)<33.:
+		to=player+dir*33.
+	to=to.clamp(Vector2(19,19),area.end-Vector2(19,19))
+	if expanded and not hidden:
+		_pin(_chart,"objective",to,32.)
+	else:
+		_picture(_chart,GLOW,to,Vector2.ONE*49,Color("db992c"))
+		if not recorder.is_valid():
+			_chart.draw_set_transform(to,dir.angle()+PI*.5)
+			_picture(_chart,UI+"ic_up.png",Vector2.ZERO,Vector2(27,32),Color(2.,1.95,1.52))
+			_chart.draw_set_transform(Vector2.ZERO)
+		else:_picture(_chart,UI+"ic_up.png",to,Vector2(27,32),Color(2.,1.95,1.52))
+	if expanded:
+		var y:=to.y+33. if (to.y<54 or (dir.y>.25 and to.y<area.end.y-54)) else to.y-33.
+		var where:=Vector2(clampf(to.x,84.,area.end.x-84.),y)
+		_picture(_chart,UI+"ribbon.png",where,Vector2(178,38))
+		_word(_chart,chapter.nav_label,where,21,GOLD,143)
+
 func _paint_map() -> void:
 	if not is_instance_valid(world) or _positions.is_empty():
 		return
 	var field := Rect2(Vector2.ZERO, _chart.size)
 	var focus: Vector2 = world.player * PROJECTION
-	var scale_px := minf(field.size.x / _bounds.size.x, field.size.y / _bounds.size.y) if expanded else 1.32
+	var scale_px := _zoom() if expanded else 1.32
 	var origin := field.get_center() - (_bounds.get_center() if expanded else focus) * scale_px
 	_picture(_chart, CLOUDS, field.get_center(), field.size, Color("8295c3a8"))
+	var chapter:=_navigation()
+	var steps:Array=chapter.guidance_path() if chapter else []
 	var visible_nodes := {}
 	for n: Dictionary in world.route.nodes:
 		var id := int(n.id)
@@ -220,21 +310,23 @@ func _paint_map() -> void:
 		
 		if n.kind == "vault" and not found:
 			continue
-		if found:
+		if found or (expanded and world.seen.has(id)):
 			visible_nodes[id] = n
 	for i in world.route.edges.size():
 		var link: Dictionary = world.route.edges[i]
 		var a := int(link.a)
 		var b := int(link.b)
-		if not world.crossed.has(i) or not visible_nodes.has(a) or not visible_nodes.has(b):
+		if not visible_nodes.has(a) or not visible_nodes.has(b) or (not world.crossed.has(i) and not expanded):
 			continue
 		var diff: Vector2 = _positions[b] - _positions[a]
 		var at: Vector2 = origin + (_positions[a] + diff * 0.5) * scale_px
 		if not field.grow(35).has_point(at):
 			continue
-		var passed: bool = world.crossed.has(i)
-		var hue := Color(2.8, 2.6, 1.8) if passed else Color("9da9b9af")
-		var sz := (Vector2(absf(diff.x)*.71,6) if absf(diff.x)>0 else Vector2(6,absf(diff.y)*.73)) * scale_px
+		var index:=steps.find(a)
+		var on_path:=index>=0 and steps.has(b) and absi(index-steps.find(b))==1
+		var hue := Color(3.0, 2.35, .85) if on_path else Color(1.55, 1.68, 1.94)
+		if not world.crossed.has(i) and not on_path:hue=Color(.72,.76,.86,.58)
+		var sz := (Vector2(absf(diff.x)*.83,6) if absf(diff.x)>0 else Vector2(6,absf(diff.y)*.85)) * scale_px
 		var road: Texture2D = world.thumb(world.route.nodes[a].tile)
 		if road:
 			_image(_chart, road, Rect2(at - sz * 0.5, sz), hue)
@@ -247,9 +339,10 @@ func _paint_map() -> void:
 		var tile: Texture2D = world.thumb(n.tile)
 		var span := Vector2(n.width, n.height*.725) * scale_px
 		if tile:
-			var tint := Color(1.4, 1.4, 1.4) if found else Color("929bbf88")
+			var tint := Color(1.26,1.26,1.23) if found else Color("68748f79")
 			_image(_chart, tile, Rect2(p - span * 0.5, span), tint)
 		var kind := str(n.kind)
+		if steps.size()>1 and id==steps[1] and not found:continue
 		if kind=="camp":p=origin+Vector2(n.at[0],n.at[1])*PROJECTION*scale_px
 		if (kind=="boss" and not world.boss_ready) or (not found and not (kind == "boss" and world.boss_ready)):
 			kind = "?"
@@ -260,6 +353,7 @@ func _paint_map() -> void:
 		if kind == "boss" and world.boss_ready:
 			w *= 1.18
 		_pin(_chart, kind, p, w, spent)
+	_goal_marker(field,focus,origin,scale_px,steps)
 	_pin(_chart, "player", origin + focus * scale_px, 25.0 if expanded else 23.0)
 
 func _paint_labels() -> void:
@@ -293,22 +387,18 @@ func _paint_labels() -> void:
 	_word(_labels, zone, Vector2(x, y + 74), 26, IVORY, 340)
 	_picture(_labels, UI + "ribbon.png", Vector2(x, y + 133), Vector2(392, 61))
 	var status := "首領已現身" if world.boss_ready else "裂隙能量　%d／100" % int(world.energy)
-	if world.has_meta("chapter26"):status=world.get_meta("chapter26").status()
+	if _floor==1:
+		status=preload("res://r23/lamplight.gd").new().progress(world)
+	elif world.has_meta("chapter26"):status=world.get_meta("chapter26").status()
 	_word(_labels, status, Vector2(x, y + 130), 26, GOLD, 318)
 	var hint := "前往王冠標記，挑戰首領。" if world.boss_ready else "打怪集滿能量，首領就會現身。"
 	if world.has_meta("chapter26"):
 		hint=world.get_meta("chapter26").objective()
-	if _floor==1:hint="清掉精英巢，再開寶箱、穿過藍門。"
-	elif _at_stone():hint="點選已啟動的傳送石。"
-	if _floor==0 and not _at_stone() and world.route.stage==1 and not world.boss_ready and world._source>=0:
-		var k:=int(world._source)
-		if k<world.route.boss:
-			var delta:Vector2=_positions[k+1]-_positions[k]
-			var where:="東" if delta.x>0 else "西" if delta.x<0 else "南" if delta.y>0 else "北"
-			hint="沿主路往%s走。"%where+("找守鑰者拿鑰匙。" if world.energy>=72 else "打怪集能量。")
+	elif _floor==1:hint="開啟陷阱清敵，再開寶箱，從光門回地面。"
+	if _at_stone():hint="點選已啟動的傳送石。"
 	_word(_labels, hint, Vector2(x, y + 184), 23, IVORY, 395)
 	for j in LEGEND.size():
-		var at := Vector2(x - 154 + (j % 2) * 193, y + 245 + floori(j * 0.5) * 46)
+		var at := Vector2(x - 154 + (j % 2) * 193, y + 232 + floori(j * 0.5) * 42)
 		_pin(_labels, LEGEND[j][0], at, 34)
 		_word(_labels, LEGEND[j][1], at + Vector2(76, 0), 23, IVORY, 110)
 	if _at_stone():
@@ -319,6 +409,11 @@ func _paint_labels() -> void:
 			_picture(_labels,UI+"btn_side.png",mid,Vector2(127,80),Color.WHITE if active else Color(.53,.56,.64))
 			var name_:String="所在地" if id==world.here else ("石碑 %d"%(j+1) if active else "未啟動")
 			_word(_labels,name_,mid,23,GOLD if active else IVORY,108)
+	elif _can_follow():
+		var loc:=_guide_box().get_center()
+		_picture(_labels,UI+"btn_side.png",loc,_guide_box().size)
+		_pin(_labels,"objective",loc-Vector2(132,0),42.)
+		_word(_labels,"帶我去　"+str(_navigation().nav_label),loc+Vector2(20,0),26,GOLD,255)
 	elif vault_found:
 		_pin(_labels, "vault", Vector2(x - 70, y + 518), 33)
 		_word(_labels, "隱藏寶庫", Vector2(x + 10, y + 518), 23, GOLD, 140)
@@ -327,7 +422,8 @@ func _paint_labels() -> void:
 		_word(_labels,"地下階梯",Vector2(x+15,y+518),23,GOLD,130)
 	_word(_labels,"已探索 %d 處　傳送石 %d 座"%[world.visited.size(),portal_count],Vector2(x,y+577),23,ICE,398)
 	var foot:="靠近已啟動的石碑就能互傳。"
-	if world.has_meta("chapter26") and not _at_stone():foot=world.get_meta("chapter26").rumour()
+	if _floor==1:foot="沿樓梯隨時可回地面，取燈不是必須。"
+	elif world.has_meta("chapter26") and not _at_stone():foot=world.get_meta("chapter26").rumour()
 	_word(_labels,foot,Vector2(x,y+613),21,IVORY,386)
 
 func _at_stone() -> bool:
@@ -339,7 +435,7 @@ func _button(i:int) -> Rect2:
 func _stone_at(p:Vector2) -> int:
 	if not expanded or not _at_stone():return -1
 	var hit:Vector2=_labels.get_transform().affine_inverse()*p
-	var k:=minf(_chart.size.x/_bounds.size.x,_chart.size.y/_bounds.size.y)
+	var k:=_zoom()
 	for j in _stones.size():
 		var id:=_stones[j]
 		if not world.done.has(id) or id==world.here:continue
@@ -347,9 +443,13 @@ func _stone_at(p:Vector2) -> int:
 		if _button(j).has_point(hit) or pos.distance_to(p)<23:return id
 	return -1
 
-
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree() or not is_instance_valid(world):
+		return
+	var owner_ui := get_parent()
+	if owner_ui is CanvasLayer and "page" in owner_ui and owner_ui.page!="":
+		_held=-2
+		_dest=-1
 		return
 	if expanded and e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -367,6 +467,9 @@ func _input(e: InputEvent) -> void:
 	var p: Vector2 = get_global_transform_with_canvas().affine_inverse() * e.position
 	var target: bool = _close.has_point(p) or not _area.has_point(p) if expanded else _area.has_point(p)
 	var dest:=_stone_at(p)
+	if _can_follow() and _guide_box().has_point(_labels.get_transform().affine_inverse()*p):
+		dest=GUIDE
+		target=true
 	if dest>=0:target=true
 	if e.pressed:
 		if not expanded and not target:
@@ -378,7 +481,10 @@ func _input(e: InputEvent) -> void:
 	elif finger == _held:
 		_held = -2
 		if target and not e.canceled and _start.distance_to(p) < 28:
-			if _dest>=0 and dest==_dest:
+			if dest==GUIDE and _dest==GUIDE and _can_follow():
+				set_expanded(false)
+				world.get_parent().following=true
+			elif _dest>=0 and dest==_dest:
 				set_expanded(false)
 				destination.emit(dest)
 			elif _dest==-1 and dest==-1:set_expanded(not expanded)

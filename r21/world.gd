@@ -1,5 +1,4 @@
 extends Node2D
-## 持續的一趟探索。事件與獎勵交回現有戰鬥，不在這裡改存檔或發資源。
 signal request(point: Dictionary)
 signal travel(destination: String, stone: int, state: Dictionary)
 signal changed
@@ -133,7 +132,6 @@ func setup(level: int, run_seed: int, previous := -1, fixed := -1) -> int:
 	boss_ready = false
 	energy = 0
 	var bounds := Rect2()
-	# 每趟依種子移動落點，同一局讀回則完全一致。房型與路線不隨幀數改變。
 	rng.seed = run_seed ^ (level*971 + pick)
 	for n: Dictionary in route.nodes:
 		var id := int(n.id)
@@ -233,7 +231,6 @@ func nearest_camp(p: Vector2) -> int:
 	return id
 
 func _locate(p: Vector2) -> int:
-	# 王門前的營火在通往王場的路上，可能已經跨過兩個地標的中線。
 	var camp := nearest_camp(p)
 	if camp>=0 and p.distance_to(point(route.nodes[camp]))<=CAMP_REACH:
 		return camp
@@ -252,7 +249,6 @@ func _visit(id: int) -> void:
 	visited[id]=true
 	for j: int in _neighbors[id]:
 		if j!=int(route.vault) or unlocked:seen[j]=true
-	# 迴路不一定以子節點作索引，雙向都記同一條邊。
 	if _source>=0 and _source in _neighbors[id]:
 		crossed[_edge_ids[Vector2i(id,_source)]]=true
 	_source=id
@@ -271,7 +267,6 @@ func tick(spot: Vector2,eye_px: Vector2,view_px: Vector2) -> void:
 	here=id
 	var n: Dictionary=route.nodes[id]
 	var distance := spot.distance_to(point(n))
-	# 在兩個地標之間移動只更新位置，抵達附近才揭霧、留下足跡。
 	if _source!=id and (spot.distance_to(_centers[id])<=18.0 or distance<=ENCOUNTER_REACH):
 		_visit(id)
 		refresh=true
@@ -295,7 +290,7 @@ func tick(spot: Vector2,eye_px: Vector2,view_px: Vector2) -> void:
 func _encounter(id: int) -> void:
 	if _encountering==id or done.has(id) or pending.has(id):return
 	var n: Dictionary=route.nodes[id]
-	if n.kind in ["pack","elite","mini"] or (n.kind=="boss" and boss_ready):
+	if n.kind=="boss" and boss_ready:
 		var delta := point(n)-player
 		if delta.length()>ENCOUNTER_REACH or nav._hit(player,delta,.05).x<1.0:return
 		_encountering=id
@@ -308,7 +303,6 @@ func _slot_free(q: Vector2, occupied: PackedVector2Array) -> bool:
 	return true
 
 func _plaza_group(n: Dictionary) -> Array:
-	# 廣場欄位是絕對公尺。障礙剛好擋住一格時，沿用其餘落點再補空位。
 	var spots := PackedVector2Array()
 	var count := int(n.count)
 	for pair in n.slots:
@@ -425,7 +419,7 @@ func snapshot() -> Dictionary:
 		"player":[player.x,player.y],"energy":energy,"stone":stone,"village":in_village,
 		"checkpoint":checkpoint,"near_camp":near_camp,
 		"seen":seen.keys(),"visited":visited.keys(),"crossed":crossed.keys(),"done":done.keys(),
-		"broken":broken.keys(),"unlocked":unlocked,"source":_source}
+		"broken":broken.keys(),"unlocked":unlocked,"source":_source,"debris61":land.debris.spent.keys()}
 
 func restore(s: Dictionary) -> bool:
 	if s.get("schema")!=1 or s.get("revision")!=2 or int(s.variant) not in [0,1,2]:return false
@@ -434,6 +428,7 @@ func restore(s: Dictionary) -> bool:
 		var bag: Dictionary=get(key)
 		for id in s[key]:bag[int(id)]=true
 	for key in s.broken:broken[key]=true
+	land.debris.restore(s.get("debris61",[]))
 	stone=int(s.stone)
 	checkpoint=int(s.get("checkpoint",-1))
 	near_camp=int(s.get("near_camp",-1))

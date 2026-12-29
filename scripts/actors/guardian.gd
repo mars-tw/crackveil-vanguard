@@ -1,8 +1,25 @@
 extends "res://scripts/actors/boss.gd"
-## 第四至十關。讀取每一招的預警與打擊格，動作、裂紋和實際傷害沿用同一條時間軸。
 signal cancel_warning
 signal impact_only(point:Vector2,size:float)
 const LAMP_HP:=190.0
+const FINISHERS:={
+	"r9_b01_moon":[0,"雙月裂地","站在雙拳中間"],
+	"r9_b02_tower":[2,"封城箭雨","往塔下靠，別後退"],
+	"r9_b03_bell":[2,"回魂三響","震波倒著走，往旁邊閃"],
+	"r9_b04_eclipse":[0,"獵后截擊","離開兩次撲擊的落點"],
+	"crystal_boss":[2,"碎晶牢籠","貼近狼皇，別往外跑"],
+	"sunken_boss":[2,"回頭浪","兩波從兩側夾來，往前閃"],
+	"forge_boss":[0,"砧上三錘","往前穿過錘痕"],
+	"skyisle_boss":[1,"雙翼雷牆","站在兩道雷牆中間"],
+	"astro_boss":[2,"星軌交會","離開三條星軌交會處"],
+	"mirror_boss":[2,"鏡中追影","離開王的突刺路線"],
+	"throne_boss":[2,"王座斷時","往王背後躲，別急著回來"]
+}
+var iron_mode:=false
+var phase_turn:=0
+var finisher:=false
+var move_set:String
+var rise_time:=0.0
 var profile:Dictionary
 var extra_tell:=0.0
 var attacks:Array
@@ -15,7 +32,7 @@ var arc:=0
 var beats:Array=[]
 var cursor:=0
 var lamps:=[LAMP_HP,LAMP_HP]
-var half_pending:=false
+var pending_phase:=0
 var transformed:=false
 var stun_for:=0.0
 var turn_time:=0.0
@@ -27,7 +44,8 @@ func _go(s:String,clip:String,speed:=1.0) -> void:
 func setup(owner_room:Node2D,at:Vector2) -> void:
 	room=owner_room
 	spot=at
-	attacks=JSON.parse_string(FileAccess.get_file_as_string("res://data/guardian_moves.json"))[profile.get("moves",room.id)]
+	move_set=profile.get("moves",room.id)
+	attacks=JSON.parse_string(FileAccess.get_file_as_string("res://data/guardian_moves.json"))[move_set]
 	radius=float(profile.get("radius",1.36))
 	if kind=="warden":
 		var d:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/foes.json")).warden
@@ -37,12 +55,15 @@ func setup(owner_room:Node2D,at:Vector2) -> void:
 	look.open(profile.folder,room,radius,VIEW.Framing.BOSS)
 	look.size_k=float(profile.get("scale",1.0))
 	look.tone=float(profile.get("tone",1.0))
-	look.play("idle")
+	look.play("rise",0.)
 	tick(0.0,null)
 
 func wake() -> void:
-	_go("rise","idle")
-	E.boss_phase.emit(1)
+	phase=clampi(maxi(phase,3 if hp<=hp_max*.32 else 2 if hp<=hp_max*.65 else 1),1,3)
+	transformed=phase>=2
+	rise_time=clampf(look.length("rise"),.8,1.24)
+	_go("rise","rise",look.length("rise")/rise_time)
+	E.boss_phase.emit(phase)
 
 func shut() -> bool:
 	return kind=="warden" and state in ["tell","charge"] and arc==0
@@ -55,11 +76,14 @@ func _interrupt() -> void:
 func _change_phase() -> void:
 	_interrupt()
 	transformed=true
-	half_pending=false
-	phase=2
-	turn_time=maxf(.35,look.length("transform"))
-	_go("transform","transform")
-	E.boss_phase.emit(2)
+	phase=pending_phase
+	pending_phase=0
+	phase_turn=0
+	var clip:="transform" if phase==2 else "stun"
+	turn_time=look.length(clip) if phase==2 else .74
+	_go("transform",clip,look.length(clip)/turn_time)
+	E.boss_phase.emit(phase)
+	stomp.emit(spot)
 
 func _stagger(seconds:float) -> void:
 	_interrupt()
@@ -67,7 +91,7 @@ func _stagger(seconds:float) -> void:
 	_go("stun","hurt",look.length("hurt")/seconds)
 
 func hurt(amount:float,from:Vector2,_level:int) -> bool:
-	if not alive or state in ["wait","rise"]:return false
+	if not alive or state in ["wait","rise","transform"]:return false
 	if state=="stun":
 		amount*=1.6
 	elif kind=="warden":
@@ -83,21 +107,25 @@ func hurt(amount:float,from:Vector2,_level:int) -> bool:
 			if lamps[i]<=0:
 				E.hit.emit(spot+Vector2(-1.5 if i==0 else 1.5,-.2),spot,"bronze",2,1)
 				E.bell_broken.emit(spot)
+	var threshold:=hp_max*(.65 if phase==1 else .32)
+	if phase<3 and hp-amount<=threshold:
+		pending_phase=phase+1
+		var floor_hp:=threshold if state!="stun" else hp_max*(.33 if phase==1 else .01)
+		amount=minf(amount,maxf(0.,hp-floor_hp))
 	hp-=amount
 	flash=1.0
 	if hp<=0:
 		_interrupt()
 		alive=false
-		half_pending=false
+		pending_phase=0
 		lamps=[0,0]
 		_go("down","death")
 		E.boss_down.emit(spot)
 		return true
-	if not transformed and hp<=hp_max*.5:half_pending=true
 	if kind=="warden" and lamps[0]<=0 and lamps[1]<=0 and state!="stun":
 		_stagger(4.0)
 		E.pillar_broken.emit(spot)
-	elif half_pending and state!="stun":_change_phase()
+	elif pending_phase>0 and state!="stun":_change_phase()
 	return true
 
 func _mark(beat:Dictionary,at:Vector2,size:float) -> void:
@@ -108,15 +136,52 @@ func _mark(beat:Dictionary,at:Vector2,size:float) -> void:
 func _sweep(beat:Dictionary,facing:Vector2) -> void:
 	for i in range(-2,3):_mark(beat,start+facing.rotated(i*.65)*2.15,1.28)
 
+func _final_beat(beat:Dictionary,i:int,side:Vector2) -> void:
+	var edge:=1.0 if i==0 else -1.0
+	match move_set:
+		"r9_b01_moon":
+			_mark(beat,aim+side*edge*2.14,1.77)
+		"r9_b02_tower":
+			_mark(beat,aim+face*(.55+i*1.65),1.43)
+		"r9_b03_bell":
+			_mark(beat,start+face*(6.1-i*2.15),1.7)
+		"r9_b04_eclipse":
+			beat.to=room.keep_inside(aim+side*edge*1.5,radius)
+			_mark(beat,beat.to,1.95)
+		"crystal_boss":
+			_mark(beat,start+face.rotated((i-1)*.65)*4.4,1.8)
+		"sunken_boss":
+			_mark(beat,aim+side*edge*1.15,1.94)
+			beat.push=1.1
+		"forge_boss":
+			_mark(beat,aim+side*(i-1)*2.2,1.6)
+		"skyisle_boss":
+			for j in 3:_mark(beat,aim+face*(j-1)*2.0+side*edge*1.86,1.28)
+		"astro_boss":
+			var axis:=face.rotated(i*PI/3.0)
+			for j in range(-1,2):_mark(beat,aim+axis*j*2.1,1.13)
+		"mirror_boss":
+			beat.to=room.keep_inside(aim+face*(1.2 if i==0 else -2.7),radius)
+			_mark(beat,beat.to,1.84)
+		"throne_boss":
+			var axis:=face.rotated((i-1)*.86)
+			for j in 2:_mark(beat,start+axis*(1.75+j*2.25),1.82)
+
 func _choose(gap:Vector2) -> void:
 	start=spot
 	face=gap.normalized() if gap.length()>.01 else seen
 	seen=face
 	aim=room.keep_inside(start+gap.limit_length(6.5),.4)
-	arc=count%3
+	finisher=phase==3 and phase_turn%3==0
+	arc=(2-phase_turn%3) if transformed else phase_turn%3
+	if phase==3:arc=(int(FINISHERS[move_set][0])+phase_turn)%3
+	phase_turn+=1
 	count+=1
 	move=attacks[arc]
-	wind=float(move.tell_ms)*.001+extra_tell
+	if finisher:
+		var skill:Array=FINISHERS[move_set]
+		move=move.merged({"move":skill[1],"evade":skill[2]},true)
+	wind=float(move.tell_ms)*.001+extra_tell+(.16 if finisher else 0.)
 	duration=float(move.strike_ms)*.001
 	var hits:Array=move.get("phase2_hit_ms",move.hit_ms) if transformed else move.hit_ms
 	var side:=face.orthogonal()
@@ -127,7 +192,11 @@ func _choose(gap:Vector2) -> void:
 	for i in hits.size():
 		var beat:={"at":float(hits[i])*.001,"zones":[],"push":0.0}
 		var edge:=1.0 if i==0 else -1.0
-		match str(profile.get("moves",room.id)):
+		if finisher:
+			_final_beat(beat,i,side)
+			beats.append(beat)
+			continue
+		match move_set:
 			"r9_b01_moon":
 				if arc==0:_mark(beat,start+face*1.9,3.5)
 				elif arc==1:_sweep(beat,face)
@@ -223,7 +292,6 @@ func _advance(hero:Node2D) -> void:
 		var beat:Dictionary=beats[cursor]
 		if beat.has("to") and not _travel(beat):return
 		if t<beat.at:return
-		# 同一擊的多個標記可相交，但只對玩家計一次傷害。
 		var struck:=false
 		for zone in beat.zones:
 			var p:Vector2=zone[0]
@@ -233,7 +301,10 @@ func _advance(hero:Node2D) -> void:
 				struck=true
 			else:impact_only.emit(p,zone[1])
 		cursor+=1
-	if t>=duration:_rest(1.0 if transformed else 1.36)
+	if t>=duration:
+		var follow:=phase>=2 and phase_turn%3==1
+		if iron_mode:follow=phase_turn%3!=0
+		_rest(.2 if follow else 1.25)
 
 func tick(dt:float,hero:Node2D) -> void:
 	t+=dt
@@ -243,13 +314,15 @@ func tick(dt:float,hero:Node2D) -> void:
 	var gap:Vector2=hero.spot-spot if hero else Vector2.ZERO
 	match state:
 		"rise":
-			if t>=.68:_rest(.42)
+			if t>=rise_time:
+				stomp.emit(spot)
+				_rest(.42)
 		"transform":
-			if t>=turn_time:_rest(.45)
+			if t>=turn_time:_rest(.16 if phase==3 else .45)
 		"stun":
 			if t>=stun_for:
 				if kind=="warden":lamps=[LAMP_HP,LAMP_HP]
-				if half_pending:_change_phase()
+				if pending_phase>0:_change_phase()
 				else:_rest(.65)
 		"idle","walk":
 			if hero and not hero.dead() and stun<=0:
@@ -269,11 +342,12 @@ func tick(dt:float,hero:Node2D) -> void:
 		"charge":_advance(hero)
 	if state!="charge":seen=seen.slerp(face,1.0-exp(-dt*6.0)).normalized() if seen.dot(face)>-.99 else face
 	look.hot=smoothstep(0,wind,t) if state=="tell" else .0
+	if phase==3 and state=="transform":look.hot=smoothstep(0,turn_time,t)
 	look.flash(flash*.28)
 	look.fade=1.0 if alive else 1.0-smoothstep(9.0,10.5,t)
 	look.shown=0.0 if alive else 1.0
 	gild=maxf(.35 if gild>0 else 0.0,gild-dt*.35)
-	look.gild=gild
+	look.gild=maxf(gild,.26 if alive and phase==3 else 0.)
 	look.alive=1.0 if alive else maxf(0,1-t*2)
 	look.snuff=Vector2(lamps[0],lamps[1])
 	look.place(spot,seen,dt)

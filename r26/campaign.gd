@@ -1,5 +1,4 @@
 extends RefCounted
-## 一隊一份。用主程式的整份存檔交易處理扣款、領取與換場，不另設存檔槽。
 const Gates := preload("res://r26/gates.gd")
 const Explore := preload("res://r26/exploration.gd")
 const Story := preload("res://r26/story.gd")
@@ -33,9 +32,9 @@ func _init(keep: Dictionary, wallet: Dictionary, commit: Callable, old_lamps:=0)
 	street.save = commit
 
 func bind_field(field) -> void:
-	# 與首版 field_link 共用門和進度，不重抽種子。
 	keys = field.locks26.keys
 	assert(is_same(state,keys.state))
+	hell.field_gate={"stage":keys.level,"run":keys.gate.run}
 	actors.clear()
 	explore.mount(field)
 	field.locks26.rumours = []
@@ -168,8 +167,20 @@ func _spawn(g,spec: Dictionary,p: Vector2,tag: String) -> void:
 	if spec.has("health"): f.hp = clampf(float(spec.health),.01,f.hp_max)
 	actors[spec.id] = f
 
+func resume_hidden(g) -> void:
+	if not actors.is_empty() or not state.has("encounter") or not state.encounter is Dictionary: return
+	var uid: String = hell._hidden_id(keys.level)
+	if not state.encounter.has(uid): return
+	var row: Array = state.encounter[uid]
+	if row.size()!=3 or float(row[2])<=0.: return
+	var spec: Dictionary = hell.hidden(keys.level,explore.puzzles.revealed(keys.level))
+	if spec.is_empty() or spec.id!=uid:return
+	var pos:=Vector2(row[0],row[1])
+	if not pos.is_finite() or pos.x>float(g.room.map.route.depth_x):return
+	spec.health=row[2]
+	_spawn(g,spec,pos,"hidden26")
+
 func save_hidden() -> void:
-	# 可由 camp_save._capture 呼叫。只補快照，絕不遞迴存檔。
 	for uid in actors:
 		var f = actors[uid]
 		if is_instance_valid(f) and f.has_meta("hidden26") and f.alive:

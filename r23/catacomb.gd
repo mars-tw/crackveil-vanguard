@@ -1,9 +1,9 @@
 extends RefCounted
-## 同一趟探索中的獨立地下層。沒有通往地表的碰撞走道，進出只經樓梯和回程門。
-## 地表節點編號不變，兩層共享寶箱、討伐與存檔交易。
+const DEPTH_ART := [3,6,8,5,9,3,5,6,8,3]
+
 static func append_to(r:Dictionary,seed_value:int) -> void:
 	var entrance:Dictionary={}
-	var models:={}
+	var theme:int=DEPTH_ART[int(r.stage)-1]
 	var east:=-INF
 	var monster:="hound"
 	var elite:="r9_e03_monk"
@@ -12,7 +12,6 @@ static func append_to(r:Dictionary,seed_value:int) -> void:
 		if n.kind=="pack":monster=n.foe
 		if n.kind=="elite":elite=n.foe
 		if n.kind=="event" and entrance.is_empty():entrance=n
-		if not models.has(n.template):models[n.template]=n
 	entrance.kind="stairs"
 	entrance.erase("event")
 	var base:int=r.nodes.size()
@@ -25,19 +24,17 @@ static func append_to(r:Dictionary,seed_value:int) -> void:
 	var grid:Array=shapes[(seed_value+int(r.stage))&1]
 	var kinds:=["ascent","pack","pack","pack","elite","chest","chest","exit"]
 	var parents:=[-1,0,1,2,3,4,2,4]
-	var tiles:=models.keys()
 	var pos:=[]
 	for i in grid.size():
 		var cell:Vector2i=grid[i]
 		var p:=Vector2(east+112,0)+Vector2(cell)*Vector2(44,33)
 		pos.append(p)
-		var idx:=posmod(cell.x+cell.y+int(r.stage),tiles.size())
-		var model:Dictionary=models[tiles[idx]]
+		var shape:String=["a","b","c"][posmod(cell.x+cell.y+int(r.stage)+seed_value,3)]
 		var patch:=posmod(cell.x+2*cell.y+int(r.stage),6)
 		var node:={"id":base+i,"kind":kinds[i],"below":true,"x":p.x,"y":p.y,
 			"width":46,"height":35,"at":[p.x,p.y],"parent":base+parents[i] if i>0 else -1,
-			"tile":model.tile,"template":model.template,"zone":1,"exits":"","mirror":i%2==1,
-			"patch":patch,"tint":"7799cf","overlay":"res://r23/paint/%02d_%d.webp"%[r.stage,patch]}
+			"tile":"res://r21/paint/%02d%s.webp"%[theme,shape],"template":shape,"depth_art":theme,"zone":1,"exits":"","mirror":i%2==1,
+			"patch":patch,"tint":"7799cf","overlay":"res://r23/paint/%02d_%d.webp"%[theme,patch]}
 		if node.kind in ["elite","pack"]:
 			node.foe=elite if i==4 else monster
 			node.count=4 if i==4 else 9

@@ -1,5 +1,4 @@
 extends RefCounted
-## 公尺座標。移動用連續碰撞，只有跨平台繞路才需要建尋路格。
 
 const CELL := 1.0
 const BIN_SIZE := 12.0
@@ -20,7 +19,6 @@ var _bounds := Rect2()
 var _cache := AStarGrid2D.new()
 var _cache_r := -1.0
 
-## 每格多收 4 公尺內的幾何，角色剛好跨格也可直接沿用一格的候選清單。
 func _cover(lo: Vector2, hi: Vector2) -> Array[Bucket]:
 	var first := Vector2i(((lo - Vector2.ONE * MARGIN) / BIN_SIZE).floor())
 	var last := Vector2i(((hi + Vector2.ONE * MARGIN) / BIN_SIZE).floor())
@@ -49,7 +47,6 @@ func setup(route: Dictionary) -> void:
 	if _rects != route.rects:
 		_rects = route.rects.duplicate(true)
 		_build_floors()
-	# 鎖門和寶庫共用圓形阻擋，開門後重建障礙就好。
 	_all.disks.clear()
 	for bin: Bucket in _bins.values():
 		bin.disks.clear()
@@ -78,7 +75,6 @@ func _build_floors() -> void:
 			_edge(box, axis, 1, nearby)
 			_edge(box, axis, -1, nearby)
 
-## 從每條邊剪掉通往鄰區的部分。角色半徑只套在剩下的外緣，橋頭不會有接縫。
 func _edge(box: Rect2, axis: int, inward: int, nearby: Dictionary) -> void:
 	var along := 1 - axis
 	var at := box.position[axis] if inward > 0 else box.end[axis]
@@ -127,7 +123,6 @@ func contains(p: Vector2, r := 0.42) -> bool:
 			return false
 	return true
 
-## 回傳最早接觸時刻 t 及法線。長衝刺也掃過整段，不會跨過空隙。
 func _hit(p: Vector2, d: Vector2, r: float) -> Vector3:
 	var hit := Vector3(1, 0, 0)
 	var length2 := d.length_squared()
@@ -186,16 +181,14 @@ func slide(p: Vector2, delta: Vector2, r := 0.42) -> Vector2:
 		delta = (delta * (1.0 - hit.x)).slide(Vector2(hit.y, hit.z))
 	return q
 
-## 格中心在整數倍 CELL，端點為閉區間。
-func _cells(lo: Vector2, hi: Vector2) -> Rect2i:
-	var first := Vector2i((lo / CELL).ceil())
-	return Rect2i(first, Vector2i((hi / CELL).floor()) - first + Vector2i.ONE)
+func _cells(lo: Vector2, hi: Vector2,pitch:=CELL) -> Rect2i:
+	var first := Vector2i((lo / pitch).ceil())
+	return Rect2i(first, Vector2i((hi / pitch).floor()) - first + Vector2i.ONE)
 
-func _grid(r: float, region:=Rect2i()) -> AStarGrid2D:
-	# 引導只在眼前街區取樣。全圖格僅供遠距落點的安全回復使用。
+func _grid(r: float, region:=Rect2i(),pitch:=CELL) -> AStarGrid2D:
 	var local:=region.has_area()
 	if not local:region=_cells(_bounds.position,_bounds.end)
-	r = maxf(r, CELL * 0.5)
+	r = maxf(r, pitch * 0.5)
 	if not local and is_equal_approx(_cache_r, r):
 		return _cache
 	var grid := AStarGrid2D.new() if local else _cache
@@ -205,8 +198,8 @@ func _grid(r: float, region:=Rect2i()) -> AStarGrid2D:
 		var floors:={}
 		var walls:={}
 		var disks:={}
-		var start:=Vector2i((Vector2(region.position)*CELL/BIN_SIZE).floor())
-		var end:=Vector2i((Vector2(region.end)*CELL/BIN_SIZE).floor())
+		var start:=Vector2i((Vector2(region.position)*pitch/BIN_SIZE).floor())
+		var end:=Vector2i((Vector2(region.end)*pitch/BIN_SIZE).floor())
 		for row in range(start.y,end.y+1):
 			for col in range(start.x,end.x+1):
 				var cell:Bucket=_bins.get(Vector2i(col,row),_empty)
@@ -218,14 +211,14 @@ func _grid(r: float, region:=Rect2i()) -> AStarGrid2D:
 		src.disks=PackedVector3Array(disks.keys())
 	if grid.region != region:
 		grid.region = region
-		grid.cell_size = Vector2.ONE * CELL
+		grid.cell_size = Vector2.ONE * pitch
 		grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 		grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 		grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 		grid.update()
 	grid.fill_solid_region(grid.region)
 	for box in src.floors:
-		var zone:=_cells(box.position,box.end).intersection(region)
+		var zone:=_cells(box.position,box.end,pitch).intersection(region)
 		if zone.has_area():grid.fill_solid_region(zone,false)
 	for w in src.walls:
 		var lo := Vector2(w.x - r, w.y)
@@ -233,28 +226,27 @@ func _grid(r: float, region:=Rect2i()) -> AStarGrid2D:
 		if absf(w.w) == 2.0:
 			lo = Vector2(lo.y, lo.x)
 			hi = Vector2(hi.y, hi.x)
-		var wall := _cells(lo, hi).intersection(grid.region)
+		var wall := _cells(lo, hi,pitch).intersection(grid.region)
 		if wall.has_area():
 			grid.fill_solid_region(wall)
-	# 弦長最長為一格對角線，讓兩相鄰中心間的弦也在圓外。
 	for c in src.disks:
-		var rr := (r + c.z) * (r + c.z) + CELL * CELL * 0.5
-		for row in range(ceili((c.y - sqrt(rr)) / CELL), floori((c.y + sqrt(rr)) / CELL) + 1):
-			var y := row * CELL
+		var rr := (r + c.z) * (r + c.z) + pitch * pitch * 0.5
+		for row in range(ceili((c.y - sqrt(rr)) / pitch), floori((c.y + sqrt(rr)) / pitch) + 1):
+			var y := row * pitch
 			var dx := sqrt(maxf(0.0, rr - (y - c.y) * (y - c.y)))
-			var strip := _cells(Vector2(c.x - dx, y), Vector2(c.x + dx, y))
+			var strip := _cells(Vector2(c.x - dx, y), Vector2(c.x + dx, y),pitch)
 			if strip.has_area() and strip.intersects(grid.region):
 				grid.fill_solid_region(strip.intersection(grid.region))
 	if not local:_cache_r = r
 	return grid
 
-## 從最近的格向外找安全落腳點。合法起終點還要看得到該格，避免隔牆吸附。
 func _anchor(grid: AStarGrid2D, p: Vector2, r: float, visible: bool) -> Vector2i:
-	var center := Vector2i((p.clamp(_bounds.position, _bounds.end) / CELL).round())
+	var pitch:=grid.cell_size.x
+	var center := Vector2i((p.clamp(_bounds.position, _bounds.end) / pitch).round())
 	var best := grid.region.end
 	var best_d := INF
 	if grid.region.has_point(center) and not grid.is_point_solid(center):
-		if not visible or _hit(p, Vector2(center) * CELL - p, r).x >= 1.0:
+		if not visible or _hit(p, Vector2(center) * pitch - p, r).x >= 1.0:
 			return center
 	for ring in range(1, maxi(grid.region.size.x, grid.region.size.y) + 1):
 		for i in range(-ring, ring + 1):
@@ -262,7 +254,7 @@ func _anchor(grid: AStarGrid2D, p: Vector2, r: float, visible: bool) -> Vector2i
 				var id: Vector2i = center + off
 				if not grid.region.has_point(id) or grid.is_point_solid(id):
 					continue
-				var d := Vector2(id) * CELL - p
+				var d := Vector2(id) * pitch - p
 				if d.length_squared() < best_d and (not visible or _hit(p, d, r).x >= 1.0):
 					best = id
 					best_d = d.length_squared()
@@ -273,7 +265,6 @@ func _anchor(grid: AStarGrid2D, p: Vector2, r: float, visible: bool) -> Vector2i
 func nearest(p: Vector2, r := 0.42) -> Vector2:
 	if contains(p, r):
 		return p
-	# 常見的貼邊出生與落在障礙內可直接投影，保留切線方向的位置。
 	var best := p
 	var best_d := INF
 	var local := _near(p, r)
@@ -320,8 +311,14 @@ func path_to(a: Vector2, b: Vector2, r := 0.42, close_only:=false) -> PackedVect
 	b = nearest(b, r)
 	if _hit(a, b - a, r).x >= 1.0:
 		return PackedVector2Array([a, b])
+	var path:=_route_between(a,b,r,close_only,CELL)
+	if path.is_empty() and close_only and a.distance_squared_to(b)<14400.:
+		return _route_between(a,b,r,true,CELL*.5)
+	return path
+
+func _route_between(a:Vector2,b:Vector2,r:float,close_only:bool,pitch:float) -> PackedVector2Array:
 	var box:=Rect2(a,b-a).abs().grow(17.)
-	var grid := _grid(r,_cells(box.position,box.end) if close_only else Rect2i())
+	var grid := _grid(r,_cells(box.position,box.end,pitch) if close_only else Rect2i(),pitch)
 	var src := _anchor(grid, a, r, true)
 	var dst := _anchor(grid, b, r, true)
 	if src == grid.region.end or dst == grid.region.end:
@@ -331,15 +328,11 @@ func path_to(a: Vector2, b: Vector2, r := 0.42, close_only:=false) -> PackedVect
 		return points
 	points.append(b)
 	var path := PackedVector2Array([a])
-	# 保留轉折處才重算視線，遇到擋路的轉角則接回最近的安全格。
-	var last := a
-	for i in range(points.size()):
-		if i > 0 and i + 1 < points.size() and points[i] - points[i-1] == points[i+1] - points[i]:
-			continue
-		if _hit(path[-1], points[i] - path[-1], r).x < 1.0:
+	var last:=a
+	for point in points:
+		if _hit(path[-1],point-path[-1],r).x<1.:
+			if last.is_equal_approx(path[-1]) or _hit(last,point-last,r).x<1.:return PackedVector2Array()
 			path.append(last)
-			if _hit(last, points[i] - last, r).x < 1.0:
-				return PackedVector2Array()
-		last = points[i]
+		last=point
 	path.append(b)
 	return path

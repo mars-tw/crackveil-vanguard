@@ -1,5 +1,4 @@
 extends Node
-## 把事件變成聲音。怪的預備聲有左右位置；打擊聲跟停頓同一格放出來。
 const MUSIC:={"village":-5.0,"explore":-9.0,"battle":-6.0,"boss":-4.5,"win":-3.0}
 var hero_at:=Vector2.ZERO
 var decks:=[AudioStreamPlayer.new(),AudioStreamPlayer.new()]
@@ -13,11 +12,13 @@ var cast_action:=""
 var boss_id:=""
 var foe_ids:Dictionary={}
 var nearest:Dictionary={}
+var _set_drop:=false
 
 func _ready() -> void:
 	E.boot_mark("A00")
 	AudioDirector.load_set("res://audio/sfx")
 	extra=preload("res://scripts/audio/r17_bank.gd").new(AudioDirector)
+	_register_set_cue()
 	for d in decks:
 		d.bus="Music"
 		d.volume_db=-60
@@ -92,7 +93,6 @@ func _enemy(kind:String,at:Vector2,action:String,stuff:="") -> void:
 	if kind in ["oni","warden"]:
 		_boss(action,"oni_tell" if action=="tell" else "oni_slam",-minf(sqrt(dist)*1.3,12.0))
 		return
-	# 同一格每種動作只留最近的一聲。首領警示、暗金和英雄出招另走專線。
 	if not nearest.has(action) or dist<nearest[action].dist:
 		nearest[action]={"dist":dist,"kind":kind,"at":at,"stuff":stuff}
 
@@ -110,7 +110,25 @@ func flush_foes() -> void:
 				_near("puppet_die" if k in ["puppet","crow"] else "hound_die",pick.at)
 	nearest.clear()
 
+func _register_set_cue() -> void:
+	var cue:=AudioStreamSynchronized.new()
+	cue.stream_count=2
+	cue.set_sync_stream(0,preload("res://audio/sfx/r17/shrine_s07_2.ogg"))
+	cue.set_sync_stream_volume(0,-1.0)
+	cue.set_sync_stream(1,preload("res://audio/sfx/r17/chest_cleared_1.ogg"))
+	cue.set_sync_stream_volume(1,-2.5)
+	AudioDirector._streams["u61_set_drop"]=[cue]
+	AudioDirector._set.sfx["u61_set_drop"]={"gap":.58,"voices":1,"gain":0.,"pitch":0.,"duck":8.}
+
+func report_loot(at:Vector2,tier:int,suit:bool) -> void:
+	_set_drop=suit
+	E.loot_dropped.emit(at,tier>=6,tier)
+	_set_drop=false
+
 func _loot(_at:Vector2,legend:bool,tier:int) -> void:
+	if _set_drop:
+		AudioDirector.play("u61_set_drop",-3.5 if tier>=7 else 0.)
+		if tier<7:return
 	if tier>=7 and extra.play("item","drop_darkgold"):return
 	AudioDirector.play("loot_legend" if legend else "loot_drop")
 
@@ -133,14 +151,13 @@ func music(mood:String) -> void:
 	if AudioDirector.tape_t>=0:
 		AudioDirector.tape.append([AudioDirector.tape_t,"music:"+mood,0])
 		return
-	if mood=="" or not ResourceLoader.exists("res://audio/music/%s.ogg"%mood):      # 停掉
+	if mood=="":      # 停掉
 		for d in decks:d.stop()
 		return
 	live=1-live
 	var d:AudioStreamPlayer=decks[live]
 	d.stream=load("res://audio/music/%s.ogg"%mood)
 	d.stream.loop=mood!="win"
-	# 探索和打怪同一個速度，從同一拍接過去
 	var at:=0.0
 	if mood in ["battle","explore"] and decks[1-live].playing:at=fposmod(decks[1-live].get_playback_position(),2.0)
 	d.volume_db=-40

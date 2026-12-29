@@ -1,5 +1,4 @@
 extends RefCounted
-## 村口、裝備及回歸提示共用原本的選單觸控與美術。所有按鈕均以畫面絕對座標登記。
 const GOLD:=Color("f5d295")
 const IVORY:=Color("fff3da")
 const MIST:=Color("c8d7e7")
@@ -41,7 +40,6 @@ func _key(u:CanvasLayer,id:String,text:String,at:Vector2,size:Vector2,px:int,mai
 	if main:label.add_theme_color_override("font_shadow_color",Color(1,.9,.6,.4))
 	return button
 
-## 新帳號先在首次登入禮隨檔記下版本。舊檔只讀實際生效的來源，不改能力、資產或等級。
 func prepare(g:Node2D,old:Dictionary,news:Dictionary) -> void:
 	pending.clear()
 	if g.save_locked or g.keep.get(RETURN_KEY,false):return
@@ -98,7 +96,6 @@ func tick_return(u:CanvasLayer,dt:float) -> void:
 		banner.queue_free()
 		close_banner()
 
-# 只比較等級的永久加成，排除當場抽到的卡、敵方難度及短暫增益。
 var trip:Dictionary={}
 
 func _level_stats(g:Node2D) -> Dictionary:
@@ -109,7 +106,6 @@ func _level_stats(g:Node2D) -> Dictionary:
 func start_trip(g:Node2D) -> void:
 	trip=_level_stats(g)
 
-# 首頁與結算共用一個可達目標。每個目標都讀真正的解鎖條件或收藏數。
 func goal(g:Node2D) -> Array:
 	if g.mode=="village" and g.intro.pending(g):return g.intro.goal(g)
 	if g.mode=="village" and g.keep.has("return21"):
@@ -204,7 +200,10 @@ func result(u:CanvasLayer,data:Dictionary) -> Vector2:
 		var total:=i==lines.size()-1
 		_line(u,u.sheet,lines[i],o+Vector2(0,-217+i*36),26 if total else 22,676,IVORY if total else MIST,total)
 	_line(u,u.sheet,_strength(g),o+Vector2(0,-99),26,672,JADE,true)
-	_line(u,u.sheet,"下一步　"+str(goal(g)[0]),o+Vector2(0,-54),28,672,GOLD,true)
+	var ahead:="下一步　"+str(goal(g)[0])
+	if data.has("destination64"):ahead="下一站　"+str(data.destination64)
+	elif data.get("id","")=="checkpoint64":ahead="裝備和進度都在，滿血再出發"
+	_line(u,u.sheet,ahead,o+Vector2(0,-54),28,672,GOLD,true)
 	var note:=str(data.get("note","")).replace("；","　")
 	if g.mates.own.size()>int(trip.get("pets",g.mates.own.size())) and g.mates.out=="fire_fox":
 		note="焰尾靈狐加入，會幫你撿東西。　"+note
@@ -407,7 +406,7 @@ const LINKS:={
 func open_link(id:String) -> void:
 	if not LINKS.has(id):return
 	var url:String=LINKS[id]
-	if DisplayServer.get_name()=="headless" or OS.is_debug_build() or not OS.has_feature("mobile") or OS.has_feature("web") or OS.has_feature("qa") or OS.get_cmdline_user_args().size()>0 or not OS.has_feature("release"):
+	if DisplayServer.get_name()=="headless" or OS.is_debug_build() or not OS.has_feature("mobile") or OS.has_feature("web") or OS.has_feature("qa") or ProjectSettings.has_setting("autoload/MarsLab") or ResourceLoader.exists("res://LabHost.tscn") or OS.get_cmdline_user_args().size()>0 or not OS.has_feature("release"):
 		print(url)
 		return
 	if OS.shell_open(url)!=OK:

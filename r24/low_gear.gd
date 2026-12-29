@@ -1,7 +1,4 @@
 extends RefCounted
-## ID 由職業、欄位、階級和款式組成。列內順序是存檔契約，新增款式請排在末尾。
-## 各組四列依序為廢物、普通、精良、稀有。每列第二欄是原圖示，兩碼數字代表 baseXX。
-## 防具依原七階圖錄配色。法杖、魂冊、法球保留職業造型，避免術士平白拿刀盾。
 const JOBS:={"all":"通用","guard":"拾燈人","bone":"皮影師","storm":"引雷人","watch":"守夜人","bell":"鐘匠"}
 const TIERS:=["","junk","common","fine","rare"]
 const PARTS:={"helm":"head","guard":"top","gloves":"gloves","boots":"shoes","cloak":"back"}
@@ -119,7 +116,6 @@ const SERIES:=[
 		["鐘乳棘盾 報時銀翼","05 40","s_t4_a s_t4_b"]],
 ]
 
-# 這些小幅固定加成和隨機詞綴分開，沿用 growth 已支援的數值。
 const BONUS:=[
 	["hp","生命上限 +%d 點。","holy"], ["run","移動速度提高 %d%%。","ice"],
 	["atk.power","普攻傷害提高 %d%%。","fire"], ["skill.power","技能傷害提高 %d%%。","electric"],
@@ -155,9 +151,10 @@ static func rows() -> Array:
 			var shapes:PackedStringArray=entry[2].split(" ") if entry.size()>2 else PackedStringArray()
 			for i in names.size():
 				var icon:String="base"+icons[i] if icons[i].is_valid_int() else icons[i]
-				# 非七階欄位借同部位的原造型，不複製原裝備的技能、強化、套裝或隱藏效果。
 				var look:String=by_id[icon].look
 				if PARTS.has(slot):look=looks.tiers[PARTS[slot]][str(t)][i]
+				elif slot in ["ring1","ring2"]:
+					look=looks.tiers[slot][str(t)][i%3]
 				elif not shapes.is_empty():look=shapes[i]
 				var id:="r24_%s_%s_%d_%d"%[role,slot,t,i+1]
 				var gear:={"id":id,"name":names[i],"slot":slot,"job":JOBS[role],"drop":true,

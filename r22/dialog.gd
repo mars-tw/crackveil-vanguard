@@ -1,6 +1,6 @@
 extends RefCounted
-## 對話與存檔都由玩家的動作觸發。建物入口只通知宿主，切換前不改戰鬥資料。
 const PRICE:=10
+const BELLS:=preload("res://r22/u1_bells.gd")
 const SERVICES:={"smith":"指定打造","innkeeper":"旅途手記","appraiser":"鑑定裝備",
 	"keeper":"看看戰寵","jeweler":"鑲寶石","seer":"占卜","collector":"看收藏","traveler":"聽故事","officer":"今日委託"}
 var host
@@ -46,16 +46,20 @@ func _visit_merchant() -> void:
 	else:buttons.append(["buy","買一瓶"])
 	tell("金棗的藥水",words,buttons,"merchant",1)
 
-func visit(id:String,allow_job:=true) -> void:
+func visit(id:String,allow_job:=true,allow_bell:=true) -> void:
 	if not host.tags.has(id) or host.hero.position.distance_to(host.tags[id].at)>=host.RANGE:return
 	current=id
 	host.halt()
 	if id in host.people:host.sound("npc:"+str(host.people[id].id))
 	if id=="elder":
 		match int(s.step):
-			1:tell("總算醒了","你在橋頭昏倒了。昨晚裂隙一開，阿葵就沒回來。\n先別急，還站得穩嗎？",[["close","緩一下"],["offer","阿葵呢？"]],"collector",2)
+			1:tell("阿葵還在橋那頭","五隻石犬堵住了村口。幫我把牠們趕走，這把守橋的劍就送你。",[["close","先逛逛"],["hunt","出村打石犬"]],"collector",2)
 			2:tell("橋還沒通","去南邊的草地，還有 %d 隻。累了就回來，免逞強。"%(5-s.kills),[["close","知道了"],["guide","帶我到村口"]],"collector")
-			3:tell("路通了","這個結……是阿葵綁的。他還在橋那頭！\n來，拿著舊堡衛劍，找剛鐵調調握把。",[["close","等一下"],["blade","交任務領劍"]],"collector",1)
+			3:
+				if host.options.get("starter64",false):
+					tell("是阿葵的紅繩！","這個結是阿葵綁的，他還活著！\n剛鐵磨好了舊堡衛劍，帶上它去找人吧。",[["close","等一下"],["blade","領劍並裝上"]],"collector",1)
+				else:
+					tell("路通了","這個結是阿葵綁的！帶劍去找剛鐵，看看要不要換。",[["close","等一下"],["blade","領取新劍"]],"collector",1)
 			_:tell("握把鬆了","往西北走。聽到打鐵聲就快到了。",[["close","知道了"],["guide","帶我去鐵匠鋪"]],"collector")
 		return
 	if id=="gate":
@@ -96,6 +100,7 @@ func visit(id:String,allow_job:=true) -> void:
 	if id=="board":
 		tell("今日委託",host.chain.tracker(),[["close","返回"],["board","看委託"]])
 		return
+	if allow_bell and BELLS.visit(host,id):return
 	var q:Dictionary=host.current_task
 	if allow_job and q.get("npc","")==id and q.status in ["available","ready","active"]:
 		var line:String=q.offer+"\n"+q.goal+"　"+str(q.reward)+" 金幣"
@@ -113,7 +118,8 @@ func visit(id:String,allow_job:=true) -> void:
 		_visit_merchant()
 		return
 	var person:Dictionary=host.people[id]
-	var text:String=person.lines[host.phase]
+	var text:String=person.lines[3 if host.clears>=10 else host.phase]
+	if text=="":text="橋上霧還濃，我先替大家看看路。" if id=="traveler" else "我在替大夥收行李。這把鑰匙，你認得嗎？"
 	var buttons:=[["close","離開"],["side","聊聊"]]
 	if id=="keeper" and not host.options.get("can_pets",true):text="有了第一隻戰寵，記得帶來讓我瞧瞧。"
 	elif id=="seer" and not host.options.get("can_fortune",true):text="今晚霧太濃。等祭壇開了，再來找我。"
@@ -124,6 +130,17 @@ func visit(id:String,allow_job:=true) -> void:
 
 func act(id:String) -> void:
 	match id:
+		"bell_left","bell_right","bell_later":BELLS.answer(host,id)
+		"go_bell":
+			ui.close()
+			var q:=BELLS.current(host)
+			if not q.is_empty():
+				host.go_to(q.npc,true)
+				if host.dirty=="":visit(q.npc)
+		"go_iron":
+			if host.options.get("iron",false):_depart("iron")
+		"go_voyage":
+			if host.options.get("voyage",false):_depart("voyage")
 		"retry":
 			if host.persist(host.dirty):
 				ui.close()
@@ -135,6 +152,7 @@ func act(id:String) -> void:
 			host.hero.actor.play("rise",.0,1.1)
 			host.hero.busy=1.12
 			_write("visit")
+			if host.dirty=="":host.go_to("elder")
 		"close":ui.close()
 		"quick":
 			if s.step<5:
@@ -143,11 +161,16 @@ func act(id:String) -> void:
 				var ids:=["spring","portal","board","smith","innkeeper","appraiser","officer"]
 				for key in ["keeper","merchant","jeweler","seer","collector","traveler"]:
 					if key in host.people:ids.append(key)
+				if not BELLS.current(host).is_empty():ids.append("bell")
+				if host.options.get("voyage",false):ids.append("voyage")
+				if host.options.get("iron",false):ids.append("iron")
 				ids.append("menu")
 				ui.quick(ids)
 		"track","guide":
 			ui.close()
-			if host.near==host.goal() and host.near!="":visit(host.near)
+			if host.meadow and s.step==3:
+				act("leave")
+			elif host.near==host.goal() and host.near!="":visit(host.near)
 			else:host.go_to(host.goal())
 		"use":
 			if host.near!="":visit(host.near)
@@ -160,25 +183,27 @@ func act(id:String) -> void:
 				s.potions-=1
 				host.sound("heal")
 				_write("potion","喝了一瓶藥水")
-		"offer":
-			tell("去村外打 5 隻石犬","那孩子走的路被石犬堵住了。你幫忙趕走牠們，我把守橋的劍給你。",[["close","再等等"],["hunt","接下任務"]],"collector",3)
 		"hunt":
 			if s.step!=1:return
 			s.step=2
-			_write("accept","往南走，穿過兩盞燈。")
+			act("field")
 		"field":
 			if s.step!=2:return
 			ui.close()
 			host.scene(true,Vector2(836,283))
 			host.persist("field")
 		"leave":
+			if not host.meadow:return
 			ui.close()
 			host.scene(false,Vector2(828,771))
-			host.persist("leave")
+			if host.persist("leave") and s.step==3:host.go_to("elder")
 		"blade":
 			if s.step!=3 or s.kills!=5:return
 			s.step=4
 			s.blade=true
+			if host.options.get("starter64",false):
+				act("equip")
+				return
 			host.sound("reward")
 			_write("blade","拿到舊堡衛劍！去西北邊找剛鐵。")
 		"compare":ui.dialog("鐵匠鋪　剛鐵","舊堡衛劍　稀有","換下缺口鏽鐵刀，普攻傷害增加 1.5%。\n劍先收好，等出了村再試。",[["close","收進背包"],["equip","換上新劍"]],"",0,"res://art/hero/icons/base37.png")
@@ -192,7 +217,8 @@ func act(id:String) -> void:
 			host.people.officer=book.villagers.filter(func(p):return p.id=="officer")[0]
 			host.scene(false,host.hero.position)
 			host.sound("reward")
-			_write("equip","新劍換好了。北邊的月門開了！")
+			_write("equip","舊堡衛劍已裝上，往月門出發！")
+			if host.dirty=="":host.go_to("portal")
 		"first":
 			if s.step!=5 or not s.armed:return
 			s.step=6

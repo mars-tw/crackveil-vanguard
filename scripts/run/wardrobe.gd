@@ -1,5 +1,4 @@
 extends RefCounted
-## 裝備清單、背包、12 套裝、鑑定、36 條隱藏能力、七階外觀收藏與幻化、能力變色計算。
 const FILE:="res://data/gear_catalog.json"
 const SETS_FILE:="res://data/gear_sets.json"
 const HIDDEN_FILE:="res://data/hidden_abilities.json"
@@ -93,6 +92,9 @@ func _init(g:RefCounted) -> void:
 		hidden_data[str(h.id)]=h
 		hidden_by_track.get_or_add(str(h.track),[]).append(h)
 	for d in JSON.parse_string(FileAccess.get_file_as_string(FILE)).items+preload("res://r24/low_gear.gd").rows():
+		if d.slot in ["ring1","ring2"] and str(d.get("look","")).is_empty():
+			var ring_options:Array=looks_manifest.tiers[d.slot][str(int(d.tier_num))]
+			d.look=ring_options[str(d.id).hash()%ring_options.size()]
 		d.level=1
 		var tnum:=int(d.get("tier_num",3 if int(d.rank)==0 else 4 if int(d.rank)==1 else 6))
 		d.tier_num=tnum
@@ -102,7 +104,6 @@ func _init(g:RefCounted) -> void:
 		if _r24_regular(d):
 			r24_altar_book[d.id]=d.duplicate(true)
 
-## 舊裝備沒有專圖時，依物件意象沿用現有圖庫。新專圖優先於借用圖。
 const ICON_ART:={
 	"junk_weapon":"base01","junk_offhand":"base05","junk_cloak":"base70",
 	"gold_15":"focus_lens","gold_16":"ad_relic_heart_cosmos","red_08":"r12_r08",
@@ -208,6 +209,11 @@ func _unlock_look_of(key:String) -> void:
 	if plk!="" and not unlocked_looks.has(plk):
 		unlocked_looks[plk]=true
 		added=true
+	var part:String="bottom" if d.slot=="belt" else PART.get(d.slot,"")
+	for style in looks_manifest.tiers.get(part,{}).get(str(int(d.tier_num)),[]):
+		if not unlocked_looks.has(style):
+			unlocked_looks[style]=true
+			added=true
 	if added:track_hidden("looks_unlocked",0,unlocked_looks.size())
 
 func _record_set_piece(id:String) -> bool:
@@ -217,7 +223,6 @@ func _record_set_piece(id:String) -> bool:
 	var arr:Array=set_collected.get(skey,[])
 	var base_id:=id.get_slice("#",0)
 	if base_id in arr:
-		# 重複套裝件自動轉換為套裝碎片，可兌換指定缺件
 		purse.set_shard=int(purse.get("set_shard",0))+1
 		return false
 	arr.append(base_id)
@@ -232,7 +237,6 @@ func gain(id:String,as_unid:=false) -> String:
 	if not key in owned:
 		owned.append(key)
 	elif as_unid:
-		# 掉落的未鑑定重複件保留成獨立個體（不吞裝備），鑑定時才依實例發一次碎片
 		var n:=2
 		while key in owned or inst.has(key):
 			key="%s#%d"%[id,n]
@@ -256,7 +260,6 @@ func gain(id:String,as_unid:=false) -> String:
 	changed.emit()
 	return key
 
-## 鑑定系統：隨機擲出詞條（依階級 1～4 條），高階有頂級詞條特殊光效與音效
 func _roll_affixes(tnum:int,lv:int) -> Dictionary:
 	var keys:=affix.keys().filter(func(k):return affix[k] is Dictionary)
 	var cnt:=clampi(tnum-2,1,4)
@@ -332,7 +335,6 @@ func reidentify_left() -> int:
 func can_reroll(key:String) -> bool:
 	return key!=r15_state.get("forge",{}).get("pending",{}).get("key","") and reid_pending.is_empty() and key in owned and items.has(key) and not is_unid(key) and tier_of(key)>=4 and not items[key].has("look_only")
 
-## 再鑑定使用與免費鑑定相同的詞條池及數值。看廣告只省一張卷。
 func reidentify_roll(key:String,by_scroll:=false) -> Dictionary:
 	if not can_reroll(key):return {"ok":false,"why":"這件裝備無法再鑑定"}
 	if by_scroll:
@@ -367,7 +369,6 @@ func reidentify_pick(take_new:bool) -> Dictionary:
 	changed.emit()
 	return {"ok":true,"key":key,"took_new":take_new}
 
-## 1.x 舊存檔搬移：一律算「已鑑定」，100 級以上老玩家依舊裝備等級對應到高階立體外觀
 func adopt(id:String,q:Dictionary,veteran_level:=1) -> String:
 	if not items.has(id):return ""
 	var key:=id
@@ -454,12 +455,10 @@ func _r12_progress(event:String,delta:int) -> Array:
 func r12_event(event:String) -> void:
 	if not _r12_progress(event,1).is_empty():refresh()
 
-
 func record_total(metric:String,daily:bool) -> void:
 	if metric=="kills":track_hidden("kills_total",1)
 	elif metric=="clear" and not daily:track_hidden("clears_total",1)
 
-## 讀回只取已有紀錄的最大值，不能把同一次跨日、轉檔或重載當成新的戰績。
 func restore_totals(kills:int,clears:int) -> void:
 	track_hidden("kills_total",0,maxi(kills,int(hidden_prog.get("kills_total",0))))
 	track_hidden("clears_total",0,maxi(clears,int(hidden_prog.get("clears_total",0))))
@@ -477,7 +476,6 @@ func track_hidden(track_key:String,delta:=1,set_abs:=-1) -> Array:
 	if newly.size():refresh()
 	return newly
 
-## 12 套裝：統計、掉落公平保底、碎片兌換指定缺件、收藏加成（上限 5%）
 func active_set_counts() -> Dictionary:
 	var c:={}
 	for s in worn:
@@ -504,9 +502,8 @@ func stage_sets(stage_id:int) -> Array:
 
 func stage_sets_hint(stage_id:int) -> String:
 	var names:=stage_sets(stage_id).map(func(sk):return str(sets_data.sets[sk].name))
-	return "、".join(names.slice(0,2))
+	return "、".join(names.slice(0,2))+("等 %d 套"%names.size() if names.size()>2 else "")
 
-## 公平掉落：每關主掉兩套＋連續沒掉缺件保底遞增
 func pick_fair_set_drop(stage_id:int) -> String:
 	var cands:=stage_sets(stage_id)
 	if cands.is_empty():cands=sets_data.sets.keys()
@@ -532,32 +529,43 @@ func exchange_set_piece(skey:String,member_id:String) -> Dictionary:
 	var key:=gain(member_id,false)
 	return {"ok":true,"key":key,"name":items[key].name}
 
-## 外觀幻化（套用已解鎖樣式到目前槽位，收少量金幣）
 func total_tier_looks_count() -> int:
-	var n:=0
-	for sl in looks_manifest.get("tiers",{}):
-		for t in looks_manifest.tiers[sl]:n+=(looks_manifest.tiers[sl][t] as Array).size()
-	return n
+	return int(looks_manifest.summary.tier_looks_total)
 
 func collected_looks_count() -> int:
-	var n:=0
-	for tiers in looks_manifest.get("tiers",{}).values():
+	var seen:Dictionary={}
+	for tiers in looks_manifest.tiers.values():
 		for row in tiers.values():
 			for look in row:
-				if unlocked_looks.has(look):n+=1
-	return n
+				if unlocked_looks.has(look):seen[look]=true
+	return seen.size()
 
 func apply_transmog(slot:String,look_id:String,view:Node) -> Dictionary:
+	var part:String="bottom" if slot=="bottom" else PART.get(slot,"")
+	if not looks_manifest.tiers.has(part):return {"ok":false,"why":"這個部位不能換外觀。"}
 	if look_id=="":
 		transmog.erase(slot)
 	else:
-		if not unlocked_looks.has(look_id):return {"ok":false,"why":"尚未取得這個樣式"}
-		if int(purse.gold)<TRANSMOG_GOLD:return {"ok":false,"why":"金幣不足（需 %d 金幣）"%TRANSMOG_GOLD}
-		purse.gold-=TRANSMOG_GOLD
-		transmog[slot]=look_id
+		if not unlocked_looks.has(look_id):return {"ok":false,"why":"還沒收過這款。"}
+		if not looks_manifest.tiers[part].values().any(func(row):return look_id in row):return {"ok":false,"why":"這個部位穿不下。"}
+		if transmog.get(slot,"")!=look_id:
+			if int(purse.gold)<TRANSMOG_GOLD:return {"ok":false,"why":"需要 50 金幣。"}
+			purse.gold-=TRANSMOG_GOLD
+			transmog[slot]=look_id
 	if view:apply_visuals(view)
 	changed.emit()
 	return {"ok":true,"slot":slot,"look":look_id}
+
+func u1_regalia(view:Node,bright:float,preview:="") -> void:
+	if not "regalia" in view:return
+	var key:=preview
+	if key.is_empty():
+		var totals:=active_set_counts()
+		for code in totals:
+			if sets_data.sets.has(code) and totals[code]==sets_data.sets[code].members.size():
+				key=code
+				break
+	view.regalia.select_mark(key,bright,view)
 
 func _r17_preferences(view:Node) -> bool:
 	var model:=view.get("avatar") as Node
@@ -567,24 +575,29 @@ func _r17_preferences(view:Node) -> bool:
 
 func apply_visuals(view:Node) -> void:
 	if view==null:return
-	# 離開套裝預覽時，空的戰鬥欄也要恢復隊長的原衣褲。
 	if _r17_preferences(view):
 		if not worn.has("guard") and view.worn("brassard")!="":view.wear("top","")
 		if not worn.has("belt"):
 			if view.worn("belt") not in ["","lamp_belt"]:view.wear("belt","")
 			if not transmog.has("bottom") and view.worn("bottom")!="lamp_pants":view.wear("bottom","")
 	for at in PART:
-		if not worn.has(at):continue
+		if not worn.has(at):
+			var part:String=PART[at]
+			var look:String=transmog.get(at,"")
+			if look!="" or (view.has_method("worn") and view.worn(part)!=""):
+				view.wear(part,look)
+			continue
 		var d:Dictionary=items[worn[at]]
 		var lk:String=str(transmog.get(at,d.get("look","")))
 		view.wear(PART[at],lk)
 		if at=="belt":
 			var plk:String=str(transmog.get("bottom",d.get("pants_look","")))
 			if plk!="":view.wear("bottom",plk)
-	if not worn.has("belt") and transmog.has("bottom"):
-		view.wear("bottom",str(transmog["bottom"]))
+	if not worn.has("belt"):
+		view.wear("bottom",str(transmog.get("bottom","")))
+	elif not transmog.has("bottom") and str(items[worn.belt].get("pants_look","")).is_empty() and view.has_method("wear_tier"):
+		view.wear("bottom","")
 
-## 能力變色計算：最強為主色、次強為點綴色；低階不發光、套裝湊滿最亮
 func dominant_abilities() -> Dictionary:
 	var scores:={}
 	var max_tier:=1
@@ -681,7 +694,6 @@ func about(id:String) -> String:
 	var title:String={"拾燈人":"先鋒隊長","皮影師":"死靈法師","引雷人":"雷鳴術士"}.get(d.job,d.job)
 	return "這是%s的裝備。"%title+("換職業後才能穿。" if not can_wear(id) else "現在只算主屬性，換職業後才有額外效果。")
 
-## 首次換職採用已鑑定的專武。通用武器與其他職業的配裝保留，手選後沿用該職存檔。
 func _job_hand(tag:String,slot:String,starters:Array) -> String:
 	var best_id:=""
 	var best_score:=-INF
@@ -741,7 +753,6 @@ func best(weights:={}) -> Dictionary:
 func slots() -> Array:
 	return PART.keys()
 
-## 一鍵配裝：絕不碰未鑑定裝備
 func plan(taste:String) -> Array:
 	return FIT.plan(items,owned.filter(can_wear),worn,slots(),FIT.TASTE.get(taste,{}),locked)
 
@@ -760,7 +771,6 @@ func undress(view:Node) -> void:
 		if worn.get(s,"")!=_wore[s]:wear(_wore[s],view)
 	_wore={}
 
-## 一鍵清理：絕不碰未鑑定、穿著、鎖定、套裝或傳說以上
 func junk() -> Array:
 	return owned.filter(func(i):return not forge_guard(i) and not reserved_hands.has(i) and i!=reid_pending.get("key","") and not is_unid(i) and items[i].rank<2 and str(items[i].get("set",""))=="" and not locked.has(i) and not worn.values().has(i) and not i in _wore.values() and versus(i)<0)
 
@@ -823,7 +833,6 @@ func r24_altar_key(code:String) -> String:
 	var base:Dictionary=r24_altar_book[code]
 	if _r24_regular(items[code]) and tier_of(code)==int(base.tier_num) and not is_unid(code):
 		return code
-	# 同名舊裝若已升階或待鑑定，新抽到的另立實例。後續同款仍能正常升星。
 	var key:=code+"#altar24"
 	if not inst.has(key):
 		inst[key]={"tier":base.tier,"tier_num":base.tier_num,"level":now_level,
@@ -870,7 +879,6 @@ func clear(ids:Array,how:String) -> Dictionary:
 
 func undo() -> bool:
 	if not can_restore():return false
-	# 後來領到的裝備與資源獨立保留，同一件已重新取得就不重扣。
 	var pending:Array=_undo.ids.filter(func(k):return not k in owned)
 	var cost:=0
 	for k in pending:cost+=int(_undo.prices[k])
@@ -923,7 +931,6 @@ func restore(d:Dictionary,view:Node) -> void:
 	for s in d.get("worn",{}):
 		if items.has(d.worn[s]) and not is_unid(d.worn[s]):wear(d.worn[s],view,s)
 	apply_visuals(view)
-
 	var keep:Dictionary=d.get("keep",{})
 	var clears:=maxi(int(d.get("lamps",0)),int(keep.get("r14",{}).get("story",{}).get("cleared",0)))
 	clears=maxi(clears,keep.get("clears",[]).size())

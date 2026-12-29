@@ -1,5 +1,4 @@
 extends "res://scripts/room/room.gd"
-## 保留戰鬥的公尺座標，場景、互動與鏡頭共用同一份探索狀態。
 const ATLAS:=preload("res://r21/atlas.gd")
 const QUEST:=preload("res://r13/events.gd")
 const BOX:=preload("res://r13/relics.gd")
@@ -16,12 +15,15 @@ var lamp:Sprite2D
 var next_mark:=1
 var patrol_clock:=0.
 var patrols:={}
-var patrol_pos:=Vector2.INF
+var residents:=preload("res://r23/residents.gd").new()
+var _opening_trap:=-1
 var check_distance:=0.
 var turns:=preload("res://r23/turns.gd").new()
 var following:=false
+var lamplight:=preload("res://r23/lamplight.gd").new()
 var _next_group:=-1
 var _arriving:={}
+var _arriving_group:=-1
 var _read_at:=Vector2.INF
 var goal:=0
 var _last_zone:=-1
@@ -40,7 +42,12 @@ func open_field(g:Node2D,s:Dictionary) -> void:
 	var key_id:=str(level)
 	if not g.keep.has("routes23"):g.keep.routes23={}
 	if s.is_empty():
-		var variant:=map.setup(level,g.dice.randi(),int(g.keep.routes23.get(key_id,-1)))
+		var route_seed:int=g.dice.randi()
+		var previous:=int(g.keep.routes23.get(key_id,-1))
+		if not g.voyage.run.is_empty():
+			route_seed=int(g.voyage.run.seed)
+			if g.voyage.run.weekly:previous=-1
+		var variant:=map.setup(level,route_seed,previous)
 		g.keep.routes23[key_id]=variant
 	else:
 		map.restore(s)
@@ -50,7 +57,6 @@ func open_field(g:Node2D,s:Dictionary) -> void:
 		next_card=int(s.get("cards23",0))
 		next_mark=int(s.get("mark23",1))
 		_load_tasks(s.get("tasks23",{}))
-	# 沿用原本腳點排序的三層，角色和場景物件才會互相遮擋。
 	ground.free()
 	stage.free()
 	air.free()
@@ -81,10 +87,9 @@ func open_field(g:Node2D,s:Dictionary) -> void:
 	for c in map.route.camps:
 		var fire:=map.point(c)
 		_fire(fire,1.18)
-	# 近處的地塊先進場，遠處只排本關共用紋理。換關即釋放。
 	map.land.stream(Rect2(map.to_px(map.player)-Vector2(780,500),Vector2(1560,1000)))
 	for n:Dictionary in map.route.nodes:
-		if n.id<map.route.boss and n.kind in ["pack","elite","mini"]:
+		if n.id<map.route.boss and n.kind in ["pack","mini"]:
 			goal+=int(n.energy24)
 	goal=maxi(1,ceili(goal*.89))
 	g.ui.add_child(atlas)
@@ -95,9 +100,9 @@ func open_field(g:Node2D,s:Dictionary) -> void:
 	_refresh_lights(map.player)
 	locks26.bind(self,s)
 	_prepare_foes(map.player,true)
+	if s.is_empty():residents.stage(self,map.player)
 	game.r24.table._pool(game.wardrobe.active_job,game.run_n)
 
-# 第一批圖集隨進場讀好，之後只保留前方最近的未清怪群，走過去前就分頁載入。
 func _prepare_foes(p:Vector2,initial:=false) -> void:
 	if not initial and p.distance_squared_to(_read_at)<36:return
 	_read_at=p
@@ -109,11 +114,13 @@ func _prepare_foes(p:Vector2,initial:=false) -> void:
 		if dist<nearest:
 			index=int(n.id)
 			nearest=dist
-	if not _arriving.is_empty() and game.coming.is_empty():_arriving.clear()
+	if _arriving_group>=0 and (p.distance_squared_to(map.point(map.route.nodes[_arriving_group]))>3600. or not game.coming.any(func(q):return q.size()>4 and q[4]==_arriving_group)):
+		_arriving.clear()
+		_arriving_group=-1
 	if index==_next_group:return
-	# 怪群剛觸發會從候選清單消失。最後一批真正加入前，保留這群已預讀的動作圖集。
-	if _next_group>=0 and map.pending.has(_next_group):
+	if _next_group>=0 and map.pending.has(_next_group) and p.distance_squared_to(map.point(map.route.nodes[_next_group]))<=3600.:
 		_arriving=warmup.held.duplicate()
+		_arriving_group=_next_group
 	_next_group=index
 	warmup.queue.clear()
 	if index>=0:
@@ -219,7 +226,6 @@ func tick(dt:float,eye:Vector2,who:Vector2) -> void:
 			var q:RefCounted=tasks[k]
 			_task(k,q.tick(dt,game.wardrobe.purse,who.distance_to(map.point(map.route.nodes[k]))<4.6))
 		locks26.tick(self,dt)
-		_patrol(who,dt)
 		if next_card<game.plan.rooms.size() and game.ui.page=="" and local_count()==0 and game.loot.is_empty() and not game.owed and map.energy>=int((next_card+1)*84./game.plan.rooms.size()):
 			var d:Dictionary=game.plan.rooms[next_card]
 			game.step_i=next_card
@@ -230,49 +236,25 @@ func tick(dt:float,eye:Vector2,who:Vector2) -> void:
 			elif game.owed:game._offer()
 
 func local_count() -> int:
-	var count:=0
-	for f in game.foes:
-		if f.alive and f.spot.distance_squared_to(game.hero.spot)<1225:count+=1
-	for q in game.coming:
-		if q[1].distance_squared_to(game.hero.spot)<1225:count+=1
-	return count
+	return residents.local_count(self)
 
-func _patrol(p:Vector2,dt:float) -> void:
-	# 只有在安靜的長路上才加巡邏隊。同一地點不刷新，原地掛機也不累積。
-	var moved:=p.distance_squared_to(patrol_pos)
-	patrol_pos=p
-	if local_count()>0:
-		patrol_clock=0.
-		return
-	if moved<.0001 or moved>4 or map.near_camp>=0 or game.owed or map.here<0:return
-	patrol_clock+=dt
-	if patrol_clock<13. or map.here==int(map.route.boss):return
-	var token:=str(map.here)
-	if patrols.has(token):return
-	var center:=p
-	for turn in [0.,.54,-.54,1.57,-1.57,PI]:
-		var delta:Vector2=game.hero.facing.rotated(turn)*7.4
-		if map.nav._hit(p,delta,.74).x>=1:
-			center=p+delta
-			break
-	if center==p:return
-	patrol_clock=0.
-	patrols[token]=true
-	var rng:=RandomNumberGenerator.new()
-	rng.seed=map.seed_value+int(map.here)
-	var team:=preload("res://r24/packs.gd")._wave(game.run_n,"pack",14,map.here,100000+map.here*64,rng)
-	for i in team.size():
-		var at:=keep_inside(center+Vector2.from_angle(i*2.39996)*(.84*sqrt(i+1.)),.72)
-		game.coming.append([team[i].foe,at,"field",game.clock+i*.041,-1,team[i].spec])
-	game.fervor.message("巡邏隊來了",1.3)
+func placed63(f:Node2D) -> void:
+	residents.placed(self,f)
+	lamplight.hold_guard(self,f)
 
-# 遠處怪物改回輕量佇列。受傷數值跟著原本的怪走，不重抽或重發戰利品。
+func admit63() -> void:
+	residents.admit(self)
+
+func on_alert63() -> void:
+	E.place.emit(id,"battle")
+
 func sleep_far(dt:float) -> void:
+	residents.update(self,dt)
 	check_distance-=dt
 	if check_distance>0:return
 	check_distance=.35
 	for f in game.foes.duplicate():
-		if f==game.boss or not f.alive or f.spot.distance_squared_to(game.hero.spot)<=1600:continue
+		if f==game.boss or not f.alive or f.spot.distance_squared_to(game.hero.spot)<=residents.SLEEP_RADIUS*residents.SLEEP_RADIUS:continue
 		if game.journey.quest.special(f):continue
 		if f.has_meta("keeper26"):
 			locks26.save_live()
@@ -280,7 +262,7 @@ func sleep_far(dt:float) -> void:
 		elif not f.has_meta("r24_echo") and not f.has_meta("r11_minion"):
 			var spec:Dictionary=f.get_meta("spec23",{}).duplicate(true)
 			spec.rest_hp=[f.hp,f.hp_max]
-			game.coming.append([f.kind,f.spot,"field",game.clock,int(f.get_meta("point23",-1)),spec])
+			game.coming.append([f.kind,f.spot,"home" if f.has_meta("resident63") else "field",game.clock,int(f.get_meta("point23",-1)),spec])
 		game.foes.erase(f)
 		f.queue_free()
 
@@ -291,6 +273,7 @@ func zone(index:int,title:String) -> void:
 	_last_zone=index
 
 func rest(_id:int,at:Vector2) -> void:
+	following=false
 	game.fire.spot=at
 	game.fire.near_fire=true
 	game.fire._rest(game)
@@ -302,13 +285,9 @@ func travel(to:String,_stone:int,_state:Dictionary) -> void:
 
 func _queue_foe(k:int,kind:String,at:Vector2,spec:Dictionary={}) -> void:
 	groups[k]=int(groups.get(k,0))+1
-	# group % 64 是隊首在整群的位置，不是波次。舊式乘法將廣場末隊延到五秒後。
-	var order:=int(groups[k])-1
-	var delay:=minf(1.7,.065*order)
-	if spec.has("group"):
-		var offset:=int(spec.group)%64
-		delay=.031*order+.055*floori(float(offset)/game.packs24.PLAZA_SQUAD)
-	game.coming.append([kind,at,"field",game.clock+delay,k,spec])
+	var standing:bool=map.route.nodes[k].kind in residents.STAND
+	var delay:=0. if standing else minf(.50,float(groups[k]-1)*.030)
+	game.coming.append([kind,at,"home" if standing else "field",game.clock+delay,k,spec])
 
 func encounter(n:Dictionary) -> void:
 	var k:=int(n.id)
@@ -319,10 +298,28 @@ func encounter(n:Dictionary) -> void:
 				map._encountering=-1
 				return
 			game._field_boss()
-		"pack","elite","mini":
+		"pack","mini":
 			for q in n.group:_queue_foe(k,q.foe,Vector2(q.at[0],q.at[1]),q.get("spec",{}))
+		"elite":
+			if k!=_opening_trap:
+				map.release_point(k)
+				return
+			var group:=residents.trap_group(self,n)
+			if group.is_empty():
+				map.release_point(k)
+				game.fervor.message("先退開一點，再啟動陷阱。",1.5)
+				return
+			lamplight.ignite(self,k)
+			for q in group:_queue_foe(k,q.foe,Vector2(q.at[0],q.at[1]),q.spec)
+			map.land.invalidate(k)
+			map.changed.emit()
+			following=false
 			E.place.emit(id,"battle")
-			if n.kind=="mini":game.fervor.message("小王現身，擊敗牠拿寶箱",2.)
+			E.ui.emit("card_pick")
+			if lamplight.until<=clock:
+				game.fx.reveal_pillar(map.point(n),Color(1.,.32,.12),1.55,.6)
+				game.fervor.message("陷阱開了，先躲開菁英的第一擊！",1.8)
+			game.trail.interrupt(game)
 		"event":
 			var q:=QUEST.new(n.event,map.seed_value+k)
 			tasks[k]=q
@@ -355,6 +352,8 @@ func _reward(k:int,gold:int,sand:int) -> void:
 	game.run_sand+=sand
 	game.energy.bonus_count+=1
 	game.fx.reveal_pillar(map.point(map.route.nodes[k]),Color(1,.7,.28),1.2,1.2)
+	if k==lamplight.cache_id(map) and lamplight.can_light(map):
+		game.fx.reveal_pillar(game.hero.spot,Color(.27,1.,.91),1.5,1.4)
 	game.fervor.message("金幣＋%d　鍛砂＋%d"%[gold,sand],2.1)
 	E.ui.emit("card_pick")
 	game.trail.interrupt(game)
@@ -375,11 +374,31 @@ func _task(k:int,out:Dictionary) -> void:
 
 func hint() -> String:
 	if game.mode!="room":return ""
+	if residents.trap(self)>=0:return "開啟怪物陷阱"
 	if tasks.has(map.here) and map.player.distance_to(map.point(map.route.nodes[map.here]))<4.6:
 		var v:Dictionary=tasks[map.here].view()
 		if v.options.size():return v.options[0].label
 		return ""
-	return map.action_hint()
+	var text:=map.action_hint()
+	if text=="打開寶箱" and map.here==lamplight.cache_id(map) and lamplight.can_light(map):
+		return "開箱取鎮魂燈"
+	if text=="領取寶庫藏品" and map.here>=0 and map.route.nodes[map.here].get("loot","")=="c04":
+		return "開啟守箱陷阱"
+	return text
+
+func chest_at(screen:Vector2) -> int:
+	if not map.below() or map.here<0 or game.mode!="room" or game.won or game.hero.dead():return -1
+	var id:int=map.here
+	if id not in [lamplight.cache_id(map),lamplight.den_id(map)+1]:return -1
+	if map.action_hint()!="打開寶箱" or map.pending.has(id) or map.done.has(id):return -1
+	var n:Dictionary=map.route.nodes[id]
+	if n.kind!="chest" or n.get("loot","") not in ["c01","c03"]:return -1
+	var pos:=map.point(n)
+	if map.nav._hit(game.hero.spot,pos-game.hero.spot,.05).x<1.:return -1
+	var foot:Vector2=game.to_screen(to_px(pos))
+	var scale_px:float=game.cam.zoom.x
+	var area:=Vector2(116,112)*scale_px
+	return id if Rect2(foot-Vector2(area.x*.5,area.y*.84),area).has_point(screen) else -1
 
 func jump(id_:int) -> void:
 	if game.mode!="room" or game.hero.dead() or not map.jump_to(id_):return
@@ -392,11 +411,21 @@ func jump(id_:int) -> void:
 	game.cam.position=game._eye()
 	game.fx.reveal_pillar(p,Color(.2,.68,1.),1.5,1.)
 	_refresh_lights(p)
+	_prepare_foes(p)
+	residents.stage(self,p)
 	map.land.stream(Rect2(game.cam.position-get_viewport_rect().size/game.cam.zoom*.5,get_viewport_rect().size/game.cam.zoom))
 	game.fervor.message("地下迷宮" if map.below() else "回到地面" if id_==int(map.route.stairs) else "已抵達傳送石",1.6)
 	game.trail.interrupt(game)
 
 func interact(option:=0) -> void:
+	if game.mode!="room" or game.hero.dead() or game.won or game.trail.restoring:return
+	var trap_id:=residents.trap(self)
+	if trap_id>=0:
+		if option==0:
+			_opening_trap=trap_id
+			map._issue(trap_id)
+			_opening_trap=-1
+		return
 	if map.transfer_id()>=0:
 		jump(map.transfer_id())
 		return
@@ -490,7 +519,6 @@ func steer(f:Node2D) -> void:
 	f.set_meta("turn23",clock+.25)
 	if f.has_meta("via23"):f.remove_meta("via23")
 	if map.nav._hit(f.spot,f.goal-f.spot,f.radius).x>=1:return
-	# 同一轉角只計算附近的繞行，避免四十隻同時重建全圖尋路格。
 	var dir:Vector2=f.spot.direction_to(f.goal)
 	var best:=-INF
 	var step:Vector2=f.spot
@@ -507,11 +535,18 @@ func steer(f:Node2D) -> void:
 	f.may=false
 
 func navigate(e:RefCounted) -> void:
-	if map.below() or game.boss or game.hero.dead() or not e.target.is_finite():
+	if game.boss or game.hero.dead() or not e.target.is_finite():
+		lamplight.hide_path()
+		following=false
+		return
+	if lamplight.at_goal(self):
+		lamplight.hide_path()
+		e.target=Vector2.INF
 		following=false
 		return
 	var p:Vector2=game.hero.spot
 	e.target=turns.turn(map,p,e.target,game.hero.radius,clock)
+	lamplight.illuminate(self,e.target)
 	if not e.target.is_finite():
 		following=false
 		return
@@ -523,57 +558,17 @@ func navigate(e:RefCounted) -> void:
 func follow_input(stick:Vector2) -> Vector2:
 	if not following:return stick
 	var target:Vector2=game.energy.target
-	if not stick.is_zero_approx() or game.ui.stick_id!=-99 or game.ui.page!="" or game.boss or not target.is_finite() or map.below() or map.near_camp>=0 or game.fire.portal.left>0:
+	if not stick.is_zero_approx() or game.ui.stick_id!=-99 or game.ui.page!="" or game.boss or not target.is_finite() or game.fire.portal.left>0:
+		following=false
+		return stick
+	if game.hero.spot.distance_squared_to(target)<.64:
 		following=false
 		return stick
 	for f in game.foes:
-		if f.alive and f.spot.distance_squared_to(game.hero.spot)<108.:
+		if f.alive and f.spot.distance_squared_to(game.hero.spot)<12.25 and map.nav._hit(game.hero.spot,f.spot-game.hero.spot,.05).x>=1.:
 			following=false
 			return stick
 	return game.hero.spot.direction_to(target)
 
 func guide(e:RefCounted,_dt:float) -> void:
-	var p:Vector2=game.hero.spot
-	if map.below():
-		var nest:=int(map.route.under)+4
-		e.hint="穿過藍門回地面" if map.done.has(nest+1) else "打開精英巢後的寶箱" if map.done.has(nest) else "地下迷宮　清掉精英巢"
-		return
 	locks26.guide(self,e)
-	if not game.loot.is_empty():
-		e.target=game.loot.at
-		return
-	if game.boss:return
-	if tasks.has(map.here):e.hint=tasks[map.here].view().text
-	if game.run_n>1 and locks26.keys.hints.mode()!="多":return
-
-	var best:=INF
-	for f in game.foes:
-		if not f.alive:continue
-		var d:=p.distance_squared_to(f.spot)
-		if d<best and d<196:
-			best=d
-			e.target=f.spot
-	if e.target.is_finite():
-		if best<5 and e.idle<5:e.target=Vector2.INF
-		return
-	var b:=int(map.route.boss)
-	var at:=maxi(map._source,0)
-	var k:=mini(next_mark,b)
-	# 走進街區就揭霧，但在接近怪群前不能跳過這一站。
-	if at<b and map.route.nodes[at].kind in ["pack","elite","mini"] and not map.done.has(at) and not map.pending.has(at):k=at
-	var guards:Array=locks26.keys.living()
-	if not guards.is_empty():k=int(guards[0].node)
-	elif map.boss_ready:k=b
-	elif k==b:
-		for i in range(b-1,0,-1):
-			if map.route.nodes[i].kind in ["pack","elite","mini"] and not map.done.has(i):
-				k=i
-				break
-	if at>b:k=int(map.route.nodes[at].parent)
-	else:k=clampi(k,at-1,at+1)
-	if k<0:return
-	e.target=map.point(map.route.nodes[k]) if k==at else map.center(map.route.nodes[k])
-	if at==k and not guards.is_empty():
-		var guard:Dictionary=guards[0]
-		var loc:Array=guard.get("pos",guard.at)
-		e.target=Vector2(loc[0],loc[1])

@@ -2611,96 +2611,3753 @@
     ]
    }
   },
-  "r12_w01": {"rules":[{"on":"skill","do":[["pull",5,24]]}],"hidden_rules":[{"on":"landskill","if":{"n":3},"do":[["ward",1,1]]}],"hidden_id":"hid_r12_w01"},
-  "r12_w02": {"rules":[{"on":"hit2","cd":1,"do":[["patch","foe",{"r":1.8,"t":2,"dmg":0.4,"tint":[1,0.3,0.08]}]]},{"on":"hit3","cd":1,"if":{"onfire":true},"do":[["blast",2.4,0.9,"foe"]]}],"hidden_rules":[{"on":"land2","if":{"n":2},"do":[["imbue",3]]}],"hidden_id":"hid_r12_w02"},
-  "r12_w03": {"rules":[{"on":"hit1","cd":2,"do":[["r12_fork",25,7,0.55]]}],"hidden_rules":[{"on":"land3","if":{"n":1},"do":[["echo",0.42,0.45]]}],"hidden_id":"hid_r12_w03"},
-  "r12_w04": {"rules":[{"on":"hit1","if":{"dodged":1.6},"do":[["drag"]]},{"on":"hit2","cd":1.2,"do":[["chain",0.55,3]]}],"hidden_rules":[{"on":"land3","if":{"n":2},"do":[["cool","dodge",0.8]]}],"hidden_id":"hid_r12_w04"},
-  "r12_w05": {"rules":[{"on":"land3","cd":3,"if":{"kills":1},"do":[["vanish",1.3],["recast"]]}],"hidden_rules":[{"on":"skillhit","cd":3,"do":[["patch","foe",{"r":2,"t":2.2,"slow":0.5,"tint":[0.45,0.22,0.8]}]]}],"hidden_id":"hid_r12_w05"},
-  "r12_w06": {"rules":[{"on":"hit","cd":4,"if":{"weak":0.3},"do":[["r12_chase",0.25,3,0.4,4,"shadow"]]}],"hidden_rules":[{"on":"kill","every":3,"do":[["r12_ring","foe",0,2,0.55,0.45,"shadow"]]}],"hidden_id":"hid_r12_w06"},
-  "r12_w07": {"rules":[{"on":"hit3","cd":2.5,"do":[["r12_ring","foe",0.8,2.7,1.1,0.8,"holy"]]}],"hidden_rules":[{"on":"hit2","cd":2,"do":[["r12_tether","foe",3,16,1,0]]}],"hidden_id":"hid_r12_w07"},
-  "r12_w08": {"rules":[{"on":"hit1","do":[["shove",17]]},{"on":"land2","do":[["quake",0.85]]}],"hidden_rules":[{"on":"landskill","if":{"n":2},"do":[["chip"]]}],"hidden_id":"hid_r12_w08"},
-  "r12_w09": {"rules":[{"on":"hit1","do":[["poison",0,2.7]]},{"on":"hit3","cd":2,"do":[["r12_ring","foe",0.65,2,0.6,0.65,"poison"]]}],"hidden_rules":[{"on":"skillhit","do":[["slow",0,0.65,1.4]]}],"hidden_id":"hid_r12_w09"},
-  "r12_w10": {"rules":[{"on":"hit","cd":3.5,"if":{"still":1},"do":[["r12_ring","here",1.2,3,1.45,0,"holy"]]}],"hidden_rules":[{"on":"dodgeland","cd":3,"do":[["push",2.5,12]]}],"hidden_id":"hid_r12_w10"},
-  "r12_w11": {"rules":[{"on":"hit2","do":[["slow",0,0.6,2]]},{"on":"hit3","if":{"slowed":true},"do":[["stun",0,0.7],["again",0.7,0.6]]}],"hidden_rules":[{"on":"skillhit","cd":4,"do":[["patch","foe",{"r":2.3,"t":3,"slow":0.35,"tint":[0.32,0.8,1]}]]}],"hidden_id":"hid_r12_w11"},
-  "r12_w12": {"rules":[{"on":"hit2","if":{"dodged":1.6},"cd":2,"do":[["r12_line","to_hero",0.6,0.65,0,0,0.8],["again",0.55,0.7]]}],"hidden_rules":[{"on":"landskill","if":{"kills":1},"cd":5,"do":[["cool","dodge",99],["crit",1]]}],"hidden_id":"hid_r12_w12"},
-  "r12_w13": {"rules":[{"on":"r12_fall","do":[["r12_ring","end",0,2.6,1.3,0.5,"shadow"]]}],"hidden_rules":[{"on":"r12_fall","do":[["r12_refund",1,2]]}],"hidden_id":"hid_r12_w13"},
-  "r12_w14": {"rules":[{"on":"r12_hit_summon","cd":5,"do":[["patch","foe",{"r":1.6,"t":4,"heal":0.07,"once":true,"tint":[0.48,0.95,0.62]}]]}],"hidden_rules":[{"on":"r12_cast_summon","do":[["push",2.8,14],["shield",0.08,3]]}],"hidden_id":"hid_r12_w14"},
-  "r12_w15": {"rules":[{"on":"r12_hit_bone_spear","do":[["shove",14]]},{"on":"r12_hit_bone_spear","cd":1,"do":[["chain",0.58,4]]}],"hidden_rules":[{"on":"r12_hit_bone_spear","every":4,"do":[["ward",1,1]]}],"hidden_id":"hid_r12_w15"},
-  "r12_w16": {"rules":[{"on":"r12_hit_drain","do":[["vanish",2],["r12_tether","foe",4,20,1,0]]}],"hidden_rules":[{"on":"r12_hit_drain","do":[["patch","foe",{"r":2,"t":3,"vuln":1.3,"tint":[0.73,0.37,0.92]}]]}],"hidden_id":"hid_r12_w16"},
-  "r12_w17": {"rules":[{"on":"hit3","cd":3,"do":[["r12_muster",0.9]]}],"hidden_rules":[{"on":"r12_hit_summon","do":[["slow",0,0.55,1.5]]}],"hidden_id":"hid_r12_w17"},
-  "r12_w18": {"rules":[{"on":"r12_hit_corrosion","cd":3,"do":[["r12_extend",3,14]]}],"hidden_rules":[{"on":"r12_fall","do":[["r12_ring","end",0,2.5,0,1,"shadow"]]}],"hidden_id":"hid_r12_w18"},
-  "r12_w19": {"rules":[{"on":"r12_hit_drain","do":[["r12_line","to_hero",0.75,0.5,0.02,0.08,0]]}],"hidden_rules":[{"on":"hit","cd":2,"if":{"below":0.5},"do":[["r12_refund",4,1.5]]}],"hidden_id":"hid_r12_w19"},
-  "r12_w20": {"rules":[{"on":"kill","cd":2.5,"do":[["patch","foe",{"r":2.2,"t":3,"dmg":0.5,"slow":0.45,"tint":[1,0.36,0.13]}]]}],"hidden_rules":[{"on":"hit","cd":4,"if":{"onfire":true},"do":[["imbue",4]]}],"hidden_id":"hid_r12_w20"},
-  "r12_w21": {"rules":[{"on":"r12_hit_drain","do":[["r12_eye","foe",0.8,5,4.5,0.46]]}],"hidden_rules":[{"on":"r12_hit_bone_spear","do":[["mark",1.25,3.5]]}],"hidden_id":"hid_r12_w21"},
-  "r12_w22": {"rules":[{"on":"r12_cast_summon","do":[["r12_tether","end",4,15,5,0.5]]}],"hidden_rules":[{"on":"r12_cast_summon","do":[["r12_ring","end",2,2.2,0.75,0.6,"holy"]]}],"hidden_id":"hid_r12_w22"},
-  "r12_w23": {"rules":[{"on":"r12_hit_corrosion","do":[["r12_swarm",4,3,3.6]]}],"hidden_rules":[{"on":"r12_hit_corrosion","every":6,"do":[["patch","foe",{"r":1.8,"t":2.5,"vuln":1.35,"tint":[0.46,0.78,0.21]}]]}],"hidden_id":"hid_r12_w23"},
-  "r12_w24": {"rules":[{"on":"r12_hit_bone_spear","do":[["r12_grave",{"r":1.5,"t":4,"heal":0.006,"vuln":1.2,"tint":[0.47,0.97,0.73]}]]}],"hidden_rules":[{"on":"r12_hit_bone_spear","every":3,"do":[["r12_chase",0.3,2,0.55,0,"shadow"]]}],"hidden_id":"hid_r12_w24"},
-  "r12_w25": {"rules":[{"on":"r12_hit_chain","every":3,"do":[["wave",0.8]]}],"hidden_rules":[{"on":"land3","if":{"n":2},"do":[["r12_refund",1,1]]}],"hidden_id":"hid_r12_w25"},
-  "r12_w26": {"rules":[{"on":"r12_hit_orb","cd":1.5,"do":[["bolt",0.65,3]]}],"hidden_rules":[{"on":"r12_hit_bolt","do":[["r12_refund",3,0.4]]}],"hidden_id":"hid_r12_w26"},
-  "r12_w27": {"rules":[{"on":"r12_hit_bolt","cd":2,"do":[["r12_chase",0.45,2,0.7,0,"electric"]]}],"hidden_rules":[{"on":"r12_hit_bolt","do":[["slow",0,0.7,1.5]]}],"hidden_id":"hid_r12_w27"},
-  "r12_w28": {"rules":[{"on":"r12_cast_blink","do":[["r12_line","path",0.75,0.95,0,0,0.6]]}],"hidden_rules":[{"on":"r12_cast_blink","do":[["r12_ring","origin",0.5,2,0.65,0,"electric"]]}],"hidden_id":"hid_r12_w28"},
-  "r12_w29": {"rules":[{"on":"r12_hit_orb","do":[["slow",0,0.5,3]]},{"on":"hit3","cd":1.5,"if":{"slowed":true},"do":[["blast",2.8,1,"foe"]]}],"hidden_rules":[{"on":"hit3","if":{"slowed":true},"do":[["mark",1.25,4]]}],"hidden_id":"hid_r12_w29"},
-  "r12_w30": {"rules":[{"on":"r12_hit_bolt","do":[["shove",18]]},{"on":"r12_hit_bolt","cd":0.5,"do":[["buff",{"atk1.range":["+",0.5]},3]]},{"on":"hit1","cd":3,"if":{"buffed":"r12_w30:1"},"do":[["quake",1.05]]}],"hidden_rules":[{"on":"land3","if":{"n":3},"do":[["r12_refund",2,2]]}],"hidden_id":"hid_r12_w30"},
-  "r12_w31": {"rules":[{"on":"r12_cast_blink","cd":2,"do":[["r12_fork",35,6,0.75]]}],"hidden_rules":[{"on":"r12_cast_blink","do":[["crit",1]]},{"on":"crit","do":[["drag"]]}],"hidden_id":"hid_r12_w31"},
-  "r12_w32": {"rules":[{"on":"r12_hit_chain","every":5,"do":[["r12_ring","here",0,3.2,0.9,0.9,"electric"]]}],"hidden_rules":[{"on":"r12_hit_chain","every":5,"do":[["patch","foe",{"r":1.7,"t":3,"heal":0.05,"once":true,"tint":[1,0.74,0.21]}]]}],"hidden_id":"hid_r12_w32"},
-  "r12_w33": {"rules":[{"on":"r12_cast_blink","cd":3,"do":[["r12_eye","origin",0.6,3,3.5,0.45],["r12_tether","origin",3.5,12,3,0.6]]}],"hidden_rules":[{"on":"r12_cast_blink","cd":7,"if":{"below":0.4},"do":[["shield",0.12,3]]}],"hidden_id":"hid_r12_w33"},
-  "r12_w34": {"rules":[{"on":"r12_cast_orb","do":[["r12_return","path",0.85,0.9,0,0,0.4]]}],"hidden_rules":[{"on":"r12_hit_orb","do":[["r12_refund",4,0.35]]}],"hidden_id":"hid_r12_w34"},
-  "r12_w35": {"rules":[{"on":"r12_hit_chain","every":3,"do":[["patch","foe",{"r":2,"t":2.4,"slow":0.65,"vuln":1.25,"tint":[0.38,0.74,0.97]}]]}],"hidden_rules":[{"on":"hit","cd":2,"if":{"slowed":true},"do":[["again",0.5,0.3],["slow",2.5,0.5,1]]}],"hidden_id":"hid_r12_w35"},
-  "r12_w36": {"rules":[{"on":"r12_hit_bolt","cd":3,"do":[["r12_ring","origin",0.7,2.4,0.9,0,"holy"],["r12_ring","here",1.4,3,1.15,0,"holy"]]}],"hidden_rules":[{"on":"r12_hit_bolt","cd":3,"do":[["pull",5,19]]}],"hidden_id":"hid_r12_w36"},
-  "r12_a01": {"rules":[{"on":"near","cd":4,"do":[["push",3,12],["slow",3,0.45,2]]}],"hidden_rules":[{"on":"hit","if":{"dodged":2,"slowed":true},"cd":3,"do":[["drag"]]}],"hidden_id":"hid_r12_a01"},
-  "r12_a02": {"rules":[{"on":"hurt","if":{"near":true,"still":1},"cd":5,"do":[["blast",3.2,0.85],["push",3.2,14]]}],"hidden_rules":[{"on":"hurt","if":{"near":true,"still":1},"cd":9,"do":[["chip"]]}],"hidden_id":"hid_r12_a02"},
-  "r12_a03": {"rules":[{"on":"run","s":1.6,"repeat":6,"cd":6,"do":[["vanish",1.5],["crit",1]]}],"hidden_rules":[{"on":"crit","cd":3,"do":[["burn",0,3],["again",0.35,0.6]]}],"hidden_id":"hid_r12_a03"},
-  "r12_a04": {"rules":[{"on":"dodge","if":{"below":0.4},"cd":10,"do":[["solid",1.8],["blade",0.75]]}],"hidden_rules":[{"on":"dodgeland","if":{"below":0.4},"cd":10,"do":[["patch","front",{"r":1,"t":4,"heal":0.08,"once":true,"tint":[0.35,0.8,0.45]}]]}],"hidden_id":"hid_r12_a04"},
-  "r12_a05": {"rules":[{"on":"hit","if":{"weak":0.35},"cd":6,"do":[["patch","foe",{"r":1.6,"t":3,"heal":0.06,"once":true,"tint":[0.88,0.16,0.23]}]]}],"hidden_rules":[{"on":"hit","if":{"weak":0.35},"cd":8,"do":[["cool","dodge",99]]}],"hidden_id":"hid_r12_a05"},
-  "r12_a06": {"rules":[{"on":"calm","s":6,"repeat":6,"do":[["buff",{"atk.cone":["+",-2],"atk.range":["+",0.8]},2]]}],"hidden_rules":[{"on":"hit","if":{"buffed":"r12_a06:0"},"cd":3,"do":[["stun",2.8,0.8]]}],"hidden_id":"hid_r12_a06"},
-  "r12_a07": {"rules":[{"on":"land1","if":{"n":3},"cd":4,"do":[["ward",1,2]]}],"hidden_rules":[{"on":"land1","if":{"n":3},"cd":4,"do":[["pull",4.5,9]]}],"hidden_id":"hid_r12_a07"},
-  "r12_a08": {"rules":[{"on":"fatal","once":true,"do":[["heal",0.18],["vanish",2.5]]}],"hidden_rules":[{"on":"fatal","once":true,"do":[["push",4,16],["cool","dodge",99]]}],"hidden_id":"hid_r12_a08"},
-  "r12_a09": {"rules":[{"on":"hurt","if":{"near":true},"cd":5,"do":[["patch","foe",{"r":2,"t":3,"slow":0.6,"vuln":1.2,"tint":[0.28,0.7,1.0]}]]}],"hidden_rules":[{"on":"hit","if":{"slowed":true},"cd":2,"do":[["chain",0.4,3]]}],"hidden_id":"hid_r12_a09"},
-  "r12_a10": {"rules":[{"on":"still","s":1.5,"repeat":5,"cd":5,"do":[["patch","here",{"r":2.3,"t":3,"dmg":0.5,"tint":[1.0,0.38,0.08]}]]}],"hidden_rules":[{"on":"hit","if":{"onfire":true},"cd":2,"do":[["blast",2.5,0.65,"foe"]]}],"hidden_id":"hid_r12_a10"},
-  "r12_a11": {"rules":[{"on":"hurt","if":{"near":true},"cd":4,"do":[["poison",2.5,3.6],["slow",2.5,0.5,2]]}],"hidden_rules":[{"on":"hit","if":{"slowed":true},"cd":4,"do":[["heal",0.03],["stun",0,0.7]]}],"hidden_id":"hid_r12_a11"},
-  "r12_a12": {"rules":[{"on":"skill","if":{"below":0.5},"cd":12,"do":[["push",4,11],["patch","front",{"r":1.5,"t":3,"heal":0.01,"tint":[1,0.84,0.45]}]]}],"hidden_rules":[{"on":"skill","if":{"below":0.5},"cd":12,"do":[["shield",0.12,4]]}],"hidden_id":"hid_r12_a12"},
-  "r12_a13": {"rules":[{"on":"near","cd":4,"do":[["buff",{"atk1.range":["+",0.6]},2.5]]},{"on":"hit1","if":{"buffed":"r12_a13:0"},"do":[["again",0.55,0.35]]}],"hidden_rules":[{"on":"hit1","if":{"buffed":"r12_a13:0"},"do":[["stun",0,0.9]]}],"hidden_id":"hid_r12_a13"},
-  "r12_a14": {"rules":[{"on":"near","do":[["crit",1]]},{"on":"crit","cd":3,"do":[["drag"],["mark",1.25,3]]}],"hidden_rules":[{"on":"crit","cd":3,"do":[["chain",0.45,2]]}],"hidden_id":"hid_r12_a14"},
-  "r12_a15": {"rules":[{"on":"hurt","if":{"near":true,"above":0.7},"cd":2.5,"do":[["spike",0.22],["shove",15]]}],"hidden_rules":[{"on":"run","s":3,"repeat":6,"cd":6,"do":[["heal",0.04],["shield",0.05,3]]}],"hidden_id":"hid_r12_a15"},
-  "r12_a16": {"rules":[{"on":"hit","if":{"still":1.2},"cd":3,"do":[["quake",0.9]]}],"hidden_rules":[{"on":"hit","if":{"still":1.2},"cd":3,"do":[["shove",18]]}],"hidden_id":"hid_r12_a16"},
-  "r12_a17": {"rules":[{"on":"hit","if":{"dodged":1.5},"do":[["poison",0,2.7]]},{"on":"hit","if":{"dodged":1.5},"cd":2,"do":[["patch","foe",{"r":1.2,"t":2,"slow":0.55,"tint":[0.57,0.23,0.8]}]]}],"hidden_rules":[{"on":"skillhit","if":{"slowed":true},"cd":4,"do":[["poison",3,3.6]]}],"hidden_id":"hid_r12_a17"},
-  "r12_a18": {"rules":[{"on":"still","s":2,"repeat":4,"do":[["wave",0.65]]}],"hidden_rules":[{"on":"landskill","if":{"still":2,"n":1},"cd":5,"do":[["echo",0.45,0.8]]}],"hidden_id":"hid_r12_a18"},
-  "r12_a19": {"rules":[{"on":"run","s":1.2,"repeat":3,"cd":3,"do":[["patch","front",{"r":1.4,"t":3,"slow":0.5,"vuln":1.3,"tint":[0.95,0.63,0.28]}]]}],"hidden_rules":[{"on":"skillhit","if":{"slowed":true},"cd":5,"do":[["pull",4,11],["stun",4,0.7]]}],"hidden_id":"hid_r12_a19"},
-  "r12_a20": {"rules":[{"on":"landskill","if":{"below":0.35,"n":1},"cd":8,"do":[["healn",0.03,0.12],["stun",2.4,1]]}],"hidden_rules":[{"on":"crit","if":{"below":0.35},"cd":10,"do":[["ward",1]]}],"hidden_id":"hid_r12_a20"},
-  "r12_a21": {"rules":[{"on":"nearfar","cd":2,"do":[["again",1.3,0.2],["mark",1.35,4]]}],"hidden_rules":[{"on":"dodge","do":[["buff",{"oil.safe":["+",1]},1.2]]}],"hidden_id":"hid_r12_a21"},
-  "r12_a22": {"rules":[{"on":"dodge","every":3,"do":[["cool","dodge",99],["buff",{"foe.tell":["x",1.6]},1.6]]}],"hidden_rules":[{"on":"dodge","if":{"twice":true},"cd":5,"do":[["crit",1]]}],"hidden_id":"hid_r12_a22"},
-  "r12_a23": {"rules":[{"on":"dodge","if":{"still":1},"cd":5,"do":[["pull",5,16],["patch","here",{"r":2,"t":3,"slow":0.7,"tint":[0.16,0.5,0.7]}]]}],"hidden_rules":[{"on":"skillhit","if":{"dodged":2,"slowed":true},"cd":4,"do":[["blast",2.8,0.8,"foe"]]}],"hidden_id":"hid_r12_a23"},
-  "r12_a24": {"rules":[{"on":"hurt","if":{"near":true},"every":3,"do":[["ward",2,2]]}],"hidden_rules":[{"on":"hurt","if":{"near":true},"every":3,"do":[["patch","foe",{"r":1.8,"t":2.4,"dmg":0.4,"tint":[0.74,0.67,0.2]}]]}],"hidden_id":"hid_r12_a24"},
-  "r12_a25": {"rules":[{"on":"run","s":0.9,"repeat":0.9,"do":[["patch","here",{"r":1.2,"t":2.1,"slow":0.55,"tint":[0.55,0.84,1]}]]},{"on":"dodgeland","do":[["stun",1.8,0.6]]}],"hidden_rules":[{"on":"hit","if":{"slowed":true},"cd":2,"do":[["cool","dodge",0.8]]}],"hidden_id":"hid_r12_a25"},
-  "r12_a26": {"rules":[{"on":"dodgeland","do":[["blast",2.5,0.7],["crack",2.5]]},{"on":"dodgeland","if":{"twice":true},"do":[["push",3.5,14]]}],"hidden_rules":[{"on":"dodge","if":{"twice":true},"cd":7,"do":[["ward",1]]}],"hidden_id":"hid_r12_a26"},
-  "r12_a27": {"rules":[{"on":"near","cd":7,"do":[["buff",{"dodge.push":["x",1.55]},0.6],["cool","dodge",99]]}],"hidden_rules":[{"on":"dodgeland","if":{"buffed":"r12_a27:0"},"do":[["slow",3,0.65,2.5]]}],"hidden_id":"hid_r12_a27"},
-  "r12_a28": {"rules":[{"on":"run","s":2,"repeat":4,"do":[["buff",{"run":["x",1.15]},3]]},{"on":"dodge","if":{"buffed":"r12_a28:0"},"do":[["patch","front",{"r":2,"t":3,"dmg":0.6,"tint":[1,0.28,0.07]}]]}],"hidden_rules":[{"on":"skillhit","if":{"onfire":true},"cd":3,"do":[["burn",3,4]]}],"hidden_id":"hid_r12_a28"},
-  "r12_a29": {"rules":[{"on":"dodgeland","cd":7,"do":[["patch","here",{"r":1.5,"t":2.4,"heal":0.008,"slow":0.4,"tint":[0.28,0.76,0.32]}]]}],"hidden_rules":[{"on":"hit","if":{"slowed":true,"dodged":2.5},"cd":1.5,"do":[["stun",0,1]]}],"hidden_id":"hid_r12_a29"},
-  "r12_a30": {"rules":[{"on":"run","s":1,"repeat":2,"cd":2,"do":[["push",2.4,10]]},{"on":"run","s":3,"repeat":4,"cd":4,"do":[["bolt",0.65,2]]}],"hidden_rules":[{"on":"hurt","if":{"near":true},"cd":6,"do":[["cool","dodge",99],["buff",{"run":["x",1.25]},2]]}],"hidden_id":"hid_r12_a30"},
-  "r12_a31": {"rules":[{"on":"hurt","if":{"near":true},"cd":6,"do":[["vanish",1.6],["mark",1.4,4]]}],"hidden_rules":[{"on":"hurt","if":{"near":true},"cd":6,"do":[["again",0.85,1.6]]}],"hidden_id":"hid_r12_a31"},
-  "r12_a32": {"rules":[{"on":"skill","if":{"above":0.8},"cd":8,"do":[["patch","here",{"r":3.2,"t":4,"vuln":1.25,"tint":[1,0.81,0.32]}],["imbue",4]]}],"hidden_rules":[{"on":"skill","if":{"above":0.8},"cd":8,"do":[["burn",3.2,3],["ward",1]]}],"hidden_id":"hid_r12_a32"},
-  "r12_a33": {"rules":[{"on":"still","s":2,"repeat":2,"if":{"below":0.6},"do":[["slow",3.5,0.65,2.5]]},{"on":"dodge","if":{"below":0.6,"still":2},"cd":4,"do":[["stun",2,1]]}],"hidden_rules":[{"on":"dodgeland","if":{"below":0.6},"cd":5,"do":[["patch","here",{"r":2,"t":3,"vuln":1.3,"tint":[0.35,0.65,1]}]]}],"hidden_id":"hid_r12_a33"},
-  "r12_a34": {"rules":[{"on":"dodge","if":{"below":0.45},"cd":7,"do":[["pull",5.5,18],["patch","here",{"r":2.3,"t":3,"dmg":0.7,"tint":[0.93,0.17,0.19]}]]}],"hidden_rules":[{"on":"hit","if":{"onfire":true},"cd":4,"do":[["heal",0.04],["again",0.5,0.5]]}],"hidden_id":"hid_r12_a34"},
-  "r12_a35": {"rules":[{"on":"run","s":1.2,"repeat":1.2,"do":[["poison",2.2,2.7],["buff",{"vs.poison":["x",1.15]},3]]},{"on":"still","s":1,"if":{"buffed":"r12_a35:0"},"cd":4,"do":[["stun",2,0.8]]}],"hidden_rules":[{"on":"skill","if":{"buffed":"r12_a35:0"},"cd":6,"do":[["poison",4,3.6],["push",4,9]]}],"hidden_id":"hid_r12_a35"},
-  "r12_a36": {"rules":[{"on":"time","s":5,"if":{"below":0.3},"do":[["blast",4,1],["solid",1.2]]}],"hidden_rules":[{"on":"dodgeland","every":7,"do":[["stun",4,1.5],["heal",0.07]]}],"hidden_id":"hid_r12_a36"},
-  "r12_r01": {"rules":[{"on":"kill","cd":2.5,"do":[["poison",2.6,2.25]]}],"hidden_rules":[{"on":"killlead","do":[["slow",3,0.6,3]]}],"hidden_id":"hid_r12_r01"},
-  "r12_r02": {"rules":[{"on":"kill","if":{"below":0.5},"cd":4,"do":[["patch","foe",{"r":1.3,"t":5,"heal":0.12,"once":true,"tint":[1,0.12,0.23]}]]}],"hidden_rules":[{"on":"pickup","if":{"below":0.5},"cd":5,"do":[["push",3,12]]}],"hidden_id":"hid_r12_r02"},
-  "r12_r03": {"rules":[{"on":"pickup","cd":4,"do":[["patch","here",{"r":2,"t":3,"slow":0.55,"tint":[0.26,0.78,1]}]]}],"hidden_rules":[{"on":"kill","if":{"slowed":true},"do":[["chain",0.6,2]]}],"hidden_id":"hid_r12_r03"},
-  "r12_r04": {"rules":[{"on":"killlead","do":[["gold",2]]},{"on":"pickup","every":5,"do":[["ward",1,3]]}],"hidden_rules":[{"on":"kill","if":{"boss":false},"once":"room","do":[["gold",1]]}],"hidden_id":"hid_r12_r04"},
-  "r12_r05": {"rules":[{"on":"room","do":[["vanish",3],["buff",{},3]]},{"on":"kill","if":{"buffed":"r12_r05:0"},"do":[["crit",1]]}],"hidden_rules":[{"on":"critkill","cd":6,"do":[["vanish",2]]}],"hidden_id":"hid_r12_r05"},
-  "r12_r06": {"rules":[{"on":"killlead","do":[["push",5,16],["solid",2]]}],"hidden_rules":[{"on":"boss","do":[["chip"]]}],"hidden_id":"hid_r12_r06"},
-  "r12_r07": {"rules":[{"on":"pickup","every":2,"do":[["wave",0.85]]}],"hidden_rules":[{"on":"critkill","cd":3,"do":[["blade",0.7]]}],"hidden_id":"hid_r12_r07"},
-  "r12_r08": {"rules":[{"on":"time","s":8,"if":{"boss":true},"do":[["patch","here",{"r":2.8,"t":4,"vuln":1.35,"tint":[1,0.72,0.22]}]]}],"hidden_rules":[{"on":"boss","do":[["cool","dodge",3],["ward",1,3]]}],"hidden_id":"hid_r12_r08"},
-  "r12_r09": {"rules":[{"on":"kill","if":{"last":true},"do":[["magnet"],["crit",2]]}],"hidden_rules":[{"on":"seal","do":[["heal",0.08]]},{"on":"room","do":[["shield",0.12,6]]}],"hidden_id":"hid_r12_r09"},
-  "r12_r10": {"rules":[{"on":"room","do":[["crit",1]]},{"on":"critkill","cd":2,"do":[["bolt",0.8,3]]}],"hidden_rules":[{"on":"kill","every":5,"do":[["crit",2]]}],"hidden_id":"hid_r12_r10"},
-  "r12_r11": {"rules":[{"on":"time","s":6,"do":[["patch","front",{"r":2,"t":3,"dmg":0.5,"tint":[1,0.27,0.06]}]]},{"on":"kill","if":{"onfire":true},"do":[["burn",3,2]]}],"hidden_rules":[{"on":"kill","if":{"onfire":true},"do":[["imbue",4]]}],"hidden_id":"hid_r12_r11"},
-  "r12_r12": {"rules":[{"on":"time","s":4,"if":{"seal":true},"do":[["bolt",0.95,2]]}],"hidden_rules":[{"on":"kill","if":{"seal":true},"cd":3,"do":[["pull",5,10]]}],"hidden_id":"hid_r12_r12"},
-  "r12_r13": {"rules":[{"on":"pickup","every":3,"do":[["patch","front",{"r":1.8,"t":4,"slow":0.4,"dmg":0.4,"tint":[0.13,0.95,0.77]}]]}],"hidden_rules":[{"on":"kill","if":{"slowed":true},"cd":2,"do":[["gold",1]]}],"hidden_id":"hid_r12_r13"},
-  "r12_r14": {"rules":[{"on":"kill","every":4,"do":[["chain",0.75,5],["poison",3,1.8]]}],"hidden_rules":[{"on":"kill","every":4,"do":[["vanish",1.5]]}],"hidden_id":"hid_r12_r14"},
-  "r12_r15": {"rules":[{"on":"calm","s":4,"repeat":4,"do":[["imbue",4]]}],"hidden_rules":[{"on":"calm","s":8,"repeat":8,"do":[["buff",{"perk.spread":["=",1]},4]]}],"hidden_id":"hid_r12_r15"},
-  "r12_r16": {"rules":[{"on":"pickup","if":{"boss":false},"once":"room","do":[["pull",6,18],["patch","here",{"r":2.3,"t":3,"vuln":1.3,"tint":[0.82,0.73,0.48]}]]}],"hidden_rules":[{"on":"critkill","if":{"boss":false},"once":"room","do":[["quake",1.1]]}],"hidden_id":"hid_r12_r16"},
-  "r12_r17": {"rules":[{"on":"seal","do":[["buff",{},30]]},{"on":"pickup","if":{"buffed":"r12_r17:0"},"cd":1,"do":[["heal",0.04]]}],"hidden_rules":[{"on":"pickup","if":{"buffed":"r12_r17:0","above":0.9},"cd":6,"do":[["shield",0.15,5]]}],"hidden_id":"hid_r12_r17"},
-  "r12_r18": {"rules":[{"on":"hit","if":{"boss":true,"seals":2},"once":"run","do":[["mark",1.25,8],["again",0.65,2],["again",0.65,4],["again",0.65,6]]}],"hidden_rules":[{"on":"boss","if":{"seals":2},"do":[["crit",3]]}],"hidden_id":"hid_r12_r18"}
+  "r12_w01": {
+   "rules": [
+    {
+     "on": "skill",
+     "do": [
+      [
+       "pull",
+       5,
+       24
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "n": 3
+     },
+     "do": [
+      [
+       "ward",
+       1,
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w01"
+  },
+  "r12_w02": {
+   "rules": [
+    {
+     "on": "hit2",
+     "cd": 1,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 1.8,
+        "t": 2,
+        "dmg": 0.4,
+        "tint": [
+         1,
+         0.3,
+         0.08
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "on": "hit3",
+     "cd": 1,
+     "if": {
+      "onfire": true
+     },
+     "do": [
+      [
+       "blast",
+       2.4,
+       0.9,
+       "foe"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "land2",
+     "if": {
+      "n": 2
+     },
+     "do": [
+      [
+       "imbue",
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w02"
+  },
+  "r12_w03": {
+   "rules": [
+    {
+     "on": "hit1",
+     "cd": 2,
+     "do": [
+      [
+       "r12_fork",
+       25,
+       7,
+       0.55
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "land3",
+     "if": {
+      "n": 1
+     },
+     "do": [
+      [
+       "echo",
+       0.42,
+       0.45
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w03"
+  },
+  "r12_w04": {
+   "rules": [
+    {
+     "on": "hit1",
+     "if": {
+      "dodged": 1.6
+     },
+     "do": [
+      [
+       "drag"
+      ]
+     ]
+    },
+    {
+     "on": "hit2",
+     "cd": 1.2,
+     "do": [
+      [
+       "chain",
+       0.55,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "land3",
+     "if": {
+      "n": 2
+     },
+     "do": [
+      [
+       "cool",
+       "dodge",
+       0.8
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w04"
+  },
+  "r12_w05": {
+   "rules": [
+    {
+     "on": "land3",
+     "cd": 3,
+     "if": {
+      "kills": 1
+     },
+     "do": [
+      [
+       "vanish",
+       1.3
+      ],
+      [
+       "recast"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "skillhit",
+     "cd": 3,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 2,
+        "t": 2.2,
+        "slow": 0.5,
+        "tint": [
+         0.45,
+         0.22,
+         0.8
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w05"
+  },
+  "r12_w06": {
+   "rules": [
+    {
+     "on": "hit",
+     "cd": 4,
+     "if": {
+      "weak": 0.3
+     },
+     "do": [
+      [
+       "r12_chase",
+       0.25,
+       3,
+       0.4,
+       4,
+       "shadow"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "kill",
+     "every": 3,
+     "do": [
+      [
+       "r12_ring",
+       "foe",
+       0,
+       2,
+       0.55,
+       0.45,
+       "shadow"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w06"
+  },
+  "r12_w07": {
+   "rules": [
+    {
+     "on": "hit3",
+     "cd": 2.5,
+     "do": [
+      [
+       "r12_ring",
+       "foe",
+       0.8,
+       2.7,
+       1.1,
+       0.8,
+       "holy"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit2",
+     "cd": 2,
+     "do": [
+      [
+       "r12_tether",
+       "foe",
+       3,
+       16,
+       1,
+       0
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w07"
+  },
+  "r12_w08": {
+   "rules": [
+    {
+     "on": "hit1",
+     "do": [
+      [
+       "shove",
+       17
+      ]
+     ]
+    },
+    {
+     "on": "land2",
+     "do": [
+      [
+       "quake",
+       0.85
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "n": 2
+     },
+     "do": [
+      [
+       "chip"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w08"
+  },
+  "r12_w09": {
+   "rules": [
+    {
+     "on": "hit1",
+     "do": [
+      [
+       "poison",
+       0,
+       2.7
+      ]
+     ]
+    },
+    {
+     "on": "hit3",
+     "cd": 2,
+     "do": [
+      [
+       "r12_ring",
+       "foe",
+       0.65,
+       2,
+       0.6,
+       0.65,
+       "poison"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "skillhit",
+     "do": [
+      [
+       "slow",
+       0,
+       0.65,
+       1.4
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w09"
+  },
+  "r12_w10": {
+   "rules": [
+    {
+     "on": "hit",
+     "cd": 3.5,
+     "if": {
+      "still": 1
+     },
+     "do": [
+      [
+       "r12_ring",
+       "here",
+       1.2,
+       3,
+       1.45,
+       0,
+       "holy"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "dodgeland",
+     "cd": 3,
+     "do": [
+      [
+       "push",
+       2.5,
+       12
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w10"
+  },
+  "r12_w11": {
+   "rules": [
+    {
+     "on": "hit2",
+     "do": [
+      [
+       "slow",
+       0,
+       0.6,
+       2
+      ]
+     ]
+    },
+    {
+     "on": "hit3",
+     "if": {
+      "slowed": true
+     },
+     "do": [
+      [
+       "stun",
+       0,
+       0.7
+      ],
+      [
+       "again",
+       0.7,
+       0.6
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "skillhit",
+     "cd": 4,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 2.3,
+        "t": 3,
+        "slow": 0.35,
+        "tint": [
+         0.32,
+         0.8,
+         1
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w11"
+  },
+  "r12_w12": {
+   "rules": [
+    {
+     "on": "hit2",
+     "if": {
+      "dodged": 1.6
+     },
+     "cd": 2,
+     "do": [
+      [
+       "r12_line",
+       "to_hero",
+       0.6,
+       0.65,
+       0,
+       0,
+       0.8
+      ],
+      [
+       "again",
+       0.55,
+       0.7
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "kills": 1
+     },
+     "cd": 5,
+     "do": [
+      [
+       "cool",
+       "dodge",
+       99
+      ],
+      [
+       "crit",
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w12"
+  },
+  "r12_w13": {
+   "rules": [
+    {
+     "on": "r12_fall",
+     "do": [
+      [
+       "r12_ring",
+       "end",
+       0,
+       2.6,
+       1.3,
+       0.5,
+       "shadow"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_fall",
+     "do": [
+      [
+       "r12_refund",
+       1,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w13"
+  },
+  "r12_w14": {
+   "rules": [
+    {
+     "on": "r12_hit_summon",
+     "cd": 5,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 1.6,
+        "t": 4,
+        "heal": 0.07,
+        "once": true,
+        "tint": [
+         0.48,
+         0.95,
+         0.62
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_cast_summon",
+     "do": [
+      [
+       "push",
+       2.8,
+       14
+      ],
+      [
+       "shield",
+       0.08,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w14"
+  },
+  "r12_w15": {
+   "rules": [
+    {
+     "on": "r12_hit_bone_spear",
+     "do": [
+      [
+       "shove",
+       14
+      ]
+     ]
+    },
+    {
+     "on": "r12_hit_bone_spear",
+     "cd": 1,
+     "do": [
+      [
+       "chain",
+       0.58,
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_bone_spear",
+     "every": 4,
+     "do": [
+      [
+       "ward",
+       1,
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w15"
+  },
+  "r12_w16": {
+   "rules": [
+    {
+     "on": "r12_hit_drain",
+     "do": [
+      [
+       "vanish",
+       2
+      ],
+      [
+       "r12_tether",
+       "foe",
+       4,
+       20,
+       1,
+       0
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_drain",
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 2,
+        "t": 3,
+        "vuln": 1.3,
+        "tint": [
+         0.73,
+         0.37,
+         0.92
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w16"
+  },
+  "r12_w17": {
+   "rules": [
+    {
+     "on": "hit3",
+     "cd": 3,
+     "do": [
+      [
+       "r12_muster",
+       0.9
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_summon",
+     "do": [
+      [
+       "slow",
+       0,
+       0.55,
+       1.5
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w17"
+  },
+  "r12_w18": {
+   "rules": [
+    {
+     "on": "r12_hit_corrosion",
+     "cd": 3,
+     "do": [
+      [
+       "r12_extend",
+       3,
+       14
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_fall",
+     "do": [
+      [
+       "r12_ring",
+       "end",
+       0,
+       2.5,
+       0,
+       1,
+       "shadow"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w18"
+  },
+  "r12_w19": {
+   "rules": [
+    {
+     "on": "r12_hit_drain",
+     "do": [
+      [
+       "r12_line",
+       "to_hero",
+       0.75,
+       0.5,
+       0.02,
+       0.08,
+       0
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "cd": 2,
+     "if": {
+      "below": 0.5
+     },
+     "do": [
+      [
+       "r12_refund",
+       4,
+       1.5
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w19"
+  },
+  "r12_w20": {
+   "rules": [
+    {
+     "on": "kill",
+     "cd": 2.5,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 2.2,
+        "t": 3,
+        "dmg": 0.5,
+        "slow": 0.45,
+        "tint": [
+         1,
+         0.36,
+         0.13
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "cd": 4,
+     "if": {
+      "onfire": true
+     },
+     "do": [
+      [
+       "imbue",
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w20"
+  },
+  "r12_w21": {
+   "rules": [
+    {
+     "on": "r12_hit_drain",
+     "do": [
+      [
+       "r12_eye",
+       "foe",
+       0.8,
+       5,
+       4.5,
+       0.46
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_bone_spear",
+     "do": [
+      [
+       "mark",
+       1.25,
+       3.5
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w21"
+  },
+  "r12_w22": {
+   "rules": [
+    {
+     "on": "r12_cast_summon",
+     "do": [
+      [
+       "r12_tether",
+       "end",
+       4,
+       15,
+       5,
+       0.5
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_cast_summon",
+     "do": [
+      [
+       "r12_ring",
+       "end",
+       2,
+       2.2,
+       0.75,
+       0.6,
+       "holy"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w22"
+  },
+  "r12_w23": {
+   "rules": [
+    {
+     "on": "r12_hit_corrosion",
+     "do": [
+      [
+       "r12_swarm",
+       4,
+       3,
+       3.6
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_corrosion",
+     "every": 6,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 1.8,
+        "t": 2.5,
+        "vuln": 1.35,
+        "tint": [
+         0.46,
+         0.78,
+         0.21
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w23"
+  },
+  "r12_w24": {
+   "rules": [
+    {
+     "on": "r12_hit_bone_spear",
+     "do": [
+      [
+       "r12_grave",
+       {
+        "r": 1.5,
+        "t": 4,
+        "heal": 0.006,
+        "vuln": 1.2,
+        "tint": [
+         0.47,
+         0.97,
+         0.73
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_bone_spear",
+     "every": 3,
+     "do": [
+      [
+       "r12_chase",
+       0.3,
+       2,
+       0.55,
+       0,
+       "shadow"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w24"
+  },
+  "r12_w25": {
+   "rules": [
+    {
+     "on": "r12_hit_chain",
+     "every": 3,
+     "do": [
+      [
+       "wave",
+       0.8
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "land3",
+     "if": {
+      "n": 2
+     },
+     "do": [
+      [
+       "r12_refund",
+       1,
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w25"
+  },
+  "r12_w26": {
+   "rules": [
+    {
+     "on": "r12_hit_orb",
+     "cd": 1.5,
+     "do": [
+      [
+       "bolt",
+       0.65,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_bolt",
+     "do": [
+      [
+       "r12_refund",
+       3,
+       0.4
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w26"
+  },
+  "r12_w27": {
+   "rules": [
+    {
+     "on": "r12_hit_bolt",
+     "cd": 2,
+     "do": [
+      [
+       "r12_chase",
+       0.45,
+       2,
+       0.7,
+       0,
+       "electric"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_bolt",
+     "do": [
+      [
+       "slow",
+       0,
+       0.7,
+       1.5
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w27"
+  },
+  "r12_w28": {
+   "rules": [
+    {
+     "on": "r12_cast_blink",
+     "do": [
+      [
+       "r12_line",
+       "path",
+       0.75,
+       0.95,
+       0,
+       0,
+       0.6
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_cast_blink",
+     "do": [
+      [
+       "r12_ring",
+       "origin",
+       0.5,
+       2,
+       0.65,
+       0,
+       "electric"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w28"
+  },
+  "r12_w29": {
+   "rules": [
+    {
+     "on": "r12_hit_orb",
+     "do": [
+      [
+       "slow",
+       0,
+       0.5,
+       3
+      ]
+     ]
+    },
+    {
+     "on": "hit3",
+     "cd": 1.5,
+     "if": {
+      "slowed": true
+     },
+     "do": [
+      [
+       "blast",
+       2.8,
+       1,
+       "foe"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit3",
+     "if": {
+      "slowed": true
+     },
+     "do": [
+      [
+       "mark",
+       1.25,
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w29"
+  },
+  "r12_w30": {
+   "rules": [
+    {
+     "on": "r12_hit_bolt",
+     "do": [
+      [
+       "shove",
+       18
+      ]
+     ]
+    },
+    {
+     "on": "r12_hit_bolt",
+     "cd": 0.5,
+     "do": [
+      [
+       "buff",
+       {
+        "atk1.range": [
+         "+",
+         0.5
+        ]
+       },
+       3
+      ]
+     ]
+    },
+    {
+     "on": "hit1",
+     "cd": 3,
+     "if": {
+      "buffed": "r12_w30:1"
+     },
+     "do": [
+      [
+       "quake",
+       1.05
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "land3",
+     "if": {
+      "n": 3
+     },
+     "do": [
+      [
+       "r12_refund",
+       2,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w30"
+  },
+  "r12_w31": {
+   "rules": [
+    {
+     "on": "r12_cast_blink",
+     "cd": 2,
+     "do": [
+      [
+       "r12_fork",
+       35,
+       6,
+       0.75
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_cast_blink",
+     "do": [
+      [
+       "crit",
+       1
+      ]
+     ]
+    },
+    {
+     "on": "crit",
+     "do": [
+      [
+       "drag"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w31"
+  },
+  "r12_w32": {
+   "rules": [
+    {
+     "on": "r12_hit_chain",
+     "every": 5,
+     "do": [
+      [
+       "r12_ring",
+       "here",
+       0,
+       3.2,
+       0.9,
+       0.9,
+       "electric"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_chain",
+     "every": 5,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 1.7,
+        "t": 3,
+        "heal": 0.05,
+        "once": true,
+        "tint": [
+         1,
+         0.74,
+         0.21
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w32"
+  },
+  "r12_w33": {
+   "rules": [
+    {
+     "on": "r12_cast_blink",
+     "cd": 3,
+     "do": [
+      [
+       "r12_eye",
+       "origin",
+       0.6,
+       3,
+       3.5,
+       0.45
+      ],
+      [
+       "r12_tether",
+       "origin",
+       3.5,
+       12,
+       3,
+       0.6
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_cast_blink",
+     "cd": 7,
+     "if": {
+      "below": 0.4
+     },
+     "do": [
+      [
+       "shield",
+       0.12,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w33"
+  },
+  "r12_w34": {
+   "rules": [
+    {
+     "on": "r12_cast_orb",
+     "do": [
+      [
+       "r12_return",
+       "path",
+       0.85,
+       0.9,
+       0,
+       0,
+       0.4
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_orb",
+     "do": [
+      [
+       "r12_refund",
+       4,
+       0.35
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w34"
+  },
+  "r12_w35": {
+   "rules": [
+    {
+     "on": "r12_hit_chain",
+     "every": 3,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 2,
+        "t": 2.4,
+        "slow": 0.65,
+        "vuln": 1.25,
+        "tint": [
+         0.38,
+         0.74,
+         0.97
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "cd": 2,
+     "if": {
+      "slowed": true
+     },
+     "do": [
+      [
+       "again",
+       0.5,
+       0.3
+      ],
+      [
+       "slow",
+       2.5,
+       0.5,
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w35"
+  },
+  "r12_w36": {
+   "rules": [
+    {
+     "on": "r12_hit_bolt",
+     "cd": 3,
+     "do": [
+      [
+       "r12_ring",
+       "origin",
+       0.7,
+       2.4,
+       0.9,
+       0,
+       "holy"
+      ],
+      [
+       "r12_ring",
+       "here",
+       1.4,
+       3,
+       1.15,
+       0,
+       "holy"
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "r12_hit_bolt",
+     "cd": 3,
+     "do": [
+      [
+       "pull",
+       5,
+       19
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_w36"
+  },
+  "r12_a01": {
+   "rules": [
+    {
+     "on": "near",
+     "cd": 4,
+     "do": [
+      [
+       "push",
+       3,
+       12
+      ],
+      [
+       "slow",
+       3,
+       0.45,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "if": {
+      "dodged": 2,
+      "slowed": true
+     },
+     "cd": 3,
+     "do": [
+      [
+       "drag"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a01"
+  },
+  "r12_a02": {
+   "rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true,
+      "still": 1
+     },
+     "cd": 5,
+     "do": [
+      [
+       "blast",
+       3.2,
+       0.85
+      ],
+      [
+       "push",
+       3.2,
+       14
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true,
+      "still": 1
+     },
+     "cd": 9,
+     "do": [
+      [
+       "chip"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a02"
+  },
+  "r12_a03": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 1.6,
+     "repeat": 6,
+     "cd": 6,
+     "do": [
+      [
+       "vanish",
+       1.5
+      ],
+      [
+       "crit",
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "crit",
+     "cd": 3,
+     "do": [
+      [
+       "burn",
+       0,
+       3
+      ],
+      [
+       "again",
+       0.35,
+       0.6
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a03"
+  },
+  "r12_a04": {
+   "rules": [
+    {
+     "on": "dodge",
+     "if": {
+      "below": 0.4
+     },
+     "cd": 10,
+     "do": [
+      [
+       "solid",
+       1.8
+      ],
+      [
+       "blade",
+       0.75
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "dodgeland",
+     "if": {
+      "below": 0.4
+     },
+     "cd": 10,
+     "do": [
+      [
+       "patch",
+       "front",
+       {
+        "r": 1,
+        "t": 4,
+        "heal": 0.08,
+        "once": true,
+        "tint": [
+         0.35,
+         0.8,
+         0.45
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a04"
+  },
+  "r12_a05": {
+   "rules": [
+    {
+     "on": "hit",
+     "if": {
+      "weak": 0.35
+     },
+     "cd": 6,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 1.6,
+        "t": 3,
+        "heal": 0.06,
+        "once": true,
+        "tint": [
+         0.88,
+         0.16,
+         0.23
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "if": {
+      "weak": 0.35
+     },
+     "cd": 8,
+     "do": [
+      [
+       "cool",
+       "dodge",
+       99
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a05"
+  },
+  "r12_a06": {
+   "rules": [
+    {
+     "on": "calm",
+     "s": 6,
+     "repeat": 6,
+     "do": [
+      [
+       "buff",
+       {
+        "atk.cone": [
+         "+",
+         -2
+        ],
+        "atk.range": [
+         "+",
+         0.8
+        ]
+       },
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "if": {
+      "buffed": "r12_a06:0"
+     },
+     "cd": 3,
+     "do": [
+      [
+       "stun",
+       2.8,
+       0.8
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a06"
+  },
+  "r12_a07": {
+   "rules": [
+    {
+     "on": "land1",
+     "if": {
+      "n": 3
+     },
+     "cd": 4,
+     "do": [
+      [
+       "ward",
+       1,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "land1",
+     "if": {
+      "n": 3
+     },
+     "cd": 4,
+     "do": [
+      [
+       "pull",
+       4.5,
+       9
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a07"
+  },
+  "r12_a08": {
+   "rules": [
+    {
+     "on": "fatal",
+     "once": true,
+     "do": [
+      [
+       "heal",
+       0.18
+      ],
+      [
+       "vanish",
+       2.5
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "fatal",
+     "once": true,
+     "do": [
+      [
+       "push",
+       4,
+       16
+      ],
+      [
+       "cool",
+       "dodge",
+       99
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a08"
+  },
+  "r12_a09": {
+   "rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true
+     },
+     "cd": 5,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 2,
+        "t": 3,
+        "slow": 0.6,
+        "vuln": 1.2,
+        "tint": [
+         0.28,
+         0.7,
+         1.0
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "if": {
+      "slowed": true
+     },
+     "cd": 2,
+     "do": [
+      [
+       "chain",
+       0.4,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a09"
+  },
+  "r12_a10": {
+   "rules": [
+    {
+     "on": "still",
+     "s": 1.5,
+     "repeat": 5,
+     "cd": 5,
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 2.3,
+        "t": 3,
+        "dmg": 0.5,
+        "tint": [
+         1.0,
+         0.38,
+         0.08
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "if": {
+      "onfire": true
+     },
+     "cd": 2,
+     "do": [
+      [
+       "blast",
+       2.5,
+       0.65,
+       "foe"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a10"
+  },
+  "r12_a11": {
+   "rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true
+     },
+     "cd": 4,
+     "do": [
+      [
+       "poison",
+       2.5,
+       3.6
+      ],
+      [
+       "slow",
+       2.5,
+       0.5,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "if": {
+      "slowed": true
+     },
+     "cd": 4,
+     "do": [
+      [
+       "heal",
+       0.03
+      ],
+      [
+       "stun",
+       0,
+       0.7
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a11"
+  },
+  "r12_a12": {
+   "rules": [
+    {
+     "on": "skill",
+     "if": {
+      "below": 0.5
+     },
+     "cd": 12,
+     "do": [
+      [
+       "push",
+       4,
+       11
+      ],
+      [
+       "patch",
+       "front",
+       {
+        "r": 1.5,
+        "t": 3,
+        "heal": 0.01,
+        "tint": [
+         1,
+         0.84,
+         0.45
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "skill",
+     "if": {
+      "below": 0.5
+     },
+     "cd": 12,
+     "do": [
+      [
+       "shield",
+       0.12,
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a12"
+  },
+  "r12_a13": {
+   "rules": [
+    {
+     "on": "near",
+     "cd": 4,
+     "do": [
+      [
+       "buff",
+       {
+        "atk1.range": [
+         "+",
+         0.6
+        ]
+       },
+       2.5
+      ]
+     ]
+    },
+    {
+     "on": "hit1",
+     "if": {
+      "buffed": "r12_a13:0"
+     },
+     "do": [
+      [
+       "again",
+       0.55,
+       0.35
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit1",
+     "if": {
+      "buffed": "r12_a13:0"
+     },
+     "do": [
+      [
+       "stun",
+       0,
+       0.9
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a13"
+  },
+  "r12_a14": {
+   "rules": [
+    {
+     "on": "near",
+     "do": [
+      [
+       "crit",
+       1
+      ]
+     ]
+    },
+    {
+     "on": "crit",
+     "cd": 3,
+     "do": [
+      [
+       "drag"
+      ],
+      [
+       "mark",
+       1.25,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "crit",
+     "cd": 3,
+     "do": [
+      [
+       "chain",
+       0.45,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a14"
+  },
+  "r12_a15": {
+   "rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true,
+      "above": 0.7
+     },
+     "cd": 2.5,
+     "do": [
+      [
+       "spike",
+       0.22
+      ],
+      [
+       "shove",
+       15
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "run",
+     "s": 3,
+     "repeat": 6,
+     "cd": 6,
+     "do": [
+      [
+       "heal",
+       0.04
+      ],
+      [
+       "shield",
+       0.05,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a15"
+  },
+  "r12_a16": {
+   "rules": [
+    {
+     "on": "hit",
+     "if": {
+      "still": 1.2
+     },
+     "cd": 3,
+     "do": [
+      [
+       "quake",
+       0.9
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "if": {
+      "still": 1.2
+     },
+     "cd": 3,
+     "do": [
+      [
+       "shove",
+       18
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a16"
+  },
+  "r12_a17": {
+   "rules": [
+    {
+     "on": "hit",
+     "if": {
+      "dodged": 1.5
+     },
+     "do": [
+      [
+       "poison",
+       0,
+       2.7
+      ]
+     ]
+    },
+    {
+     "on": "hit",
+     "if": {
+      "dodged": 1.5
+     },
+     "cd": 2,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 1.2,
+        "t": 2,
+        "slow": 0.55,
+        "tint": [
+         0.57,
+         0.23,
+         0.8
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "skillhit",
+     "if": {
+      "slowed": true
+     },
+     "cd": 4,
+     "do": [
+      [
+       "poison",
+       3,
+       3.6
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a17"
+  },
+  "r12_a18": {
+   "rules": [
+    {
+     "on": "still",
+     "s": 2,
+     "repeat": 4,
+     "do": [
+      [
+       "wave",
+       0.65
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "still": 2,
+      "n": 1
+     },
+     "cd": 5,
+     "do": [
+      [
+       "echo",
+       0.45,
+       0.8
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a18"
+  },
+  "r12_a19": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 1.2,
+     "repeat": 3,
+     "cd": 3,
+     "do": [
+      [
+       "patch",
+       "front",
+       {
+        "r": 1.4,
+        "t": 3,
+        "slow": 0.5,
+        "vuln": 1.3,
+        "tint": [
+         0.95,
+         0.63,
+         0.28
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "skillhit",
+     "if": {
+      "slowed": true
+     },
+     "cd": 5,
+     "do": [
+      [
+       "pull",
+       4,
+       11
+      ],
+      [
+       "stun",
+       4,
+       0.7
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a19"
+  },
+  "r12_a20": {
+   "rules": [
+    {
+     "on": "landskill",
+     "if": {
+      "below": 0.35,
+      "n": 1
+     },
+     "cd": 8,
+     "do": [
+      [
+       "healn",
+       0.03,
+       0.12
+      ],
+      [
+       "stun",
+       2.4,
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "crit",
+     "if": {
+      "below": 0.35
+     },
+     "cd": 10,
+     "do": [
+      [
+       "ward",
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a20"
+  },
+  "r12_a21": {
+   "rules": [
+    {
+     "on": "nearfar",
+     "cd": 2,
+     "do": [
+      [
+       "again",
+       1.3,
+       0.2
+      ],
+      [
+       "mark",
+       1.35,
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "dodge",
+     "do": [
+      [
+       "buff",
+       {
+        "oil.safe": [
+         "+",
+         1
+        ]
+       },
+       1.2
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a21"
+  },
+  "r12_a22": {
+   "rules": [
+    {
+     "on": "dodge",
+     "every": 3,
+     "do": [
+      [
+       "cool",
+       "dodge",
+       99
+      ],
+      [
+       "buff",
+       {
+        "foe.tell": [
+         "x",
+         1.6
+        ]
+       },
+       1.6
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "dodge",
+     "if": {
+      "twice": true
+     },
+     "cd": 5,
+     "do": [
+      [
+       "crit",
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a22"
+  },
+  "r12_a23": {
+   "rules": [
+    {
+     "on": "dodge",
+     "if": {
+      "still": 1
+     },
+     "cd": 5,
+     "do": [
+      [
+       "pull",
+       5,
+       16
+      ],
+      [
+       "patch",
+       "here",
+       {
+        "r": 2,
+        "t": 3,
+        "slow": 0.7,
+        "tint": [
+         0.16,
+         0.5,
+         0.7
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "skillhit",
+     "if": {
+      "dodged": 2,
+      "slowed": true
+     },
+     "cd": 4,
+     "do": [
+      [
+       "blast",
+       2.8,
+       0.8,
+       "foe"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a23"
+  },
+  "r12_a24": {
+   "rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true
+     },
+     "every": 3,
+     "do": [
+      [
+       "ward",
+       2,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true
+     },
+     "every": 3,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 1.8,
+        "t": 2.4,
+        "dmg": 0.4,
+        "tint": [
+         0.74,
+         0.67,
+         0.2
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a24"
+  },
+  "r12_a25": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 0.9,
+     "repeat": 0.9,
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 1.2,
+        "t": 2.1,
+        "slow": 0.55,
+        "tint": [
+         0.55,
+         0.84,
+         1
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "on": "dodgeland",
+     "do": [
+      [
+       "stun",
+       1.8,
+       0.6
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "if": {
+      "slowed": true
+     },
+     "cd": 2,
+     "do": [
+      [
+       "cool",
+       "dodge",
+       0.8
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a25"
+  },
+  "r12_a26": {
+   "rules": [
+    {
+     "on": "dodgeland",
+     "do": [
+      [
+       "blast",
+       2.5,
+       0.7
+      ],
+      [
+       "crack",
+       2.5
+      ]
+     ]
+    },
+    {
+     "on": "dodgeland",
+     "if": {
+      "twice": true
+     },
+     "do": [
+      [
+       "push",
+       3.5,
+       14
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "dodge",
+     "if": {
+      "twice": true
+     },
+     "cd": 7,
+     "do": [
+      [
+       "ward",
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a26"
+  },
+  "r12_a27": {
+   "rules": [
+    {
+     "on": "near",
+     "cd": 7,
+     "do": [
+      [
+       "buff",
+       {
+        "dodge.push": [
+         "x",
+         1.55
+        ]
+       },
+       0.6
+      ],
+      [
+       "cool",
+       "dodge",
+       99
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "dodgeland",
+     "if": {
+      "buffed": "r12_a27:0"
+     },
+     "do": [
+      [
+       "slow",
+       3,
+       0.65,
+       2.5
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a27"
+  },
+  "r12_a28": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 2,
+     "repeat": 4,
+     "do": [
+      [
+       "buff",
+       {
+        "run": [
+         "x",
+         1.15
+        ]
+       },
+       3
+      ]
+     ]
+    },
+    {
+     "on": "dodge",
+     "if": {
+      "buffed": "r12_a28:0"
+     },
+     "do": [
+      [
+       "patch",
+       "front",
+       {
+        "r": 2,
+        "t": 3,
+        "dmg": 0.6,
+        "tint": [
+         1,
+         0.28,
+         0.07
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "skillhit",
+     "if": {
+      "onfire": true
+     },
+     "cd": 3,
+     "do": [
+      [
+       "burn",
+       3,
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a28"
+  },
+  "r12_a29": {
+   "rules": [
+    {
+     "on": "dodgeland",
+     "cd": 7,
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 1.5,
+        "t": 2.4,
+        "heal": 0.008,
+        "slow": 0.4,
+        "tint": [
+         0.28,
+         0.76,
+         0.32
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "if": {
+      "slowed": true,
+      "dodged": 2.5
+     },
+     "cd": 1.5,
+     "do": [
+      [
+       "stun",
+       0,
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a29"
+  },
+  "r12_a30": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 1,
+     "repeat": 2,
+     "cd": 2,
+     "do": [
+      [
+       "push",
+       2.4,
+       10
+      ]
+     ]
+    },
+    {
+     "on": "run",
+     "s": 3,
+     "repeat": 4,
+     "cd": 4,
+     "do": [
+      [
+       "bolt",
+       0.65,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true
+     },
+     "cd": 6,
+     "do": [
+      [
+       "cool",
+       "dodge",
+       99
+      ],
+      [
+       "buff",
+       {
+        "run": [
+         "x",
+         1.25
+        ]
+       },
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a30"
+  },
+  "r12_a31": {
+   "rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true
+     },
+     "cd": 6,
+     "do": [
+      [
+       "vanish",
+       1.6
+      ],
+      [
+       "mark",
+       1.4,
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hurt",
+     "if": {
+      "near": true
+     },
+     "cd": 6,
+     "do": [
+      [
+       "again",
+       0.85,
+       1.6
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a31"
+  },
+  "r12_a32": {
+   "rules": [
+    {
+     "on": "skill",
+     "if": {
+      "above": 0.8
+     },
+     "cd": 8,
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 3.2,
+        "t": 4,
+        "vuln": 1.25,
+        "tint": [
+         1,
+         0.81,
+         0.32
+        ]
+       }
+      ],
+      [
+       "imbue",
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "skill",
+     "if": {
+      "above": 0.8
+     },
+     "cd": 8,
+     "do": [
+      [
+       "burn",
+       3.2,
+       3
+      ],
+      [
+       "ward",
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a32"
+  },
+  "r12_a33": {
+   "rules": [
+    {
+     "on": "still",
+     "s": 2,
+     "repeat": 2,
+     "if": {
+      "below": 0.6
+     },
+     "do": [
+      [
+       "slow",
+       3.5,
+       0.65,
+       2.5
+      ]
+     ]
+    },
+    {
+     "on": "dodge",
+     "if": {
+      "below": 0.6,
+      "still": 2
+     },
+     "cd": 4,
+     "do": [
+      [
+       "stun",
+       2,
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "dodgeland",
+     "if": {
+      "below": 0.6
+     },
+     "cd": 5,
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 2,
+        "t": 3,
+        "vuln": 1.3,
+        "tint": [
+         0.35,
+         0.65,
+         1
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a33"
+  },
+  "r12_a34": {
+   "rules": [
+    {
+     "on": "dodge",
+     "if": {
+      "below": 0.45
+     },
+     "cd": 7,
+     "do": [
+      [
+       "pull",
+       5.5,
+       18
+      ],
+      [
+       "patch",
+       "here",
+       {
+        "r": 2.3,
+        "t": 3,
+        "dmg": 0.7,
+        "tint": [
+         0.93,
+         0.17,
+         0.19
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "hit",
+     "if": {
+      "onfire": true
+     },
+     "cd": 4,
+     "do": [
+      [
+       "heal",
+       0.04
+      ],
+      [
+       "again",
+       0.5,
+       0.5
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a34"
+  },
+  "r12_a35": {
+   "rules": [
+    {
+     "on": "run",
+     "s": 1.2,
+     "repeat": 1.2,
+     "do": [
+      [
+       "poison",
+       2.2,
+       2.7
+      ],
+      [
+       "buff",
+       {
+        "vs.poison": [
+         "x",
+         1.15
+        ]
+       },
+       3
+      ]
+     ]
+    },
+    {
+     "on": "still",
+     "s": 1,
+     "if": {
+      "buffed": "r12_a35:0"
+     },
+     "cd": 4,
+     "do": [
+      [
+       "stun",
+       2,
+       0.8
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "skill",
+     "if": {
+      "buffed": "r12_a35:0"
+     },
+     "cd": 6,
+     "do": [
+      [
+       "poison",
+       4,
+       3.6
+      ],
+      [
+       "push",
+       4,
+       9
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a35"
+  },
+  "r12_a36": {
+   "rules": [
+    {
+     "on": "time",
+     "s": 5,
+     "if": {
+      "below": 0.3
+     },
+     "do": [
+      [
+       "blast",
+       4,
+       1
+      ],
+      [
+       "solid",
+       1.2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "dodgeland",
+     "every": 7,
+     "do": [
+      [
+       "stun",
+       4,
+       1.5
+      ],
+      [
+       "heal",
+       0.07
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_a36"
+  },
+  "r12_r01": {
+   "rules": [
+    {
+     "on": "kill",
+     "cd": 2.5,
+     "do": [
+      [
+       "poison",
+       2.6,
+       2.25
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "killlead",
+     "do": [
+      [
+       "slow",
+       3,
+       0.6,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r01"
+  },
+  "r12_r02": {
+   "rules": [
+    {
+     "on": "kill",
+     "if": {
+      "below": 0.5
+     },
+     "cd": 4,
+     "do": [
+      [
+       "patch",
+       "foe",
+       {
+        "r": 1.3,
+        "t": 5,
+        "heal": 0.12,
+        "once": true,
+        "tint": [
+         1,
+         0.12,
+         0.23
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "pickup",
+     "if": {
+      "below": 0.5
+     },
+     "cd": 5,
+     "do": [
+      [
+       "push",
+       3,
+       12
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r02"
+  },
+  "r12_r03": {
+   "rules": [
+    {
+     "on": "pickup",
+     "cd": 4,
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 2,
+        "t": 3,
+        "slow": 0.55,
+        "tint": [
+         0.26,
+         0.78,
+         1
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "kill",
+     "if": {
+      "slowed": true
+     },
+     "do": [
+      [
+       "chain",
+       0.6,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r03"
+  },
+  "r12_r04": {
+   "rules": [
+    {
+     "on": "killlead",
+     "do": [
+      [
+       "gold",
+       2
+      ]
+     ]
+    },
+    {
+     "on": "pickup",
+     "every": 5,
+     "do": [
+      [
+       "ward",
+       1,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "kill",
+     "if": {
+      "boss": false
+     },
+     "once": "room",
+     "do": [
+      [
+       "gold",
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r04"
+  },
+  "r12_r05": {
+   "rules": [
+    {
+     "on": "room",
+     "do": [
+      [
+       "vanish",
+       3
+      ],
+      [
+       "buff",
+       {},
+       3
+      ]
+     ]
+    },
+    {
+     "on": "kill",
+     "if": {
+      "buffed": "r12_r05:0"
+     },
+     "do": [
+      [
+       "crit",
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "critkill",
+     "cd": 6,
+     "do": [
+      [
+       "vanish",
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r05"
+  },
+  "r12_r06": {
+   "rules": [
+    {
+     "on": "killlead",
+     "do": [
+      [
+       "push",
+       5,
+       16
+      ],
+      [
+       "solid",
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "boss",
+     "do": [
+      [
+       "chip"
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r06"
+  },
+  "r12_r07": {
+   "rules": [
+    {
+     "on": "pickup",
+     "every": 2,
+     "do": [
+      [
+       "wave",
+       0.85
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "critkill",
+     "cd": 3,
+     "do": [
+      [
+       "blade",
+       0.7
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r07"
+  },
+  "r12_r08": {
+   "rules": [
+    {
+     "on": "time",
+     "s": 8,
+     "if": {
+      "boss": true
+     },
+     "do": [
+      [
+       "patch",
+       "here",
+       {
+        "r": 2.8,
+        "t": 4,
+        "vuln": 1.35,
+        "tint": [
+         1,
+         0.72,
+         0.22
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "boss",
+     "do": [
+      [
+       "cool",
+       "dodge",
+       3
+      ],
+      [
+       "ward",
+       1,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r08"
+  },
+  "r12_r09": {
+   "rules": [
+    {
+     "on": "kill",
+     "if": {
+      "last": true
+     },
+     "do": [
+      [
+       "magnet"
+      ],
+      [
+       "crit",
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "seal",
+     "do": [
+      [
+       "heal",
+       0.08
+      ]
+     ]
+    },
+    {
+     "on": "room",
+     "do": [
+      [
+       "shield",
+       0.12,
+       6
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r09"
+  },
+  "r12_r10": {
+   "rules": [
+    {
+     "on": "room",
+     "do": [
+      [
+       "crit",
+       1
+      ]
+     ]
+    },
+    {
+     "on": "critkill",
+     "cd": 2,
+     "do": [
+      [
+       "bolt",
+       0.8,
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "kill",
+     "every": 5,
+     "do": [
+      [
+       "crit",
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r10"
+  },
+  "r12_r11": {
+   "rules": [
+    {
+     "on": "time",
+     "s": 6,
+     "do": [
+      [
+       "patch",
+       "front",
+       {
+        "r": 2,
+        "t": 3,
+        "dmg": 0.5,
+        "tint": [
+         1,
+         0.27,
+         0.06
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "on": "kill",
+     "if": {
+      "onfire": true
+     },
+     "do": [
+      [
+       "burn",
+       3,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "kill",
+     "if": {
+      "onfire": true
+     },
+     "do": [
+      [
+       "imbue",
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r11"
+  },
+  "r12_r12": {
+   "rules": [
+    {
+     "on": "time",
+     "s": 4,
+     "if": {
+      "seal": true
+     },
+     "do": [
+      [
+       "bolt",
+       0.95,
+       2
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "kill",
+     "if": {
+      "seal": true
+     },
+     "cd": 3,
+     "do": [
+      [
+       "pull",
+       5,
+       10
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r12"
+  },
+  "r12_r13": {
+   "rules": [
+    {
+     "on": "pickup",
+     "every": 3,
+     "do": [
+      [
+       "patch",
+       "front",
+       {
+        "r": 1.8,
+        "t": 4,
+        "slow": 0.4,
+        "dmg": 0.4,
+        "tint": [
+         0.13,
+         0.95,
+         0.77
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "kill",
+     "if": {
+      "slowed": true
+     },
+     "cd": 2,
+     "do": [
+      [
+       "gold",
+       1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r13"
+  },
+  "r12_r14": {
+   "rules": [
+    {
+     "on": "kill",
+     "every": 4,
+     "do": [
+      [
+       "chain",
+       0.75,
+       5
+      ],
+      [
+       "poison",
+       3,
+       1.8
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "kill",
+     "every": 4,
+     "do": [
+      [
+       "vanish",
+       1.5
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r14"
+  },
+  "r12_r15": {
+   "rules": [
+    {
+     "on": "calm",
+     "s": 4,
+     "repeat": 4,
+     "do": [
+      [
+       "imbue",
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "calm",
+     "s": 8,
+     "repeat": 8,
+     "do": [
+      [
+       "buff",
+       {
+        "perk.spread": [
+         "=",
+         1
+        ]
+       },
+       4
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r15"
+  },
+  "r12_r16": {
+   "rules": [
+    {
+     "on": "pickup",
+     "if": {
+      "boss": false
+     },
+     "once": "room",
+     "do": [
+      [
+       "pull",
+       6,
+       18
+      ],
+      [
+       "patch",
+       "here",
+       {
+        "r": 2.3,
+        "t": 3,
+        "vuln": 1.3,
+        "tint": [
+         0.82,
+         0.73,
+         0.48
+        ]
+       }
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "critkill",
+     "if": {
+      "boss": false
+     },
+     "once": "room",
+     "do": [
+      [
+       "quake",
+       1.1
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r16"
+  },
+  "r12_r17": {
+   "rules": [
+    {
+     "on": "seal",
+     "do": [
+      [
+       "buff",
+       {},
+       30
+      ]
+     ]
+    },
+    {
+     "on": "pickup",
+     "if": {
+      "buffed": "r12_r17:0"
+     },
+     "cd": 1,
+     "do": [
+      [
+       "heal",
+       0.04
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "pickup",
+     "if": {
+      "buffed": "r12_r17:0",
+      "above": 0.9
+     },
+     "cd": 6,
+     "do": [
+      [
+       "shield",
+       0.15,
+       5
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r17"
+  },
+  "r12_r18": {
+   "rules": [
+    {
+     "on": "hit",
+     "if": {
+      "boss": true,
+      "seals": 2
+     },
+     "once": "run",
+     "do": [
+      [
+       "mark",
+       1.25,
+       8
+      ],
+      [
+       "again",
+       0.65,
+       2
+      ],
+      [
+       "again",
+       0.65,
+       4
+      ],
+      [
+       "again",
+       0.65,
+       6
+      ]
+     ]
+    }
+   ],
+   "hidden_rules": [
+    {
+     "on": "boss",
+     "if": {
+      "seals": 2
+     },
+     "do": [
+      [
+       "crit",
+       3
+      ]
+     ]
+    }
+   ],
+   "hidden_id": "hid_r12_r18"
+  }
  },
  "sets": {
   "sun": {
@@ -2725,7 +6382,19 @@
        "+",
        0.18
       ]
-     }
+     },
+     "rules": [
+      {
+       "on": "killlead",
+       "do": [
+        [
+         "heal",
+         0.06
+        ]
+       ],
+       "cd": 1
+      }
+     ]
     },
     "4": {
      "rules": [
@@ -2747,7 +6416,10 @@
           ]
          }
         ]
-       ]
+       ],
+       "if": {
+        "n": 1
+       }
       }
      ]
     },
@@ -2914,6 +6586,26 @@
          6
         ]
        ]
+      },
+      {
+       "on": "killlead",
+       "do": [
+        [
+         "heal",
+         0.06
+        ],
+        [
+         "buff",
+         {
+          "atk.power": [
+           "x",
+           1.18
+          ]
+         },
+         6
+        ]
+       ],
+       "cd": 1
       }
      ]
     },
@@ -2977,6 +6669,19 @@
          1
         ]
        ]
+      },
+      {
+       "on": "land3",
+       "do": [
+        [
+         "ward",
+         1
+        ]
+       ],
+       "if": {
+        "n": 1
+       },
+       "every": 4
       }
      ]
     },
@@ -2990,7 +6695,10 @@
          "quake",
          0.45
         ]
-       ]
+       ],
+       "if": {
+        "n": 1
+       }
       }
      ]
     },
@@ -3221,7 +6929,19 @@
        "x",
        1.08
       ]
-     }
+     },
+     "rules": [
+      {
+       "on": "near",
+       "do": [
+        [
+         "crit",
+         1
+        ]
+       ],
+       "cd": 1.6
+      }
+     ]
     },
     "4": {
      "rules": [
@@ -3367,7 +7087,10 @@
          0.5,
          2.5
         ]
-       ]
+       ],
+       "if": {
+        "n": 1
+       }
       }
      ]
     }
@@ -3479,7 +7202,29 @@
        "+",
        0.06
       ]
-     }
+     },
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "patch",
+         "foe",
+         {
+          "r": 1.2,
+          "t": 2,
+          "tint": [
+           1,
+           0.47,
+           0.1
+          ],
+          "dmg": 0.4
+         }
+        ]
+       ],
+       "every": 5
+      }
+     ]
     },
     "4": {
      "rules": [
@@ -3647,7 +7392,20 @@
        "x",
        1.1
       ]
-     }
+     },
+     "rules": [
+      {
+       "on": "dodge",
+       "do": [
+        [
+         "cool",
+         "skill",
+         0.5
+        ]
+       ],
+       "cd": 1
+      }
+     ]
     },
     "4": {
      "rules": [
@@ -3697,6 +7455,962 @@
          2.0
         ]
        ]
+      }
+     ]
+    }
+   }
+  },
+  "ferry": {
+   "members": [
+    "u1_ferry_head",
+    "u1_ferry_top",
+    "u1_ferry_bottom",
+    "u1_ferry_gloves",
+    "u1_ferry_shoes",
+    "u1_ferry_back",
+    "u1_ferry_weapon",
+    "u1_ferry_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "dodge",
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 2.1,
+          "t": 3,
+          "tint": [
+           0.22,
+           0.62,
+           0.83
+          ],
+          "slow": 0.55
+         }
+        ]
+       ],
+       "cd": 1.2
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "drag"
+        ],
+        [
+         "again",
+         0.48
+        ]
+       ],
+       "cd": 0.75,
+       "if": {
+        "slowed": true
+       }
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "dodgeland",
+       "do": [
+        [
+         "pull",
+         4.3,
+         12
+        ],
+        [
+         "blast",
+         3.3,
+         0.52
+        ],
+        [
+         "ward",
+         1
+        ]
+       ],
+       "cd": 4
+      }
+     ]
+    }
+   }
+  },
+  "thorn": {
+   "members": [
+    "u1_thorn_head",
+    "u1_thorn_top",
+    "u1_thorn_bottom",
+    "u1_thorn_gloves",
+    "u1_thorn_shoes",
+    "u1_thorn_back",
+    "u1_thorn_weapon",
+    "u1_thorn_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "still",
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 2.1,
+          "t": 2,
+          "tint": [
+           0.5,
+           0.3,
+           0.63
+          ],
+          "dmg": 0.37,
+          "slow": 0.6
+         }
+        ]
+       ],
+       "s": 1,
+       "repeat": 2
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "poison",
+         0,
+         3
+        ],
+        [
+         "mark",
+         1.15,
+         3
+        ]
+       ],
+       "cd": 0.5,
+       "if": {
+        "still": 1
+       }
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "landskill",
+       "do": [
+        [
+         "r12_tether",
+         "here",
+         4.7,
+         10,
+         2,
+         0.45
+        ],
+        [
+         "poison_nova",
+         3,
+         0.64
+        ]
+       ],
+       "cd": 2,
+       "if": {
+        "still": 1,
+        "n": 1
+       }
+      }
+     ]
+    }
+   }
+  },
+  "forge": {
+   "members": [
+    "u1_forge_head",
+    "u1_forge_top",
+    "u1_forge_bottom",
+    "u1_forge_gloves",
+    "u1_forge_shoes",
+    "u1_forge_back",
+    "u1_forge_weapon",
+    "u1_forge_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "hit1",
+       "do": [
+        [
+         "shield",
+         0.06,
+         3
+        ]
+       ],
+       "cd": 3
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "hit2",
+       "do": [
+        [
+         "burn",
+         2,
+         3
+        ]
+       ],
+       "cd": 0.5
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "land3",
+       "do": [
+        [
+         "push",
+         2.6,
+         9
+        ],
+        [
+         "r12_fork",
+         13,
+         6.4,
+         0.76
+        ],
+        [
+         "patch",
+         "front",
+         {
+          "r": 2.5,
+          "t": 2.8,
+          "tint": [
+           0.9,
+           0.36,
+           0.11
+          ],
+          "dmg": 0.47
+         }
+        ]
+       ],
+       "cd": 0.8,
+       "if": {
+        "n": 1
+       }
+      }
+     ]
+    }
+   }
+  },
+  "kite": {
+   "members": [
+    "u1_kite_head",
+    "u1_kite_top",
+    "u1_kite_bottom",
+    "u1_kite_gloves",
+    "u1_kite_shoes",
+    "u1_kite_back",
+    "u1_kite_weapon",
+    "u1_kite_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "run",
+       "do": [
+        [
+         "buff",
+         {
+          "atk.speed": [
+           "x",
+           1.2
+          ]
+         },
+         1.45
+        ]
+       ],
+       "s": 1,
+       "repeat": 1.2
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "run",
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 1.65,
+          "t": 2,
+          "tint": [
+           0.8,
+           0.8,
+           0.19
+          ],
+          "dmg": 0.27,
+          "stun": 0.16
+         }
+        ]
+       ],
+       "s": 1,
+       "repeat": 1
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "r12_fork",
+         20,
+         5,
+         0.52
+        ],
+        [
+         "bolt",
+         0.58,
+         2
+        ]
+       ],
+       "cd": 2,
+       "if": {
+        "dodged": 1.5
+       }
+      }
+     ]
+    }
+   }
+  },
+  "glass": {
+   "members": [
+    "u1_glass_head",
+    "u1_glass_top",
+    "u1_glass_bottom",
+    "u1_glass_gloves",
+    "u1_glass_shoes",
+    "u1_glass_back",
+    "u1_glass_weapon",
+    "u1_glass_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "landskill",
+       "do": [
+        [
+         "echo",
+         0.4,
+         0.5
+        ]
+       ],
+       "cd": 0.75,
+       "if": {
+        "n": 1
+       }
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "landskill",
+       "do": [
+        [
+         "crit",
+         1
+        ]
+       ],
+       "if": {
+        "n": 2
+       }
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "crit",
+       "do": [
+        [
+         "r12_chase",
+         0.28,
+         3,
+         0.51,
+         4.4,
+         "electric"
+        ]
+       ],
+       "cd": 1.8
+      }
+     ]
+    }
+   }
+  },
+  "undertow": {
+   "members": [
+    "u1_undertow_head",
+    "u1_undertow_top",
+    "u1_undertow_bottom",
+    "u1_undertow_gloves",
+    "u1_undertow_shoes",
+    "u1_undertow_back",
+    "u1_undertow_weapon",
+    "u1_undertow_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "hurt",
+       "do": [
+        [
+         "push",
+         3.5,
+         12
+        ],
+        [
+         "slow",
+         3.5,
+         0.6,
+         3
+        ]
+       ],
+       "cd": 3
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "blade",
+         0.47
+        ]
+       ],
+       "cd": 0.65,
+       "if": {
+        "slowed": true
+       }
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "land3",
+       "do": [
+        [
+         "pull",
+         4.1,
+         12
+        ],
+        [
+         "heal",
+         0.08
+        ],
+        [
+         "blast",
+         3.7,
+         0.77
+        ]
+       ],
+       "cd": 2.2,
+       "if": {
+        "below": 0.5,
+        "n": 1
+       }
+      }
+     ]
+    }
+   }
+  },
+  "ash": {
+   "members": [
+    "u1_ash_head",
+    "u1_ash_top",
+    "u1_ash_bottom",
+    "u1_ash_gloves",
+    "u1_ash_shoes",
+    "u1_ash_back",
+    "u1_ash_weapon",
+    "u1_ash_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "dodge",
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 2.3,
+          "t": 3.8,
+          "tint": [
+           0.94,
+           0.36,
+           0.15
+          ],
+          "dmg": 0.46
+         }
+        ]
+       ]
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "chain",
+         0.43,
+         2
+        ],
+        [
+         "heal",
+         0.02
+        ]
+       ],
+       "cd": 0.85,
+       "if": {
+        "onfire": true
+       }
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "kill",
+       "do": [
+        [
+         "patch",
+         "foe",
+         {
+          "r": 1.8,
+          "t": 5,
+          "tint": [
+           0.43,
+           0.85,
+           0.5
+          ],
+          "heal": 0.08,
+          "once": true
+         }
+        ]
+       ],
+       "cd": 4
+      }
+     ]
+    }
+   }
+  },
+  "talon": {
+   "members": [
+    "u1_talon_head",
+    "u1_talon_top",
+    "u1_talon_bottom",
+    "u1_talon_gloves",
+    "u1_talon_shoes",
+    "u1_talon_back",
+    "u1_talon_weapon",
+    "u1_talon_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "drag"
+        ]
+       ],
+       "cd": 2,
+       "if": {
+        "dodged": 2
+       }
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "mark",
+         1.25,
+         3
+        ]
+       ],
+       "if": {
+        "dodged": 2
+       }
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "landskill",
+       "do": [
+        [
+         "patch",
+         "here",
+         {
+          "r": 2.6,
+          "t": 2,
+          "tint": [
+           0.47,
+           0.2,
+           0.69
+          ],
+          "dmg": 0.7
+         }
+        ],
+        [
+         "vanish",
+         1.5
+        ],
+        [
+         "crit",
+         2
+        ]
+       ],
+       "cd": 2.6,
+       "if": {
+        "n": 1,
+        "dodged": 2
+       }
+      }
+     ]
+    }
+   }
+  },
+  "judge": {
+   "members": [
+    "u1_judge_head",
+    "u1_judge_top",
+    "u1_judge_bottom",
+    "u1_judge_gloves",
+    "u1_judge_shoes",
+    "u1_judge_back",
+    "u1_judge_weapon",
+    "u1_judge_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "mark",
+         1.18,
+         3
+        ]
+       ],
+       "cd": 2,
+       "if": {
+        "lead": 1
+       }
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "land3",
+       "do": [
+        [
+         "ward",
+         1
+        ]
+       ],
+       "cd": 5,
+       "if": {
+        "boss": true,
+        "n": 1
+       }
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "r12_chase",
+         0.21,
+         3,
+         0.74,
+         5,
+         "holy"
+        ]
+       ],
+       "cd": 1.8,
+       "if": {
+        "weak": 0.3
+       }
+      }
+     ]
+    }
+   }
+  },
+  "meteor": {
+   "members": [
+    "u1_meteor_head",
+    "u1_meteor_top",
+    "u1_meteor_bottom",
+    "u1_meteor_gloves",
+    "u1_meteor_shoes",
+    "u1_meteor_back",
+    "u1_meteor_weapon",
+    "u1_meteor_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "bolt",
+         0.72,
+         1
+        ]
+       ],
+       "every": 5
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "skillhit",
+       "do": [
+        [
+         "r12_eye",
+         "foe",
+         0.6,
+         5,
+         4.5,
+         0.32
+        ]
+       ],
+       "cd": 3
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "hit3",
+       "do": [
+        [
+         "r12_ring",
+         "foe",
+         0.5,
+         3.4,
+         0.85,
+         0.5,
+         "fire"
+        ],
+        [
+         "patch",
+         "foe",
+         {
+          "r": 3,
+          "t": 3,
+          "tint": [
+           0.95,
+           0.48,
+           0.11
+          ],
+          "dmg": 0.5
+         }
+        ]
+       ],
+       "cd": 1.8
+      }
+     ]
+    }
+   }
+  },
+  "fox": {
+   "members": [
+    "u1_fox_head",
+    "u1_fox_top",
+    "u1_fox_bottom",
+    "u1_fox_gloves",
+    "u1_fox_shoes",
+    "u1_fox_back",
+    "u1_fox_weapon",
+    "u1_fox_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "landskill",
+       "do": [
+        [
+         "imbue",
+         3
+        ]
+       ],
+       "if": {
+        "n": 1
+       }
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "hit3",
+       "do": [
+        [
+         "slow",
+         3,
+         0.4,
+         2.5
+        ],
+        [
+         "blast",
+         2.8,
+         0.53,
+         "foe"
+        ]
+       ],
+       "cd": 0.8
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "hit",
+       "do": [
+        [
+         "bone_spears",
+         8,
+         0.63
+        ],
+        [
+         "heal",
+         0.04
+        ]
+       ],
+       "cd": 3,
+       "if": {
+        "slowed": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  "sundial": {
+   "members": [
+    "u1_sundial_head",
+    "u1_sundial_top",
+    "u1_sundial_bottom",
+    "u1_sundial_gloves",
+    "u1_sundial_shoes",
+    "u1_sundial_back",
+    "u1_sundial_weapon",
+    "u1_sundial_offhand"
+   ],
+   "steps": {
+    "2": {
+     "rules": [
+      {
+       "on": "calm",
+       "do": [
+        [
+         "crit",
+         1
+        ]
+       ],
+       "s": 4,
+       "repeat": 4
+      }
+     ]
+    },
+    "4": {
+     "rules": [
+      {
+       "on": "crit",
+       "do": [
+        [
+         "patch",
+         "foe",
+         {
+          "r": 2.65,
+          "t": 3,
+          "tint": [
+           0.94,
+           0.76,
+           0.39
+          ],
+          "vuln": 1.2,
+          "slow": 0.52
+         }
+        ]
+       ],
+       "cd": 1.5
+      }
+     ]
+    },
+    "6": {
+     "rules": [
+      {
+       "on": "crit",
+       "do": [
+        [
+         "cool",
+         "dodge",
+         1
+        ],
+        [
+         "cool",
+         "skill",
+         1
+        ],
+        [
+         "chain_arc",
+         0.57,
+         4
+        ]
+       ],
+       "cd": 2
       }
      ]
     }

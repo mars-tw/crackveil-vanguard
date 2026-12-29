@@ -1,6 +1,4 @@
 extends RefCounted
-## 第四關支線。每間街景使用獨立的局部公尺座標，北方為正 Y。
-## keep.r26 同時保存街道進度與配方。戰鬥物件和貼圖不寫入存檔。
 const TITLE := "缺了一筆的街"
 const REWARD := "灰燼門方"
 const Combat := preload("res://r26/combat.gd")
@@ -51,7 +49,6 @@ func enter(stage: int) -> bool:
 			"seen": [1], "ink": 0, "battle": 0, "spawn": [4.0, 0.0]}, true)
 		_run.erase("hp")
 	elif _run.phase == "fight":
-		# 暫離後舊場景遲到的死亡事件不能結算新場景。
 		_run.battle = int(_run.battle) + 1
 	_run.inside = true
 	return _commit(before)
@@ -86,11 +83,14 @@ func view() -> Dictionary:
 	for index in _run.seen:
 		var i := int(index)
 		visited.append({"name": CELLS[i][0], "grid": [i % 3, floori(i / 3.0)]})
-	return {"title": TITLE, "name": CELLS[cell][0], "text": line, "phase": _run.phase,
+	var goal := "點路口讀線索，找回缺的一筆"
+	if int(_run.ink)>0:goal="腳下有墨，點路口繼續找線索"
+	if _run.phase=="fight":goal="打倒掌簿人"
+	elif _run.phase=="paid":goal="拿到灰燼門方，點路口回地面"
+	return {"title": TITLE, "name": CELLS[cell][0], "text": line, "phase": _run.phase, "goal":goal,
 		"tile": "res://r21/paint/04%s.webp" % CELLS[cell][2], "exits": doors,
 		"visited": visited, "home": "回水晶叢林"}
 
-## 路口點選與步行共用這個轉場。沾墨後一旦走岔，再回墨井便可重新落筆。
 func move(direction: String) -> bool:
 	if not _run.inside or _run.phase != "walk":
 		return false
@@ -113,7 +113,6 @@ func move(direction: String) -> bool:
 		_run.ink = 0
 	return _commit(before)
 
-## 走到出口時切換街景，並將隊長移到對面入口內側，避免落地立即走回去。
 func walk_to(local: Vector2) -> Dictionary:
 	if not _run.inside or _run.phase != "walk":
 		return {}
@@ -148,7 +147,6 @@ func checkpoint(id: String, hp: float, at: Vector2) -> bool:
 	_run.spawn = [at.x, at.y]
 	return _commit(before)
 
-
 func spawn(game, origin := Vector2.ZERO) -> Node2D:
 	var spec := encounter()
 	if spec.is_empty():
@@ -169,7 +167,6 @@ func on_death(foe: Node2D) -> bool:
 		return false
 	return defeated(str(foe.get_meta("street26", "")))
 
-## 僅從對應敵人的死亡回呼進入。結算與配方在同一份 keep 內一次儲存。
 func defeated(id: String) -> bool:
 	if not _active(id):
 		return false

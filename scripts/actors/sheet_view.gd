@@ -1,8 +1,4 @@
 extends "res://scripts/actors/actor_view.gd"
-## 逐格圖集角色：小怪、石鬼、守門的、村民都用這支。美術給一個資料夾：sheet.json 加一到多張圖。
-## sheet.json：{"tall":身高公尺,"ppm":一公尺幾像素,"dirs":[角度…],"flip":是否允許左右翻,"pages":["a.webp"],
-##   "clips":{"walk":{"fps":10,"loop":true,"n":8}}（或用 "at":[每格從第幾秒開始] 代替 fps，打中那格才對得準）,"cells":{"walk":[[方向0的格…],[方向1…]]},"points":{"head":{"walk":[[[x,y]…]]}}}
-## 每格 [頁,x,y,w,h,腳x,腳y]。每個動作格數可以不同，方向可以 1、2、4、5、8 個；角度 0 是右、90 是往深處。
 const LOOK:="res://shaders/foe.gdshader"
 const CAST:="res://shaders/foe_cast.gdshader"
 const GLOW:=preload("res://art/fx/glow.png")
@@ -52,7 +48,6 @@ func open(folder:String,owner_room:Node2D,radius:float,role:=Framing.ORIGINAL) -
 	if not books.has(folder):books[folder]=JSON.parse_string(FileAccess.get_file_as_string(folder+"/sheet.json"))
 	book=books[folder]
 	framing=role
-	# 同圖集只量一次。用站姿高度定標，首領另計舉拳等最高格，避免每換一格就忽大忽小。
 	if framing!=Framing.ORIGINAL:
 		if not book.has("_idle_px"):
 			var total:=0.0
@@ -79,6 +74,9 @@ func open(folder:String,owner_room:Node2D,radius:float,role:=Framing.ORIGINAL) -
 	drop.shader=load(CAST)
 	drop2.shader=drop.shader
 	look.shader=load(LOOK)
+	if framing!=Framing.ORIGINAL:
+		look.set_shader_parameter("battle_light",1.0)
+		look.set_shader_parameter("body",.93)
 	for q:ShaderMaterial in [look,drop,drop2]:q.set_shader_parameter("tall_px",float(book.tall)*float(book.ppm)*.72)
 	shade.material=drop
 	cast2.material=drop2
@@ -115,7 +113,6 @@ func _face(f:Vector2) -> bool:
 	for i in book.dirs.size():
 		for m in ([false,true] if book.get("flip",false) else [false]):
 			var d:=float(book.dirs[i])
-			# 正面與背面的鏡射方向相同，不能因為滯後角度的加權而把非對稱裝備翻面。
 			if m and is_zero_approx(fposmod(d,180.0)-90.0):continue
 			if m:d=180.0-d
 			var gap:=absf(wrapf(a-d,-180,180))-(6.0 if i==dir else 0.0)      # 稍微黏住，才不會在兩個方向之間抖
@@ -156,7 +153,8 @@ func place(at:Vector2,facing:Vector2,dt:float,_quick:=false,_speed:=0.0,_low:=fa
 		s=minf(s,.29*minf(room.standard_height,room.frame_height)/peak_px)
 	var f:=-1.0 if turn else 1.0
 	body.scale=Vector2(s*f*(1.0+squash),s*(1.0-squash))
-	contact.scale=Vector2(foot_r*2.9,foot_r*2.0)*m/GLOW.get_size()
+	contact.scale=Vector2(foot_r*3.85,foot_r*2.42)*m/GLOW.get_size()
+	contact.modulate.a=.94*fade*clampf(1.-lift*.27,.32,1.)
 	shade.transform=Transform2D(Vector2(s*f,0),Vector2(-SHADOW_DIR.x*s,-SHADOW_DIR.y*s),Vector2.ZERO)
 	var away:Vector2=at-room.lamp_at
 	var close:=clampf(1.0-away.length()/3.0,0,1)
@@ -205,7 +203,6 @@ func _light(at:Vector2) -> void:
 	_put("warm_power",warm*1.25+gild*1.1)
 	_put("rim_power",.22+.26*sun)
 
-## 跟上次一樣就不送，三十隻怪省下大半材質更新
 func _put(k:String,v:Variant) -> void:
 	if sent.get(k)==v:return
 	sent[k]=v

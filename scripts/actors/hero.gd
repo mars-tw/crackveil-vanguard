@@ -1,5 +1,4 @@
 extends Node2D
-## 隊長的規則：血、冷卻、走多快、什麼時候打中。長什麼樣交給 hero_view.gd。
 signal strike(at:Vector2,dir:Vector2,move:Dictionary,name:String)
 var SPEED:=4.6
 var class_id:="vanguard"
@@ -46,6 +45,7 @@ const WEAPON:=preload("res://scripts/actors/weapon_feel.gd")
 var weapon_family:="blade"
 var feel:Array=WEAPON.FEEL.blade
 var act_rate:=1.0
+var motion:=preload("res://r25/u1_motion.gd").new()
 
 func wield(key:String) -> void:
 	weapon_family=WEAPON.family(key,class_id)
@@ -65,6 +65,7 @@ func setup(owner_room:Node2D,at:Vector2) -> void:
 	look.setup(room,self)
 
 func set_class(id:String) -> void:
+	motion.reset()
 	var all_jobs:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/classes.json"))
 	class_id=id if all_jobs.has(id) else "vanguard"
 	job=all_jobs[class_id]
@@ -80,6 +81,7 @@ func set_class(id:String) -> void:
 	hp=minf(hp,hp_max)
 
 func enter(r:Node2D,at:Vector2,face:Vector2) -> void:
+	motion.reset()
 	room=r
 	counter_guard=0.0
 	counter_action=Callable()
@@ -106,6 +108,7 @@ func safe() -> bool:
 	return act=="dodge" and act_t<.46+(power.val("dodge.safe",0) if power else 0.0)
 
 func _begin(name_:String,dir:Vector2,blend:=.10) -> void:
+	motion.reset()
 	act=name_
 	act_t=0
 	act_n=0
@@ -149,7 +152,6 @@ func dodge(dir:=Vector2.ZERO) -> bool:
 	_begin("dodge",dir if dir.length()>.01 else facing,.07)
 	return true
 
-## 被震到，走不快
 func chill(k:float,s:float) -> void:
 	slow_k=k
 	slow_t=s
@@ -182,7 +184,6 @@ func hurt(amount:float,from:Vector2,origin:WeakRef=null,source:="") -> void:
 	flash=1.0
 	E.hero_hurt.emit(spot)
 	if hp<=0:
-		# 先寫入單命判定，再開始倒地動作。房間層級改變也不影響回呼。
 		if fatal_handler.is_valid() and fatal_handler.call():return
 		_begin("fall",Vector2.ZERO,.10)
 		E.hero_down.emit()
@@ -190,8 +191,8 @@ func hurt(amount:float,from:Vector2,origin:WeakRef=null,source:="") -> void:
 		_begin("hurt",Vector2.ZERO,.05)
 		slide((spot-from).normalized()*.18)
 
-## 重新開始一局：站好、滿血、招式全好，不留上一局的狀態
 func fresh() -> void:
+	motion.reset()
 	hp=hp_max
 	counter_guard=0.0
 	counter_action=Callable()
@@ -212,7 +213,6 @@ func rise() -> void:
 func slide(d:Vector2) -> void:
 	spot=room.map.nav.slide(spot,d,radius) if room.plane.parallel else room.keep_inside(spot+d,radius)
 
-## 招式打出去之前，把加成算進去。場上只看這份，不自己查裝備或卡片。
 func cooked(name_:String) -> Dictionary:
 	var m:Dictionary=moves[name_].duplicate()
 	for k in ["range","power","cone"]:m[k]=power.val(name_+"."+k,m.get(k,0))
@@ -253,7 +253,6 @@ func tick(dt:float,stick:Vector2) -> void:
 			attack(aim(stick))
 		elif act_t>=float(a.free) and not dead():
 			if act.begins_with("cast_") or stick.length()>.15 or act_t>=look.length(a.clip)/float(a.speed)-.12:act=""
-	# 往怪的方向推，不管推多深都收腳出刀；往別的方向推才是跑
 	if dt>0 and act=="" and stick.length()>.12:
 		var to:=aim(stick)
 		if to!=Vector2.ZERO:attack(to)
@@ -279,14 +278,16 @@ func tick(dt:float,stick:Vector2) -> void:
 			E.stepped.emit(spot)
 	look.guard=1.0 if counter_guard>0 else (.55 if attacking() else .92)
 	look.flash(flash)
+	motion.reset()
 	look.place(spot,facing,dt,act!="",speed,act in ["dodge","fall","rise"] or showing)
+	if act=="cast_r25":
+		motion.pose(look,moves[act],act_t)
 	if act=="cast_leap":
 		var t:=clampf(act_t/float(moves[act].land),0.0,1.0)
 		look.body.position.y-=room.metre(spot)*3.4*t*(1.0-t)
 	position=look.position
 	look.position=Vector2.ZERO
 
-## 兩公尺內砍哪一隻：有推搖桿就挑方向最近的（差 70 度以內），沒推就挑最近的。
 func aim(stick:Vector2) -> Vector2:
 	if not auto or spell_buffered or dead():return Vector2.ZERO
 	var best:=INF
@@ -295,7 +296,6 @@ func aim(stick:Vector2) -> Vector2:
 	for f in foes:
 		if not is_instance_valid(f) or not f.alive or f.state in ["wait","rise"]:continue
 		var gap:Vector2=f.spot-spot
-		# 自動接戰的距離不可大於第一擊實際判定。推離敵人的方向仍保留撤退優先權。
 		if gap.length()>=minf(ar+.18,float(moves.atk1.range)) + maxf(0.0,f.radius-.5):continue
 		if gap.is_zero_approx():return facing
 		var score:=gap.length()
@@ -309,4 +309,5 @@ func aim(stick:Vector2) -> Vector2:
 	for p:Vector2 in things:
 		var gap:=p-spot
 		if gap.length()<2.5 and (stick.length()<.12 or absf(stick.angle_to(gap))<deg_to_rad(70)):return gap.normalized()
+	if "map" in room and is_instance_valid(room.map):return room.map.land.aim(spot,stick)
 	return outing.aim(spot,stick) if outing else out

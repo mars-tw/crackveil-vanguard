@@ -22,3 +22,9 @@
 - [Godot Engine](https://godotengine.org/license/) 採 MIT 授權，另見[引擎使用的第三方元件](https://github.com/godotengine/godot/blob/4.7.2-stable/COPYRIGHT.txt)。
 - [Poing Studios 的 Godot AdMob 外掛](https://github.com/poingstudios/godot-admob-plugin) 5.1.0 採 [MIT 授權](addons/admob/LICENSE)。
 - Google Mobile Ads 與 User Messaging Platform 適用各自的 SDK 使用條款。
+
+## 地底迷宮和季節場景
+
+地底採用本作已繪製的石窟、熔岩、水道、冰河與星盤。王城在原有場景上加入完整的王座和火盆。冬夜、燈會及十章地面細節延伸自自有美術，使用生成式影像工具製作。武器和裝備沿用本作模型，搭配新的套裝效果。
+
+多語字型另採 Noto Sans CJK TC Medium，© 2014–2021 Adobe，隨附 [SIL Open Font License 1.1](fonts/Noto-LICENSE.txt)。

@@ -1,5 +1,4 @@
 extends Control
-## 所有按鈕用原 App 的點擊與按下圖。操作區比外觀稍大，放手才觸發。
 const INK:=Color("2b180c")
 const WARM:=Color("ffe6a9")
 const LIGHT:=Color("fffbec")
@@ -168,10 +167,12 @@ func quick(ids:Array) -> void:
 	button(menu,"close","返回",Rect2(877,65,217,91))
 	for i in ids.size():
 		var id:String=ids[i]
-		var txt:String=host.nav.NAMES.get(id,"角色選單")
-		var col:=i%4
-		var row:=floori(i/4.0)
-		button(menu,"go_"+id,txt,Rect2(184+230*col,171+119*row,218,99),id==host.goal(),26)
+		var txt:String={"bell":"聽鈴聲","iron":"超級地獄級","voyage":"裂隙遠征"}.get(id,host.nav.NAMES.get(id,"角色選單"))
+		var cols:=5 if ids.size()>16 else 4
+		var col:=i%cols
+		var row:=floori(i/float(cols))
+		var pitch:=960./cols
+		button(menu,"go_"+id,txt,Rect2(166+pitch*col,171+119*row,pitch-12,99),id==host.goal() or id=="bell",25)
 
 func update(dt:float) -> void:
 	if page=="intro":
@@ -202,6 +203,7 @@ func update(dt:float) -> void:
 	talk.visible=tag!="" or field
 	banner.visible=not toast.visible
 	banner.text=host.cue()
+	banner.position.y=safe.y+146 if s.step<5 else size.y-safe.y-135
 	if field and tag=="":
 		talk.get_node("Text").text="旋斬" if host.meadow.cooldown<=0 else "旋斬　%.1f"%host.meadow.cooldown
 		talk.visible=s.step==2

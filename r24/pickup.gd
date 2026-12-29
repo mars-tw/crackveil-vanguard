@@ -1,5 +1,4 @@
 extends RefCounted
-## 戰利品佇列跟著 keep 存檔。節點只負責顯示，換場、重開都能取回未領的物品。
 const CAPACITY:=240
 const PICK:="r24_pick"
 const WAIT:=12.0
@@ -7,13 +6,42 @@ var visuals:Dictionary={}
 var button:TextureRect
 var last_count:=-1
 
+func _salute(g:Node,at:Vector2,beam:Node2D,dark:bool,suit:bool) -> void:
+	var metre:float=g.room.metre(at)
+	var amber:=Color("ffad35")
+	var jade:=Color("54f9bd")
+	var col:=amber if dark else jade
+	var bright:float=g._vfx_bright()
+	var height:=6.4 if dark else 5.35
+	for child in beam.get_children():
+		if not child is Sprite2D:continue
+		if child.texture.resource_path==g.fx.BEAM:
+			child.modulate=Color(col,minf(.95,.94*bright))
+			child.scale=Vector2((1.72 if dark else 1.22)*metre/160.,height*metre/512.)
+			child.position.y=-height*.46*metre
+		elif child.texture==g.fx.GLOW:
+			child.modulate=Color(jade if suit else amber,.68*bright)
+		elif child.material==null:
+			child.z_index=1
+			child.scale*=1.22
+	if suit:
+		for side in [-1.,1.]:
+			var ray:Sprite2D=g.fx._pic(g.fx.BEAM,true,beam)
+			ray.position=Vector2(side*.51,-1.58)*metre
+			ray.scale=Vector2(.42*metre/160.,3.45*metre/512.)
+			ray.modulate=Color(jade,.86*bright)
+	g.slow=maxf(g.slow,.62 if dark else .50)
+	g.punch=maxf(g.punch,.032)
+	g.fx.reveal_pillar(at,Color("fff3cf") if dark else Color("c6fff1"),.75,.58)
+	g.fx.pool(at,.74,col,.72)
+	g.fx.burst(at,Vector2.ZERO,"bronze",14 if dark else 9,1.65,1.0)
+
 func _tag(g:Node,d:Dictionary,at:Vector2,s:Dictionary) -> void:
 	var w:RefCounted=g.wardrobe
 	var t:=int(d.tier)
 	var proto:Dictionary=g.r24.table.catalog[d.id]
 	var col:Color=w.TIER_COL[t]
 	var beam:Node2D=g.fx.beam(at,t>=6,w.icon(d.id),t,str(proto.get("ability","")))
-	# 原 beam 只為稀有以上建立光柱，低階沿用同一張手繪光柱圖。
 	if t<=3:
 		var pillar:Sprite2D=g.fx._pic(g.fx.BEAM,true,beam)
 		var m:float=g.room.metre(at)
@@ -22,22 +50,15 @@ func _tag(g:Node,d:Dictionary,at:Vector2,s:Dictionary) -> void:
 		pillar.scale=Vector2(.58*m/160.,h*m/512.)
 		pillar.modulate=Color(col,.68)
 		beam.move_child(pillar,0)
-	var title:="物等 %d　%s"%[int(d.level),proto.name]
-	var label:Label=g.ui.word(title,beam,22,g.ui.sans,col)
-	label.add_theme_constant_override("outline_size",6)
-	label.add_theme_color_override("font_outline_color",Color("130f1e"))
-	label.z_index=12
-	var row:=0
-	var used:={}
-	for v in visuals.values():
-		if v.at.distance_squared_to(at)<6.25:used[int(v.row)]=true
-	while used.has(row):row+=1
-	label.position=-label.size*.5-Vector2(0,78+row*33)
-	visuals[str(d.serial)]={"node":beam,"at":at,"age":0.,"row":row}
-	if t>=6:g.fervor.treasure(g,at,t)
-	if t==7:g.ui.prizes.gold(g.ui,d.id)
-	var bus:Node=g.get_node_or_null("/root/E")
-	if bus:bus.loot_dropped.emit(at,t>=6,t)
+	var suit:bool=g.r24.table.set_ids.has(d.id)
+	visuals[str(d.serial)]={"node":beam,"at":at,"age":0.}
+	if t>=7 or suit:_salute(g,at,beam,t>=7,suit)
+	elif t==6:g.fervor.treasure(g,at,t)
+	var ears:Node=g.get_node_or_null("/root/Ears")
+	if ears:ears.report_loot(at,t,suit)
+	else:
+		var bus:Node=g.get_node_or_null("/root/E")
+		if bus:bus.loot_dropped.emit(at,t>=6,t)
 	if d.source=="first":g.fervor.message("首勝史詩　"+str(proto.name),2.8)
 	if s.get("waiting",[]).size()>0 and w.owned.size()>=CAPACITY:
 		g.fervor.message("背包已滿，新裝先寄放。清出空位就會補進來。",2.5)
@@ -104,7 +125,6 @@ func restock(g:Node) -> int:
 		moved+=1
 	return moved
 
-## 只處理新掉落，絕不遍歷背包找東西賣。一次領多件時先放高階。
 func collect(g:Node,all_items:=true,dt:=0.,silent:=false) -> Dictionary:
 	var s:Dictionary=g.keep.get("r24",{})
 	var line:Array=s.get("pending",[])
@@ -124,7 +144,7 @@ func collect(g:Node,all_items:=true,dt:=0.,silent:=false) -> Dictionary:
 			left.append(d)
 			continue
 		ready.append(d)
-		_retire(key,d.source in ["boss","first"])
+		_retire(key,d.source in ["boss","first"] or int(d.tier)>=7 or g.r24.table.set_ids.has(d.id))
 	if ready.is_empty():return result
 	s.pending=left
 	ready.sort_custom(func(a,b):return int(a.tier)>int(b.tier))

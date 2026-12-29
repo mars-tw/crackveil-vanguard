@@ -1,5 +1,4 @@
 extends RefCounted
-## 每支隊伍由原存檔持有支線。地表快照留在 return21，支線只保存自己的進度。
 const Campaign = preload("res://r26/campaign.gd")
 const QuestPanel = preload("res://r26/panel.gd")
 var g:Node2D
@@ -35,7 +34,7 @@ func blocked() -> bool:
 func caption() -> String:
 	if kind=="hell":
 		var a:Dictionary=quest.state.hell.active
-		return "%s　%d 秒　%s"%[_place,ceili(a.get("seconds",0.)),_hint]
+		return "%s　%d 秒　%s　路口可回村"%[_place,ceili(a.get("seconds",0.)),_hint]
 	return _place+"　"+_hint
 
 func _lock() -> void:
@@ -213,7 +212,8 @@ func _enter() -> void:
 func _update_caption(v:Dictionary) -> void:
 	if kind=="street":
 		_place=v.name
-		_hint="擊倒掌簿人" if v.phase=="fight" else "拿到了灰燼門方" if v.phase=="paid" else "看看街上的字"
+		_hint=v.goal
+		if v.phase=="fight":_hint+="，點路口可離開"
 	else:
 		_place=v.title
 		_hint=v.goal
@@ -222,15 +222,24 @@ func _routes() -> void:
 	var choices:=[]
 	if kind=="street":
 		var street:Dictionary=quest.street.view()
-		for direction in street.exits:choices.append(["往"+direction,_walk.bind(direction)])
-		if choices.size()<4:choices.append([street.home,_leave.bind(true)])
-		screen._show(street.name,street.text,choices)
+		for direction in street.exits:
+			choices.append(["往"+direction,_walk.bind(direction)])
+		var line:="%s　走過 %d／9 處\n%s"%[street.goal,street.visited.size(),street.text]
+		screen._show(street.name,line,choices,Callable(),[street.home,_street_exit])
 	else:
 		var room:Dictionary=quest.hell.view()
 		for dest in room.exits:
 			var dir:String={-5:"北",5:"南",-1:"西",1:"東"}[int(dest)-int(room.cell)]
 			choices.append([dir+"　"+quest.hell.ROOMS[dest][0],_move.bind(dest)])
-		screen._show(room.title,"%s\n還有 %d 秒。"%[room.goal,ceili(room.seconds)],choices)
+		var line:="%s　已熄火 %d／2\n剩 %d 秒。回村後可從門口接續，不再扣道具。"%[room.goal,room.furnaces,ceili(room.seconds)]
+		screen._show(room.title,line,choices,Callable(),["存檔回村",_pause_leave])
+
+func _street_exit() -> void:
+	if not checkpoint():
+		_failed(_street_exit)
+		return
+	_retry=Callable()
+	_leave(true)
 
 func _walk(direction:String) -> void:
 	if quest.street.move(direction):
@@ -322,6 +331,7 @@ func tick(dt:float) -> void:
 			_checkpoint=0.
 			if not checkpoint():_failed(_retry_clock.bind(0.))
 	elif surface():
+		if not g.trail.restoring:quest.resume_hidden(g)
 		quest.explore.tick(g.room,dt)
 	g.ui.map21.set_site("路口" if inside() else "調查" if surface() and quest.explore.close!="" else "")
 

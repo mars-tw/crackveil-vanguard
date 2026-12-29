@@ -1,5 +1,4 @@
 extends RefCounted
-## 只讀取戰鬥狀態，不改能量或關卡。第一次進戰場才建立，村口不載入特效。
 const ART:=preload("res://scripts/room/art.gd")
 const ATLAS:=preload("res://r15/atlas.gd")
 const MAP:=Vector2(158,124)
@@ -57,7 +56,6 @@ func _setup(u:CanvasLayer) -> void:
 	hint=_caption(u,root,26,Color("ffdf96"))
 	journey_title=_caption(u,root,28,Color("ffe4aa"))
 
-	# 只使用這間房已載入的底圖。頭像和目標以相同投影定位，不靠猜測地圖邊界。
 	chart=u.plate("slot_none",root,MAP,15)
 	floor_pic=u.pic("gem_off",chart,MAP-Vector2(18,18))
 	floor_pic.position=Vector2(9,9)
@@ -74,7 +72,6 @@ func _setup(u:CanvasLayer) -> void:
 	dot.self_modulate=Color(.28,1.22,1.65)
 	u.put(dot,Vector2.ZERO)
 
-	# 方向取自實際地板投影，鏡頭俯角與高低差已包含在內。
 	pointer=_group(root)
 	var shadow:TextureRect=u.pic("ic_up",pointer,Vector2(52,60))
 	shadow.self_modulate=Color(.045,.04,.06,.94)
@@ -84,7 +81,6 @@ func _setup(u:CanvasLayer) -> void:
 	u.put(arrow,Vector2.ZERO)
 
 func _prepare_flash(u:CanvasLayer) -> void:
-	# 逐格原畫從聚光到碎散，透明亮度受玩家的特效設定控制。
 	for i in 6:flashes.append(ATLAS.tile("impact",18+i))
 	spark=u.pic("gem_on",root)
 	spark.stretch_mode=TextureRect.STRETCH_SCALE
@@ -130,11 +126,10 @@ func _map(g:Node2D,boss_at:Vector2) -> void:
 		crown.modulate.a=.86+.14*cos(clock*6.0)
 
 func _guide(g:Node2D,target:Vector2) -> void:
-	# 第一關可直接點箭頭帶路。後續只有「多」且停下來找路時短暫顯示。
-	var stage:int=g.room.locks26.keys.level if is_instance_valid(g.trail.field) else g.run_n
+	var field := is_instance_valid(g.trail.field)
 	var more:bool=g.keep.get("r26",{}).get("hints",{}).get("mode","少")=="多"
 	var resting:bool=more and g.energy.idle>=4.0 and g.energy.idle<7.0
-	pointer.visible=(stage==1 or resting) and target.is_finite() and g.hero.spot.distance_to(target)>.95
+	pointer.visible=(field or g.run_n==1 or resting) and target.is_finite() and g.hero.spot.distance_to(target)>.95
 	if not pointer.visible:return
 	var v:Vector2=g.ui.view
 	var pad:Vector2=g.ui.pad
@@ -144,7 +139,6 @@ func _guide(g:Node2D,target:Vector2) -> void:
 	pointer.rotation=aim.angle()+PI*.5
 	var from:Vector2=g.to_screen(g.room.to_px(g.hero.spot,1.03))
 	var p:=from+aim*(v.y*.155+5.0*sin(clock*6.0))
-	# 靠近邊緣時仍留在螢幕內，避開左右操作區。
 	p=p.clamp(pad+Vector2(36,168),v-pad-Vector2(36,54))
 	if p.y>v.y-pad.y-435:p.x=minf(p.x,v.x-pad.x-458)
 	if p.y>v.y-318:p.x=maxf(p.x,pad.x+316)
@@ -180,40 +174,46 @@ func draw_hud(g:Node2D,dt:float) -> void:
 		journey_title.position=Vector2(u.pad.x+26,19)
 		return
 	var field:=is_instance_valid(g.trail.field)
-	var phrase:String=g.energy.hint
 	var span:=minf(624.0,view.x-u.pad.x*2-666)
-	var story:bool=field and g.room.tasks.has(g.room.map.here)
+	hint.hide()
 	bar.visible=not boss_fight and not g.won
 	if bar.visible:
 		var percent:int=g.energy.percent()
 		fill.value=percent
 		fill.self_modulate=Color(1.46,2.75,.80) if percent==100 else Color(.55,2.45,4.6)
-		var message:="裂隙能量　%d%%"%percent
-		if field:
-			message=g.room.locks26.status()
-			var keys:RefCounted=g.room.locks26.keys
-			# 一般探索把目標併入進度條。必要對話、地底目標和教學另留一行。
-			if keys.level>1 and keys.hints.mode()!="多" and not story and not g.room.map.below() and g.loot.is_empty() and not g.boss:
-				var door:Dictionary=keys.door()
-				if door.ready:message="王門已開，進門挑戰首領"
-				elif door.awake>door.have:message+="　打倒守鑰者"
-				else:message+="　打怪引出守鑰者"
-				phrase=""
-		_write(u,goal,message,BAR*.5-Vector2(0,1),BAR.x-80)
+		var message:=_objective(g,field,percent)
+		_write(u,goal,message.replace("\n","　"),BAR*.5-Vector2(0,1),BAR.x-80)
 		bar.scale=Vector2.ONE*minf(1.0,span/BAR.x)
 		u.put(bar,Vector2(view.x*.5,42))
 	chart.position=Vector2(view.x-u.pad.x-MAP.x-118,12)
 	if field:chart.hide()
 	else:_map(g,g.energy.boss_at)
 	_guide(g,g.energy.target)
-	if not pointer.visible and not field:
-		phrase=phrase.replace("沿箭頭走，","").replace("沿箭頭","").replace("往箭頭走，","").replace("箭頭處","火盆")
-	hint.visible=phrase!="" and g.energy.flash<=0 and (not boss_fight or (g.fervor.note_time<=0 and g.boss.state not in ["tell","charge"]))
-	if hint.visible:
-		var center_y:=157 if boss_fight else 52 if g.won else 98
-		if story and phrase.length()>21:
-			var mid:=ceili(phrase.length()*.5)
-			phrase=phrase.left(mid)+"\n"+phrase.substr(mid)
-			center_y=110
-		_write(u,hint,phrase,Vector2(view.x*.5,center_y),span)
 	_flash(g,g.energy.flash)
+	if herald:herald.hide()
+
+func _objective(g:Node2D,field:bool,percent:int) -> String:
+	var u:CanvasLayer=g.ui
+	if g.fervor.warning_time>0:return g.fervor.notice
+	if field and g.room.map.below():return g.room.locks26.objective()
+	if field and g.room.locks26.nav_label in ["事件","隱藏王"]:return g.room.locks26.objective()
+	if g.energy.flash>0:return "能量已滿，挑戰首領"
+	if g.fervor.note_time>0 and is_instance_valid(g.fervor.note) and g.fervor.note.text!="":
+		return g.fervor.note.text
+	if u.line_t>0 and u.parts.line.text!="" and u.parts.line.text.length()<=21:
+		return u.parts.line.text
+	if not g.loot.is_empty() and (not field or g.room.locks26.nav_label=="裝備"):return "撿起裝備，繼續前進"
+	if not field:
+		var msg:String=g.energy.hint
+		return "能量 %d%%　%s"%[percent,msg] if msg.length()<=13 else msg
+	var link:RefCounted=g.room.locks26
+	var d:Dictionary=link.keys.door()
+	var lead:="單命　" if g.iron.active else ""
+	if not g.voyage.run.is_empty():lead=g.voyage.caption()+"　"
+	if g.room.following:
+		return lead+"帶路到%s　推搖桿接手"%link.nav_label
+	if g.room.map.near_camp>=0 and g.energy.target.is_finite():
+		return lead+"點箭頭繼續前往"+link.nav_label
+	if g.run_n==1 and g.kills==0 and d.awake==0:
+		return lead+"靠近怪物自動攻擊，打怪集能量"
+	return lead+link.objective()

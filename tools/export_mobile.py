@@ -195,7 +195,11 @@ def verify_android(apk, aab, config, sdk, jdk, bundletool, test_id):
             assets = [n for n in names if re.search(r"(?:^|/)assets/", n) and not n.endswith("/")]
             required = {"project.binary", "scenes/Boot.tscn.remap", "scripts/net/admob.gdc",
                         "addons/admob/gdscript/src/api/RewardedAdLoader.gdc", "data/stage_index.json",
-                        "r14/fonts/OFL.txt", "r15/OFL.txt"}
+                        "r14/fonts/OFL.txt", "r15/OFL.txt", "fonts/Noto-LICENSE.txt",
+                        "scripts/ui/locale67.gdc", "r23/catacomb.gdc", "r21/frontier.gdc",
+                        "art/rooms/throne_boss/throne.webp.import", "art/rooms/throne/brazier_l.webp.import",
+                        "art/rooms/throne/brazier_r.webp.import", "fonts/Noto.otf.import",
+                        *("data/locale67/" + lang + ".json" for lang in ("ja", "ko", "zh_Hans", "en"))}
             missing = required - {n.split("assets/", 1)[1] for n in assets}
             if missing:
                 raise ValueError("Game files missing: " + ", ".join(sorted(missing)))
@@ -328,6 +332,8 @@ def main():
                 info = plistlib.loads((target / name / (name + "-Info.plist")).read_bytes())
                 if info.get("GADApplicationIdentifier") != ads["ios"]["testAppId"]:
                     raise ValueError("iOS does not use the expected test app ID")
+                info["CFBundleLocalizations"] = ["zh-Hant", "en", "ja", "ko", "zh-Hans"]
+                (target / name / (name + "-Info.plist")).write_bytes(plistlib.dumps(info, sort_keys=False))
                 attach_startup_log(target, name)
                 report["iosPrivacy"] = prepare_ios_privacy(target)
                 report["iosSwiftPackages"] = link_ios_spm(godot, project, target, name, output)

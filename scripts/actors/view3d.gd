@@ -1,6 +1,4 @@
 extends "res://scripts/actors/actor_view.gd"
-## 把一個即時 3D 角色貼回 2D 場景：同一顆鏡頭裁到角色身邊那一塊，月光、火光、環境光都用這間房的。
-## 怪和頭目走圖集（sheet_view.gd），不用這支。
 const CARD:=preload("res://shaders/hero_card.gdshader")
 const SHADE:=preload("res://shaders/hero_shadow.gdshader")
 const GLOW:=preload("res://art/fx/glow.png")
@@ -46,7 +44,7 @@ func build(owner_room:Node2D) -> void:
 	cast_view.size=Vector2i(cast_px,cast_px)
 	cast_view.debug_draw=Viewport.DEBUG_DRAW_UNSHADED
 	contact.texture=GLOW
-	contact.modulate=Color(.01,.012,.05,.72)
+	contact.modulate=Color(.014,.01,.034,.98)
 	contact.z_index=-2
 	shade.z_index=-2
 	for n:Sprite2D in [contact,shade,body]:
@@ -82,7 +80,6 @@ func build(owner_room:Node2D) -> void:
 	key.omni_range=60
 	key.omni_attenuation=0.0
 	view.add_child(key)
-	# 分出人物靠打光：從背後右上打一盞暖光，照在肩膀和頭上，不描邊
 	back.light_color=Color(1.0,.66,.36)
 	back.light_energy=2.3
 	back.omni_range=60
@@ -107,7 +104,6 @@ func build(owner_room:Node2D) -> void:
 	shade.texture=cast_view.get_texture()
 	enter(owner_room)
 
-## 換到另一間房：鏡頭、月光遮罩、環境光、燈全部換。
 func enter(r:Node2D) -> void:
 	room=r
 	lens.position=v3(Vector2(room.plane.eye.x,room.plane.eye.y),room.plane.eye.z)
@@ -144,7 +140,7 @@ func frame(at:Vector2,dt:float) -> void:
 		lens.set_orthogonal(reach,NEAR,80.)
 		lens.v_offset=lift
 		key.light_color=room.key
-		back.light_color=Color(.77,.93,1.).lerp(room.weather,.52)
+		back.light_color=Color(1.,.79,.43).lerp(room.weather,.17)
 	else:
 		lens.v_offset=0
 		key.light_color=Color(.8,.86,1)
@@ -154,11 +150,11 @@ func frame(at:Vector2,dt:float) -> void:
 	if absi(view.size.x-want)>=32:view.size=Vector2i(want,want)
 	body.position=c-px
 	body.scale=Vector2.ONE*s/view.size.x
-	contact.scale=Vector2(foot_r*3.0,foot_r*2.1)*m/GLOW.get_size()
+	contact.scale=Vector2(foot_r*4.35,foot_r*2.66)*m/GLOW.get_size()
 	key.position=v3(at,h)+Vector3(-4.5,7.0,9.0)
 	back.position=v3(at,h)+Vector3(5.0,6.0,-7.0)
-	back.light_energy=3.4 if plane.parallel else 2.3*warm
-	# 最近的五盞燈
+	back.light_energy=4.8 if plane.parallel else 2.6*warm
+	card.set_shader_parameter("field",1.0 if plane.parallel else 0.0)
 	var near:Array=room.meta.lamps.duplicate()
 	near.sort_custom(func(a,b):return Vector2(a.at[0],a.at[1]).distance_squared_to(at)<Vector2(b.at[0],b.at[1]).distance_squared_to(at))
 	for i in lamps.size():

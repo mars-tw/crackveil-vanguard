@@ -1,5 +1,4 @@
 extends RefCounted
-## 藥水與營火使用主介面的按下、拖出取消、放開流程。
 const BOTTLE:="res://art/hero/icons/jade_flask.png"
 var held:=-99
 var alt:TextureRect
@@ -17,7 +16,6 @@ var _saved:Label
 var _mark:Label
 var _last_layout:=Vector4.ZERO
 
-# 由探索與副本共用。遠離機關即撤掉按鍵，已按住的手指也不會送到下一個機關。
 func set_site(text:String) -> void:
 	_site_text=text
 
@@ -56,7 +54,7 @@ func _text(u:CanvasLayer,parent:Control,value:String,px:int,tone:Color) -> Label
 
 func _message(u:CanvasLayer) -> void:
 	var left:float=u.game.fire.saved_left
-	if left<=0 or u.page not in ["","home"] or u.return_active():
+	if left<=0 or u.page!="home" or u.return_active():
 		if _saved:_saved.hide()
 		return
 	if not _saved:_saved=_text(u,u.root,"已存檔",23,Color("aeffe2"))
@@ -96,7 +94,6 @@ func _potion(u:CanvasLayer) -> void:
 
 func _return_gate(u:CanvasLayer) -> void:
 	var gate:RefCounted=u.game.fire.portal
-	# 平常從暫停選單回城，施法中保留隨時取消。
 	if gate.left<=0 or not gate.available(u.game):
 		if is_instance_valid(_portal):_remove(u,"r23_portal",_portal)
 		_portal=null
@@ -153,7 +150,6 @@ func _camp(u:CanvasLayer) -> void:
 		if options.size()>2:last26=options[2].label
 	if not field and not inside and fire.near_fire:
 		ask="營火傳送回村" if fire.ready_to_travel else "重試存檔並回村"
-	# 事件選項同列且同色，保留環境線索和完整代價，避開中央人物與招式輪。
 	var count:=3 if last26!="" else 2 if other!="" else 1
 	var available:float=u.view.x-u.pad.x*2-776
 	var width:=minf(304,floorf((available-8*(count-1))/count))
@@ -185,7 +181,6 @@ func tick(u:CanvasLayer) -> void:
 		return
 	_message(u)
 
-# 原 UI 仍先詢問地圖手勢。房間模式讓事件直接交回原本的觸控程式。
 func rect_of(_id:String) -> Rect2:return Rect2()
 func press(_p:Vector2,_id:int) -> bool:return false
 func move(_p:Vector2,_id:int) -> void:pass

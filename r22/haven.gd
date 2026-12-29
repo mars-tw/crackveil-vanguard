@@ -1,5 +1,4 @@
 extends CanvasLayer
-
 signal route(key:String,npc:String)
 const Roads=preload("res://r22/lanes.gd")
 const Field=preload("res://r22/meadow.gd")
@@ -24,6 +23,7 @@ var options:Dictionary
 var people:Dictionary={}
 var tags:Dictionary={}
 var commit:Callable
+var clears:=0
 var phase:=0
 var phase_name:=""
 var near:=""
@@ -62,9 +62,10 @@ func enter(data:Dictionary,wallet:Dictionary,cleared:int,veteran:bool,store:Call
 	state.down=removed if removed.size()==state.kills else range(state.kills)
 	if state.step==2 and state.kills==5:state.step=3
 	chain.setup(state.chain,cleared)
+	clears=cleared
 	phase=2 if cleared>=6 else 1 if cleared>=3 else 0
 	var book:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(People))
-	phase_name=book.phases[phase].name
+	phase_name="歸家宴" if clears>=10 else book.phases[phase].name
 	for p in book.villagers:
 		if p.after<=cleared or (state.step>=5 and p.id in ["traveler","collector"]):people[p.id]=p
 	if state.step<5:
@@ -96,7 +97,7 @@ func _layout() -> void:
 	var size:=get_viewport().get_visible_rect().size
 	var ratio:=size.x/size.y
 	cam_ratio=.137 if ratio<1.6 else .144 if ratio<1.95 else .14
-	var factor:=.84 if options.get("camera",1)==0 else 1.19 if options.get("camera",1)==2 else 1.0
+	var factor:=.72 if options.get("camera",1)==0 else 1.09 if options.get("camera",1)==2 else .82
 	map.scale=Vector2.ONE*maxf(size.x/Roads.SIZE.x,size.y*cam_ratio*factor/45.0)
 	hud.adjust(size,options.get("safe",Vector2.ZERO))
 	camera()
@@ -121,7 +122,12 @@ func scene(outside:bool,pos:Vector2) -> void:
 			row.remove_child(child)
 			child.queue_free()
 	tags.clear()
-	ground.texture=load(ART+("meadow.webp" if outside else "haven.webp"))
+	var village_art:String=["winter.png","haven.webp","lantern.png"][phase]
+	var scene_file:=ART+("meadow.webp" if outside else village_art)
+	if OS.is_debug_build() and not ResourceLoader.exists(scene_file):
+		ground.texture=ImageTexture.create_from_image(Image.load_from_file(scene_file))
+	else:ground.texture=load(scene_file)
+	ground.scale=Roads.SIZE/ground.texture.get_size()
 	if outside and moonlight==null:
 		moonlight=ShaderMaterial.new()
 		moonlight.shader=load("res://r22/meadow_light.gdshader")
@@ -187,6 +193,7 @@ func refresh() -> void:
 		if state.step>=5 and current_task.get("npc","")==id:
 			symbol="！" if current_task.status=="available" else "？" if current_task.status=="ready" else ""
 		if symbol=="" and state.step>=6 and id in people:symbol=options.get("markers",{}).get(id,"")
+		if state.step>=6 and id==story.BELLS.current(self).get("npc",""):symbol="！"
 		tags[id].mark.text=symbol
 		tags[id].mark.add_theme_color_override("font_color",hud.AQUA if symbol=="？" else hud.WARM)
 	hint=chain.tracker()
@@ -194,7 +201,6 @@ func refresh() -> void:
 func _animate(dt:float) -> void:
 	for id in tags:
 		var tag:Dictionary=tags[id]
-		# 名牌要完整落在可讀區。人物繼續活動，主視窗和對話用自己的層。
 		var p:Vector2=(map.position+tag.at*map.scale)/hud.scale
 		var baseline:=p.y-(64 if tag.idle else 31)*map.scale.y/hud.scale.y
 		var upper:=baseline-(68 if tag.mark.text!="" else 22)
@@ -204,6 +210,7 @@ func _animate(dt:float) -> void:
 			if p.x<355+hud.safe.x and upper<hud.safe.y+151:visible_name=false
 			if p.x>hud.size.x-hud.safe.x-315 and upper<hud.safe.y+152:visible_name=false
 			if baseline>hud.size.y-hud.safe.y-235 and (p.x<305 or p.x>hud.size.x-332):visible_name=false
+			if hud.banner.visible and not hud.banner.text.is_empty() and Rect2(hud.banner.position,hud.banner.size).intersects(Rect2(p.x-69,upper,138,baseline-upper+34)):visible_name=false
 			if id=="gate" and state.step!=2:visible_name=false
 			if id=="home" and baseline<hud.safe.y+95:visible_name=false
 		tag.name.visible=visible_name or not hud.visible
@@ -333,9 +340,12 @@ func _process(dt:float) -> void:
 func advance(dt:float) -> void:
 	dormant+=dt
 	if hud.page=="":
+		var route:=target
 		var velocity:=_motion(dt)
 		if meadow:meadow.advance(dt,velocity)
 		else:hero.advance(dt,velocity)
+		if route!="" and route!="dog" and target=="" and near==route and dirty=="" and not leaving and hud.page=="":
+			story.visit(route)
 	else:hero.advance(dt,Vector2.ZERO)
 	hud.update(dt)
 	_animate(dt)
@@ -388,7 +398,7 @@ func tracker() -> String:
 	match int(state.step):
 		0,1:return "找長老蒲伯　點這裡帶路"
 		2:return ("打倒石犬　%d/5　點這裡帶路" if meadow else "去村外打 5 隻石犬　%d/5")%state.kills
-		3:return "回村找蒲伯，領舊堡衛劍"
+		3:return "點這裡回村領劍" if meadow else "找蒲伯領舊堡衛劍"
 		4:return "找鐵匠剛鐵，換上新劍"
 		5:return "穿過傳送門，前往第 1 關"
 	return hint

@@ -1,5 +1,4 @@
 extends RefCounted
-## 每隊一份。先把整筆變更交給原存檔，成功後才換場或顯示掉落。
 const SECOND_LIMIT := 180.0
 const PITY := 6
 const CHANCE := 12
@@ -8,7 +7,6 @@ const BODIES := ["r9_e02_rhino","r9_e01_mantis","r9_e03_monk","r9_e03_monk"]
 const SECRET := {2:["牽沙人",1,0],5:["沉井娘",0,1],8:["漏刻師",2,2]}
 const CLOAK := "餘燼披風"
 const THREAD := "熔心絲"
-# 五欄房格，未列的格子是牆。兩側爐房可任選先後，兩房都熄火才能往北。
 const ROOMS := {
 	22:["投炭口","ruin"],21:["西風箱","court2"],23:["東風箱","court2"],
 	16:["左爐","forge"],18:["右爐","forge"],
@@ -35,7 +33,6 @@ func _init(data: Dictionary) -> void:
 func _error(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
 
-# 保留背包、外觀的字典參照。只在扣料或派獎時複製受影響的內容。
 func _write(next: Dictionary, delta := {}, unlock := false) -> bool:
 	if not save.is_valid(): return false
 	var previous: Dictionary = state.hell
@@ -63,8 +60,10 @@ func _write(next: Dictionary, delta := {}, unlock := false) -> bool:
 func _spec(uid: String, title: String, skill: int, role: String, scale_hp: float) -> Dictionary:
 	return {"id":uid,"name":title,"kind":BODIES[skill],"skill":skill,"role":role,"hp_scale":scale_hp}
 
+var field_gate:Dictionary={}
+
 func _hidden_id(stage: int) -> String:
-	var token := str(state.get("gates",{}).get(str(stage),{}).get("run",""))
+	var token := str(field_gate.run) if field_gate.get("stage",0)==stage else str(state.get("gates",{}).get(str(stage),{}).get("run",""))
 	return "" if token.is_empty() else "hidden/%d/%s" % [stage,token]
 
 func hidden(stage: int, solved: bool) -> Dictionary:
@@ -91,7 +90,6 @@ func defeat_hidden(uid: String) -> Dictionary:
 		return _error("這場已結算或已離場。")
 	var key := str(stage)
 	var misses := int(state.hell.pity.get(key,0))
-	# 用當趟已持久化的種子，重讀或寫檔失敗重試時不重抽。
 	var rng := RandomNumberGenerator.new()
 	rng.seed = uid.hash()
 	var guaranteed := misses + 1 >= PITY
@@ -155,9 +153,17 @@ func view() -> Dictionary:
 	result.exits = _exits(a)
 	result.tiles = []
 	for key in a.visited: result.tiles.append(int(key))
-	result.goal = "先讓左右兩座爐子熄火。"
-	if a.cleared.has("16") and a.cleared.has("18"): result.goal = "北邊的門開了，去找爐心裁縫。"
-	if not a.enemies.is_empty(): result.goal = "打倒爐心裁縫。" if cell == 2 else "清掉這間的精英，門才會開。"
+	var left:bool=a.cleared.has("16")
+	var right:bool=a.cleared.has("18")
+	var count:=int(left)+int(right)
+	result.goal = "點路口選路，熄滅兩座爐火"
+	if count==1:result.goal="到%s熄火"%("右爐" if left else "左爐")
+	elif count==2:result.goal="北門開了，找爐心裁縫"
+	if not a.enemies.is_empty():
+		if cell==2:result.goal="打倒爐心裁縫"
+		elif cell==7:result.goal="清掉精英開門，還有 %d 名"%a.enemies.size()
+		else:result.goal="打倒爐邊精英，還有 %d 名"%a.enemies.size()
+	result.furnaces=count
 	return result
 
 func move_to(cell: int) -> Dictionary:
@@ -206,7 +212,6 @@ func defeat(uid: String) -> Dictionary:
 		return view()
 	return _error("這隻已經倒了。")
 
-# 只傳入仍在操作的遊戲秒數。過場、暫停和離線期間不計時。
 func tick(dt: float, hero_hp: float, health: Dictionary = {}, force_save := false) -> Dictionary:
 	var a: Dictionary = state.hell.active
 	if a.is_empty(): return {}

@@ -1,5 +1,4 @@
 extends RefCounted
-## 戰鬥鍵與配招共用原畫。圖集按技能 ID 對應，換位置不會換圖。
 const ATLAS:=preload("res://r15/atlas.gd")
 const TILES:={
 	"charge":17,"leap":12,"shout":19,"quake":15,"hook":13,"counter":7,"rampage":9,"cataclysm":23,
@@ -14,7 +13,6 @@ const AMBER:=Color("ffe197")
 const MINT:=Color("95f6d5")
 const ICE:=Color("d8e9ff")
 const IDS:=["skill","spell2","spell3","spell4","spell5","dodge","attack"]
-# 720 / 320 × 52 = 117。命中方框不重疊，中心留給普攻，閃避和大招在下弧。
 const OFFSETS:=[Vector2(-150,0),Vector2(-75,-134),Vector2(75,-134),Vector2(150,0),Vector2(75,134),Vector2(-75,134),Vector2.ZERO]
 const LOCKS:=["","","過首關","5 級","8 級"]
 var wheel:Control
@@ -42,7 +40,11 @@ func _face(u:CanvasLayer,host:Control,cid:String,id:String,diameter:float) -> Te
 	u.put(u.pic(DISC,host,size),Vector2.ZERO)
 	if id=="":return u.put(u.pic(EXTRA[id],host,Vector2.ONE*diameter*.66),Vector2(0,-6)) as TextureRect
 	var icon:TextureRect=u.pic(DISC,host,size)
-	# 冷卻盤的透明通道裁切原圖。在此對應原畫圖集的座標，避免每次開關讀回顯示記憶體。
+	icon.material=disc_material(art(cid,id))
+	u.put(icon,Vector2.ZERO)
+	return icon
+
+func disc_material(tile:Texture2D) -> ShaderMaterial:
 	if not crop:
 		crop=Shader.new()
 		crop.code="""shader_type canvas_item;
@@ -57,7 +59,6 @@ void fragment() {
 }"""
 	var mat:=ShaderMaterial.new()
 	mat.shader=crop
-	var tile:=art(cid,id)
 	if tile is AtlasTexture:
 		var src:=tile as AtlasTexture
 		var start:=src.region.position/src.atlas.get_size()
@@ -66,9 +67,7 @@ void fragment() {
 		mat.set_shader_parameter("region",Vector4(start.x,start.y,span.x,span.y))
 	else:
 		mat.set_shader_parameter("artwork",tile)
-	icon.material=mat
-	u.put(icon,Vector2.ZERO)
-	return icon
+	return mat
 
 static func caption(u:CanvasLayer,host:Node,txt:String,px:int,col:Color,at:Vector2) -> Label:
 	var label:Label=u.word(txt,host,px,u.sans,col)
@@ -161,7 +160,7 @@ func tick(u:CanvasLayer,show_keys:bool,dt:float) -> void:
 	if refresh<=0:
 		refresh=.15
 		_refresh_cue(u)
-	cue.visible=u.page=="" and g.in_combat() and u.line_t<=0 and not (u.outing and u.outing.panel)
+	cue.visible=g.intro.running and u.page=="" and g.in_combat() and u.line_t<=0 and not (u.outing and u.outing.panel)
 	for k in u.class_keys:
 		var left:=0.0
 		var full:=1.0
@@ -192,10 +191,9 @@ func tick(u:CanvasLayer,show_keys:bool,dt:float) -> void:
 			k.glow.modulate=MINT if k.alert else AMBER
 			k.glow.modulate.a=.70+.22*sin(clock*4.5) if k.alert or guided else .42
 
-# 第一次拿到發光的裝備，按一下直接穿。只在有物件的時候登記按鈕。
 func _first_item(u:CanvasLayer) -> void:
 	var g:Node2D=u.game
-	var id:String=g.first.gear(g) if u.page=="" and not (u.outing and u.outing.panel) else ""
+	var id:String=g.first.gear(g) if u.page=="" and not (g.boss and g.boss.alive) and not (u.outing and u.outing.panel) else ""
 	if id==offered:return
 	offered=id
 	if gear_call:
@@ -212,7 +210,6 @@ func _first_item(u:CanvasLayer) -> void:
 	var title:String="穿上「%s」"%str(g.wardrobe.items[id].name)
 	u.front._line(u,gear_call,title,Vector2(width*.5+32,44),28,width-156,Color("30180c"),true)
 
-# 拾物卡只縮到搖桿和右弧之間，讓卡上的兩個按鈕與畫面同位。
 func fit_loot(u:CanvasLayer,at:Vector2) -> void:
 	var x0:float=u.pad.x+294
 	var x1:float=u.view.x-u.pad.x-436

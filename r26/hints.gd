@@ -1,5 +1,4 @@
 extends RefCounted
-
 const MODES := ["多", "少", "關"]
 const WAIT_SECONDS := 20 * 60
 const PRICE := 10
@@ -26,36 +25,27 @@ func set_mode(value: String) -> bool:
 		_s.inside.clear()
 	return true
 
-
 func objective(stage: int, door: Dictionary) -> String:
-	var guided := stage == 1 or mode() == "多"
 	if door.ready:
-		return "鑰匙齊了，走到王門前挑戰首領。" if guided else "進王門，挑戰首領。"
-	if int(door.awake) > int(door.have):
-		var zone := str(door.get("zone", ""))
-		if zone != "" and (guided or (stage == 2 and mode() != "關")):
-			return "去%s打倒守鑰者，拿鑰匙。" % zone
-		return "打倒守鑰者，還缺 %d 塊鑰匙。" % (int(door.need) - int(door.have))
-	if stage == 1 and int(door.energy) == 0:
+		return "鑰匙齊了，點箭頭前往王門。"
+	if int(door.awake)>int(door.have):
+		var zone := str(door.get("zone",""))
+		return "到%s打倒守鑰者，拿鑰匙。"%zone if zone!="" else "打倒守鑰者取得鑰匙。"
+	if stage==1 and door.energy==0:
 		return "靠近怪物就會自動打，集能量引出守鑰者。"
-	if guided or stage == 2:
-		return "打怪集能量，引出帶鑰匙的守鑰者。"
-	return "打怪集能量，引出守鑰者。"
+	return "打怪集到 %d%%，就會出現守鑰者。"%int(door.get("next",100))
 
 func status(door: Dictionary) -> String:
 	if door.ready:
 		return "王門已開"
 	return "能量 %d%%　鑰匙 %d／%d" % [int(door.energy), int(door.have), int(door.need)]
 
-## 探索中取代 field.guide 的舊箭頭、王冠和滿能量演出，戰鬥中的招式預警仍由主程式顯示。
 func guide(energy: RefCounted, stage: int, door: Dictionary) -> void:
 	energy.target = Vector2.INF
 	energy.boss_at = Vector2.INF
 	energy.flash = 0.0
 	energy.hint = objective(stage, door)
 
-## 只收 world.visited，不把 world.seen 或尚未到過的王房帶進縮圖。
-## 傳聞是供側欄輪讀的短句，和地圖節點分開，拒收帶位置的物件。
 func atlas(visited: Dictionary, rumours: Array = []) -> Dictionary:
 	var known := {}
 	for key in visited:
@@ -72,7 +62,6 @@ func atlas(visited: Dictionary, rumours: Array = []) -> Dictionary:
 				lines.append(line)
 	return {"visited": known, "rumours": lines}
 
-## id 每處各自固定。跨過外緣一公尺才重新待命，避免在邊界走動時一直閃或重播。
 func near(id: String, metres: float, trace: String) -> Dictionary:
 	if id.is_empty() or mode() == "關" or _s.solved.has(id):
 		return {}
@@ -95,7 +84,6 @@ func play_near(game: Node2D, id: String, at: Vector2, trace: String) -> Dictiona
 			game.fervor.message(trace, 1.8)
 	return cue
 
-## 初見線索時登記。之後只傳實際遊玩秒數，暫停、離線、過場與村內待機不計。
 func focus(id: String, active_seconds: float = 0.0) -> void:
 	if id.is_empty() or _s.solved.has(id) or _s.bought.has(id):
 		return
@@ -122,7 +110,6 @@ func offer(id: String) -> Dictionary:
 	return {"available": available, "price": 0 if owned else PRICE, "owned": owned,
 		"remaining": 0 if owned else left, "text": text}
 
-## 顯示 offer 後由玩家確認才呼叫。扣款與線索同一次修改，呼叫端將角色與錢包一起存檔。
 func buy(id: String, purse: Dictionary, in_village: bool, clue: String) -> Dictionary:
 	var out := offer(id)
 	out.paid = 0

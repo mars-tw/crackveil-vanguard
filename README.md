@@ -1,21 +1,26 @@
 # 裂隙先鋒｜Crackveil Vanguard
 
-[Android 隱私權政策](https://mars-tw.github.io/crackveil-vanguard/android-privacy.html) · [Google Play Games integration](tools/play-games/)
-
-
 從月牙村出發，沿著廢城的岔路打怪、尋寶，集齊鑰匙挑戰首領。
 
 ![先鋒、死靈法師與雷鳴術士](docs/cover.png)
 
 ## 下載
 
-[App Store](https://apps.apple.com/tw/app/crackveil-vanguard/id6819988599)　[Android 安裝檔（APK）](https://github.com/mars-tw/crackveil-vanguard/releases/download/v2.0.0/crackveil-vanguard-2.0.0.apk)
+[App Store](https://apps.apple.com/app/id6819988599)　[Android 安裝檔（APK）](https://github.com/mars-tw/crackveil-vanguard/releases/download/v2.1.2/crackveil-vanguard-2.1.2.apk)
 
 iPhone 與 iPad 需要 iOS 或 iPadOS 15 以上。Android 需要 7.0 以上的 64 位元 ARM 裝置。
 
 這份 APK 使用測試簽章與測試廣告，進度存在裝置上，沒有連到正式雲端備份服務。開源版保留遊戲音效，未收錄商店版的五首配樂。若手機已裝了不同簽章的版本，請保留原版和進度，改用另一台裝置試玩。
 
-以前在這台裝置玩過網頁版？用原本的瀏覽器開啟[介紹頁](https://mars-tw.github.io/crackveil-vanguard/)，複製舊進度碼。打開裂隙先鋒 2.0.0，點「設定」→「匯入網頁版備份」→「貼上備份碼」。核對等級、通關數和金幣，確認無誤再點「確定匯入」。匯入會取代目前的進度。要復原，回到同一頁點「換回匯入前的進度」。App 只保留最近一次匯入前的存檔。
+以前在這台裝置玩過網頁版？用原本的瀏覽器開啟[介紹頁](https://mars-tw.github.io/crackveil-vanguard/)，複製舊進度碼。打開裂隙先鋒 2.1.2，點「設定」→「匯入網頁版備份」→「貼上備份碼」。核對等級、通關數和金幣，確認無誤再點「確定匯入」。匯入會取代目前的進度。要復原，回到同一頁點「換回匯入前的進度」。App 只保留最近一次匯入前的存檔。
+
+## 這一版怎麼玩
+
+走進地底先別急著開陷阱。找到鎮魂燈，開啟陷阱時就能先定住敵人。想回地面就沿著樓梯走。
+
+金圈是能開的寶箱，青綠圈是能打碎的物件。打開設定，點右上角就能選繁中、英文、日文、韓文或簡中。
+
+這是 Android 開源版的更新。iPhone 和 iPad 請以 App Store 當地提供的版本為準。
 
 ## 手機畫面
 

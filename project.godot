@@ -16,7 +16,7 @@ general/ios/app_id="ca-app-pub-3940256099942544~1458002511"
 [application]
 
 config/name="Crackveil Vanguard"
-config/version="2.0.0"
+config/version="2.1.2"
 run/main_scene="res://scenes/Boot.tscn"
 config/features=PackedStringArray("4.7")
 boot_splash/bg_color=Color(0.015, 0.027, 0.059, 1)
@@ -30,6 +30,8 @@ general/ios/session_category=3
 general/ios/mix_with_others=true
 
 [autoload]
+
+L67="*res://scripts/ui/locale67.gd"
 
 E="*res://scripts/run/events.gd"
 AudioDirector="*res://scripts/audio/audio_director.gd"

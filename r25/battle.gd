@@ -1,15 +1,10 @@
 extends RefCounted
-## 每位出戰角色一份，永久資料由技能樹管理。只用遊戲時間，暫停時傳 0。
-## 實戰 tick 放在 game._tick_magic(go_) 後、hero.tick 前，這樣命中幀和骨架同步。
 signal resolved(summary: String)
 
 const MAX_ENERGY := 100.0
 const REGEN := 10.0
 const ACT := "cast_r25"
-# 先鋒的刃尖峰值取自 art/hero/anims.json 的 tip_peaks，架盾用到位幀。
 const CONTACT := {"atk1":7, "atk2":7, "atk3":12, "skill":15, "dodge":9, "guard":3}
-
-# 出手幀以 30 fps 標記。音效交給 AudioDirector 處理音量、同聲數、暫停及隨機樣本。
 const CUES := {
 	"vanguard": [
 		["atk1", 4, 9, "swing_light", "oil_fire", "fire", "wave"],
@@ -37,7 +32,6 @@ const CUES := {
 		["skill", 8, 18, "heavy_bronze", "bell_small", "fire", "ring"],
 		["skill", 11, 23, "spin_start", "seal_done", "holy", "sun"]
 	],
-	# 以下直接採用 art/r3/models/{job}.json 的 hit_frame。收招幀依招式重量調整。
 	"necromancer": [
 		["skill_1", 16, 25, "floor_crack", "hit_stone", "shadow", "stake"],
 		["skill_3", 13, 20, "block", "heavy_stone", "shadow", "ward"],
@@ -92,12 +86,10 @@ const CUES := {
 	]
 }
 
-# Ears.enter_room 已替目前職業預載。專屬聲只在起手播一次，引導和靈體不會疊播。
 const VOCAB := {
 	"necromancer":{"skill_1":"summon", "skill_2":"bone_spear", "skill_3":"corrosion", "skill_4":"drain"},
 	"storm":{"skill_1":"chain", "skill_2":"bolt", "skill_3":"orb", "skill_4":"blink"}
 }
-
 
 class Manual extends "res://r15/talents.gd":
 	func _amount(foe: Dictionary, form: Dictionary, count: int, power: float) -> int:
@@ -115,6 +107,60 @@ var _pending := {}
 var _channel := {}
 var _spirits := []
 var _room_id := 0
+const BUFFER := 0.24
+var _next := {}
+var _durations := {}
+
+func duration(id: String) -> float:
+	return float(_durations.get(id, remaining(id)))
+
+func cancel_input() -> void:
+	_next.clear()
+	release()
+
+func lift(id: String, canceled: bool) -> void:
+	if _next.get("id","") == id and (canceled or _next.node.mode == "channel"):
+		_next.clear()
+	if channel_id == id:
+		release()
+
+func request(node: Dictionary, v: int, mods: Dictionary, c: Dictionary, fx: Variant) -> Dictionary:
+	if fx != null and _same_field(fx):
+		var h: Variant = fx.game.hero
+		var delay := remaining(node.id)
+		if h.act == ACT and h.busy():
+			delay = maxf(delay, (h.moves[ACT].free - h.act_t) / h.act_rate)
+		if delay > 0.0 and delay <= BUFFER and not h.spell_buffered and energy >= node.cost \
+				and (not h.busy() or h.act == ACT or h.act.begins_with("atk")) \
+				and (_pending.is_empty() or _pending.n.id != node.id):
+			reason = ""
+			_next = {"node":node,"id":node.id,"v":v,"mods":mods,"aim":c.get("aim",Vector2.ZERO),"ttl":BUFFER}
+			return {"summary":"接著施放%s" % node.name, "queued":true}
+	var result := cast(node, v, mods, c, fx)
+	if not result.is_empty():
+		_next.clear()
+	return result
+
+func _try_next(dt: float, fx: Variant) -> void:
+	if _next.is_empty():
+		return
+	var h: Variant = fx.game.hero
+	if h.act in ["dodge","hurt","fall"] or h.spell_buffered:
+		_next.clear()
+		reason = "接技中斷，請再按一次。"
+		resolved.emit(reason)
+		return
+	_next.ttl -= dt
+	if (h.busy() and h.act == ACT) or remaining(_next.id) > 0.0 or not _pending.is_empty():
+		if _next.ttl < -0.00001:
+			_next.clear()
+			reason = "接技中斷，請再按一次。"
+			resolved.emit(reason)
+		return
+	var q := _next
+	_next = {}
+	var result := cast(q.node, q.v, q.mods, {"aim":q.aim}, fx)
+	resolved.emit(result.get("summary", reason))
 
 func remaining(id: String) -> float:
 	return float(_cool.get(id, 0.0))
@@ -127,7 +173,7 @@ func release() -> void:
 	_channel.clear()
 
 func clear_field() -> void:
-	release()
+	cancel_input()
 	_pending.clear()
 	_spirits.clear()
 	_room_id = 0
@@ -170,8 +216,11 @@ func cast(node: Dictionary, v: int, mods: Dictionary, c: Dictionary, fx: Variant
 			return _refuse("請選目前職業的招式。")
 		if hero.spell_buffered or (hero.busy() and not hero.act.begins_with("atk")):
 			return _refuse("等動作結束再按。")
-		face = _aim(fx, c.get("aim", Vector2.ZERO), float(form.range))
 		enemies = _near(fx, hero.spot, maxf(3.0, float(form.range)))
+		var stick: Vector2 = c.get("aim", Vector2.ZERO)
+		face = stick.normalized() if stick.length() > .12 else hero.facing
+		if stick.length() <= .12 or (node.mode not in ["dash","summon"] and _rules._targets(enemies, face, form).is_empty()):
+			face = _aim(enemies, face, float(form.range))
 	if face.is_zero_approx():
 		face = Vector2.RIGHT
 	face = face.normalized()
@@ -187,23 +236,30 @@ func cast(node: Dictionary, v: int, mods: Dictionary, c: Dictionary, fx: Variant
 	if fx == null:
 		return _land(move, c, null)
 	var h: Variant = fx.game.hero
-	# 以獨立動作播放，hit 留空，避免 hero.tick 再打一次普攻。
 	var speed := 1.0 + 0.045 * v
 	if job != "vanguard":
 		speed *= float({"dash":1.45, "area":1.2, "control":1.25, "summon":1.28}.get(node.mode, 1.0))
+	var limit: float = {"dash":.125,"channel":.15,"area":.175,"control":.17,"summon":.20,"burst":.22}[node.mode]
+	speed = maxf(speed, cue[1] / (30.0 * limit))
 	var hit: float = cue[1] / (30.0 * speed)
 	var playback := speed
 	if job == "vanguard":
 		playback *= float(CONTACT[cue[0]]) / cue[1] if CONTACT.has(cue[0]) else 1.7
 	h.moves[ACT] = {"clip":cue[0], "speed":playback, "free":cue[2] / (30.0 * speed),
-		"hit":[], "land":hit, "chain":99.0}
-	h._begin(ACT, face, 0.06)
+		"hit":[], "land":hit, "chain":99.0, "signature":str(node.id), "mode":node.mode}
+	h._begin(ACT, face, minf(0.05, hit * .30))
 	move.hit = hit
 	_pending = move
+	fx.game.fx.impact.prepare(move, h.spot, hit / h.act_rate)
 	var ears: Node = fx.game.get_node_or_null("/root/Ears")
 	var layered := false
-	if ears and VOCAB.has(job) and VOCAB[job].has(cue[0]):
+	if ears and job=="vanguard":
+		var onset:String={"dash":"dash_start","control":"atk2","burst":"atk3","area":"atk1","summon":"lamp_throw","channel":"skill"}[node.mode]
+		layered=ears.extra.play("hero",job,onset,-6.0)
+	elif ears and VOCAB.has(job) and VOCAB[job].has(cue[0]):
 		layered = ears.extra.play("hero", job, VOCAB[job][cue[0]], -4.0)
+	elif ears and str(cue[0]).begins_with("attack_"):
+		layered=ears.extra.play("hero",job,"atk"+str(cue[0]).right(1),-6.0)
 	_sound(fx, cue[3], -9.0 if layered else -4.0)
 	return {"summary":"施放%s" % node.name, "pending":true, "id":node.id}
 
@@ -240,6 +296,8 @@ func tick(dt: float, c: Dictionary, fx: Variant = null) -> void:
 			_channel.left -= 1
 		if _channel.left <= 0:
 			release()
+	if fx != null:
+		_try_next(dt, fx)
 	if fx == null or _pending.is_empty():
 		return
 	var h: Variant = fx.game.hero
@@ -260,15 +318,11 @@ func _cut(seconds: float) -> void:
 		if _cool[id] <= 0.00001:
 			_cool.erase(id)
 
-func _aim(fx: Variant, stick: Vector2, reach: float) -> Vector2:
-	if stick.length() > 0.12:
-		return stick.normalized()
-	var h: Variant = fx.game.hero
-	var face: Vector2 = h.facing
-	var nearest := INF
-	for actor in fx._near(h.spot, reach):
-		var gap: Vector2 = actor.spot - h.spot
-		if gap.length_squared() < nearest and not gap.is_zero_approx():
+func _aim(enemies: Array, face: Vector2, reach: float) -> Vector2:
+	var nearest := reach * reach
+	for actor in enemies:
+		var gap: Vector2 = actor.at
+		if actor.hp > 0 and gap.length_squared() <= nearest and not gap.is_zero_approx():
 			face = gap.normalized()
 			nearest = gap.length_squared()
 	return face
@@ -358,6 +412,7 @@ func _land(move: Dictionary, c: Dictionary, fx: Variant) -> Dictionary:
 	if fx != null:
 		cd = fx.game.growth.val("skill.cool", cd)
 	_cool[n.id] = maxf(0.35, cd * float(move.mods.get("cooldown", 1.0)))
+	_durations[n.id] = _cool[n.id]
 	if primary and form.op == "skill":
 		_cut(0.7)
 	reason = ""
@@ -373,7 +428,6 @@ func _land(move: Dictionary, c: Dictionary, fx: Variant) -> Dictionary:
 		"travel":start.distance_to(to)}, true)
 	return result
 
-# 跨房或回城只保存數字，不持有場景、怪物、舊房間的待發效果。
 func snapshot() -> Dictionary:
 	return {"energy":energy, "cool":_cool.duplicate()}
 
@@ -381,6 +435,7 @@ func resume(saved: Dictionary) -> void:
 	clear_field()
 	reason = ""
 	_cool.clear()
+	_durations.clear()
 	var value: Variant = saved.get("energy", MAX_ENERGY)
 	energy = clampf(float(value), 0.0, MAX_ENERGY) if _number(value) else MAX_ENERGY
 	var cooldowns: Variant = saved.get("cool", {})
@@ -395,7 +450,6 @@ func _number(value: Variant) -> bool:
 	return (value is float or value is int) and is_finite(float(value))
 
 func _dash(start: Vector2, face: Vector2, enemies: Array, c: Dictionary, fx: Variant) -> Vector2:
-
 	var distance := 3.0
 	for row in enemies:
 		var gap: Vector2 = row.at
@@ -417,7 +471,6 @@ func _dash(start: Vector2, face: Vector2, enemies: Array, c: Dictionary, fx: Var
 		row.at -= offset
 	return c.spot
 
-# 追加攻擊不重新呼叫 _cast，不會連鎖觸發召喚、回聲或擊中回血。
 func _bonus(row: Dictionary, amount: int, origin: Vector2, fx: Variant) -> int:
 	if row.hp <= 0 or amount <= 0 or row.get("immune", false):
 		return 0
@@ -473,7 +526,6 @@ func _sustain(ch: Dictionary, c: Dictionary, fx: Variant) -> void:
 			hit = true
 			if fx != null:
 				fx.game.fx.arc(origin, row.actor.spot, Color.from_string(ch.form.color, Color.WHITE))
-				# 引導尾擊擊殺也有原本的擊殺觸發。不要重送 landed，避免重複扣冷卻或放自動技。
 				if not row.actor.alive:
 					fx.hit("skill", row.actor, false, dealt)
 	if fx != null and hit:
@@ -489,60 +541,11 @@ func _feedback(move: Dictionary, rows: Array, start: Vector2, dest: Vector2, fx:
 	var g: Variant = fx.game
 	var visual: Variant = g.fx
 	var cue: Array = move.cue
-	var tone := Color.from_string(move.n.variants[move.v].color, Color.WHITE)
-	var p: Vector2 = rows[0].actor.spot if not rows.is_empty() else dest
 	var face: Vector2 = move.face
 	_sound(fx, cue[4], -2.0)
-	visual.ability_hit(p, cue[5], 0.73 + 0.09 * move.v)
-	match cue[6]:
-		"wave": visual.wave(start, face)
-		"shards": visual.burst(p, face, "bronze", 8, 1.3, 0.4)
-		"fork":
-			for side in [-1, 1]:
-				visual.wave(start, face.rotated(side * 0.28))
-		"slam": visual.slam(p, 1.2)
-		"ward": visual.pool(start, 0.55, tone, 1.1)
-		"ring": visual.ring(start, 2.6)
-		"pillar": visual.reveal_pillar(p, tone, 0.85, 0.6)
-		"trail": visual.arc(start, dest, tone)
-		"tether": visual.arc(start, p, tone)
-		"sun":
-			visual.ring(p, 3.0)
-			visual.reveal_pillar(p, tone, 1.3, 0.5)
-		"stake":
-			visual.burst(p, -face, "stone", 5, 0.8)
-			visual.reveal_pillar(p, tone, 0.35, 0.27)
-		"fan":
-			for side in [-1, 0, 1]:
-				visual.arc(start, start + face.rotated(side * 0.46) * 2.1, tone, absf(side) * 0.055)
-		"cage":
-			for side in [-1, 1]:
-				visual.reveal_pillar(p + face.orthogonal() * side * 0.55, tone, 0.33, 0.7)
-		"drain":
-			visual.arc(p, start, tone)
-			visual.pool(start, 0.56, tone, 0.5)
-		"twin":
-			for side in [-1, 1]:
-				visual.arc(p + face.orthogonal() * side * 1.25, p, tone)
-		"chain":
-			var from := start
-			for i in mini(rows.size(), 4):
-				var end: Vector2 = rows[i].actor.spot
-				visual.arc(from, end, tone, i * 0.035)
-				from = end
-		"bolt": visual.bolt(p)
-		"orb":
-			visual.pool(start, 0.42, tone, 0.74)
-			visual.arc(start, p, tone, 0.04)
-		"orbit":
-			visual.ring(start, 2.2)
-			visual.ability_hit(start + face * 0.8, cue[5], 0.62)
-		"prism":
-			visual.reveal_pillar(start, tone, 0.48, 0.36)
-			for side in [-1, 1]:
-				visual.arc(start, p + face.orthogonal() * side * 0.75, tone, 0.04)
-	if move.n.mode == "area" and cue[6] not in ["ring", "sun", "orbit"]:
-		visual.ring(start, 3.0)
+	if not visual.impact.perform(g,move,rows,start,dest):
+		var p: Vector2 = rows[0].actor.spot if not rows.is_empty() else dest
+		visual.ability_hit(p, cue[5], 0.73 + 0.09 * move.v)
 	if move.n.mode == "dash" and not start.is_equal_approx(dest):
 		visual.puff(dest, -face, 5, 0.66)
 	var actors := []
@@ -553,15 +556,13 @@ func _feedback(move: Dictionary, rows: Array, start: Vector2, dest: Vector2, fx:
 		if not is_instance_valid(actor) or actor in actors:
 			continue
 		actors.append(actor)
+		if is_instance_valid(g.trail.field):g.trail.field.map.land.splash(actor.spot,1.65)
 		if not actor.alive:
 			kills += 1
 		if events and actors.size() == 1:
-			# 只送一次命中事件。專屬打擊音由 cue[4] 播放，count=0 不會再疊通用音。
 			events.emit_signal("hit", actor.spot, start, actor.data.stuff, 2 if move.v == 1 else 1, 0)
 		fx.hit("skill", actor, false, roundi(row.get("dealt", 0)))
 	g.wardrobe.track_hidden("skills_cast", 1)
 	if actors.size() >= 5:
 		g.wardrobe.track_hidden("skill_multi5", 1)
-	if not actors.is_empty():
-		g.hold = maxf(g.hold, 0.045 if move.n.mode == "burst" else 0.024)
 	fx.landed("skill", actors.size(), kills, actors)

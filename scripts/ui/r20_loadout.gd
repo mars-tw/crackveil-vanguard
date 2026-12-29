@@ -1,5 +1,4 @@
 extends RefCounted
-## 先選要看的招式，再按下方一格換上。只有第二步發出 equip，點已裝備的招式可對調。
 const KEYS:=preload("res://scripts/ui/r20_controls.gd")
 const AMBER:=Color("ffe09a")
 const MINT:=Color("9ff4d3")
@@ -57,7 +56,7 @@ func show_page(u:CanvasLayer,d:Dictionary) -> void:
 	u.put(u.plate("panel",u.sheet,Vector2(1148,664),38),center)
 	_line(u,u.sheet,"技能　"+str(g.hero.job.name),center+Vector2(-378,-270),34,AMBER,332)
 	_line(u,u.sheet,"先選一招，再點下方要換的位置。",center+Vector2(94,-270),25,MIST,590)
-	u.button("loadout_back","close",center+Vector2(494,-267),Vector2(76,76),u.sheet)
+	u.button("loadout_back","close",center+Vector2(494,-276),Vector2(96,96),u.sheet)
 	for i in 10:
 		var item:Dictionary=book[i]
 		var big:bool=i>=8

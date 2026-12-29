@@ -1,5 +1,5 @@
 extends RefCounted
-## 物種用圖集代號，存檔仍沿用原本的戰鬥代號。房間限定的變種在大地圖也保有自己的外觀。
+const SPECIAL:=preload("res://scripts/run/u61_encounter.gd")
 const SKINS := {
 	"r9_m01_hound":["hound","碎瓦獵犬",{"leap":3.8}],
 	"r9_m02_crab":["crab","銅甲撞城蟹",{"ram":8.0}],
@@ -15,7 +15,6 @@ const SKINS := {
 	"moon_oni":["r9_e02_rhino","撞破月門的老鬼",{"tell":.92,"ram":8.8}],
 	"lamp_warden":["r9_e02_rhino","不肯熄燈的守將",{"tell":1.12,"ram":7.6}]
 }
-## 每關依序為前排、遠攻、支援、藍名候選、黃名首領與稱號。首領沿用原版戰鬥資料。
 const STAGES := [
 	[["hound","r9_m01_hound","r9_m06_scorpion"],["crow","r9_m07_moth"],["r11_m04"],["r9_e01_mantis","r11_m01"],"moon_oni","撞破月門的老鬼"],
 	[["crab","r9_m02_crab","r9_m08_lizard"],["r9_m04_crow","r9_m09_ballista"],["r11_m25"],["r9_e02_rhino","r11_m03"],"lamp_warden","不肯熄燈的守將"],
@@ -29,7 +28,6 @@ const STAGES := [
 	[["r11_m26","r11_m24","heap"],["r11_m02","r9_m09_ballista"],["bearer","r11_m27"],["r9_e03_monk","r9_e02_rhino"],"r11_m27","吹停時鐘的蛇使"]
 ]
 const BLUE := ["夜巡","斷路","奪燈","斷後","追魂","封門"]
-# 一般路段只放兩排，廣場留一隊後援。離場、倒下及跨層都不能卡住下一次接戰。
 const STREET_CAP := 22
 const CAP := 36
 const PLAZA_SQUAD := 12
@@ -66,15 +64,16 @@ static func _wave(stage:int,kind:String,num:int,ordinal:int,group:int,rng:Random
 	for i in num:
 		var guard:=kind=="mini" and i>0
 		var pos:=i-1 if guard else i
-		# 每群一隻支援，剩下由近戰頂前、遠攻殿後。
 		var unit:String=mix[pos] if pos<mix.size() else b if pos%4==0 else a
 		if kind=="elite":unit=champs[ordinal%champs.size()]
 		elif kind=="mini" and not guard:unit=row[4]
+		var specialist:=kind=="pack" and i==0
+		if specialist:unit=SPECIAL.BOOK[stage][0]
 		var spec:={"unit":unit,"rank":"normal" if guard else rank,"ids":[] if guard else ids,"group":group,"title":"" if guard else name_}
+		if specialist:spec.special61=stage
 		wave.append({"foe":base(unit),"spec":spec})
 	return wave
 
-## 只依關卡種子建立群組。不改地形、節點編號、已清除旗標或地圖亂數。
 static func arrange(route:Dictionary,run_seed:int) -> void:
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=run_seed ^ (int(route.stage)*101 + 2401)
@@ -99,14 +98,12 @@ static func arrange(route:Dictionary,run_seed:int) -> void:
 			ord[n.kind]+=1
 			n.pack24.append_array(wave)
 			n.energy24+=count*3 if n.kind=="elite" else count+2 if n.kind=="mini" else count
-		# 只補護衛。精英的數量、詞綴、三倍能量與稀有掉落仍按原本的藍名數計算。
 		if n.kind=="elite":
 			var escort:=_wave(int(route.stage),"pack",11,int(n.id),int(n.id)*64+n.pack24.size(),rng)
 			n.pack24.append_array(escort)
 			n.energy24+=escort.size()
 		n.count=n.pack24.size()
 		total+=int(n.count)
-	# 短圖只補在既有怪點，分批進場，不增加主路必經節點。
 	var extra:=0
 	while total<200 and not packs.is_empty():
 		var n:Dictionary=packs[(packs.size()-1-extra%packs.size())]
@@ -118,6 +115,27 @@ static func arrange(route:Dictionary,run_seed:int) -> void:
 		total+=num
 		extra+=1
 
+static func _posts(map:Node,n:Dictionary,center:Vector2) -> PackedVector2Array:
+	var spots:=PackedVector2Array()
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=map.seed_value ^ (int(n.id)*32497+int(map.route.stage)*1601)
+	var parent:=int(n.get("parent",-1))
+	var road:Vector2=map.center(map.route.nodes[parent]).direction_to(center) if parent>=0 else Vector2.UP
+	if road.is_zero_approx():road=Vector2.UP
+	var side:=road.orthogonal()
+	var offset:=rng.randf_range(-1.05,1.05)
+	var marks:=[Vector2(-2.,offset),Vector2(rng.randf_range(1.,3.),-2.35),
+		Vector2(rng.randf_range(.6,3.),2.45)]
+	for pass_ in 5:
+		for slot in n.count:
+			if spots.size()>=n.count:return spots
+			var mark:Vector2=marks[slot%marks.size()]
+			var extent:=2.1+pass_*.74
+			var p:Vector2=center+road*(mark.x+rng.randf_range(-extent,extent))+side*(mark.y+rng.randf_range(-extent,extent))
+			if center.distance_squared_to(p)>56.25 or not map._slot_free(p,spots):continue
+			if map.nav._hit(center,p-center,.15).x>=1.:spots.append(p)
+	return spots
+
 static func place(map:Node,n:Dictionary) -> Array:
 	var slots:=PackedVector2Array()
 	for xy:Array in n.get("slots",[]):
@@ -125,6 +143,8 @@ static func place(map:Node,n:Dictionary) -> Array:
 		if map._slot_free(at,slots):slots.append(at)
 		if slots.size()>=n.count:break
 	var center:Vector2=map.point(n)
+	if not n.has("slots") and n.kind in ["pack","mini"]:
+		slots=_posts(map,n,center)
 	for ring in 7:
 		if slots.size()>=n.count:break
 		var points:=maxi(1,ring*6)
@@ -139,7 +159,6 @@ static func place(map:Node,n:Dictionary) -> Array:
 		result[i].at=[at.x,at.y]
 	return result
 
-## 不讓讀檔的文字直接成為素材路徑。舊版沒有 spec23 時仍用原來的規格與怪物數量。
 func check_spec(spec:Dictionary,k:String) -> bool:
 	if not spec.has("unit"):return true
 	if not spec.unit is String or base(spec.unit)!=k:return false
@@ -147,6 +166,9 @@ func check_spec(spec:Dictionary,k:String) -> bool:
 	if not spec.get("group") is int and not spec.get("group") is float:return false
 	var rank:String=str(spec.get("rank",""))
 	if rank not in ["normal","elite","rare"]:return false
+	if spec.has("special61"):
+		var n:Variant=spec.special61
+		if rank!="normal" or not (n is int or n is float) or n!=int(n) or not SPECIAL.BOOK.has(int(n)) or spec.unit!=SPECIAL.BOOK[int(n)][0]:return false
 	var minimum:=0 if rank=="normal" else 1 if rank=="elite" else 2
 	if spec.ids.size()<minimum or spec.ids.size()>(0 if minimum==0 else minimum+2):return false
 	var unique:={}
@@ -169,9 +191,11 @@ func configure(f:Node2D,spec:Dictionary) -> void:
 	elif rank=="rare":f.data.name=spec.title
 	f.set_meta("spec23",spec)
 	f.set_meta("r24_rank",rank)
-	# 新手區的大群不能沿用單隻重甲怪的耐久。裂度與職業強化仍由原本的 tier_patch 計算。
 	var stage:=int(f.room.game.run_n)
 	if rank=="normal":
+		if spec.get("special61",0)==stage and SPECIAL.BOOK.has(stage) and spec.unit==SPECIAL.BOOK[stage][0]:
+			f.encounter61=SPECIAL.new()
+			f.encounter61.setup(f,stage)
 		f.data.hp=minf(float(f.data.hp),44.+stage*13.)
 		f.data.power=minf(float(f.data.power),4.+stage*1.2)
 	elif rank=="elite":
@@ -183,7 +207,6 @@ func activate(g:Node2D,f:Node2D) -> void:
 	if not f.has_meta("spec23"):return
 	var spec:Dictionary=f.get_meta("spec23")
 	if spec.unit in ["moon_oni","lamp_warden"]:
-		# 舊王只有 ready／charge／down。僅在這隻怪的本地查表加入別名，原圖集與大王不受影響。
 		var local:Dictionary=f.look.book.duplicate()
 		var alias:={"tell":"ready","strike":"charge","death":"down"}
 		for key in ["cells","clips"]:
@@ -200,8 +223,6 @@ func activate(g:Node2D,f:Node2D) -> void:
 	for raw in spec.ids:ids.append(int(raw))
 	g.marks24.attach(g,f,str(spec.rank),ids,int(spec.group))
 
-## 同一張圖不一次生成全部敵人。沿用 coming 與 specs23/delays23，換層時不讓另一層的排隊怪卡住隊首。
-## 一步最多一隻。昂貴的圖集與戰鬥物件不在同一幀整群建立，廣場三隊先佔位，後援逐隻遞補。
 func admit(g:Node2D) -> void:
 	if not is_instance_valid(g.trail.field):
 		g._spawn(g.coming.pop_front())

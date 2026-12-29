@@ -1,5 +1,4 @@
 extends RefCounted
-## 報喜和詞條由介面時鐘驅動。暫停世界時仍能看完，點收下立即離開，不在動畫裡結算。
 const AMBER:=Color("ffd579")
 const MINT:=Color("9df6cf")
 const GLOW:="res://art/fx/glow.png"
@@ -11,9 +10,20 @@ var banner:Control
 var age:=0.0
 var shine:TextureRect
 var detail:Label
+var card:RefCounted
+var nameplate:Array[Label]=[]
+
+func priority(result:Dictionary) -> int:
+	var tier:=int(result.get("tier_num",0))
+	var score:=tier*2+int(bool(result.get("top",false)))
+	if tier>=7:score+=40
+	if str(result.get("set",""))!="":score+=20
+	return score
 
 func leave_page() -> void:
 	lines.clear()
+	nameplate.clear()
+	card=null
 	gleam=null
 	elapsed=0.0
 
@@ -23,39 +33,54 @@ func identify(u:CanvasLayer,d:Dictionary) -> void:
 	var o:=Vector2(u.view.x-u.pad.x-398,u.view.y*.5)
 	var key:String=r.key
 	var top:bool=r.get("top",false)
+	var sk:=str(r.get("set",""))
+	var suit:bool=sk!=""
+	var dark:bool=int(r.tier_num)>=7
 	var col:Color=w.tier_color(key)
-	var accent:=AMBER if top else col.lightened(.28)
+	var accent:=MINT if suit and not dark else AMBER if top else col.lightened(.28)
 	u.put(u.plate("panel",u.sheet,Vector2(740,640)),o)
 	u.put(u.pic("ribbon",u.sheet,Vector2(530,74)),o+Vector2(0,-251))
 	var title:="鑑定完成" if not top else "頂級鑑定"
+	if dark:title="暗金套裝" if suit else "暗金裝備"
+	elif suit:title="套裝鑑定"
 	if int(r.get("total",1))>1:title="鑑定 %d 件　頂級 %d 件"%[r.total,r.top_count]
 	u.front._line(u,u.sheet,title,o+Vector2(0,-251),35,410,accent,true)
 	var origin:=o+Vector2(-231,-130)
 	gleam=u.put(u.pic(GLOW,u.sheet,Vector2(305,228)),origin)
 	gleam.modulate=accent
-	u.put(u.pic("slot_pick",u.sheet,Vector2(148,148)),origin)
-	u.gear_pic(w,key,origin,122)
+	var frame:Control=u.put(u.pic("slot_pick",u.sheet,Vector2(148,148)),origin)
+	var face:Control=u.gear_pic(w,key,origin,122)
+	if suit or dark:
+		if suit:frame.modulate=Color("b7ffdd")
+		card=preload("res://scripts/run/u61_loot_card.gd").new()
+		card.build(u,origin,frame,face,load(w.icon(key)),suit)
 	var ab:String=r.get("ability","")
 	var ability:String="　"+str(w.AB_META[ab].name) if w.AB_META.has(ab) else ""
-	u.front._line(u,u.sheet,str(r.name),o+Vector2(90,-155),33,444,accent,true)
-	u.front._line(u,u.sheet,str(r.tier_name)+"　"+u.PART_NAME.get(w.items[key].slot,"")+ability,o+Vector2(90,-102),26,434,u.CREAM)
-	var y:=-39.0
+	var details:Dictionary=w.sets_data.sets.get(sk,{})
+	var lift:=18. if not details.is_empty() else 0.
+	nameplate.append(u.front._line(u,u.sheet,str(r.name),o+Vector2(90,-155-lift),33,444,accent,true))
+	nameplate.append(u.front._line(u,u.sheet,str(r.tier_name)+"　"+u.PART_NAME.get(w.items[key].slot,"")+ability,o+Vector2(90,-102-lift),26,434,u.CREAM))
+	if not details.is_empty():
+		var note:="%s　已收集 %d／%d 件"%[details.name,w.set_collected.get(sk,[]).size(),details.members.size()]
+		nameplate.append(u.front._line(u,u.sheet,note,o+Vector2(90,-79),23,434,MINT))
+	if card:
+		for label in nameplate:label.modulate.a=0.
+	var y:=-28.0
 	for text in r.get("affixes",[]):
 		var label:Label=u.front._line(u,u.sheet,str(text),o+Vector2(0,y),27,604,AMBER if top else MINT,true)
 		label.modulate.a=0
 		lines.append(label)
-		y+=43
+		y+=36
 	var hint:String=r.get("hidden_hint","")
 	if not hint.is_empty():
 		var l:Label=u.word("隱藏能力　"+hint,u.sheet,21,u.sans,Color("dccbff"),false)
 		l.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY
 		l.position=o+Vector2(-302,y-12)
-		l.set_deferred("size",Vector2(604,90))
+		l.set_deferred("size",Vector2(604,82))
 		l.modulate.a=0
 		lines.append(l)
 	if r.get("unsaved",false):
 		u.front._line(u,u.sheet,"尚未存檔，請保留遊戲並確認可用空間。",o+Vector2(0,202),20,630,AMBER)
-	# 和 game.gd 的 ritual_ok 同步。確認前只說會做什麼，實際換裝後再回報。
 	var action_label:="收下並查看"
 	if u.game.mode!="village":
 		action_label="穿上再繼續" if w.can_wear(key) and w.versus(key)>0 else "收進背包"
@@ -96,9 +121,14 @@ func _show(u:CanvasLayer) -> void:
 func tick(u:CanvasLayer,dt:float) -> void:
 	if is_instance_valid(gleam):
 		elapsed+=dt
-		gleam.modulate.a=(.24+.62*(1.0-smoothstep(.08,.68,elapsed)))*u.game._vfx_bright()
+		var reveal:=elapsed
+		if card:
+			card.advance(elapsed)
+			for label in nameplate:label.modulate.a=smoothstep(.39,.62,elapsed)
+			reveal=maxf(0.,elapsed-.45)
+		gleam.modulate.a=(.24+.62*(1.0-smoothstep(.08,.68,reveal)))*u.game._vfx_bright()
 		for i in lines.size():
-			lines[i].modulate.a=smoothstep(.12+i*.19,.34+i*.19,elapsed)
+			lines[i].modulate.a=smoothstep(.12+i*.15,.32+i*.15,reveal)
 	if not is_instance_valid(banner):return
 	banner.visible=u.page in ["","home","loot"] and not u.game.trail.expanded
 	if u.game.mode in ["room","boss"]:

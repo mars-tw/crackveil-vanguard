@@ -1,5 +1,4 @@
 extends RefCounted
-
 const Secrets := preload("res://r26/secrets.gd")
 const Traces := {
 	"lamps":"燈罩上有一層新蠟。","fresco":"牆面有一塊沒淋到雨。","rain":"鐵門後傳來滴答聲。",
@@ -50,6 +49,7 @@ func locate(route: Dictionary, nav) -> Dictionary:
 func mount(field) -> void:
 	var w = field.map
 	locate(w.route,w.nav)
+	_run=str(field.locks26.keys.gate.run)
 	for id in sites:
 		var s: Dictionary = sites[id]
 		_prop(w,id,s.art,s.at)
@@ -126,7 +126,6 @@ func strike(p: Vector2, serial: String) -> Dictionary:
 func spell(p: Vector2, element: String) -> Dictionary:
 	if not sites.has("ember"): return {}
 	return puzzles.cast(level,element,p.distance_to(sites.ember.at))
-
 
 func tick(field, dt: float) -> Dictionary:
 	var g = field.game

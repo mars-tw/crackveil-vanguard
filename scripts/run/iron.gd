@@ -1,5 +1,4 @@
 extends RefCounted
-## 單命角色與普通角色完全分檔。兩個序號檔輪替，寫完讀回才承認新的狀態。
 const PATH:="user://v2_iron_"
 const MENU:=preload("res://scripts/ui/iron_menu.gd")
 const CLOAK:=preload("res://scripts/fx/iron_cloak.gd")
@@ -11,6 +10,10 @@ var switching:=false
 var confirmed:=false
 var locked_death:=false
 var rolled:=false
+var hunted:=0.
+var ember_left:=0.
+var ember_spot:=Vector2.ZERO
+var ember_stage:=-1
 var serial:=0
 var retry:=0.0
 var profile:={"scores":[],"last":{},"honor":0,"medals":{},"dead":false,"alive":false,"unlocked":false}
@@ -145,7 +148,38 @@ func tick(g:Node2D,dt:float) -> void:
 	if g.mode in ["room","boss"] and g.ui.page=="" and not g.hero.dead() and not g.won:
 		run.seconds+=dt
 		run.stage=maxi(int(run.stage),g.run_n)
+	if g.mode!="room" or not is_instance_valid(g.trail.field) or g.journey.inside() or g.won or g.hero.dead() or g.next.is_valid():
+		hunted=0.
+		ember_left=0.
+	elif dt>0 and g.ui.page=="":
+		_embers(g,dt)
 	cloak.draw(g,dt)
+
+func _embers(g:Node2D,dt:float) -> void:
+	if ember_left>0:
+		ember_left=maxf(0.,ember_left-dt)
+		if ember_left<=0 and ember_stage==g.run_n:
+			g.fx.slam(ember_spot,1.65)
+			if not g.hero.safe() and g.hero.spot.distance_squared_to(ember_spot)<2.56:
+				g.hero.hurt(g.hero.hp_max*.095,ember_spot,null,"追火")
+		return
+	var fight:=false
+	for unit in g.foes:
+		if unit.alive and g.hero.spot.distance_squared_to(unit.spot)<81.:
+			fight=true
+			break
+	if not fight:
+		hunted=maxf(0.,hunted-dt*1.8)
+		return
+	hunted+=dt
+	if hunted<9.-minf(g.run_n*.28,2.8):return
+	hunted=0.
+	ember_spot=g.hero.spot
+	ember_stage=g.run_n
+	ember_left=1.45
+	g.fx.crack(ember_spot,1.8,ember_left)
+	g.fx.pool(ember_spot,1.6,Color(1,.36,.08),ember_left)
+	g.fervor.warn("追火！離開腳下的裂紋",1.24)
 
 func cleared(g:Node2D) -> void:
 	if not active or not profile.alive:return
@@ -160,7 +194,6 @@ func cleared(g:Node2D) -> void:
 func _finish_write() -> bool:
 	locked_death=not _commit({})
 	if locked_death:return false
-	# 舊槽也換成墓碑，讀檔損壞時不可從上一格找回已死角色。
 	if not _commit({}):
 		var stale:=_file(serial-1)
 		if FileAccess.file_exists(stale):DirAccess.remove_absolute(ProjectSettings.globalize_path(stale))
@@ -181,6 +214,7 @@ func finish(g:Node2D,completed:=false) -> void:
 	profile.honor+=score.honor
 	profile.scores.append(score)
 	profile.scores.sort_custom(func(x:Dictionary,y:Dictionary):
+		if (x.get("clears",0)==10)!=(y.get("clears",0)==10):return x.get("clears",0)==10
 		if x.stage!=y.stage:return x.stage>y.stage
 		if x.seconds!=y.seconds:return x.seconds>y.seconds
 		return x.kills>y.kills)
