@@ -45,6 +45,7 @@ on:
           - "2.0.0"
           - "2.1.0"
           - "2.1.1"
+          - "2.1.2"
           - "1.3.0"
           - "1.4.0"
           - "1.5.0"
@@ -59,12 +60,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  fetch:
+  export:
     if: github.ref == 'refs/heads/main' && github.repository == 'mars-tw/crackveil-vanguard'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    runs-on: macos-15-intel
+    timeout-minutes: 90
     permissions:
       contents: write
+      actions: read
+    environment: apple-release
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - name: Download only the approved same-repository draft assets
         env:
@@ -80,7 +85,7 @@ jobs:
           project=os.environ['PROJECT_ID'];tag=os.environ['RELEASE_TAG'];pin=os.environ['SUMS_SHA256'].lower();version=os.environ['MARKETING_VERSION']
           versions=('1.0.0','1.0.1','1.0.2','1.0.3','1.0.4','1.0.5','1.0.6','1.1.0','1.1.1','1.1.2','2.0.0')
           if project == 'seven-district-reckoning': versions += ('1.2.0','1.3.0','1.4.0','1.5.0')
-          if project == 'crackveil-vanguard': versions += ('1.2.0','1.2.1','1.2.2','1.2.3','1.2.4','1.2.5','1.2.6','1.2.7','1.2.8','1.2.9','1.2.10','2.1.0','2.1.1','2.2.0','2.3.0')
+          if project == 'crackveil-vanguard': versions += ('1.2.0','1.2.1','1.2.2','1.2.3','1.2.4','1.2.5','1.2.6','1.2.7','1.2.8','1.2.9','1.2.10','2.1.0','2.1.1','2.1.2','2.2.0','2.3.0')
           if project not in projects or version not in versions or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}',tag) or not re.fullmatch(r'[0-9a-f]{64}',pin):raise SystemExit('Invalid approved project/tag/checksum pin')
           repo=os.environ['GITHUB_REPOSITORY']
           if repo!='mars-tw/crackveil-vanguard':raise SystemExit('Source release must belong to the calling trusted repository')
@@ -118,29 +123,6 @@ jobs:
           (base/'input-provenance.json').write_text(json.dumps(provenance,indent=2))
           print('Pinned draft assets downloaded and hashed only; no game/helper/Apple tool executed.')
           PY
-      - name: Relay pinned draft inputs to this run's read-only Mac job
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: godot-source-${{ inputs.project_id }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/godot-ios-input
-          if-no-files-found: error
-          retention-days: 1
-  export:
-    needs: fetch
-    runs-on: macos-15-intel
-    timeout-minutes: 90
-    permissions:
-      contents: read
-      actions: read
-    environment: apple-release
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-    steps:
-      - name: Read this run's pinned input artifact without repository write access
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: godot-source-${{ inputs.project_id }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/godot-ios-input
       - name: Recheck the approved checksum pin before executing any helper
         env:
           PROJECT_ID: ${{ inputs.project_id }}
@@ -154,7 +136,7 @@ jobs:
           project=os.environ['PROJECT_ID'];base=pathlib.Path(os.environ['RUNNER_TEMP'])/'godot-ios-input';pin=os.environ['SUMS_SHA256'].lower();version=os.environ['MARKETING_VERSION']
           versions=('1.0.0','1.0.1','1.0.2','1.0.3','1.0.4','1.0.5','1.0.6','1.1.0','1.1.1','1.1.2','2.0.0')
           if project == 'seven-district-reckoning': versions += ('1.2.0','1.3.0','1.4.0','1.5.0')
-          if project == 'crackveil-vanguard': versions += ('1.2.0','1.2.1','1.2.2','1.2.3','1.2.4','1.2.5','1.2.6','1.2.7','1.2.8','1.2.9','1.2.10','2.1.0','2.1.1','2.2.0','2.3.0')
+          if project == 'crackveil-vanguard': versions += ('1.2.0','1.2.1','1.2.2','1.2.3','1.2.4','1.2.5','1.2.6','1.2.7','1.2.8','1.2.9','1.2.10','2.1.0','2.1.1','2.1.2','2.2.0','2.3.0')
           if project not in names or version not in versions or not re.fullmatch('[0-9a-f]{64}',pin):raise SystemExit('Invalid approved pin/project')
           sums=base/'SHA256SUMS'
           if hashlib.sha256(sums.read_bytes()).hexdigest()!=pin:raise SystemExit('Relay checksum manifest mismatch')
@@ -196,21 +178,42 @@ jobs:
               target=(parent/name).resolve()
               if target!=parent and target.is_relative_to(parent):shutil.rmtree(target,ignore_errors=True)
           PY
-      - name: Preserve only IPA, public verification records and real PNG captures
+      - name: Encrypt the build and verification evidence for the release owner
+        if: always()
+        env:
+          RECEIVER_PEM_B64: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUQzRENDQWtTZ0F3SUJBZ0lVSWNIZEtlTTNtd0JLdW9ORktrMHFmNGdrN2RNd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0tERW1NQ1FHQTFVRUF3d2RUVUZTVXlCSFlXMWxjeUJwVDFNZ1luVnBiR1FnY21WalpXbDJaWEl3SGhjTgpNall4TWpJNE1EazFNelV6V2hjTk1qZ3hNakk0TURrMU16VXpXakFvTVNZd0pBWURWUVFEREIxTlFWSlRJRWRoCmJXVnpJR2xQVXlCaWRXbHNaQ0J5WldObGFYWmxjakNDQWFJd0RRWUpLb1pJaHZjTkFRRUJCUUFEZ2dHUEFEQ0MKQVlvQ2dnR0JBTUNwQmVzR3hkUG9ISkUrUGgxWjFBYk9vWk1zVW95M3JCVnVKMVJPdEFRUzZqTndzMkg1eWlGUAoybThsdXhiNUtjWkNlbGMvbjVzVTRLcXhFb0xxb1RKSVFBVHJHNzR2MFFPZWFQSEQweWc2ZTZCYjg5OTUxMnIzCk81UXBpZ3hVcEltMmJ3WmxVQ3FiNTdLNnFUYkZyK3RUcGQ1RXVoZmFrTTQ2T2JhM0pzRFpwTHY3a3RJczA5UjMKQnNuZDNTdUd0c00wUXFkMjZBcHBocmlvSGZXQldTT09NdlM4REY5WUdjVldOU2ZXNVRxS1c3RTYyRXovNWVSRwpZWVlwT2NBUFI3WEZEeXNyWko0aUtoa2RIcStPTXJCa3lvc1NZRE5aTXlKYW52ek9sWWhTK3AxTm9uSUMwWTdSCmo5YmcvcTZWSnEvNXFMeUF3MS9Bbkpnc3lQSmZabnVUUTZGUVpjNnQyQ3llcWZvdXFqU1M5YytaaFBxMDE2aVAKSXFmUEg2bXBDNlgzK0JLbkRpdHlKMXNzelBCR3BESVYwMGxvaWNVRG4yMzdFZGRQdDEzeUtLUytzLzJRdjRZWApYcVkwcjZaUGt3TkphUCtSZ3F6NHhEQUdMMzQvZXNOV2lSWVVINWRLU0lrU2R1OXVvRWlUL1ZmeHpGeGdZSzQyCllqSExmcG8vL1FJREFRQUJNQTBHQ1NxR1NJYjNEUUVCQ3dVQUE0SUJnUUNrVjRpcE1sa3BuMThvcmliNTZwRHcKVXBWWVhvWlVVTDVOdXdVQ3c0TjRJZ1lva0dmWnkxb3NLQkdweGhwUmNyNy83enV3UGV2S3YrcC91UEhOb1RPUQpkK2REaWR1b0QyVU5rd0k1NGd6U3pFaGc2dW4xZGwzZ1BFMzUzaUo3eWcxbzhidTNmRDFUcUVzbG1VUFczaDhzClVCRUpOb2JzR3U1aU1GSGs1eDJMc1JwMUpJRHRCQ2dLOXpzN3YrckVyRVlMdFovQXBEcUd4TWQ5c1JkaHpTNXMKMDBWMC9RUFVySEw1TXluNVhwMkorYXJuSWwvNlBTUUk1UVNOWDRCV1NFbjJ4U3RaNklUa0lMcW1lYlBBOHI4agp2OXpvbDNEYUpjSEtjbDBNblEyOFAzUEllR0dNSGF0bko0bW42N2RCbDRvditsTkJId2U3TjA0eVVYYTVSVGp5CkZ5bHczd2xvNjNEaFBtSnJWSGx3Wit2Q2lsSUM2VVBCRHRhdEgrMlRzVVpuNnR2VUJ3eWptemNYWm1ka0FTZlEKYWxwN0RUaGVVTVRDQW9MZ1hKWHdseC9BOUFPdUVXZ0RQWTF5ZW1qNHJIaW9VNG9haXpkMHpoTUp1K1hzZnFqNAppSDZSdzNpaXpWK2RVNVJKU0NJejc0WDdxelB2MURiZFp0cnh4c3BLT2Z3PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+          INPUT_FOLDER: ${{ github.workspace }}/output/godot-ios
+          RECEIPT_FILES: signed.ipa input-provenance.json source-verification.json sim-build-failure.json simulator-architecture.json simulator-verification.json simulator-launch.json capture-wait-policy.json verification.json screenshots/*.png
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import base64,os,pathlib,subprocess,tempfile,zipfile
+          base=pathlib.Path(os.environ['INPUT_FOLDER']).resolve()
+          private=pathlib.Path(os.environ['RUNNER_TEMP']).resolve()
+          dest=private/'signed-output.cms'
+          ssl=next((p for p in ['/opt/homebrew/opt/openssl@3/bin/openssl','/usr/local/opt/openssl@3/bin/openssl','/opt/homebrew/bin/openssl','/usr/local/bin/openssl','openssl'] if (p=='openssl' or pathlib.Path(p).is_file()) and subprocess.run([p,'version'],capture_output=True).stdout.startswith(b'OpenSSL 3.')),None)
+          if not ssl:raise SystemExit('OpenSSL 3 required. No result published.')
+          with tempfile.TemporaryDirectory(dir=private) as td:
+              temp=pathlib.Path(td)
+              key=temp/'receiver.pem'
+              key.write_bytes(base64.b64decode(os.environ['RECEIVER_PEM_B64'],validate=True))
+              with zipfile.ZipFile(temp/'bundle.zip','w',compression=zipfile.ZIP_STORED) as z:
+                  for pattern in os.environ['RECEIPT_FILES'].split():
+                      for item in sorted(base.glob(pattern)):
+                          if not item.is_file() or item.is_symlink() or not item.resolve().is_relative_to(base):raise SystemExit('Invalid output path')
+                          z.write(item,item.relative_to(base).as_posix())
+                  if not z.namelist():raise SystemExit('No results to protect')
+              sealed=temp/'sealed.der'
+              subprocess.run([ssl,'cms','-encrypt','-aes-256-gcm','-binary','-outform','DER','-in',str(temp/'bundle.zip'),'-out',str(sealed),str(key)],check=True)
+              sealed.replace(dest)
+          PY
+      - name: Return the encrypted result only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: godot-ios-${{ inputs.project_id }}-${{ inputs.marketing_version }}-${{ github.run_id }}
-          path: |
-            output/godot-ios/signed.ipa
-            output/godot-ios/input-provenance.json
-            output/godot-ios/source-verification.json
-            output/godot-ios/sim-build-failure.json
-            output/godot-ios/simulator-architecture.json
-            output/godot-ios/simulator-verification.json
-            output/godot-ios/simulator-launch.json
-            output/godot-ios/capture-wait-policy.json
-            output/godot-ios/verification.json
-            output/godot-ios/screenshots/*.png
+          path: ${{ runner.temp }}/signed-output.cms
           if-no-files-found: error
-          retention-days: 14
+          compression-level: 0
+          retention-days: 1

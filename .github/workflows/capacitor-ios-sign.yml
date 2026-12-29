@@ -41,12 +41,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  fetch:
+  sign:
     if: github.repository == 'mars-tw/crackveil-vanguard' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Apple 晶片的代管機器常排不到，改用和 ios-sign.yml 相同的 Intel 機器。
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 70
     permissions:
       contents: write
+    environment: apple-release
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      PROJECT_ID: ${{ inputs.project_id }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      EXPECTED_SUMS_SHA256: ${{ inputs.sha256sums_sha256 }}
+      PUBLIC_OUTPUT: ${{ github.workspace }}/output/capacitor-ios/${{ inputs.project_id }}
     steps:
       - name: Download and verify fixed draft release inputs
         env:
@@ -56,6 +64,7 @@ jobs:
           EXPECTED_SUMS_SHA256: ${{ inputs.sha256sums_sha256 }}
         run: |
           set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$ ]] || exit 2
           base="$RUNNER_TEMP/capacitor-input"
           mkdir -m 700 "$base"
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json databaseId,isDraft,tagName > "$base/release.json"
@@ -81,32 +90,6 @@ jobs:
           (base/'input-provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
           (base/'release.json').unlink()
           PY
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: capacitor-source-${{ inputs.project_id }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/capacitor-input
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-
-  sign:
-    needs: fetch
-    if: github.repository == 'mars-tw/crackveil-vanguard' && github.ref == 'refs/heads/main'
-    # Apple 晶片的代管機器常排不到，改用和 ios-sign.yml 相同的 Intel 機器。
-    runs-on: ${{ inputs.runner }}
-    timeout-minutes: 70
-    environment: apple-release
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      PROJECT_ID: ${{ inputs.project_id }}
-      RELEASE_TAG: ${{ inputs.release_tag }}
-      EXPECTED_SUMS_SHA256: ${{ inputs.sha256sums_sha256 }}
-      PUBLIC_OUTPUT: ${{ github.workspace }}/output/capacitor-ios/${{ inputs.project_id }}
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: capacitor-source-${{ inputs.project_id }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/capacitor-input
       - name: Reverify same-run provenance and extract source
         run: |
           set -euo pipefail
@@ -166,17 +149,42 @@ jobs:
           esac
           test -n "$APPLE_APPSTORE_PROFILE_BASE64"
           bash "$CI_TOOLS/ci_ios_export.sh" sign "$APP_SOURCE" "$PROJECT_ID" "$PUBLIC_OUTPUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Encrypt the build and verification evidence for the release owner
         if: always()
+        env:
+          RECEIVER_PEM_B64: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUQzRENDQWtTZ0F3SUJBZ0lVSWNIZEtlTTNtd0JLdW9ORktrMHFmNGdrN2RNd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0tERW1NQ1FHQTFVRUF3d2RUVUZTVXlCSFlXMWxjeUJwVDFNZ1luVnBiR1FnY21WalpXbDJaWEl3SGhjTgpNall4TWpJNE1EazFNelV6V2hjTk1qZ3hNakk0TURrMU16VXpXakFvTVNZd0pBWURWUVFEREIxTlFWSlRJRWRoCmJXVnpJR2xQVXlCaWRXbHNaQ0J5WldObGFYWmxjakNDQWFJd0RRWUpLb1pJaHZjTkFRRUJCUUFEZ2dHUEFEQ0MKQVlvQ2dnR0JBTUNwQmVzR3hkUG9ISkUrUGgxWjFBYk9vWk1zVW95M3JCVnVKMVJPdEFRUzZqTndzMkg1eWlGUAoybThsdXhiNUtjWkNlbGMvbjVzVTRLcXhFb0xxb1RKSVFBVHJHNzR2MFFPZWFQSEQweWc2ZTZCYjg5OTUxMnIzCk81UXBpZ3hVcEltMmJ3WmxVQ3FiNTdLNnFUYkZyK3RUcGQ1RXVoZmFrTTQ2T2JhM0pzRFpwTHY3a3RJczA5UjMKQnNuZDNTdUd0c00wUXFkMjZBcHBocmlvSGZXQldTT09NdlM4REY5WUdjVldOU2ZXNVRxS1c3RTYyRXovNWVSRwpZWVlwT2NBUFI3WEZEeXNyWko0aUtoa2RIcStPTXJCa3lvc1NZRE5aTXlKYW52ek9sWWhTK3AxTm9uSUMwWTdSCmo5YmcvcTZWSnEvNXFMeUF3MS9Bbkpnc3lQSmZabnVUUTZGUVpjNnQyQ3llcWZvdXFqU1M5YytaaFBxMDE2aVAKSXFmUEg2bXBDNlgzK0JLbkRpdHlKMXNzelBCR3BESVYwMGxvaWNVRG4yMzdFZGRQdDEzeUtLUytzLzJRdjRZWApYcVkwcjZaUGt3TkphUCtSZ3F6NHhEQUdMMzQvZXNOV2lSWVVINWRLU0lrU2R1OXVvRWlUL1ZmeHpGeGdZSzQyCllqSExmcG8vL1FJREFRQUJNQTBHQ1NxR1NJYjNEUUVCQ3dVQUE0SUJnUUNrVjRpcE1sa3BuMThvcmliNTZwRHcKVXBWWVhvWlVVTDVOdXdVQ3c0TjRJZ1lva0dmWnkxb3NLQkdweGhwUmNyNy83enV3UGV2S3YrcC91UEhOb1RPUQpkK2REaWR1b0QyVU5rd0k1NGd6U3pFaGc2dW4xZGwzZ1BFMzUzaUo3eWcxbzhidTNmRDFUcUVzbG1VUFczaDhzClVCRUpOb2JzR3U1aU1GSGs1eDJMc1JwMUpJRHRCQ2dLOXpzN3YrckVyRVlMdFovQXBEcUd4TWQ5c1JkaHpTNXMKMDBWMC9RUFVySEw1TXluNVhwMkorYXJuSWwvNlBTUUk1UVNOWDRCV1NFbjJ4U3RaNklUa0lMcW1lYlBBOHI4agp2OXpvbDNEYUpjSEtjbDBNblEyOFAzUEllR0dNSGF0bko0bW42N2RCbDRvditsTkJId2U3TjA0eVVYYTVSVGp5CkZ5bHczd2xvNjNEaFBtSnJWSGx3Wit2Q2lsSUM2VVBCRHRhdEgrMlRzVVpuNnR2VUJ3eWptemNYWm1ka0FTZlEKYWxwN0RUaGVVTVRDQW9MZ1hKWHdseC9BOUFPdUVXZ0RQWTF5ZW1qNHJIaW9VNG9haXpkMHpoTUp1K1hzZnFqNAppSDZSdzNpaXpWK2RVNVJKU0NJejc0WDdxelB2MURiZFp0cnh4c3BLT2Z3PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+          INPUT_FOLDER: ${{ github.workspace }}/output/capacitor-ios/${{ inputs.project_id }}
+          RECEIPT_FILES: signed.ipa verification.json source-verification.json input-provenance.json simulator-verification.json simulator-launch.json screenshots/*.png
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import base64,os,pathlib,subprocess,tempfile,zipfile
+          base=pathlib.Path(os.environ['INPUT_FOLDER']).resolve()
+          private=pathlib.Path(os.environ['RUNNER_TEMP']).resolve()
+          dest=private/'signed-output.cms'
+          ssl=next((p for p in ['/opt/homebrew/opt/openssl@3/bin/openssl','/usr/local/opt/openssl@3/bin/openssl','/opt/homebrew/bin/openssl','/usr/local/bin/openssl','openssl'] if (p=='openssl' or pathlib.Path(p).is_file()) and subprocess.run([p,'version'],capture_output=True).stdout.startswith(b'OpenSSL 3.')),None)
+          if not ssl:raise SystemExit('OpenSSL 3 required. No result published.')
+          with tempfile.TemporaryDirectory(dir=private) as td:
+              temp=pathlib.Path(td)
+              key=temp/'receiver.pem'
+              key.write_bytes(base64.b64decode(os.environ['RECEIVER_PEM_B64'],validate=True))
+              with zipfile.ZipFile(temp/'bundle.zip','w',compression=zipfile.ZIP_STORED) as z:
+                  for pattern in os.environ['RECEIPT_FILES'].split():
+                      for item in sorted(base.glob(pattern)):
+                          if not item.is_file() or item.is_symlink() or not item.resolve().is_relative_to(base):raise SystemExit('Invalid output path')
+                          z.write(item,item.relative_to(base).as_posix())
+                  if not z.namelist():raise SystemExit('No results to protect')
+              sealed=temp/'sealed.der'
+              subprocess.run([ssl,'cms','-encrypt','-aes-256-gcm','-binary','-outform','DER','-in',str(temp/'bundle.zip'),'-out',str(sealed),str(key)],check=True)
+              sealed.replace(dest)
+          PY
+      - name: Return the encrypted result only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: capacitor-ios-${{ inputs.project_id }}-${{ github.run_id }}
-          path: |
-            output/capacitor-ios/${{ inputs.project_id }}/signed.ipa
-            output/capacitor-ios/${{ inputs.project_id }}/verification.json
-            output/capacitor-ios/${{ inputs.project_id }}/source-verification.json
-            output/capacitor-ios/${{ inputs.project_id }}/input-provenance.json
-            output/capacitor-ios/${{ inputs.project_id }}/simulator-verification.json
-            output/capacitor-ios/${{ inputs.project_id }}/simulator-launch.json
-            output/capacitor-ios/${{ inputs.project_id }}/screenshots/*.png
-          if-no-files-found: warn
-          retention-days: 14
+          path: ${{ runner.temp }}/signed-output.cms
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
