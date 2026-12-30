@@ -88,6 +88,10 @@ jobs:
               game.room.next_card = game.plan.rooms.size()
               game.hero.auto = false
               expect(locks.keys.level == 10 and not world.boss_ready, "gate starts locked")
+              var audio_service = root.get_node("Ears")
+              audio_service.music("explore")
+              if not ResourceLoader.exists("res://audio/music/explore.ogg"):
+                  expect(audio_service.decks.all(func(deck): return not deck.playing), "no track means silence")
               var language = root.get_node("L67")
               for code in ["en","ja","ko","zh_Hans","zh_Hant"]:
                   expect(language.apply_language(code), "select " + code)
@@ -140,7 +144,7 @@ jobs:
               boss.hurt(191.0,boss.spot + Vector2.RIGHT,1)
               boss.hurt(5.0,boss.spot + Vector2.RIGHT,1)
               expect(inventory.hidden_prog.lamps_snuffed == 7 and rewards == 1, "no repeat reward")
-              expect(game._save(true), "isolated save")
+              expect(game._save(), "isolated save")
               var record = JSON.parse_string(FileAccess.get_file_as_string(game.SAVE))
               expect(record.hidden_done.has("hid_29") and record.hidden_prog.lamps_snuffed == 7, "save readback")
               game.queue_free()

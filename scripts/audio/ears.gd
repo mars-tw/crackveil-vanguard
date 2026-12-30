@@ -154,10 +154,16 @@ func music(mood:String) -> void:
 	if mood=="":      # 停掉
 		for d in decks:d.stop()
 		return
+	# 配樂是可選資源，沒有曲目的開源包只保留場景音效。
+	var path:="res://audio/music/%s.ogg"%mood
+	var song:AudioStreamOggVorbis=load(path) as AudioStreamOggVorbis if ResourceLoader.exists(path) else null
+	if song==null:
+		for deck in decks:deck.stop()
+		return
 	live=1-live
 	var d:AudioStreamPlayer=decks[live]
-	d.stream=load("res://audio/music/%s.ogg"%mood)
-	d.stream.loop=mood!="win"
+	song.loop=mood!="win"
+	d.stream=song
 	var at:=0.0
 	if mood in ["battle","explore"] and decks[1-live].playing:at=fposmod(decks[1-live].get_playback_position(),2.0)
 	d.volume_db=-40
