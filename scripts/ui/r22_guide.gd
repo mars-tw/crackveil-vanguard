@@ -54,7 +54,7 @@ func village(g:Node2D,q:Dictionary,reward:String) -> void:
 			action="r22_begin"
 			title="進入第 1 關"
 			line1="傳送門開了，前面就是月下廢城。"
-			line2="打怪集能量，打倒守鑰者拿鑰匙。"
+			line2="打怪集能量，打倒守鑰者拿王門碎片。"
 	var width:=minf(1160.0,u.view.x-2*edge)
 	var panel:Control=u.plate("panel",u.sheet,Vector2(width,212),36)
 	u.put(panel,Vector2(u.view.x*.5,u.view.y-u.pad.y-130))

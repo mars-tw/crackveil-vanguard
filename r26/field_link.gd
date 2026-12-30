@@ -88,7 +88,7 @@ func _sync(w) -> void:
 	for i in slots.size():
 		slots[i].visible = not d.ready
 		slots[i].modulate = Color.WHITE if i < d.have else Color(.26,.33,.44,.9)
-	count_text.text = "王門已開" if d.ready else "還缺 %d 塊鑰匙" % d.missing
+	count_text.text = "王門已開" if d.ready else "王門碎片還差 %d 塊" % d.missing
 	w.boss_ready = d.ready
 	w._rebuild()
 	w.land.invalidate(int(w.route.boss))
@@ -168,9 +168,9 @@ func defeat(field,f) -> bool:
 		var g = field.game
 		if keys.level==3 and g.rift_tier>=2 and not g.daily_mode and d.have==1 and f.kind=="r9_e03_monk":
 			g.eclipse_ready=true
-			g.fervor.message("第一塊鑰匙到手。月亮怎麼不見了？",2.6)
+			g.fervor.message("第一塊王門碎片到手。月亮怎麼不見了？",2.6)
 		else:
-			g.fervor.message("鑰匙湊齊了，王門已開！" if d.ready else "拿到一塊鑰匙，還缺 %d 塊。" % d.missing,2.)
+			g.fervor.message("碎片湊齊，王門開了！" if d.ready else "拿到王門碎片，還差 %d 塊。" % d.missing,2.)
 		field.game.trail.interrupt(field.game)
 	return true
 
@@ -346,7 +346,7 @@ func guide(field,e) -> void:
 			best=score
 			where=pos
 			guard=spec
-	var prefix:="鑰匙 %d／%d　"%[d.have,d.need]
+	var prefix:="王門碎片 %d／%d　"%[d.have,d.need]
 	if not guard.is_empty():
 		var target:="打倒%s"%str(guard.name)
 		if best>144.:target="%s找%s"%[guard.zone,guard.name]

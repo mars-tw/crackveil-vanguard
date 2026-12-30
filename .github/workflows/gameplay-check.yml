@@ -1,0 +1,163 @@
+name: Gameplay check - gate and skills
+on:
+  push:
+    branches: [qa/gameplay-20261230]
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    if: github.repository == 'mars-tw/crackveil-vanguard' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      GODOT_SILENCE_ROOT_WARNING: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify Godot and import the open game
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          file=Godot_v4.7.2-stable_linux.x86_64.zip
+          curl --fail --location --retry 2 --silent --show-error -o godot.zip "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$file"
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip" | sha256sum -c -
+          unzip -q godot.zip
+          mv "${file%.zip}" godot
+          chmod +x godot
+          export XDG_DATA_HOME="$RUNNER_TEMP/game-user"
+          ./godot --headless --audio-driver Dummy --path "$GITHUB_WORKSPACE" --import > import.log 2>&1 || { tail -60 import.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error:|Compile Error:' import.log; then exit 1; fi
+      - name: Check five locales, stage 10 gate, skill overlay and lamp progress
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/game-user"
+          cat > "$RUNNER_TEMP/gate_check.gd" <<'GDSCRIPT'
+          extends SceneTree
+          var game
+          var failures := []
+          var rewards := 0
+          var count := 0
+
+          func _initialize():
+              create_timer(75).timeout.connect(func(): quit(5))
+              call_deferred("verify")
+
+          func expect(ok: bool, detail: String):
+              count += 1
+              if not ok:
+                  failures.append(detail)
+                  print("FAIL: ", detail)
+
+          func tick(frames: int):
+              for frame in frames:
+                  game.tick(1.0 / 30.0)
+
+          func tap(pos: Vector2):
+              for down in [true, false]:
+                  var finger := InputEventScreenTouch.new()
+                  finger.index = 3
+                  finger.pressed = down
+                  finger.position = pos
+                  root.push_input(finger, true)
+              tick(15)
+
+          func verify():
+              root.size = Vector2i(1480, 720)
+              await process_frame
+              game = load("res://scripts/run/game.gd").new()
+              root.add_child(game)
+              game.set_process(false)
+              game.haven22.set_process(false)
+              game.keep.r22.step = 6
+              game.keep.erase("r22_intro")
+              game.gift_now = []
+              game.chosen_run = 10
+              game.ui.open("home")
+              game.start()
+              tick(38)
+              await process_frame
+              var ui = game.ui
+              var atlas = game.room.atlas
+              var locks = game.room.locks26
+              var world = game.room.map
+              game.room.next_card = game.plan.rooms.size()
+              game.hero.auto = false
+              expect(locks.keys.level == 10 and not world.boss_ready, "gate starts locked")
+              var language = root.get_node("L67")
+              for code in ["en","ja","ko","zh_Hans","zh_Hant"]:
+                  expect(language.apply_language(code), "select " + code)
+                  var label = language.show_word(locks.keys.hints.status({"ready":false,"have":1,"need":3,"energy":65}))
+                  expect("65" in label and "1" in label and "3" in label, "shard count " + code)
+                  expect(("王門碎片" in label) == (code == "zh_Hant"), "localized goal " + code)
+                  tap(ui.rect_of("pause").get_center())
+                  tap(ui.rect_of("loadout").get_center())
+                  expect(ui.page == "loadout" and not atlas.is_visible_in_tree(), "map input disabled")
+                  tap(ui.rect_of("loadout_back").get_center())
+                  tap(ui.rect_of("r25_tree").get_center())
+                  expect(game.r25.is_open() and not atlas.is_visible_in_tree(), "skill tree opens")
+                  var panel = game.r25.panel
+                  tap(panel.get_global_transform_with_canvas()*panel.targets.back.get_center())
+                  tap(ui.rect_of("resume").get_center())
+                  expect(ui.page == "" and atlas.is_visible_in_tree() and not game.trail.expanded, "return to combat")
+                  var bar = game.r25.bar
+                  bar._say("接技中斷，請再按一次。",true)
+                  var message = bar._notice
+                  var width = message.get_theme_font("font").get_string_size(message.tr(message.text), HORIZONTAL_ALIGNMENT_LEFT, -1, message.get_theme_font_size("font_size")).x
+                  expect(width <= message.size.x + 1, "combat notice fits " + code)
+              for i in 3:
+                  var spec = locks.keys.gate.specs[i]
+                  game.energy.amount = ceili(game.energy.goal*int(spec.threshold)*0.01)
+                  tick(3)
+                  game.hero.spot = game.room.keep_inside(world.point(world.route.nodes[int(spec.node)]),game.hero.radius)
+                  game.hero.position = game.room.to_px(game.hero.spot)
+                  game.cam.position = game._eye()
+                  tick(3)
+                  var keeper = locks.active[spec.id]
+                  keeper.hurt(keeper.hp_max*2.0,game.hero.spot,2)
+                  tick(3)
+                  expect(locks.keys.door().have == i+1, "each keeper gives one shard")
+              expect(world.boss_ready, "three pieces open gate")
+              game.room._clear_sightlines(world.from_px(locks.panel.position+Vector2.UP*36),0.2)
+              expect(locks.door_sprite.modulate.a < 0.4, "door fades over player")
+              if not game.boss:
+                  game._field_boss()
+              var inventory = game.wardrobe
+              inventory.hidden_prog["lamps_snuffed"] = 5
+              inventory.hidden_done.erase("hid_29")
+              inventory.hidden_unlocked.connect(func(h): if h.id == "hid_29": rewards += 1)
+              root.get_node("E").bell_broken.emit(Vector2.ZERO)
+              var boss = game.boss
+              boss.state = "rest"
+              boss.hurt(1.0,boss.spot + Vector2.LEFT,1)
+              expect(inventory.hidden_prog.lamps_snuffed == 5, "gong and partial hit give no progress")
+              boss.hurt(191.0,boss.spot + Vector2.LEFT,1)
+              expect(inventory.hidden_done.has("hid_29") and rewards == 1, "unlock exactly once")
+              boss.hurt(191.0,boss.spot + Vector2.RIGHT,1)
+              boss.hurt(5.0,boss.spot + Vector2.RIGHT,1)
+              expect(inventory.hidden_prog.lamps_snuffed == 7 and rewards == 1, "no repeat reward")
+              expect(game._save(true), "isolated save")
+              var record = JSON.parse_string(FileAccess.get_file_as_string(game.SAVE))
+              expect(record.hidden_done.has("hid_29") and record.hidden_prog.lamps_snuffed == 7, "save readback")
+              game.queue_free()
+              for n in ["AudioDirector","Ears"]:
+                  root.get_node(n).set_process(false)
+              for audio in root.find_children("*","AudioStreamPlayer",true,false):
+                  audio.stop()
+                  audio.stream = null
+              await process_frame
+              await create_timer(1.25).timeout
+              if not failures.is_empty() or count < 45:
+                  quit(1)
+                  return
+              print("PASS gameplay assertions ", count)
+              quit()
+          GDSCRIPT
+          timeout 150s "$RUNNER_TEMP/godot" --headless --audio-driver Dummy --path "$GITHUB_WORKSPACE" --script "$RUNNER_TEMP/gate_check.gd" 2>&1 | tee "$RUNNER_TEMP/gameplay.log"
+          grep -q '^PASS gameplay assertions ' "$RUNNER_TEMP/gameplay.log"
+          if grep -E 'SCRIPT ERROR|ERROR:|FAIL:' "$RUNNER_TEMP/gameplay.log"; then exit 1; fi
+          grep '^PASS gameplay assertions ' "$RUNNER_TEMP/gameplay.log" >> "$GITHUB_STEP_SUMMARY"

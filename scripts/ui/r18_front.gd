@@ -116,7 +116,7 @@ func goal(g:Node2D) -> Array:
 			var rows:Array=bag.get("specs",[])
 			var got:=rows.filter(func(row):return row.taken).size()
 			if bag.get("bypass",false) or (got==rows.size() and got>0):return ["回戰場，進王門挑戰首領",1,1]
-			return ["回戰場，找守鑰者拿鑰匙",got,maxi(1,rows.size())]
+			return ["回戰場，打倒守鑰者拿王門碎片",got,maxi(1,rows.size())]
 		return ["回戰場，挑戰首領" if energy==100 else "回戰場，打怪集滿能量",energy,100]
 	if g.iron.active:
 		var n:int=g.iron.run.clears

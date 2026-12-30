@@ -201,6 +201,37 @@ func door_at() -> Vector2:
 func door_step() -> Vector2:
 	return door_at()
 
+# 跟技能自動瞄準一樣，只考慮近身、清醒的對手。每幀只找一次。
+func _clear_sightlines(who:Vector2,dt:float) -> void:
+	var hero_px:=to_px(who)
+	var enemy_px:=Vector2.INF
+	var nearest:=36.0
+	if game.boss and game.boss.alive:
+		var gap:=who.distance_squared_to(game.boss.spot)
+		if gap<nearest:
+			nearest=gap
+			enemy_px=to_px(game.boss.spot)
+	for foe in game.foes:
+		if not foe.alive or not foe.get_meta("awake",true):continue
+		var gap:=who.distance_squared_to(foe.spot)
+		if gap<nearest:
+			nearest=gap
+			enemy_px=to_px(foe.spot)
+	for k in map.land.live:
+		for item in map.land.live[k]:
+			if item.get_meta("foot23",false):
+				_fade_cover(item,item.position,hero_px,enemy_px,dt)
+	# 門的原點在圖中央，腳點在 panel。只淡化門體，保留指示字與碎片格。
+	if is_instance_valid(locks26.door_sprite) and locks26.door_sprite.visible:
+		_fade_cover(locks26.door_sprite,locks26.panel.position,hero_px,enemy_px,dt)
+
+func _fade_cover(sprite:Sprite2D,foot:Vector2,hero_px:Vector2,enemy_px:Vector2,dt:float) -> void:
+	if not sprite.texture:return
+	var span:=sprite.texture.get_size()*sprite.scale.abs()
+	var bounds:=Rect2(foot-Vector2(span.x*.42,span.y),Vector2(span.x*.84,span.y))
+	var covered:=bounds.has_point(hero_px) or bounds.has_point(enemy_px)
+	sprite.modulate.a=move_toward(sprite.modulate.a,.32 if covered else 1.,dt*5.)
+
 func tick(dt:float,eye:Vector2,who:Vector2) -> void:
 	clock+=dt
 	dark=move_toward(dark,dark_to,dt*1.6)
@@ -215,12 +246,7 @@ func tick(dt:float,eye:Vector2,who:Vector2) -> void:
 	if old!=map.here:_refresh_lights(who)
 	if map.here>=0 and map.here<int(map.route.boss) and map.visited.has(map.here):
 		next_mark=maxi(next_mark,map.here+1)
-	for k in map.land.live:
-		for item in map.land.live[k]:
-			if item.get_meta("foot23",false):
-				var p:Vector2=item.position
-				var covered:bool=p.y>to_px(who).y and absf(p.x-to_px(who).x)<item.texture.get_width()*item.scale.x*.42 and p.y-to_px(who).y<item.texture.get_height()*item.scale.y
-				item.modulate.a=move_toward(item.modulate.a,.32 if covered else 1.,dt*5.)
+	_clear_sightlines(who,dt)
 	if game.mode=="room" and dt>0:
 		for k in tasks.keys():
 			var q:RefCounted=tasks[k]

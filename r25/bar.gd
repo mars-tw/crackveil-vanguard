@@ -157,9 +157,7 @@ func _say(line: String, feedback := true) -> void:
 		_notice.text = line
 		_time = 1.1 if _feedback else 2.2
 		_notice.modulate = SKIN.GOLD if _feedback else Color.WHITE
-		var font_px := roundi(boxes[0].size.x*0.215)
-		while font_px>roundi(boxes[0].size.x*.18) and skin.font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_px).x>_notice.size.x:
-			font_px -= 1
+		var font_px: int = skin.fit_line(L67.show_word(line),_notice.size.x,roundi(boxes[0].size.x*0.215))
 		_notice.add_theme_font_size_override("font_size",font_px)
 
 func refresh() -> void:

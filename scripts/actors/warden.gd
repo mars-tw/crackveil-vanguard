@@ -1,6 +1,7 @@
 extends Node2D
 ## 持燈長的規則。兩面盾、兩盞冷燈：門關著砍不進去，會整個推過來；張開時砍哪一邊就滅哪一盞。
 ## 兩盞都滅，牠跪下 4 秒，傷害加六成；站起來再點燈，下一段推得更快、會連推兩次、關門時把冷光震到地上。
+signal lamp_snuffed
 signal crack(at:Vector2,size:float,delay:float)
 signal smash(at:Vector2,size:float)
 signal stomp(at:Vector2)
@@ -80,6 +81,7 @@ func hurt(amount:float,from:Vector2,_level:int) -> bool:
 func _snuff(i:int) -> void:
 	lamps[i]=0.0
 	E.hit.emit(spot+Vector2(-1.5 if i==0 else 1.5,-.2),spot,"bronze",2,1)
+	lamp_snuffed.emit()
 	E.bell_broken.emit(spot+Vector2(-1.5 if i==0 else 1.5,-.2))
 
 func _go(s:String,clip:String,speed:=1.0) -> void:

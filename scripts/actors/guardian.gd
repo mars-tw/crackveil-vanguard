@@ -1,4 +1,5 @@
 extends "res://scripts/actors/boss.gd"
+signal lamp_snuffed
 signal cancel_warning
 signal impact_only(point:Vector2,size:float)
 const LAMP_HP:=190.0
@@ -106,6 +107,7 @@ func hurt(amount:float,from:Vector2,_level:int) -> bool:
 			lamps[i]=maxf(0,lamps[i]-amount)
 			if lamps[i]<=0:
 				E.hit.emit(spot+Vector2(-1.5 if i==0 else 1.5,-.2),spot,"bronze",2,1)
+				lamp_snuffed.emit()
 				E.bell_broken.emit(spot)
 	var threshold:=hp_max*(.65 if phase==1 else .32)
 	if phase<3 and hp-amount<=threshold:

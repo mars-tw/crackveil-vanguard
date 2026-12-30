@@ -78,7 +78,7 @@ func visit(id:String,allow_job:=true,allow_bell:=true) -> void:
 			tell("月門還沒開",host.tracker(),[["close","返回"],["guide","帶路"]])
 		elif s.step==5:
 			var offer:bool=host.current_task.get("status","")=="available" and host.current_task.get("npc","")=="officer"
-			var line:="沿著腳印找阿葵。打怪引出守鑰者，拿鑰匙開王門。"
+			var line:="沿著腳印找阿葵。打怪引出守鑰者，集滿碎片開王門。"
 			var choices:=[["close","留在村裡"]]
 			if offer:
 				line+="\n出發前也能找杜衡接委託，賺 50 金幣。"

@@ -575,7 +575,7 @@ func stage_catalog() -> Array:
 			if FileAccess.file_exists(stage_path):
 				var region:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(stage_path)).routes[0]
 				j.name=region.title
-				j.desc="打怪引出守鑰者，收集鑰匙開王門。地下階梯通往精英巢。"
+				j.desc="打怪引出守鑰者，集滿碎片開王門。地下階梯通往精英巢。"
 			stage_list_cache.append({"id":i+1,"name":str(j.get("name","第 %d 關"%(i+1))),"boss":str(j.get("boss","")),"desc":str(j.get("desc","")),"sets_hint":wardrobe.stage_sets_hint(i+1)})
 	return stage_list_cache
 
@@ -1300,6 +1300,9 @@ func _spawn_boss() -> void:
 	else:
 		boss=preload("res://scripts/actors/sanctum_boss.gd").new()
 		boss.style=body
+	if body=="warden":
+		# 只接目前守燈首領的熄燈事件，打碎場景銅鐘不算。
+		boss.lamp_snuffed.connect(wardrobe.track_hidden.bind("lamps_snuffed",1))
 	room.stage.add_child(boss)
 	var legacy_warden:bool=boss.kind=="warden" and room.id!="throne_boss"
 	boss.setup(room,Vector2(0,.9) if legacy_warden and not is_instance_valid(trail.field) else Vector2(room.meta.boss[0],room.meta.boss[1]))

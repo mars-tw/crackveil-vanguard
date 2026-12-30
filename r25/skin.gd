@@ -64,6 +64,8 @@ func words(value: String, area: Rect2, points: float, tone := WHITE, wrap := fal
 	l.add_theme_color_override("font_color",tone)
 	l.add_theme_color_override("font_outline_color",INK)
 	l.add_theme_constant_override("outline_size",maxi(2,roundi(2.8*unit)))
+	# 量畫面真正會顯示的譯文。Label 保留原文，切換語系時由 Godot 翻譯。
+	var display := L67.show_word(value)
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.add_theme_constant_override("line_spacing",maxi(1,roundi(1.5*unit)))
@@ -72,14 +74,22 @@ func words(value: String, area: Rect2, points: float, tone := WHITE, wrap := fal
 		var limit := area.size * unit
 		var gap := l.get_theme_constant("line_spacing")
 		while px_size > maxi(12,roundi(10.0*unit)):
-			var measured := font.get_multiline_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,limit.x,px_size)
+			var measured := font.get_multiline_string_size(display,HORIZONTAL_ALIGNMENT_LEFT,limit.x,px_size,-1,TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE)
 			var lines := maxi(1,roundi(measured.y/font.get_height(px_size)))
 			if measured.y + gap*(lines-1) <= limit.y:
 				break
 			px_size -= 1
 		l.add_theme_font_size_override("font_size",px_size)
+	elif not display.is_empty():
+		l.add_theme_font_size_override("font_size",fit_line(display,area.size.x*unit,l.get_theme_font_size("font_size")))
 	place(l,area)
 	return l
+
+func fit_line(display:String,width:float,preferred:int)->int:
+	var px:=maxi(12,preferred)
+	while px>12 and font.get_string_size(display,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width:
+		px-=1
+	return px
 
 func button(title: String, bounds: Rect2, lit: bool, points := 14.0) -> void:
 	pic(image("on" if lit else "off"),bounds.grow(-1))

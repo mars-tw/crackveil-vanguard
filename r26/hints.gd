@@ -27,10 +27,10 @@ func set_mode(value: String) -> bool:
 
 func objective(stage: int, door: Dictionary) -> String:
 	if door.ready:
-		return "鑰匙齊了，點箭頭前往王門。"
+		return "王門碎片齊了，點箭頭前往王門。"
 	if int(door.awake)>int(door.have):
 		var zone := str(door.get("zone",""))
-		return "到%s打倒守鑰者，拿鑰匙。"%zone if zone!="" else "打倒守鑰者取得鑰匙。"
+		return "到%s打倒守鑰者，拿王門碎片。"%zone if zone!="" else "打倒守鑰者拿王門碎片。"
 	if stage==1 and door.energy==0:
 		return "靠近怪物就會自動打，集能量引出守鑰者。"
 	return "打怪集到 %d%%，就會出現守鑰者。"%int(door.get("next",100))
@@ -38,7 +38,7 @@ func objective(stage: int, door: Dictionary) -> String:
 func status(door: Dictionary) -> String:
 	if door.ready:
 		return "王門已開"
-	return "能量 %d%%　鑰匙 %d／%d" % [int(door.energy), int(door.have), int(door.need)]
+	return "能量 %d%%　王門碎片 %d／%d" % [int(door.energy), int(door.have), int(door.need)]
 
 func guide(energy: RefCounted, stage: int, door: Dictionary) -> void:
 	energy.target = Vector2.INF
