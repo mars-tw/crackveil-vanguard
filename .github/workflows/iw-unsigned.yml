@@ -14,7 +14,7 @@ permissions:
 jobs:
   test:
     if: github.repository == 'mars-tw/crackveil-vanguard' && github.ref == 'refs/heads/main' && github.actor == 'mars-tw'
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 35
     env:
       ID: ${{ inputs.draft_id }}
@@ -42,7 +42,9 @@ jobs:
           app=InfiniteWonderland
           xcodebuild -version
           for sdk in iphoneos iphonesimulator; do
-            xcodebuild -quiet -project "$app.xcodeproj" -scheme "$app" -configuration Release -sdk "$sdk" -derivedDataPath "$RUNNER_TEMP/$sdk" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" COMPILER_INDEX_STORE_ENABLE=NO build > "$RUNNER_TEMP/$sdk.log" 2>&1 || { grep -E 'error:|Undefined symbols|ld: ' "$RUNNER_TEMP/$sdk.log" | head -30; exit 1; }
+            arch=arm64
+            if [ "$sdk" = iphonesimulator ]; then arch=$(uname -m); fi
+            xcodebuild -quiet -project "$app.xcodeproj" -scheme "$app" -configuration Release -sdk "$sdk" -derivedDataPath "$RUNNER_TEMP/$sdk" ARCHS="$arch" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" COMPILER_INDEX_STORE_ENABLE=NO build > "$RUNNER_TEMP/$sdk.log" 2>&1 || { grep -E 'error:|Undefined symbols|ld: ' "$RUNNER_TEMP/$sdk.log" | head -30; exit 1; }
           done
           cd ..
           cp -R "$RUNNER_TEMP/iphoneos/Build/Products/Release-iphoneos/$app.app" Payload/
