@@ -1,0 +1,77 @@
+name: InfiniteWonderland unsigned iOS test
+run-name: iw-test-${{ inputs.draft_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      draft_id:
+        required: true
+        type: string
+      digest:
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  test:
+    if: github.repository == 'mars-tw/crackveil-vanguard' && github.ref == 'refs/heads/main' && github.actor == 'mars-tw'
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      ID: ${{ inputs.draft_id }}
+      PIN: ${{ inputs.digest }}
+    steps:
+      - name: Read and remove the private source draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$ID" =~ ^[0-9]+$ && "$PIN" =~ ^[0-9a-f]{64}$ ]]
+          url="repos/$GITHUB_REPOSITORY/releases/$ID"
+          asset=$(gh api "$url" --jq 'select(.draft and (.tag_name | startswith("iw-src-")) and (.assets|length)==1 and .assets[0].name=="source.zip") | .assets[0].id')
+          [[ "$asset" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H 'Accept: application/octet-stream' > source.zip
+          gh api -X DELETE "$url"
+          echo "$PIN  source.zip" | shasum -a 256 -c -
+          ditto -x -k source.zip src
+          rm source.zip
+      - name: Compile release for device and simulator
+        run: |
+          set -euo pipefail
+          mkdir -p result Payload
+          cd src
+          app=InfiniteWonderland
+          xcodebuild -version
+          for sdk in iphoneos iphonesimulator; do
+            xcodebuild -quiet -project "$app.xcodeproj" -scheme "$app" -configuration Release -sdk "$sdk" -derivedDataPath "$RUNNER_TEMP/$sdk" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" COMPILER_INDEX_STORE_ENABLE=NO build > "$RUNNER_TEMP/$sdk.log" 2>&1 || { grep -E 'error:|Undefined symbols|ld: ' "$RUNNER_TEMP/$sdk.log" | head -30; exit 1; }
+          done
+          cd ..
+          cp -R "$RUNNER_TEMP/iphoneos/Build/Products/Release-iphoneos/$app.app" Payload/
+          test ! -e "Payload/$app.app/_CodeSignature"
+          test ! -e "Payload/$app.app/embedded.mobileprovision"
+          test -f "Payload/$app.app/PrivacyInfo.xcprivacy"
+          zip -qry result/unsigned.zip Payload
+      - name: First launch and relaunch
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for rt,ds in reversed(list(json.load(sys.stdin)["devices"].items())) if ".iOS-" in rt for d in ds if d["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$device" -b
+          sim="$RUNNER_TEMP/iphonesimulator/Build/Products/Release-iphonesimulator/InfiniteWonderland.app"
+          codesign -fs - --deep "$sim"
+          xcrun simctl install "$device" "$sim"
+          for phase in first reopen; do
+            xcrun simctl launch "$device" tw.mars.infinitewonderland
+            sleep 12
+            xcrun simctl io "$device" screenshot "result/$phase.png"
+            xcrun simctl terminate "$device" tw.mars.infinitewonderland
+          done
+          cd result
+          echo "$PIN" > source.sha256
+          shasum -a 256 unsigned.zip first.png reopen.png source.sha256 > SHA256SUMS
+          cd ..
+          zip -qj result.zip result/*
+      - name: Return unsigned output via draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "iw-out-$ID" result.zip --draft --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "iw-out-$ID" --notes "Temporary unsigned output"
